@@ -19,12 +19,12 @@
 <p>公開市場は業務1〜6、業務7〜12、昇進案件の3列。それぞれ違う種類を最大5つ公開し、売り切れた種類を同じ山札から補充する。</p>
 <p>原作のゲーム進行を仕事の出世競争に翻案した試作。20業務名は以前の仕事版を継続。個別カードの数値・特殊効果・昇進案件の名称はオリジナル調整値で、原作完全一致ではないよ。</p>
 </div></details></section>
-<div class="footer-note">試作 Ver.0.1 · 通信処理はサーバーで確定 · 人数2〜6人</div>
+<div class="footer-note">試作 Ver.0.2 · 通信処理はサーバーで確定 · 人数2〜6人</div>
 </main>
 <dialog id="shopDialog" class="shop-modal"><div class="shop-shell">
 <header class="shop-head"><div><small>業務購入</small><h2>業務カードを選ぶ</h2></div><button id="closeShop" type="button" aria-label="閉じる">✕</button></header>
 <p class="shop-guidance">市場に公開されたカードだけ購入できるよ。効果・必要区分・残り枚数を見て選ぼう。</p>
-<div class="shop-filter"><button type="button" data-filter="all" class="active">すべて</button><button type="button" data-filter="low">1〜6</button><button type="button" data-filter="high">7〜12</button></div>
+<div class="shop-filter"><button type="button" data-filter="all" class="active">すべて</button><button type="button" data-filter="low">1〜6</button><button type="button" data-filter="high">7〜12</button><button type="button" data-filter="landmark">昇進</button></div>
 <div id="shopList" class="shop-list"></div><button id="shopDone" class="shop-done" type="button">戻る</button>
 </div></dialog>
 <dialog id="choiceDialog" class="shop-modal choice-modal"><div class="shop-shell"><header class="shop-head"><div><small>業務交渉</small><h2 id="choiceTitle">相手を選択</h2></div></header><p id="choiceText" class="shop-guidance"></p><div id="choiceList" class="choice-list"></div></div></dialog><script src="../config.js"></script><script type="module" src="./game.js?v=20261211-mk2"></script>
