@@ -84,6 +84,7 @@ test('provisional balance, career ladder and combo details are visible before pu
   await page.locator('[data-filter="high"]').click();
   assert.ok(await page.locator('#shopList .shop-card').count()<20);
   await page.locator('#shopDone').click();
+  await page.locator('.details details').nth(1).locator('summary').click();
   assert.match(await page.locator('.rules').innerText(),/副長45区分/);
   assert.deepEqual(errors,[]);
  }finally{await ctx.close()}
