@@ -26,6 +26,7 @@ const count=(p,id)=>p.cards.filter(x=>x===id).length;
 const ownedLandmarks=(d)=>d.players.flatMap(p=>p.landmarks.map(id=>({owner:p,card:allCards[id]})));
 function shopCost(d,p,c){
  if(c.deck==='landmark'){
+  if(p.landmarks.length>=3)return Infinity;
   const own=ownedLandmarks(d).filter(x=>x.owner.id===p.id&&x.card.effect==='discountLandmark').reduce((n,x)=>n+x.card.value,0);
   return Math.max(0,c.costs[p.landmarks.length]-own);
  }
@@ -186,6 +187,15 @@ function showNegotiation(d){
 }
 function render(){
  const d=data();if(!d)return;
+ if(d.stage==='legacy'){
+  $('roster').innerHTML='';
+  $('mainPanel').innerHTML='<h2>ルール更新がありました</h2><p>ホストが一度ルームへ戻り、ゲームを再開してね。</p>'+
+   (host()?button('ルームへ戻る','stop','primary'):'');
+  $('allCards').innerHTML='';
+  if($('shopDialog').open)$('shopDialog').close();
+  if($('choiceDialog').open)$('choiceDialog').close();
+  return;
+ }
  $('roster').innerHTML=roster(d);$('mainPanel').innerHTML=content(d);$('allCards').innerHTML=holdings(d);
  showNegotiation(d);
  if($('shopDialog').open)renderShop();
