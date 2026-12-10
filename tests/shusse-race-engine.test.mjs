@@ -38,13 +38,15 @@ test('stealing on other turn never makes balances negative',()=>{
  a.cards.push('rumor');b.points=0;
  riseAction(g,'a',{type:'roll',dice:1},()=>0);riseAction(g,'a',{type:'pass'});
  riseAction(g,'b',{type:'roll',dice:1},()=>.5);
- assert.equal(g.roll.total,4);assert.equal(b.points,0);assert.equal(a.points,5);
+ assert.equal(g.roll.total,4);assert.equal(b.points,0);assert.equal(a.points,6);
 });
 test('work combo adds bonus only with supporting cards',()=>{
  const g=setup();const a=g.players[0];a.cards.push('pt','wg','cooperation');
- riseAction(g,'a',{type:'roll',dice:2},()=>2/3);assert.equal(g.roll.total,6);
+ riseAction(g,'a',{type:'roll',dice:2},()=>1/3);assert.equal(g.roll.total,6);
  riseAction(g,'a',{type:'pass'});riseAction(g,'b',{type:'roll',dice:1},()=>0);riseAction(g,'b',{type:'pass'});
- riseAction(g,'a',{type:'roll',dice:2},()=>.75);assert.equal(g.roll.total,10);
+ let i=0;const seq=[.5,.7];
+ riseAction(g,'a',{type:'roll',dice:2},()=>seq[i++]);assert.equal(g.roll.total,9);
+ assert.ok(g.lastEvent.includes('融合と連携')&&g.lastEvent.includes('コンボ'));
  assert.equal(RISE_CARDS.find(c=>c.id==='cooperation').comboBonus,3);
 });
 test('promotion must be in order; 副長 first wins immediately and locks the game',()=>{
