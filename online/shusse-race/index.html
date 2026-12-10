@@ -1,0 +1,31 @@
+<!doctype html><html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#142b40"><title>出世競争（オンライン試作）｜放課後ゲーム部</title>
+<link rel="icon" href="../../houkago_gamebu_browser_icon_transparent.png">
+<link rel="stylesheet" href="./game.css?v=20261210-rise1">
+</head><body><main class="race-app">
+<nav class="race-nav"><button id="back" class="nav-back" type="button">← ルーム</button>
+<strong>出世競争 <small>オンライン試作</small></strong><span id="connection" class="online-status">接続中</span></nav>
+<div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+<header class="race-banner"><div><small>出世まであと何段階？</small><h1>副長を目指せ！</h1></div><div class="trial-tag">業務カード20種<br>数値は仮設定</div></header>
+<section id="roster" class="roster" aria-label="全員の役職・区分"></section>
+<section id="mainPanel" class="main-panel" aria-live="polite"></section>
+<section class="details"><details id="holdings"><summary>全員の業務カードを見る</summary><div id="allCards"></div></details>
+<details><summary>ルール・操作方法</summary><div class="rules">
+<p>最初にそれぞれ5区分で業務カードを購入し「準備完了」。全員の準備後、指導係から順番に遊ぶよ。</p>
+<p>自分の番はサイコロを1個か2個振る。対応する業務が全員分発動して、区分が自動で増減する。自分の番の基本収入は＋1区分。</p>
+<p>その後、業務を1枚買うか、区分を支払って昇進するか、何もせず交代。最初に副長へ昇進すると勝ち！</p>
+<p>主任12区分 → 主務25区分 → 副長45区分。費用は昇進時に支払う。業務カードは1種類3枚まで。</p>
+<p>業務発動：<b>自分</b>＝自分の出目だけ、<b>全員</b>＝誰の出目でも、<b>相手</b>＝他人が振ったとき、その人から区分を受け取る。</p>
+<p>この試作の出目・価格・収入・昇進費用は仮数値。以前の仕事版20業務名を使用し、元ゲームのカード画像・文言は使用しないよ。</p>
+</div></details></section>
+<div class="footer-note">試作 Ver.0.1 · 通信処理はサーバーで確定 · 人数2〜6人</div>
+</main>
+<dialog id="shopDialog" class="shop-modal"><div class="shop-shell">
+<header class="shop-head"><div><small>業務購入</small><h2>業務カードを選ぶ</h2></div><button id="closeShop" type="button" aria-label="閉じる">✕</button></header>
+<p class="shop-guidance">購入したカードはサイコロの出目で発動。出目と収入を確認して選ぼう。</p>
+<div class="shop-filter"><button type="button" data-filter="all" class="active">すべて</button><button type="button" data-filter="low">1〜6</button><button type="button" data-filter="high">7〜12</button></div>
+<div id="shopList" class="shop-list"></div><button id="shopDone" class="shop-done" type="button">戻る</button>
+</div></dialog>
+<script src="../config.js"></script><script type="module" src="./game.js?v=20261210-rise1"></script>
+</body></html>
