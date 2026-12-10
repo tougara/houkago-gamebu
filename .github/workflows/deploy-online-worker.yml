@@ -12,6 +12,7 @@ on:
       - 'tests/sabotage.test.mjs'
       - 'tests/shusse-race-engine.test.mjs'
       - 'tests/online-shusse.test.mjs'
+      - 'tests/shusse-balance.test.mjs'
       - 'tests/online-worker.test.mjs'
       - 'tests/online-nise.test.mjs'
       - 'tests/online-word-wolf.test.mjs'
