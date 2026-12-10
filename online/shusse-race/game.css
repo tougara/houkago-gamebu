@@ -6,3 +6,29 @@
 .details{display:grid;gap:8px;margin:10px 0}.details details{background:#fff;border:1px solid #d4e0dd;border-radius:10px;padding:9px 12px}.details summary{font-weight:900;color:#385967;font-size:13px;cursor:pointer}.details p{font-size:12px;line-height:1.7}.hold-row{padding:9px 0;border-bottom:1px solid #eee;font-size:12px}.hold-row h3{margin:0 0 4px;font-size:13px}.hold-list{display:flex;flex-wrap:wrap;gap:4px}.held{background:#e8f2ee;color:#2c6960;padding:4px 6px;border-radius:5px;font-weight:750;font-size:11px}.empty{font-size:11px;color:#7d9391}.footer-note{text-align:center;font-size:10px;color:#849298;padding:8px 0}
 .shop-modal{width:min(96vw,760px);max-height:94dvh;padding:0;border:1px solid #9dbcb3;border-radius:14px;box-shadow:0 18px 70px #0007}.shop-modal::backdrop{background:#13232dc4}.shop-shell{background:#f5f8f6;display:flex;flex-direction:column;max-height:94dvh}.shop-head{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#1a464e;color:white}.shop-head h2{font-size:19px;margin:0}.shop-head small{font-size:10px;color:#b5e1d5}.shop-head button{background:#32626a;border:1px solid #91b7ba;color:white;border-radius:8px;width:35px;height:35px}.shop-guidance{font-size:11px;color:#67827f;padding:10px 13px 0;margin:0;line-height:1.6}.shop-filter{display:flex;gap:6px;padding:9px 12px}.shop-filter button{border:1px solid #a9c9c1;background:#fff;border-radius:8px;padding:7px 14px;font-size:11px;font-weight:900;color:#2b6159}.shop-filter button.active{background:#2c776d;color:white}.shop-list{overflow-y:auto;overscroll-behavior:contain;padding:0 10px 10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.shop-card{min-width:0;display:grid;gap:5px;background:white;border:1px solid #d3e1dc;border-radius:10px;padding:10px}.shop-card strong{font-size:13px;color:#234c4c}.shop-badges{display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap;font-size:10px;color:#647c7a}.shop-dice{font-weight:900;color:#9c5831}.shop-effect{font-size:11px;line-height:1.55;color:#4a6768}.shop-card button{min-height:39px;border:0;border-radius:8px;background:#2f806f;color:white;font-weight:900;font-size:12px}.shop-card button:disabled{background:#829a91}.shop-done{border:0;background:#dce8e2;color:#315c57;padding:10px;font-size:12px;font-weight:900}
 @media(max-width:540px){.race-app{padding-inline:7px}.race-nav{margin-inline:-7px}.race-banner{padding:9px 11px}.race-banner h1{font-size:18px}.roster{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.person{padding:7px}.person.turn{padding:6px}.person-bottom b{font-size:12px}.person-bottom strong{font-size:15px}.main-panel{padding:12px}.main-panel h2{font-size:17px}.shop-list{grid-template-columns:1fr}.shop-card{padding:10px}.shop-modal{width:97vw}}
+
+/* Market-draft version: three columns of visible card types in the shop. */
+.market-overview{display:grid;gap:5px}
+.market-overview>div{display:grid;grid-template-columns:90px minmax(0,1fr);gap:6px;background:#edf4ef;padding:7px 9px;border-radius:8px;align-items:baseline}
+.market-overview strong{font-size:10px;color:#28716a}
+.market-overview span{font-size:10px;color:#536a6f;overflow-wrap:anywhere;line-height:1.55}
+.shop-list{display:flex;flex-direction:column;gap:10px}
+.market-group{display:grid;gap:7px}
+.market-group h3{margin:1px 2px;font-size:14px;color:#2b5865;display:flex;align-items:baseline;justify-content:space-between;gap:4px}
+.market-group h3 small{font-size:10px;color:#78938e;font-weight:500}
+.shop-group-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.shop-title{display:flex;align-items:start;justify-content:space-between;gap:3px}
+.type-dot{border-radius:5px;padding:2px 5px;color:#fff;font-size:10px;white-space:nowrap;font-weight:900}
+.type-dot.blue{background:#3981aa}.type-dot.green{background:#3e9467}.type-dot.red{background:#bb5054}.type-dot.purple{background:#8060a6}.type-dot.gold{background:#ad7a26}
+.shop-card .shop-dice{font-size:12px}
+.shop-card:has(.type-dot.gold){border-color:#d5c38a;background:#fffbf0}
+.held.promote{background:#fff3cf;color:#8c6519}
+.choice-list{display:grid;gap:9px;padding:14px}
+.choice-list button{background:#f2f7f4;border:1px solid #96bcb3;padding:13px;border-radius:9px;font-size:14px;color:#24564e;font-weight:900}
+.choice-list button:hover{background:#dcece5}
+@media(max-width:540px){
+ .market-overview>div{grid-template-columns:78px minmax(0,1fr)}
+ .shop-group-cards{grid-template-columns:1fr}
+ .shop-filter{gap:4px}
+ .shop-filter button{padding:7px 10px}
+}
