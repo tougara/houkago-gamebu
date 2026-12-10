@@ -1,0 +1,28 @@
+name: Test Shusse Online UI
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'games/shusse-race/**'
+      - 'online/shusse-race/**'
+      - 'online/index.html'
+      - 'online/lobby.js'
+      - 'tests/shusse-browser.test.mjs'
+      - '.github/workflows/test-shusse-ui.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install chromium
+      - name: Play real browser demo interactions
+        run: node --test tests/shusse-browser.test.mjs

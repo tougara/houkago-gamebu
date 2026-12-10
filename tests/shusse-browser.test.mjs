@@ -1,0 +1,90 @@
+import {test,before,after} from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {resolve,sep,extname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {chromium} from 'playwright';
+const root=resolve(fileURLToPath(new URL('../',import.meta.url)));
+let browser,server,base;
+before(async()=>{
+ server=createServer(async(req,res)=>{
+  const path=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
+  let file=resolve(root,'.'+path);
+  if(!file.startsWith(root+sep)&&file!==root){res.writeHead(403).end();return}
+  if(path.endsWith('/'))file=resolve(file,'index.html');
+  try{
+   const bytes=await readFile(file);
+   res.writeHead(200,{'Content-Type':({'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png'}[extname(file)]||'application/octet-stream')});res.end(bytes);
+  }catch{res.writeHead(404).end()}
+ });
+ await new Promise(done=>server.listen(0,'127.0.0.1',done));
+ base='http://127.0.0.1:'+server.address().port;
+ browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+});
+after(async()=>{await browser?.close();await new Promise(done=>server?.close(done))});
+async function open(w,h){
+ const ctx=await browser.newContext({viewport:{width:w,height:h},isMobile:w<=550,hasTouch:w<=550});
+ const page=await ctx.newPage(),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(base+'/online/shusse-race/?testPlay=1',{waitUntil:'load'});
+ await page.waitForFunction(()=>window.ShusseDebug?.game?.stage==='setup');
+ return {page,ctx,errors};
+}
+test('online playtest can purchase a job, ready, roll, and buy again on phone',async()=>{
+ const {page,ctx,errors}=await open(390,844);
+ try{
+  assert.equal(await page.locator('#roster .person').count(),3);
+  assert.match(await page.locator('#mainPanel').innerText(),/5区分/);
+  await page.locator('[data-action="shop"]').click();
+  assert.equal(await page.locator('#shopList .shop-card').count(),20);
+  await page.locator('[data-card="normal"]').click();
+  assert.equal((await page.evaluate(()=>window.ShusseDebug.game.players[0].points)),4);
+  await page.locator('#shopDone').click();
+  await page.locator('[data-action="ready"]').click();
+  await page.waitForFunction(()=>window.ShusseDebug.game.stage==='roll');
+  assert.equal(await page.evaluate(()=>window.ShusseDebug.game.players[0].rank),0);
+  await page.locator('[data-action="roll-one"]').click();
+  await page.waitForFunction(()=>window.ShusseDebug.game.stage==='shop');
+  assert.ok(await page.locator('[data-action="pass"]').isVisible());
+  assert.ok(await page.locator('.dice-total').isVisible());
+  await page.locator('[data-action="pass"]').click();
+  await page.waitForFunction(()=>window.ShusseDebug.game.players[0].id===window.ShusseDebug.game.players[window.ShusseDebug.game.turnIndex].id&&window.ShusseDebug.game.stage==='roll',{timeout:9000});
+  assert.ok((await page.evaluate(()=>window.ShusseDebug.game.turn))>=4);
+  assert.deepEqual(errors,[]);
+ }finally{await ctx.close()}
+});
+test('mobile layouts have no horizontal overflow, readable controls, and modal scroll',async()=>{
+ for(const [w,h] of [[320,720],[375,812],[390,844],[844,390],[1366,768]]){
+  const {page,ctx,errors}=await open(w,h);
+  try{
+   await page.locator('[data-action="shop"]').click();
+   const info=await page.evaluate(()=>{
+    const dialog=document.querySelector('#shopDialog');
+    const r=dialog.getBoundingClientRect();
+    const cards=[...document.querySelectorAll('#shopList .shop-card')];
+    return {overflow:document.documentElement.scrollWidth-innerWidth,dialog:{w:r.width,h:r.height,x:r.left},
+      cardCount:cards.length,buttonHeights:cards.filter(x=>x.getClientRects().length).slice(0,4).map(x=>x.querySelector('button').getBoundingClientRect().height)};
+   });
+   assert.ok(info.overflow<=2,JSON.stringify({w,info}));
+   assert.equal(info.cardCount,20);
+   assert.ok(info.dialog.w<=w+1&&info.dialog.h<=h+1,JSON.stringify({w,h,info}));
+   assert.ok(info.buttonHeights.every(n=>n>=36),JSON.stringify({w,info}));
+   assert.deepEqual(errors,[]);
+  }finally{await ctx.close()}
+ }
+});
+test('provisional balance, career ladder and combo details are visible before purchase',async()=>{
+ const {page,ctx,errors}=await open(390,844);
+ try{
+  await page.locator('[data-action="shop"]').click();
+  assert.match(await page.locator('#shopList [data-card="cooperation"]').locator('..').innerText(),/PT＋WG/);
+  assert.match(await page.locator('#shopList [data-card="normal"]').locator('..').innerText(),/出目 5/);
+  assert.ok(await page.locator('[data-filter="high"]').isVisible());
+  await page.locator('[data-filter="high"]').click();
+  assert.ok(await page.locator('#shopList .shop-card').count()<20);
+  await page.locator('#shopDone').click();
+  assert.match(await page.locator('.rules').innerText(),/副長45区分/);
+  assert.deepEqual(errors,[]);
+ }finally{await ctx.close()}
+});
