@@ -37,35 +37,46 @@ test('new draft game is host-start-only and requires all-ready 2..6 players',asy
  await send(st,sockets[0],{type:'rise-start'});
  assert.equal(st.obj.snapshot().phase,'rise');
  assert.equal(st.obj.snapshot().rise.stage,'setup');
+ assert.equal(st.obj.snapshot().rise.market.landmark.length,5);
  assert.deepEqual(st.obj.snapshot().rise.players.map(p=>p.points),[5,5]);
  assert.equal(st.obj.snapshot().maxPlayers,6);
  assert.equal((await st.fetch(req('/join',{name:'late'}))).status,409);
  assert.ok(!JSON.stringify(st.obj.snapshot()).includes('tokenHash'));
  assert.ok(!JSON.stringify(st.obj.snapshot()).includes(members[0].token));
 });
-test('server checks turn owner, ready setup, dice, purchases, promotion, broadcast',async()=>{
+test('server enforces alternating initial draft, buy only visible cards, correct player, and broadcast',async()=>{
  const {st,sockets}=await create();
  const [a,b]=sockets;await send(st,a,{type:'rise-start'});
- await send(st,b,{type:'rise-action',action:{type:'roll',dice:1}});
- assert.equal(st.obj.room.rise.stage,'setup');
- await send(st,a,{type:'rise-action',action:{type:'buy',cardId:'normal'}});
- await send(st,b,{type:'rise-action',action:{type:'buy',cardId:'holiday'}});
- await send(st,a,{type:'rise-action',action:{type:'ready'}});
- assert.equal(st.obj.room.rise.stage,'setup');
- await send(st,b,{type:'rise-action',action:{type:'ready'}});
+ let state=st.obj.snapshot().rise;
+ const first=state.market.low.find(x=>state.cards.find(c=>c.id===x.id).cost<=5);
+ assert.ok(first);
+ await send(st,b,{type:'rise-action',action:{type:'buy',cardId:first.id}});
+ assert.equal(st.obj.room.rise.setupTurn,0);
+ await send(st,a,{type:'rise-action',action:{type:'buy',cardId:state.market.landmark[0].id}});
+ assert.equal(st.obj.room.rise.setupTurn,0,'cannot buy a promotion in draft');
+ await send(st,a,{type:'rise-action',action:{type:'buy',cardId:first.id}});
+ assert.equal(st.obj.room.rise.setupTurn,1);
+ assert.equal(st.obj.room.rise.players[0].cards.length,1);
+ await send(st,a,{type:'rise-action',action:{type:'pass'}});
+ assert.equal(st.obj.room.rise.setupTurn,1);
+ for(let n=1;n<6;n++){
+  const next=st.obj.room.rise.players[st.obj.room.rise.turnIndex];
+  await send(st,sockets.find(s=>s.id===next.id),{type:'rise-action',action:{type:'pass'}});
+ }
  assert.equal(st.obj.room.rise.stage,'roll');
+ assert.equal(st.obj.room.rise.turnIndex,0);
  await send(st,b,{type:'rise-action',action:{type:'roll',dice:2}});
  assert.equal(st.obj.room.rise.stage,'roll');
- await send(st,a,{type:'rise-action',action:{type:'roll',dice:2}});
+ await send(st,a,{type:'rise-action',action:{type:'roll',dice:1}});
  assert.equal(st.obj.room.rise.stage,'shop');
- assert.ok(st.obj.room.rise.roll.total>=2&&st.obj.room.rise.roll.total<=12);
- const points=st.obj.room.rise.players[1].points;
- await send(st,b,{type:'rise-action',action:{type:'promote'}});
- assert.equal(st.obj.room.rise.players[1].points,points);
+ assert.ok(st.obj.room.rise.roll.total>=1&&st.obj.room.rise.roll.total<=6);
+ await send(st,b,{type:'rise-action',action:{type:'pass'}});
+ assert.equal(st.obj.room.rise.turnIndex,0);
  await send(st,a,{type:'rise-action',action:{type:'pass'}});
  assert.equal(st.obj.room.rise.turnIndex,1);
  assert.ok(b.events.some(e=>e.type==='room'&&e.room.rise?.stage==='roll'));
  assert.equal(st.obj.room.rise.players[0].rank,0);
+ assert.ok(!('decks' in st.obj.snapshot().rise),'hidden shuffled cards never sent over WebSocket');
 });
 test('6-player cap, host stop and safety on player departure preserve existing lobby',async()=>{
  const {st,sockets}=await create(6);
