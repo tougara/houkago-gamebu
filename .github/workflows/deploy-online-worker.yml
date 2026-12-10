@@ -8,7 +8,10 @@ on:
     paths:
       - 'worker/**'
       - 'games/sabotage/engine.js'
+      - 'games/shusse-race/**'
       - 'tests/sabotage.test.mjs'
+      - 'tests/shusse-race-engine.test.mjs'
+      - 'tests/online-shusse.test.mjs'
       - 'tests/online-worker.test.mjs'
       - 'tests/online-nise.test.mjs'
       - 'tests/online-word-wolf.test.mjs'

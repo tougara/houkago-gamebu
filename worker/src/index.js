@@ -8,6 +8,7 @@ import {createMeter,meterView,meterAction} from './meter-engine.js';
 import {createTower,towerView,towerAction} from './tower-engine.js';
 import {createLink,linkView,linkAction,advanceLink,interruptLink} from './link-game.js';
 import {createSabotage,sabotageAction,sabotageView,sabotageDefaultSettings,sabotageValidateSettings} from '../../games/sabotage/engine.js';
+import {RISE_ID,RISE_MAX_PLAYERS,createRise,riseView,riseAction} from '../../games/shusse-race/engine.js';
 const TTL=2*60*60*1000, MAX=10;
 const ROUND_OPTIONS=[3,5,7,10], DEFAULT_ROUNDS=5;
 const CATEGORIES=[...new Set(SECRET_QUESTIONS.map(q=>q.category))];
@@ -19,7 +20,7 @@ const defaultCategoriesFor=mode=>mode==='battle'?[...BATTLE_CATEGORIES]:[...DEFA
 const ALPHABET='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const CODE=/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$/;
 const TOKEN=/^[a-f0-9]{64}$/;
-const GAMES=new Set(['minna-wa-docchi','kyokasho-tower','kankaku-meter','pitadome-challenge','link-burst','nise-transfer-student','gesture-battle','word-wolf','sabotage']);
+const GAMES=new Set(['minna-wa-docchi','kyokasho-tower','kankaku-meter','pitadome-challenge','link-burst','nise-transfer-student','gesture-battle','word-wolf','sabotage',RISE_ID]);
 const ICONS=new Set(['🐶','🐱','🐰','🐼','🦊','🐸','🐧','🐯','🐨','🐵','🦁','🐹','🦍','🦄','👻']);
 const response=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json;charset=utf-8','cache-control':'no-store',...headers}});
 const err=(text,status=400)=>response({ok:false,error:text},status);
@@ -68,8 +69,8 @@ const sabotageRoomSettings=room=>{
  return sabotageDefaultSettings(room.members.length);
 };
 const view=room=>({code:room.code,gameId:room.gameId,hostId:room.hostId,
-  expiresAt:room.expiresAt,phase:room.sabotage?'sabotage':room.link?'link':room.tower?'tower':room.meter?'meter':room.pita?'pita':room.wolf?'wolf':room.nise?'nise':room.secret?'secret':'lobby',secret:secretView(room),
-  maxPlayers:MAX,sabotageSettings:sabotageRoomSettings(room),
+  expiresAt:room.expiresAt,phase:room.rise?'rise':room.sabotage?'sabotage':room.link?'link':room.tower?'tower':room.meter?'meter':room.pita?'pita':room.wolf?'wolf':room.nise?'nise':room.secret?'secret':'lobby',secret:secretView(room),
+  maxPlayers:room.gameId===RISE_ID?RISE_MAX_PLAYERS:MAX,sabotageSettings:sabotageRoomSettings(room),rise:riseView(room.rise),
   members:room.members.map(({id,name,icon,ready})=>({id,name,icon,ready}))});
 const cors=origin=>({'access-control-allow-origin':origin,'vary':'Origin','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'Content-Type'});
 async function readBody(request){
@@ -88,7 +89,7 @@ export default {
     const url=new URL(request.url),origin=request.headers.get('Origin');
     const allowed=[env.ALLOWED_ORIGIN,'http://localhost:8788','http://127.0.0.1:8788'].filter(Boolean);
     if(request.method==='GET'&&url.pathname==='/api/health')
-      return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage',version:11},200,allowed.includes(origin)?cors(origin):{});
+      return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage-rise',version:12},200,allowed.includes(origin)?cors(origin):{});
     if(!allowed.includes(origin))return err('許可されていないアクセスです',403);
     const headers=cors(origin),reply=(data,status=200)=>response(data,status,headers);
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
@@ -200,8 +201,9 @@ export class OnlineRoom{
   }
   async join(request){
     if(!this.active())return err('部屋が見つからないか期限切れです',404);
-    if(this.room.secret||this.room.nise||this.room.wolf||this.room.pita||this.room.meter||this.room.tower||this.room.link||this.room.sabotage)return err('ゲーム中は新しく参加できません。終了後に試してね',409);
+    if(this.room.secret||this.room.nise||this.room.wolf||this.room.pita||this.room.meter||this.room.tower||this.room.link||this.room.sabotage||this.room.rise)return err('ゲーム中は新しく参加できません。終了後に試してね',409);
     if(this.room.gameId==='link-burst'&&this.room.members.length>=2)return err('リンクバースト！は2人専用です',409);
+    if(this.room.gameId===RISE_ID&&this.room.members.length>=RISE_MAX_PLAYERS)return err('出世競争は6人までだよ',409);
     if(this.room.members.length>=MAX)return err('満員です',409);
     const {name,icon}=await request.json();
     if(!safeName(name))return err('名前が必要です',400);
@@ -292,7 +294,7 @@ export class OnlineRoom{
     if(body.mode==='stop'){
       if(me.id!==this.room.hostId)return err('対戦の終了はホスト専用です',403);
       this.stopLinkLoop();
-      for(const phase of ['secret','nise','wolf','pita','meter','tower','link','sabotage'])this.room[phase]=null;
+      for(const phase of ['secret','nise','wolf','pita','meter','tower','link','sabotage','rise'])this.room[phase]=null;
       for(const member of this.room.members)member.ready=false;
       await this.saveAndBroadcast();
       return response({ok:true,mode:'stop'});
@@ -327,16 +329,31 @@ export class OnlineRoom{
     if(this.room?.link)this.startLinkLoop();
     if(!player)return void ws.close(4003,'unauthorized');
     if(data.type==='ready'){
-      if(this.room.secret||this.room.nise||this.room.wolf||this.room.pita||this.room.meter||this.room.tower||this.room.link||this.room.sabotage||typeof data.ready!=='boolean')return;
+      if(this.room.secret||this.room.nise||this.room.wolf||this.room.pita||this.room.meter||this.room.tower||this.room.link||this.room.sabotage||this.room.rise||typeof data.ready!=='boolean')return;
       player.ready=data.ready;await this.ctx.storage.put('room',this.room);this.broadcast();return;
     }
     if(data.type==='game'){
-      if(this.room.secret||this.room.nise||this.room.wolf||this.room.pita||this.room.meter||this.room.tower||this.room.link||this.room.sabotage||this.room.hostId!==id||!GAMES.has(data.gameId))return;
+      if(this.room.secret||this.room.nise||this.room.wolf||this.room.pita||this.room.meter||this.room.tower||this.room.link||this.room.sabotage||this.room.rise||this.room.hostId!==id||!GAMES.has(data.gameId))return;
       if(data.gameId==='link-burst'&&this.room.members.length!==2)return;
+      if(data.gameId===RISE_ID&&this.room.members.length>RISE_MAX_PLAYERS)return;
       this.room.gameId=data.gameId;
       this.room.sabotageRoleSettings=null;
       for(const m of this.room.members)m.ready=false;
       await this.ctx.storage.put('room',this.room);this.broadcast();return;
+    }
+    if(data.type==='rise-start'){
+      if(this.room.gameId!==RISE_ID||this.room.rise||id!==this.room.hostId||
+         this.room.members.length<2||this.room.members.length>RISE_MAX_PLAYERS||
+         !this.snapshot().allReady)return;
+      // The shared lobby already verifies that each participant is connected and ready.
+      this.room.rise=createRise(this.room.members);
+      await this.saveAndBroadcast();return;
+    }
+    if(data.type==='rise-action'){
+      if(!this.room.rise||!data.action||typeof data.action!=='object')return;
+      // State is never accepted from clients: only turn-owner, costs and exact operations.
+      if(riseAction(this.room.rise,id,data.action))await this.saveAndBroadcast();
+      return;
     }
     if(data.type==='sabotage-settings'){
       if(id!==this.room.hostId||this.room.gameId!=='sabotage'||this.room.members.length<4||
@@ -575,7 +592,7 @@ export class OnlineRoom{
     if(data.type==='room-stop'){
       if(id!==this.room.hostId)return;
       this.stopLinkLoop();
-      for(const phase of ['secret','nise','wolf','pita','meter','tower','link','sabotage'])
+      for(const phase of ['secret','nise','wolf','pita','meter','tower','link','sabotage','rise'])
         this.room[phase]=null;
       for(const member of this.room.members)member.ready=false;
       await this.saveAndBroadcast();return;
@@ -593,6 +610,11 @@ export class OnlineRoom{
     if(this.room.hostId===id)this.room.hostId=this.room.members[0]?.id||null;
     if(this.room.sabotage){
       this.room.sabotage=null;
+      for(const member of this.room.members)member.ready=false;
+    }
+    if(this.room.rise){
+      // Reconcile play order after departure by returning everyone to the lobby.
+      this.room.rise=null;
       for(const member of this.room.members)member.ready=false;
     }
     if(this.room.wolf){
