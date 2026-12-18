@@ -40,11 +40,11 @@ function secureShuffle(a){for(let i=a.length-1;i>0;i--){let j=randomIndex(i+1);[
 function validSettings(s){return !!s&&[0,1,2].includes(s.length)&&typeof s.multi==='boolean'&&[5,10,15].includes(s.limit)}
 export function createBodojan(members,hostId,now=Date.now()){
  if(members.length<2||members.length>BODO_MAX)throw Error('2〜4人専用');
- return {hostId,phase:'setup',stamp:0,phaseStart:now,deadline:null,players:members.map((m,i)=>({id:m.id,name:m.name,avatar:i,score:1000,h:[],d:[],reach:false,reserve:RESERVE})),settings:{...SETUP_DEFAULT},dealer:0,turn:0,moves:0,serial:0,pot:0,wall:[],last:null,initialDealer:false,result:null,finished:false,ron:null};
+ return {hostId,phase:'setup',stamp:0,phaseStart:now,deadline:null,players:members.map((m,i)=>({id:m.id,name:m.name,avatar:i,score:1000,h:[],d:[],reach:false,reserve:RESERVE})),settings:{...SETUP_DEFAULT},dealer:0,turn:0,moves:0,honba:0,roundHonba:0,roundMoves:0,serial:0,pot:0,wall:[],last:null,initialDealer:false,result:null,finished:false,ron:null};
 }
 function stage(g,phase,now,delay=null){g.phase=phase;g.stamp++;g.phaseStart=now;g.deadline=delay===null?null:now+delay}
 function opening(g,now){
- g.serial++;g.turn=g.dealer;g.wall=secureShuffle(deck());g.last=null;g.result=null;g.ron=null;g.initialDealer=true;
+ g.serial++;g.roundMoves=g.moves;g.roundHonba=g.honba??0;g.turn=g.dealer;g.wall=secureShuffle(deck());g.last=null;g.result=null;g.ron=null;g.initialDealer=true;
  for(const p of g.players){p.h=g.wall.splice(0,8);p.d=[];p.reach=false;p.first=true;p.initial=waits(p.h).length>0;p.drawn=false;p.reserve=RESERVE}
  g.players[g.dealer].h.push(g.wall.pop());g.players[g.dealer].drawn=true;
  stage(g,'opening',now,OPENING);
@@ -59,9 +59,11 @@ function skipToDraw(g,from,now,delay=350){
 }
 function settle(g,wins,from,t,now){
  const before=g.players.map(p=>p.score),n=g.players.length;
+ g.roundMoves=g.moves;g.roundHonba=g.honba??0;
  for(const w of wins){const p=g.players[w.i];if(from===null){for(let j=0;j<n;j++)if(j!==w.i)g.players[j].score-=w.r.score/(n-1)}else g.players[from].score-=w.r.score;p.score+=w.r.score}
  if(wins.length){g.players[wins[0].i].score+=g.pot;g.pot=0}
- if(!wins.some(w=>w.i===g.dealer)){g.dealer=nextSeat(g.dealer,1,n);g.moves++}
+ const repeat=wins.some(w=>w.i===g.dealer);g.honba=repeat||!wins.length?(g.honba??0)+1:0;
+ if(!repeat){g.dealer=nextSeat(g.dealer,1,n);g.moves++}
  g.finished=g.players.some(p=>p.score<=0)||g.settings.length===0||g.moves>=n*g.settings.length;
  g.result={wins:wins.map(w=>({i:w.i,r:w.r,hand:g.players[w.i].h.slice()})),from,t,before,word:!wins.length?'流局':from===null?'ツモ！':wins.length===3?'トリプルロン！':wins.length===2?'ダブロン！':'ロン！'};
  g.ron=null;stage(g,'result',now);
@@ -136,7 +138,7 @@ export function bodojanView(g,id,now=Date.now()){
  const mine=g.phase==='turn'&&g.turn===i,won=new Map((g.result?.wins||[]).map(w=>[w.i,w.hand]));
  const clock=mine?{start:g.phaseStart,deadline:g.deadline,reserve:p.reserve}:offer?{start:g.phaseStart,deadline:offer.deadline,reserve:p.reserve}:null;
  return {phase:g.phase,stamp:g.stamp,phaseStart:g.phaseStart,serverNow:now,deadline:g.phase==='opening'||g.phase==='draw'?g.deadline:null,
-  settings:{...g.settings},dealer:g.dealer,turn:g.turn,moves:g.moves,serial:g.serial,pot:g.pot,wallCount:g.wall.length,initialDealer:g.initialDealer,finished:g.finished,last:g.last?{...g.last}:null,
+  settings:{...g.settings},dealer:g.dealer,turn:g.turn,moves:g.moves,honba:g.honba??0,roundHonba:g.roundHonba??0,roundMoves:g.roundMoves,serial:g.serial,pot:g.pot,wallCount:g.wall.length,initialDealer:g.initialDealer,finished:g.finished,last:g.last?{...g.last}:null,
   players:g.players.map((q,j)=>({id:q.id,name:q.name,avatar:q.avatar,score:q.score,count:q.h.length,d:q.d.map(x=>({...x})),reach:q.reach,drawn:q.drawn, ...(j===i?{hand:q.h.slice(),first:!!q.first,initial:!!q.initial}:won.has(j)?{hand:won.get(j).slice()}: {})})),
   myReserve:p.reserve,myClock:clock,myWin:mine?ownWin(g,i):null,myRon:offer?offer.r:null,result:g.result?{wins:g.result.wins.map(({i,r})=>({i,r})),from:g.result.from,t:g.result.t,before:g.result.before.slice(),word:g.result.word}:null,resultReadyAt:g.resultReadyAt||null};
 }

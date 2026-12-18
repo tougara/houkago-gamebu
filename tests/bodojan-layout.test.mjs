@@ -72,3 +72,24 @@ test('viewport preview scales the entire simulated screen, including its border,
  }
  assert.equal(fit(390,720,1000,900).scale,1);
 });
+
+test('portrait side windows follow the projected upper hand/river edge and leave clearance',()=>{
+ const style=new Map();
+ const nodes={table:{getBoundingClientRect:()=>({top:50}),style:{setProperty(k,v){style.set(k,parseFloat(v))}}}};
+ for(const side of ['left','right']){
+  nodes[side]={firstElementChild:{},offsetHeight:45};
+  nodes['backs-'+side]={getBoundingClientRect:()=>({top:250})};
+  nodes['river-'+side]={getBoundingClientRect:()=>({top:240})};
+ }
+ let portrait=true;
+ const ctx=vm.createContext({matchMedia:()=>({matches:portrait}),$:id=>nodes[id]});
+ vm.runInContext(html.slice(html.indexOf('function positionPortraitSeats('),html.indexOf('function sizeRivers(')),ctx);
+ vm.runInContext('positionPortraitSeats()',ctx);
+ assert.equal(style.get('--portrait-left-top'),135);
+ assert.equal(style.get('--portrait-right-top'),135);
+ nodes['backs-left'].getBoundingClientRect=()=>({top:160});
+ vm.runInContext('positionPortraitSeats()',ctx);
+ assert.equal(style.get('--portrait-left-top'),55);
+ portrait=false;style.clear();vm.runInContext('positionPortraitSeats()',ctx);
+ assert.equal(style.size,0);
+});

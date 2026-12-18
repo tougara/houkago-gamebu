@@ -5,7 +5,7 @@ import vm from 'node:vm';
 const html=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8');
 const context=vm.createContext({module:{exports:{}}});
 vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],context);
-const {evaluate,waits,roleCandidates,rankPlacements,deck,copies,roundProgress}=context.module.exports;
+const {evaluate,waits,roleCandidates,rankPlacements,scoreTier,honbaAfter,deck,copies,roundProgress}=context.module.exports;
 const normal=x=>JSON.parse(JSON.stringify(x));
 test('role guidance matches the actual highest-scoring role, including wildcard and exhausted tiles',()=>{
  const h=[0,0,0,1,1,1,2,2];
@@ -49,7 +49,7 @@ test('round progress follows dealer rotations in 2–4 player games and excludes
   const total=n*length;
   for(let moves=0;moves<total;moves++){
    const state={n,length,moves,serial:moves+7,phase:'turn'};
-   assert.deepEqual(normal(roundProgress(state)),{label:(moves<n?'東':'南')+(moves%n+1)+'局',remaining:total-moves,final:moves===total-1});
+   assert.deepEqual(normal(roundProgress(state)),{label:(moves<n?'東':'南')+'一二三四'[moves%n]+'局',honba:0,remaining:total-moves,final:moves===total-1});
    // A repeat keeps the same label and count even though a new hand was dealt.
    assert.deepEqual(normal(roundProgress({...state,serial:state.serial+1})),normal(roundProgress(state)));
    const result=roundProgress({...state,phase:'result',roundMoves:moves,moves:moves+1,finished:moves+1===total});
@@ -57,7 +57,7 @@ test('round progress follows dealer rotations in 2–4 player games and excludes
    assert.equal(result.remaining,total-moves-1);
   }
  }
- assert.deepEqual(normal(roundProgress({n:4,length:0,moves:0,phase:'turn'})),{label:'1局勝負',remaining:1,final:false});
+ assert.deepEqual(normal(roundProgress({n:4,length:0,moves:0,phase:'turn'})),{label:'東一局',honba:0,remaining:1,final:false});
  assert.equal(roundProgress({n:4,length:0,moves:0,phase:'result',finished:true}).remaining,0);
  assert.deepEqual(normal(roundProgress({n:4,length:2,moves:3,phase:'result'})),{label:'精算中',remaining:5,final:false});
  assert.equal(roundProgress({n:4,length:1,moves:2,phase:'result',roundMoves:1,finished:true}).remaining,0);
@@ -107,4 +107,20 @@ test('generic and special role suggestions have their own partial-set thresholds
  assert.ok(includes([0,0,7,14,4,6,9,12],17));
  assert.ok(!includes([0,0,7,4,2,9,12,1],17));
  assert.ok(!includes([0,7,7,14,4,6,9,12],17));
+});
+
+test('all-equal scores are neutral; changed scores use equal decoration for tied ranks',()=>{
+ assert.deepEqual([0,1,2,3].map(i=>scoreTier([1000,1000,1000,1000],i)),['neutral','neutral','neutral','neutral']);
+ assert.deepEqual([0,1,2,3].map(i=>scoreTier([1000,1060,940,1000],i)),['2','1','4','2']);
+ assert.deepEqual([0,1,2,3].map(i=>scoreTier([1100,1050,1000,850],i)),['1','2','3','4']);
+ assert.deepEqual([0,1,2,3].map(i=>scoreTier([1100,1100,900,900],i)),['1','1','3','3']);
+});
+test('honba increments on repeats and draws, resets on nondealer wins; result keeps the completed round',()=>{
+ assert.equal(honbaAfter(0,true,false),1);
+ assert.equal(honbaAfter(1,false,true),2);
+ assert.equal(honbaAfter(2,false,false),0);
+ const state={n:4,length:2,moves:1,honba:2,phase:'turn'};
+ assert.deepEqual(normal(roundProgress(state)),{label:'東二局',honba:2,remaining:7,final:false});
+ assert.equal(roundProgress({...state,phase:'result',moves:2,honba:0,roundMoves:1,roundHonba:2}).honba,2);
+ assert.equal(roundProgress({...state,moves:4,honba:0}).label,'南一局');
 });

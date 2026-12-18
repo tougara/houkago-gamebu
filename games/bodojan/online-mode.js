@@ -59,7 +59,7 @@ function makeState(v){
  // Placeholder values only reserve slots. paintStandingHand renders CPU/opponent
  // backs without a face unless the server publicly reveals the winning hand.
  const players=order.map((i,j)=>{const p=v.players[i];return {name:j===0?'あなた':esc(p.name),avatar:p.avatar,score:p.score,h:p.hand?.slice()||Array(p.count).fill(0),d:p.d.map(x=>({...x})),reach:p.reach,drawn:p.drawn,first:!!p.first,initial:!!p.initial}});
- const s={n,length:v.settings.length,limit:v.settings.limit,multi:v.settings.multi,players,dealer:local(v.dealer),turn:local(v.turn),moves:v.moves,serial:v.serial,pot:v.pot,wall:Array(v.wallCount).fill(0),last:v.last?{...v.last,i:local(v.last.i)}:null,initialDealer:v.initialDealer,finished:v.finished,phase:v.phase==='opening'?'dealing':v.phase==='ron'?(v.myRon?'ron':'resolve'):v.phase};
+ const s={n,length:v.settings.length,limit:v.settings.limit,multi:v.settings.multi,players,dealer:local(v.dealer),turn:local(v.turn),moves:v.moves,honba:v.honba??0,roundHonba:v.roundHonba??0,serial:v.serial,pot:v.pot,wall:Array(v.wallCount).fill(0),last:v.last?{...v.last,i:local(v.last.i)}:null,initialDealer:v.initialDealer,finished:v.finished,phase:v.phase==='opening'?'dealing':v.phase==='ron'?(v.myRon?'ron':'resolve'):v.phase};
  const result=r?{wins:r.wins.map(w=>({i:local(w.i),r:w.r})),from:r.from===null?null:local(r.from),t:r.t,before:order.map(i=>r.before[i]),word:r.word}:null;
  return {s,result,local};
 }
@@ -109,7 +109,7 @@ function receive(nextRoom){
  // The inspection is local UI state. Keep it on other players' updates, but clear it
  // when our own discard is acknowledged (including a timeout) or a new round starts.
  if(newRound||mapped.s.players[0].d.length>(S?.players[0].d.length??0))inspectedColor=-1;
- mapped.s.roundMoves=(g.phase==='result'||g.phase==='end')?(!newRound?S?.roundMoves:undefined):g.moves; S=mapped.s;roundResult=mapped.result;stamp=g.stamp;phase=g.phase;serial=g.serial;
+ mapped.s.roundMoves=Number.isInteger(g.roundMoves)?g.roundMoves:(g.phase==='result'||g.phase==='end')?(!newRound?S?.roundMoves:undefined):g.moves; S=mapped.s;roundResult=mapped.result;stamp=g.stamp;phase=g.phase;serial=g.serial;
  if(g.phase==='opening'){showOpening(g);return}
  if(g.phase==='result'){presentResult(g);return}
  if(g.phase==='end'){epoch++;stopLocalClock();closePop();originalNext();return}

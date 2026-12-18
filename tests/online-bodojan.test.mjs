@@ -253,7 +253,7 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  // Both local editions use the same clickable candidate/detail surface.
  for(let i=0;i<4;i++){
   const b=browsers[i],markup=b.get('role-candidates').innerHTML,match=markup.match(/onclick="showRoleDetail\((\d+)\)"/);
-  assert.ok(match);assert.match(b.get('round').innerHTML,/東1局/);assert.match(b.get('round').innerHTML,/残り4局/);
+  assert.ok(match);assert.match(b.get('round').innerHTML,/東一局/);assert.match(b.get('round').innerHTML,/残り4局/);
   const idx=+match[1];b.run('showRoleDetail('+idx+')');
   assert.equal(b.get('panel').dataset.view,'role-detail');
   assert.ok(b.get('panel').innerHTML.includes((i===1?b.run('roles['+idx+'][0]'):publicRoles[idx])+'</b>'));
@@ -291,4 +291,23 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  for(let i=0;i<4;i++){const b=browsers[i];b.send(g,i===0?5900:8000);assert.equal(b.run('S.phase'),'result');assert.equal(b.run('roundResult.wins[0].i'),(2-i+4)%4);
   if(i===0){assert.equal(b.run('modal'),'role-cutin');assert.match(b.get('panel').innerHTML,/完全支配<\/strong>/);b.fireTimer(2000)}
   assert.equal(b.run('modal'),'result');assert.match(b.get('panel').innerHTML,/ツモ！/);assert.ok(b.get('panel').innerHTML.includes(i===1?'独壇場</div>':'完全支配</div>'));assert.equal(b.run('winHandsRevealed'),true);const backs=['backs-own','backs-left','backs-top','backs-right'][(2-i+4)%4];assert.ok(b.get(backs).classSet.has('opened'));assert.equal((b.get(backs).innerHTML.match(/openface/g)||[]).length,9)}
+});
+
+test('honba is authoritative in online views, preserves completed round and resets after a nondealer win',()=>{
+ const g=fixture();act(g,0,'settings',{settings:{length:2,multi:true,limit:15}});act(g,0,'begin');step(g);
+ g.turn=g.dealer=0;g.players[0].h=Array(9).fill(0);
+ assert.ok(act(g,0,'tsumo'));
+ assert.equal(g.moves,0);assert.equal(g.honba,1);
+ let v=bodojanView(g,'p1');assert.equal(v.roundMoves,0);assert.equal(v.roundHonba,0);assert.equal(v.honba,1);
+ assert.ok(act(g,0,'next',{},g.resultReadyAt));step(g);
+ assert.equal(g.roundHonba,1);
+ g.turn=1;g.initialDealer=false;g.players[1].reach=true;g.players[1].h=Array(9).fill(1);
+ assert.ok(act(g,1,'tsumo'));
+ v=bodojanView(g,'p2');assert.equal(v.roundMoves,0);assert.equal(v.roundHonba,1);assert.equal(v.moves,1);assert.equal(v.honba,0);
+ assert.ok(act(g,0,'next',{},g.resultReadyAt));step(g);
+ g.wall=[];g.turn=g.dealer;g.players[g.turn].h=[0,1,2,3,4,5,6,7,8];
+ g.players.forEach(p=>{p.reach=false;p.initial=false});
+ assert.ok(act(g,g.turn,'discard',{index:8,reach:false}));
+ while(g.phase!=='result')step(g);
+ assert.equal(g.result.wins.length,0);assert.equal(g.roundHonba,0);assert.equal(g.honba,1);assert.equal(g.moves,2);
 });
