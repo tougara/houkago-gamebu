@@ -25,13 +25,13 @@ test('role guidance matches the actual highest-scoring role, including wildcard 
  assert.ok(roleCandidates(h,[],false,true).every(r=>r.missing<=1));
  assert.deepEqual(normal(roleCandidates([0,1,2])),[]);
 });
-test('one-away guidance agrees with exhaustive legal draws across various hands and discard-count restrictions',()=>{
+test('every displayed one-away role is an actual legal draw, even with discard-count restrictions',()=>{
  let state=23;const random=n=>{state=(state*1664525+1013904223)>>>0;return state%n};
  for(let k=0;k<80;k++){
   const remaining=deck(),hand=Array.from({length:8},()=>remaining.splice(random(remaining.length),1)[0]),dead=Array.from({length:20},()=>remaining.splice(random(remaining.length),1)[0]);
   const expected=[...new Set(normal(waits(hand)).filter(x=>hand.filter(t=>t===x.t).length+dead.filter(t=>t===x.t).length<copies[x.t]).map(x=>x.i))].sort((a,b)=>a-b);
   const got=normal(roleCandidates(hand,dead));
-  assert.deepEqual(got.filter(r=>r.missing===1).map(r=>r.i).sort((a,b)=>a-b),expected);
+  assert.ok(got.filter(r=>r.missing===1).every(r=>expected.includes(r.i)));
   assert.ok(got.every((r,i)=>i===0||got[i-1].missing<r.missing||got[i-1].missing===r.missing&&got[i-1].score>=r.score));
  }
 });
@@ -61,4 +61,42 @@ test('round progress follows dealer rotations in 2–4 player games and excludes
  assert.equal(roundProgress({n:4,length:0,moves:0,phase:'result',finished:true}).remaining,0);
  assert.deepEqual(normal(roundProgress({n:4,length:2,moves:3,phase:'result'})),{label:'精算中',remaining:5,final:false});
  assert.equal(roundProgress({n:4,length:1,moves:2,phase:'result',roundMoves:1,finished:true}).remaining,0);
+});
+
+test('named candidates appear only after each specified character has two real copies',()=>{
+ const includes=(hand,i,dead=[])=>roleCandidates(hand,dead).some(r=>r.i===i);
+ // 相棒 / 影の右腕: both pairs required; the completely free set need not be present.
+ const pair=[0,0,1,1,4,6,9,12];
+ assert.ok(includes(pair,13));
+ assert.ok(!includes([0,0,1,4,6,9,12,13],13));
+ assert.ok(!includes([0,0,1,14,4,6,9,12],13));
+ assert.ok(!includes([0,1,1,4,6,9,12,13],13));
+ assert.ok(!includes(pair,13,Array(7).fill(1).concat(14)));
+ // Selecting one required tile for discard immediately removes the qualifying pair.
+ assert.ok(!includes(pair.filter((_,j)=>j!==2).concat(3),13,[1]));
+ // Three named pairs are required for 雄大の右腕左腕 / 組織の三巨頭.
+ assert.ok(includes([0,0,5,5,6,6,2,3],2));
+ assert.ok(!includes([0,0,5,5,6,2,3,4],2));
+ // A real win/valid draw does not change just because the guidance suppresses a speculative role.
+ const singleWithList=[0,0,0,1,14,2,2,2];
+ assert.ok(waits(singleWithList).some(r=>r.t===1&&r.i===13));
+ assert.ok(!includes(singleWithList,13));
+ assert.equal(evaluate(singleWithList.concat(1)).i,13);
+});
+test('generic and special role suggestions have their own partial-set thresholds',()=>{
+ const includes=(hand,i)=>roleCandidates(hand).some(r=>r.i===i);
+ assert.ok(includes([0,0,0,0,0,0,1,2],0));
+ assert.ok(!includes([0,0,0,0,0,1,2,3],0));
+ assert.ok(includes([0,0,0,0,2,2,4,6],6));
+ assert.ok(!includes([0,0,0,2,2,4,6,9],6));
+ // Same-color pairs may consist of different characters in that color.
+ assert.ok(includes([4,4,6,7,9,10,3,12],18));
+ assert.ok(!includes([4,4,6,7,9,3,12,1],18));
+ assert.ok(includes([0,1,2,3,4,5,7,8],19));
+ assert.ok(!includes([0,0,1,1,2,2,3,4],19));
+ // The list's own special role needs two bosses and a separate pair, not overlapping the boss pair.
+ assert.ok(includes([0,0,7,7,4,6,9,12],17));
+ assert.ok(includes([0,0,7,14,4,6,9,12],17));
+ assert.ok(!includes([0,0,7,4,2,9,12,1],17));
+ assert.ok(!includes([0,7,7,14,4,6,9,12],17));
 });
