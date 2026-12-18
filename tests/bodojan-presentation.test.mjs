@@ -91,7 +91,15 @@ test('generic and special role suggestions have their own partial-set thresholds
  assert.ok(!includes([0,0,0,2,2,4,6,9],6));
  // Same-color pairs may consist of different characters in that color.
  assert.ok(includes([4,4,6,7,9,10,3,12],18));
- assert.ok(!includes([4,4,6,7,9,3,12,1],18));
+ // Two different color pairs suffice even if the third set has not formed.
+ assert.ok(includes([4,4,6,7,9,3,12,1],18));
+ assert.ok(includes([4,4,4,4,6,7,8,6],18));
+ assert.ok(includes([6,7,9,10,0,1,2,3],18));
+ assert.ok(!includes([4,4,6,9,3,12,1,0],18));
+ assert.ok(!includes([4,4,6,14,9,3,12,1],18));
+ // The rule still requires three sets of three tiles and awards 120 points.
+ assert.equal(evaluate([4,4,4,6,7,8,9,10,11]).i,18);
+ assert.equal(evaluate([4,4,4,6,7,8,9,10,11]).score,120);
  assert.ok(includes([0,1,2,3,4,5,7,8],19));
  assert.ok(!includes([0,0,1,1,2,2,3,4],19));
  // The list's own special role needs two bosses and a separate pair, not overlapping the boss pair.

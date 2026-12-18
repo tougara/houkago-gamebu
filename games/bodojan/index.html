@@ -631,7 +631,7 @@ body[data-edition="blacklist"] .home-character #pickedName{font-size:clamp(14px,
 .panel[data-view="role-detail"] .role-note{margin:7px 0 0;font-size:clamp(9px,2.55dvh,13px);color:#b5cec1;line-height:1.35}
 .panel[data-view="role-detail"] .detail-clock-note{text-align:center;color:#f2d49c;font-size:clamp(9px,2.5dvh,13px);margin:6px 0 0}
 @media(orientation:portrait){#round .round-rest{font-size:9px}.panel[data-view="role-detail"] .role-example{gap:1px}}
-</style></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.28</small></b><span id="round">CPU試遊版</span></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="home()">設定／終了</button></div></header><main id="table"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><div id="center"><span class="cs" id="cs-top"></span><span class="cs" id="cs-left"></span><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div><span class="cs" id="cs-right"></span><span class="cs" id="cs-own"></span></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></main><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
+</style></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.29</small></b><span id="round">CPU試遊版</span></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="home()">設定／終了</button></div></header><main id="table"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><div id="center"><span class="cs" id="cs-top"></span><span class="cs" id="cs-left"></span><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div><span class="cs" id="cs-right"></span><span class="cs" id="cs-own"></span></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></main><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
 const COLORS=['#e34444','#36a7c5','#ef87b5','#9861cb','#d9b52c','#38a064','#3064ce','#ed9136','#8c2748','#969696'];
 const C=[0,1,2,3,4,5,6,6,6,7,7,7,8,8,9];
 const TYPES=NAMES.map((_,i)=>({n:i,c:C[i]}));
@@ -716,7 +716,7 @@ function hasRoleCore(target,held){
  }
  if(i===0)return colors.some(n=>n>=6);
  if(i===6)return colors.some((n,c)=>n>=4&&colors.some((m,d)=>d!==c&&m>=2));
- if(i===18)return colors.filter(n=>n>=2).length>=3;
+ if(i===18)return colors.filter(n=>n>=2).length>=2;
  if(i===19)return colors.filter(n=>n>=1).length>=6;
  return false;
 }
@@ -758,7 +758,7 @@ try{classicEdition=sessionStorage.getItem(EDITION_KEY)==='classic'}catch{}
 function gameTitle(){return classicEdition?'ボド雀':'ブラックリスト雀'}
 function displayName(i){return (classicEdition?NAMES:PUBLIC_NAMES)[i]??''}
 function displayRoleName(i){return (classicEdition?roles[i]?.[0]:PUBLIC_ROLES[i])??''}
-function gameDescription(){return classicEdition?'仲間の牌をそろえよう。全79枚・リスト1枚・CPU試遊版 v0.28':'巨大犯罪組織を舞台にした戦略型麻雀ゲーム。構成員を集めて役を完成させ、裏社会の頂点を目指せ！ 全79枚・リスト1枚・v0.28'}
+function gameDescription(){return classicEdition?'仲間の牌をそろえよう。全79枚・リスト1枚・CPU試遊版 v0.29':'巨大犯罪組織を舞台にした戦略型麻雀ゲーム。構成員を集めて役を完成させ、裏社会の頂点を目指せ！ 全79枚・リスト1枚・v0.29'}
 function gameTitleSpan(){return '<span data-game-title>'+gameTitle()+'</span>'}
 function characterSpan(i){return '<span data-character="'+i+'">'+displayName(i)+'</span>'}
 function roleNote(){return '各組3枚。リストは全79枚中1枚。特殊役の代用にも使用可能（'+displayRoleName(17)+'は上記条件）。複数成立時は最高得点の1役。例牌は一例。自分が捨てた種類の牌ではロン不可（ツモ可）。'}
@@ -912,4 +912,4 @@ function tryDiscard(i){if(!S||S.turn!==0||S.phase!=='turn'||handLocked())return;
 $('overlay').addEventListener('dblclick',e=>{if(modal==='score')e.preventDefault()});
 window.addEventListener('resize',sizeRivers);if(window.ResizeObserver)new ResizeObserver(sizeRivers).observe($('plane'));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal==='role-detail'){closePop();return}if(modal||!S)return;if(/^[1-9]$/.test(e.key))choose(+e.key-1);else if(e.key==='Enter'&&selected>=0)tryDiscard(selected)});refreshPresentation();home();if(typeof requestIdleCallback==='function')requestIdleCallback(()=>{if(!S)roleTargets()});
-</script><script src="../../online/config.js"></script><script src="online-mode.js?v=28"></script></body></html>
+</script><script src="../../online/config.js"></script><script src="online-mode.js?v=29"></script></body></html>
