@@ -43,7 +43,8 @@ test('2–4 people, unique avatar, host-only settings, private opening; no clien
  }
 });
 test('server validates riichi, waits, timeouts, reserve deductions and stale actions',()=>{
- const g=fixture();act(g,0,'begin');step(g);g.turn=0;
+ const g=fixture();act(g,0,'begin');step(g);g.turn=g.dealer=0;
+ for(const p of g.players.slice(1)){p.h=p.h.slice(0,8);p.drawn=false}
  g.players[0].h=waiting.concat(8);g.players[0].drawn=true;
  const start=g.phaseStart;
  assert.equal(act(g,0,'discard',{index:0,reach:true},start+500),false);
@@ -149,7 +150,7 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  const html=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8'),online=readFileSync(new URL('../games/bodojan/online-mode.js',import.meta.url),'utf8');
  const cpu=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n');
  function browser(id){
-  const nodes=new Map(),timers=[];
+  const nodes=new Map(),timers=[],listeners=new Map(),storage=new Map();
   class El{
    constructor(){this.innerHTML='';this.textContent='';this.dataset={};this.style={setProperty(){}};this.offsetWidth=20;this.clientWidth=0;this.classSet=new Set();this.classList={add:(...a)=>a.forEach(x=>this.classSet.add(x)),remove:(...a)=>a.forEach(x=>this.classSet.delete(x)),toggle:(x,y)=>y?this.classSet.add(x):this.classSet.delete(x)}}
    querySelector(s){return s==='b'?new El():null}querySelectorAll(){return []}append(){}focus(){}addEventListener(){}setAttribute(){}
@@ -157,12 +158,38 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
   const get=id=>{if(!nodes.has(id))nodes.set(id,new El());return nodes.get(id)};
   let socket=null;
   class Socket{static OPEN=1;constructor(){socket=this;this.readyState=1;this.sent=[]}send(x){this.sent.push(JSON.parse(x))}close(){}}
-  const context={console,document:{getElementById:get,createElement:()=>new El(),body:Object.assign(new El(),{dataset:{}}),addEventListener(){},querySelectorAll(){return[]},querySelector:s=>s==='.header-brand'||s.startsWith('header button')?get(s):null},window:{addEventListener(){},HOUKAGO_ONLINE_API_URL:'https://example.com'},localStorage:{getItem(){return null}},sessionStorage:{getItem(){return JSON.stringify({code:'ABCD2345',id,token:'a'.repeat(64)})},removeItem(){}},location:{search:'?online=1&room=ABCD2345',replace(){}},URLSearchParams,WebSocket:Socket,matchMedia:()=>({matches:true}),setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},clearTimeout(){},setInterval:()=>1,clearInterval(){},innerWidth:688,innerHeight:294,confirm:()=>true};
+  const context={console,document:{getElementById:get,createElement:()=>new El(),body:Object.assign(new El(),{dataset:{}}),addEventListener(name,fn){listeners.set(name,fn)},querySelectorAll(){return[]},querySelector:s=>s==='.header-brand'||s.startsWith('header button')?get(s):null},window:{addEventListener(){},HOUKAGO_ONLINE_API_URL:'https://example.com'},localStorage:{getItem(){return null}},sessionStorage:{getItem(k){return k==='houkago-online-session-v1'?JSON.stringify({code:'ABCD2345',id,token:'a'.repeat(64)}):storage.get(k)||null},setItem(k,v){storage.set(k,v)},removeItem(k){storage.delete(k)}},location:{search:'?online=1&room=ABCD2345',replace(){}},URLSearchParams,WebSocket:Socket,matchMedia:()=>({matches:true}),setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},clearTimeout(){},setInterval:()=>1,clearInterval(){},innerWidth:688,innerHeight:294,confirm:()=>true};
   vm.createContext(context);vm.runInContext(cpu,context);vm.runInContext(online,context);vm.runInContext('sound=false',context);
-  return {get,run:expression=>vm.runInContext(expression,context),send:g=>socket.onmessage({data:JSON.stringify({type:'room',room:{code:'ABCD2345',phase:'bodojan',hostId:'p0',members:g.players.map(p=>({id:p.id,name:p.name,connected:true})),bodojan:bodojanView(g,id,g.phase==='result'?g.phaseStart+8000:g.phaseStart)}})}),sent:()=>socket.sent};
+  const title=new El();title.closest=()=>title;
+  return {tapTitle:()=>listeners.get('click')({target:title}),storage,get,run:expression=>vm.runInContext(expression,context),send:g=>socket.onmessage({data:JSON.stringify({type:'room',room:{code:'ABCD2345',phase:'bodojan',hostId:'p0',members:g.players.map(p=>({id:p.id,name:p.name,connected:true})),bodojan:bodojanView(g,id,g.phase==='result'?g.phaseStart+8000:g.phaseStart)}})}),sent:()=>socket.sent};
  }
  const g=fixture(4),browsers=g.players.map(p=>browser(p.id));
- for(let i=0;i<4;i++){const b=browsers[i];b.send(g);assert.match(b.get('panel').innerHTML,/ボド雀 オンライン/);assert.equal(b.get('panel').dataset.view,'online-setup')}
+ const publicNames=['ボス','諜報員','盗賊','道化師','小悪魔','爆弾魔','フィクサー','審判','逃亡者','シスター','狂信者','暗殺者','断罪者','用心棒','リスト'];
+ const publicRoles=['完全支配','禁断の儀式','組織の三巨頭','偽りの判決','闇のサーカス','生死の追走劇','二大勢力','電撃制圧','聖域の影','悪党の密会','悪魔の契約','隠された素顔','戦利品の護衛','影の右腕','爆裂の号令','秘密の共謀','華麗なる悪党','ブラックリスト','三勢力同盟','裏社会の総会'];
+ for(const b of browsers){
+  assert.deepEqual([...b.run('NAMES.map((_,i)=>displayName(i))')],publicNames);
+  assert.deepEqual([...b.run('roles.map((_,i)=>displayRoleName(i))')],publicRoles);
+  assert.equal(b.run('roleDescription(2,roles[2])'),'ボス3枚＋爆弾魔3枚＋フィクサー3枚。');
+  assert.equal(b.run('roleDescription(8,roles[8])'),'シスター3枚＋暗殺者3枚＋オレンジ以外の自由1組。');
+  assert.ok(b.run('roleDescription(17,roles[17])').startsWith('ボスの実牌3枚'));
+  assert.equal(b.run('roles.map((r,i)=>roleDescription(i,r)).some(s=>s.includes("undefined"))'),false);
+ }
+
+ for(let i=0;i<4;i++){const b=browsers[i];b.send(g);assert.ok(b.get('panel').innerHTML.includes('ブラックリスト雀</span> オンライン'));assert.equal(b.get('panel').dataset.view,'online-setup')}
+ // Selecting the hidden edition is local and changes no game commands.
+ browsers[1].tapTitle();assert.equal(browsers[1].run('gameTitle()'),'ブラックリスト雀');
+ browsers[1].tapTitle();
+ assert.equal(browsers[1].storage.get('bodojan.displayEdition'),'classic');
+ assert.equal(browsers[1].run('gameTitle()'),'ボド雀');
+ assert.equal(browsers[1].run('displayName(0)'),'雄大');
+ assert.equal(browsers[1].run('displayRoleName(0)'),'独壇場');
+ assert.equal(browsers[1].run('roleDescription(2,roles[2])'),'雄大3枚＋けんすけ3枚＋トミー3枚。');
+ assert.equal(browsers[0].run('gameTitle()'),'ブラックリスト雀');
+ assert.equal(browsers[1].sent().length,0);
+ browsers[1].tapTitle();browsers[1].tapTitle();
+ assert.equal(browsers[1].run('gameTitle()'),'ブラックリスト雀');
+ assert.equal(browsers[1].storage.has('bodojan.displayEdition'),false);
+ browsers[1].tapTitle();browsers[1].tapTitle();
  act(g,0,'begin');g.turn=g.dealer=2;
  // Give the owner an ordinary non-winning hand so the simulated double tap can discard.
  g.players[2].h=[0,1,2,3,4,5,6,7,8];for(let i of [0,1,3])g.players[i].h=[0,0,1,1,2,2,3,4];
@@ -173,5 +200,5 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  browsers[2].run('reachSkipped=true;tsumoSkipped=true;tryDiscard(8)');assert.equal(browsers[2].sent().at(-1).action,'discard');assert.equal(browsers[2].sent().at(-1).index,8);assert.equal(browsers[2].sent().at(-1).stamp,g.stamp);assert.ok(!('hand' in browsers[2].sent().at(-1)));
  // A public tsumo by server seat 2 opens the correct rotated hand on every screen.
  g.players[2].h=Array(9).fill(0);g.initialDealer=true;assert.equal(act(g,2,'tsumo'),true);
- for(let i=0;i<4;i++){const b=browsers[i];b.send(g);assert.equal(b.run('S.phase'),'result');assert.equal(b.run('roundResult.wins[0].i'),(2-i+4)%4);assert.match(b.get('panel').innerHTML,/ツモ！/);assert.equal(b.run('winHandsRevealed'),true);const backs=['backs-own','backs-left','backs-top','backs-right'][(2-i+4)%4];assert.ok(b.get(backs).classSet.has('opened'));assert.equal((b.get(backs).innerHTML.match(/openface/g)||[]).length,9)}
+ for(let i=0;i<4;i++){const b=browsers[i];b.send(g);assert.equal(b.run('S.phase'),'result');assert.equal(b.run('roundResult.wins[0].i'),(2-i+4)%4);assert.match(b.get('panel').innerHTML,/ツモ！/);assert.ok(b.get('panel').innerHTML.includes(i===1?'独壇場</div>':'完全支配</div>'));assert.equal(b.run('winHandsRevealed'),true);const backs=['backs-own','backs-left','backs-top','backs-right'][(2-i+4)%4];assert.ok(b.get(backs).classSet.has('opened'));assert.equal((b.get(backs).innerHTML.match(/openface/g)||[]).length,9)}
 });

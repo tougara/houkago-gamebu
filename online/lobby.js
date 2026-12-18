@@ -10,7 +10,7 @@ const names={
  'kankaku-meter':'感覚メーター','pitadome-challenge':'ピタ止めチャレンジ',
  'link-burst':'リンクバースト！','nise-transfer-student':'ニセ転校生を探せ！',
  'gesture-battle':'ジェスチャーバトル','word-wolf':'ことばのオオカミ','sabotage':'サボタージュ',
- 'shusse-race':'副長を目指せ！（試作）','bodojan':'ボド雀'
+ 'shusse-race':'副長を目指せ！（試作）','bodojan':'ブラックリスト雀'
 };
 const STORE='houkago-online-session-v1';
 const base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
@@ -21,7 +21,7 @@ if(/^[A-Z2-9]{8}$/.test(supplied))$('code').value=supplied;
 const preferred=new URLSearchParams(location.search).get('game');
 if(names[preferred])$('game').value=preferred;
 const onlineUI=window.HoukagoOnlineUI;
-function notice(text,good=false){onlineUI.notice('notice',text,good)}
+function notice(text,good=false){onlineUI.notice('notice',text==='ボド雀は4人までだよ'?'ブラックリスト雀は4人までだよ':text,good)}
 function connected(value,phase='reconnecting'){
  onlineUI.connection('connection',value?'connected':phase);
  $('ready').disabled=!value;
@@ -70,7 +70,7 @@ $('create').addEventListener('click',async()=>{
  const name=nameInput();if(!name||!configured)return;
  busy(true);notice('部屋を作成中…',true);
  try{
-  if($('game').value==='bodojan'){const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(!health.ok||health.version<13)throw Error('ボド雀の通信サーバー更新待ちだよ。')}
+  if($('game').value==='bodojan'){const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(!health.ok||health.version<13)throw Error('ブラックリスト雀の通信サーバー更新待ちだよ。')}
   enter(await post('/api/rooms',{name,icon,gameId:$('game').value}))
  }
  catch(error){notice(error.message);busy(false)}
@@ -112,7 +112,7 @@ function draw(){
  hostStart.hidden=!host||!supported;
  hostStart.textContent=(names[room.gameId]||room.gameId)+' の画面へ進む';
  hostStart.disabled=!room.allReady||room.members.length<minimum||tooMany||ws?.readyState!==WebSocket.OPEN;
- $('waiting').textContent=tooMany?(room.gameId==='link-burst'?'リンクバースト！は2人専用。ホストが人数を調整してね。':room.gameId==='bodojan'?'ボド雀は最大4人まで。人数を調整してね。':'このゲームは最大6人まで。ホストが人数を調整してね。'):room.members.length<minimum&&supported?
+ $('waiting').textContent=tooMany?(room.gameId==='link-burst'?'リンクバースト！は2人専用。ホストが人数を調整してね。':room.gameId==='bodojan'?'ブラックリスト雀は最大4人まで。人数を調整してね。':'このゲームは最大6人まで。ホストが人数を調整してね。'):room.members.length<minimum&&supported?
    'このゲームは'+minimum+'人以上で遊べるよ。友達を招待してね。':
    room.allReady?(supported?'全員準備OK！ ホストが進むと全員同時に移動するよ。':'このゲームのオンライン版は準備中だよ。'):
    '全員が準備OKになったらホストがゲーム画面に進めるよ。';
@@ -168,7 +168,7 @@ $('start-secret').addEventListener('click',async()=>{
  if(room?.phase!=='lobby'||!room.allReady)return;
  if(room.gameId==='bodojan'&&room.members.length>=2&&room.members.length<=4){
   try{const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());
-   if(!health.ok||health.version<13){notice('ボド雀の通信サーバー更新待ちだよ。');return}
+   if(!health.ok||health.version<13){notice('ブラックリスト雀の通信サーバー更新待ちだよ。');return}
   }catch{notice('通信サーバーを確認できないよ。');return}
   send({type:'bodojan-start'});
  }else if(room.gameId==='shusse-race'&&room.members.length>=2&&room.members.length<=6){
