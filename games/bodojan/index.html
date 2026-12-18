@@ -682,7 +682,7 @@ body[data-edition="blacklist"] .home-character #pickedName{font-size:clamp(14px,
 .role-test-actions{display:flex;justify-content:center;gap:6px}
 @media(orientation:portrait){.role-test-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-/* v0.32: fit the actual visible viewport; preserve the existing landscape layout.
+/* v0.33: fit the actual visible viewport; preserve the existing landscape layout.
    Explicit pixel sizing avoids unbounded intrinsic images on old iPad Safari. */
 html,body{width:100%;height:100%;overflow:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #game{height:var(--viewport-height,100vh);min-width:0;min-height:0;max-height:100%;padding-top:4px;padding-bottom:4px;padding-top:max(4px,env(safe-area-inset-top));padding-bottom:max(4px,env(safe-area-inset-bottom));padding-left:6px;padding-right:6px;padding-left:max(6px,env(safe-area-inset-left));padding-right:max(6px,env(safe-area-inset-right))}
@@ -780,7 +780,32 @@ html,body{width:100%;height:100%;overflow:hidden;-webkit-text-size-adjust:100%;t
 @supports not (width:1cqw){
  .tile .name,.role-example .name,.winpanel .resulttiles .tile .name{font-size:clamp(6px,1.5vw,11px);overflow:hidden}
 }
-</style></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.32</small></b><span id="round">CPU試遊版</span></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="home()">設定／終了</button></div></header><main id="table"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><div id="center"><span class="cs" id="cs-top"></span><span class="cs" id="cs-left"></span><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div><span class="cs" id="cs-right"></span><span class="cs" id="cs-own"></span></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></main><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
+
+/* v0.33: the match intro must fit its cards, not just the playing field. */
+.panel[data-view="intro"]{max-height:calc(var(--viewport-height,100vh) - 16px)}
+.introgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.introcard{min-width:0;padding:3px 6%;gap:clamp(3px,1vw,8px)}
+.introcard .avatar{max-width:48%;min-width:0}
+.introcard b{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.introcard small{line-height:1.15;overflow-wrap:anywhere}
+@media(orientation:portrait){
+ .panel[data-view="intro"]{width:min(96vw,620px);padding:clamp(7px,2vw,15px)}
+ .introgrid{gap:5px}
+ .introcard{min-height:0;flex-direction:column;justify-content:flex-start;gap:3px;padding:5px 4px;clip-path:none;border-radius:6px}
+ .introcard .avatar{width:min(100%,145px);max-width:100%;height:min(19vh,30vw,145px);height:min(calc(var(--viewport-vh,1vh)*19),30vw,145px)}
+ .introcard b{font-size:clamp(12px,3.8vw,21px);line-height:1.15;text-align:center;width:100%}
+ .introcard small{font-size:clamp(9px,2.8vw,14px);margin-top:2px}
+ .introgrid[data-count="3"] .introcard:nth-child(3){grid-column:1/-1;width:calc(50% - 2.5px);justify-self:center}
+ /* Give the victory banner its own row; it no longer hides names or faces. */
+ .introtitle{position:relative;grid-column:1/-1;grid-row:2;left:auto;top:auto;justify-self:center;align-self:center;transform:rotate(-3deg);font-size:clamp(24px,min(8vw,7vh),52px);padding:1px 18px;margin:3px 0;line-height:1.15}
+ .panel[data-view="intro"]>button{margin:6px 0 0;padding:5px 16px;font-size:clamp(12px,3.6vw,16px)}
+}
+@media(orientation:portrait) and (max-height:500px){
+ .introcard .avatar{height:min(calc(var(--viewport-vh,1vh)*17),26vw,94px)}
+ .introcard{padding:3px;gap:2px}
+ .introtitle{margin:1px 0}
+}
+</style></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.33</small></b><span id="round">CPU試遊版</span></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="home()">設定／終了</button></div></header><main id="table"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><div id="center"><span class="cs" id="cs-top"></span><span class="cs" id="cs-left"></span><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div><span class="cs" id="cs-right"></span><span class="cs" id="cs-own"></span></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></main><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
 const COLORS=['#e34444','#36a7c5','#ef87b5','#9861cb','#d9b52c','#38a064','#3064ce','#ed9136','#8c2748','#969696'];
 const C=[0,1,2,3,4,5,6,6,6,7,7,7,8,8,9];
 const TYPES=NAMES.map((_,i)=>({n:i,c:C[i]}));
@@ -907,7 +932,7 @@ try{classicEdition=sessionStorage.getItem(EDITION_KEY)==='classic'}catch{}
 function gameTitle(){return classicEdition?'ボド雀':'ブラックリスト雀'}
 function displayName(i){return (classicEdition?NAMES:PUBLIC_NAMES)[i]??''}
 function displayRoleName(i){return (classicEdition?roles[i]?.[0]:PUBLIC_ROLES[i])??''}
-function gameDescription(){return classicEdition?'仲間の牌をそろえよう。全79枚・リスト1枚・CPU試遊版 v0.32':'巨大犯罪組織を舞台にした戦略型麻雀ゲーム。構成員を集めて役を完成させ、裏社会の頂点を目指せ！ 全79枚・リスト1枚・v0.32'}
+function gameDescription(){return classicEdition?'仲間の牌をそろえよう。全79枚・リスト1枚・CPU試遊版 v0.33':'巨大犯罪組織を舞台にした戦略型麻雀ゲーム。構成員を集めて役を完成させ、裏社会の頂点を目指せ！ 全79枚・リスト1枚・v0.33'}
 function gameTitleSpan(){return '<span data-game-title>'+gameTitle()+'</span>'}
 function characterSpan(i){return '<span data-character="'+i+'">'+displayName(i)+'</span>'}
 function roleNote(){return '各組3枚。リストは全79枚中1枚。特殊役の代用にも使用可能（'+displayRoleName(17)+'は上記条件）。複数成立時は最高得点の1役。例牌は一例。自分が捨てた種類の牌ではロン不可（ツモ可）。'}
@@ -1041,7 +1066,7 @@ function closeThemes(){let d=homeDraft;homeDraft=null;home();if(d)for(let k in d
 applyTheme();
 function returnHome(){S=null;home()}
 function start(){let n=+$('count').value,avatars=shuffle(Array.from({length:14},(_,i)=>i).filter(i=>i!==avatarChoice));S={n,limit:+$('limit').value,length:+$('length').value,multi:!!+$('multi').value,players:Array.from({length:n},(_,i)=>({name:i?'CPU '+i:'あなた',avatar:i?avatars[i-1]:avatarChoice,score:1000,h:[],d:[],reach:false,initial:false})),dealer:Math.floor(Math.random()*n),moves:0,serial:0,pot:0,phase:'setup'};epoch++;showIntro()}
-function showIntro(){S.phase='intro';pop('<div class="introgrid">'+S.players.map((p,i)=>'<div class="introcard '+(i===0?'minecard':'')+'">'+avatar(p.avatar)+'<b>'+p.name+'<small>'+characterSpan(p.avatar)+(i===S.dealer?'　親':'')+'</small></b></div>').join('')+'<div class="introtitle">勝負</div></div><button class="gold" onclick="finishIntro()">開始する</button>','intro');later(finishIntro,2300)}
+function showIntro(){S.phase='intro';pop('<div class="introgrid" data-count="'+S.n+'">'+S.players.map((p,i)=>'<div class="introcard '+(i===0?'minecard':'')+'">'+avatar(p.avatar)+'<b>'+p.name+'<small>'+characterSpan(p.avatar)+(i===S.dealer?'　親':'')+'</small></b></div>').join('')+'<div class="introtitle">勝負</div></div><button class="gold" onclick="finishIntro()">開始する</button>','intro');later(finishIntro,2300)}
 function finishIntro(){if(!S||S.phase!=='intro')return;closePop();newRound()}
 const dealInterval=110;
 function openingStatus(){return S?.phase==='dealing'?'配牌中…':S?.phase==='sorting'?'手牌を整理中…':S?.phase==='ready'?'対局開始':''}
@@ -1152,4 +1177,4 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal==='role-detai
 refreshPresentation();
 if(roleTestMode){showRoleTestMenu();const requested=roleTestParams.get('role');if(requested!==null&&/^\d+$/.test(requested))playRoleTest(+requested)}else home();
 if(!roleTestMode&&typeof requestIdleCallback==='function')requestIdleCallback(()=>{if(!S)roleTargets()});
-</script><script src="../../online/config.js"></script><script src="online-mode.js?v=32"></script></body></html>
+</script><script src="../../online/config.js"></script><script src="online-mode.js?v=33"></script></body></html>

@@ -56,3 +56,19 @@ test('visible viewport changes update geometry, independently of game state or m
  vm.runInContext('resizeGame()',context);
  assert.equal(rootVars.get('--viewport-height'),'844px');
 });
+
+test('viewport preview scales the entire simulated screen, including its border, into the real host',()=>{
+ const preview=readFileSync(new URL('./bodojan-viewport.html',import.meta.url),'utf8');
+ const ctx=vm.createContext({});
+ vm.runInContext(preview.slice(preview.indexOf('function previewFit('),preview.indexOf('function fit()')),ctx);
+ const fit=vm.runInContext('previewFit',ctx);
+ for(const [w,h] of [[390,720],[320,450],[688,294],[640,245],[1024,768],[768,900]]){
+  for(const [aw,ah] of [[304,365],[374,530],[640,230],[1008,690],[1300,850]]){
+   const f=fit(w,h,aw,ah);
+   assert.ok(f.scale>0&&f.scale<=1);
+   assert.ok(f.width<=aw+.00001&&f.height<=ah+.00001);
+   assert.ok(Math.abs(f.width/f.height-(w+2)/(h+2))<.000001);
+  }
+ }
+ assert.equal(fit(390,720,1000,900).scale,1);
+});
