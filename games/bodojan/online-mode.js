@@ -78,8 +78,14 @@ function presentResult(v){
  if(!wins.length){if(elapsed>=1200)showWinResult();else{flash(word);later(showWinResult,1200-elapsed)}return}
  $('table').classList.add('winhold');
  if(from!==null)document.querySelectorAll('#plane .tile.last').forEach(el=>el.classList.add('win-tile'));
- const showFinal=()=>{winHandsRevealed=true;$('table').classList.add('revealing');render();showWinResult()};
- if(elapsed>=cut+(from===null?0:1000)+2400){showFinal();return}
+ const revealAt=cut+(from===null?0:1000),roleAt=revealAt+2400;
+ // On reconnect, resume the public result timeline without replaying completed roles.
+ if(elapsed>=revealAt){
+  winHandsRevealed=true;$('table').classList.add('revealing');render();
+  if(elapsed>=roleAt)showRoleCutins(elapsed-roleAt);
+  else later(showRoleCutins,roleAt-elapsed);
+  return;
+ }
  flash(word,wins[0].i,wins.some(w=>w.r.score===600));$('flash').classList.add('winfx');
  later(()=>{$('flash').classList.remove('show','winfx');if(from===null){revealWinHands();return}playRonBeam(from,wins);later(()=>{clearRonBeam();revealWinHands()},1000)},Math.max(0,cut-elapsed));
 }
