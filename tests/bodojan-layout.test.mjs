@@ -1,0 +1,58 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+
+const html=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8');
+const layout=html.slice(html.indexOf('function fitHandLayout('),html.indexOf('let riverColumns='));
+const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
+const vars=new Map(),rootVars=new Map();
+let riverResizes=0;
+const row={clientWidth:0,clientHeight:0,style:{setProperty(k,v){vars.set(k,parseFloat(v))}}};
+const context={innerWidth:688,innerHeight:294,window:{},document:{documentElement:{style:{setProperty(k,v){rootVars.set(k,v)}}}},$(){return row},getComputedStyle:()=>({paddingLeft:'1px',paddingRight:'1px',paddingTop:'1px',paddingBottom:'4px'}),sizeRivers(){riverResizes++}};
+vm.createContext(context);vm.runInContext(layout,context);
+
+function geometry(w,h){
+ const landscape=w>h,game=Math.min(w,1800)-12;
+ if(landscape){
+  const narrow=w<=560;
+  const left=narrow?clamp(w*.16,65,90):clamp(w*.165,94,225);
+  const right=narrow?clamp(w*.21,85,119):clamp(w*.20,119,280);
+  return {width:game-left-right-(narrow?6:8),height:clamp(h*.28,76,170)};
+ }
+ const bottom=h<=500?125:clamp(w*.39,133,215);
+ return {width:game,height:bottom-(h<=500?60:Math.max(66,bottom*.44))-4};
+}
+
+test('nine physical tiles and own panel fit narrow, landscape-phone, portrait, tablet and desktop hand rows',()=>{
+ for(const [w,h] of [[320,450],[360,640],[390,844],[412,800],[540,720],[768,1024],[640,245],[688,294],[800,360],[500,260],[1024,768],[1180,820],[1366,768],[1920,1080],[2732,2048]]){
+  const g=geometry(w,h);
+  row.clientWidth=Math.floor(g.width);row.clientHeight=Math.floor(g.height);
+  context.innerWidth=w;context.innerHeight=h;
+  context.window.visualViewport={width:w,height:h,scale:1};
+  vm.runInContext('resizeGame()',context);
+  const mine=vars.get('--fit-mine'),tw=vars.get('--fit-tile'),th=vars.get('--fit-tile-height');
+  assert.ok(tw>0&&th>0,`${w}x${h}: tile has a physical size`);
+  assert.ok(mine+tw*9+30<=row.clientWidth-2+.001,`${w}x${h}: nine tiles plus draw gap fit`);
+  assert.ok(th+8<=row.clientHeight-5+.001,`${w}x${h}: tile height plus lift fits`);
+  assert.ok(Math.abs(tw/th-.72)<.00001);
+  assert.equal(rootVars.get('--viewport-height'),h+'px');
+ }
+});
+test('visible viewport changes update geometry, independently of game state or modern CSS units',()=>{
+ const start=riverResizes;
+ context.innerWidth=1024;context.innerHeight=768;context.window.visualViewport={width:1024,height:690,scale:1};
+ row.clientWidth=610;row.clientHeight=160;
+ vm.runInContext('resizeGame()',context);
+ const before=vars.get('--fit-tile');
+ assert.equal(rootVars.get('--viewport-height'),'690px');
+ context.innerWidth=390;context.innerHeight=844;context.window.visualViewport={width:390,height:720,scale:1};
+ row.clientWidth=378;row.clientHeight=85;
+ vm.runInContext('resizeGame()',context);
+ assert.ok(vars.get('--fit-tile')<before);
+ assert.equal(rootVars.get('--viewport-height'),'720px');
+ assert.equal(riverResizes,start+2);
+ context.window.visualViewport=undefined;
+ vm.runInContext('resizeGame()',context);
+ assert.equal(rootVars.get('--viewport-height'),'844px');
+});
