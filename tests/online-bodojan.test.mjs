@@ -191,6 +191,12 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
    assert.ok(preview.get('panel').innerHTML.includes('data-role="'+role+'"'));
    assert.ok(preview.get('panel').innerHTML.includes(preview.run('displayRoleName('+role+')')+'</strong>'));
    assert.ok(preview.get('panel').innerHTML.includes('cutin-character'));
+   for(const [roleIndex,order] of [[2,[5,0,6]],[9,[2,0,3]]]){
+    if(role!==roleIndex)continue;
+    assert.deepEqual([...preview.run('roleSceneCast(roundResult.wins[0].r,S.players[0].h)')],order);
+    const rendered=[...preview.get('panel').innerHTML.matchAll(/data-character-alt="(\d+)"/g)].map(m=>+m[1]);
+    assert.deepEqual(rendered,order);
+   }
    if(role===13){
     assert.deepEqual([...preview.run('roleSceneCast(roundResult.wins[0].r,S.players[0].h)')],[0,1]);
     const markup=preview.get('panel').innerHTML;
