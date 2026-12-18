@@ -10,7 +10,7 @@ const names={
  'kankaku-meter':'感覚メーター','pitadome-challenge':'ピタ止めチャレンジ',
  'link-burst':'リンクバースト！','nise-transfer-student':'ニセ転校生を探せ！',
  'gesture-battle':'ジェスチャーバトル','word-wolf':'ことばのオオカミ','sabotage':'サボタージュ',
- 'shusse-race':'副長を目指せ！（試作）'
+ 'shusse-race':'副長を目指せ！（試作）','bodojan':'ボド雀'
 };
 const STORE='houkago-online-session-v1';
 const base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
@@ -69,7 +69,10 @@ function enter(answer){
 $('create').addEventListener('click',async()=>{
  const name=nameInput();if(!name||!configured)return;
  busy(true);notice('部屋を作成中…',true);
- try{enter(await post('/api/rooms',{name,icon,gameId:$('game').value}))}
+ try{
+  if($('game').value==='bodojan'){const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(!health.ok||health.version<13)throw Error('ボド雀の通信サーバー更新待ちだよ。')}
+  enter(await post('/api/rooms',{name,icon,gameId:$('game').value}))
+ }
  catch(error){notice(error.message);busy(false)}
 });
 $('join').addEventListener('click',async()=>{
@@ -83,8 +86,9 @@ $('join').addEventListener('click',async()=>{
 const send=command=>{if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify(command))};
 function draw(){
  if(!room)return;
- if((room.phase==='secret'||room.phase==='nise'||room.phase==='wolf'||room.phase==='pita'||room.phase==='meter'||room.phase==='tower'||room.phase==='link'||room.phase==='sabotage'||room.phase==='rise')&&session?.code){
+ if((room.phase==='secret'||room.phase==='nise'||room.phase==='wolf'||room.phase==='pita'||room.phase==='meter'||room.phase==='tower'||room.phase==='link'||room.phase==='sabotage'||room.phase==='rise'||room.phase==='bodojan')&&session?.code){
    stopSocket();
+   if(room.phase==='bodojan'){location.replace('../games/bodojan/?online=1&room='+encodeURIComponent(session.code));return}
    const page=room.phase==='rise'?'shusse-race':room.phase==='sabotage'?'sabotage':room.phase==='nise'?'nise-transfer-student':room.phase==='wolf'?'word-wolf':room.phase==='pita'?'pitadome-challenge':room.phase==='meter'?'kankaku-meter':room.phase==='tower'?'kyokasho-tower':room.phase==='link'?'link-burst':'minna-wa-docchi';
    location.replace('./'+page+'/?room='+encodeURIComponent(session.code));
    return;
@@ -102,13 +106,13 @@ function draw(){
  $('ready').textContent=self?.ready?'準備完了を取り消す':'準備完了にする';
  $('ready').disabled=ws?.readyState!==WebSocket.OPEN;
  const hostStart=$('start-secret');
- const supported=['minna-wa-docchi','nise-transfer-student','word-wolf','pitadome-challenge','kankaku-meter','kyokasho-tower','link-burst','sabotage','shusse-race'].includes(room.gameId);
+ const supported=['minna-wa-docchi','nise-transfer-student','word-wolf','pitadome-challenge','kankaku-meter','kyokasho-tower','link-burst','sabotage','shusse-race','bodojan'].includes(room.gameId);
  const minimum=['nise-transfer-student','word-wolf'].includes(room.gameId)?3:room.gameId==='sabotage'?4:2;
- const tooMany=(room.gameId==='kyokasho-tower'&&room.members.length>6)||(room.gameId==='shusse-race'&&room.members.length>6)||(room.gameId==='link-burst'&&room.members.length>2);
+ const tooMany=(room.gameId==='kyokasho-tower'&&room.members.length>6)||(room.gameId==='shusse-race'&&room.members.length>6)||(room.gameId==='link-burst'&&room.members.length>2)||(room.gameId==='bodojan'&&room.members.length>4);
  hostStart.hidden=!host||!supported;
  hostStart.textContent=(names[room.gameId]||room.gameId)+' の画面へ進む';
  hostStart.disabled=!room.allReady||room.members.length<minimum||tooMany||ws?.readyState!==WebSocket.OPEN;
- $('waiting').textContent=tooMany?(room.gameId==='link-burst'?'リンクバースト！は2人専用。ホストが人数を調整してね。':'このゲームは最大6人まで。ホストが人数を調整してね。'):room.members.length<minimum&&supported?
+ $('waiting').textContent=tooMany?(room.gameId==='link-burst'?'リンクバースト！は2人専用。ホストが人数を調整してね。':room.gameId==='bodojan'?'ボド雀は最大4人まで。人数を調整してね。':'このゲームは最大6人まで。ホストが人数を調整してね。'):room.members.length<minimum&&supported?
    'このゲームは'+minimum+'人以上で遊べるよ。友達を招待してね。':
    room.allReady?(supported?'全員準備OK！ ホストが進むと全員同時に移動するよ。':'このゲームのオンライン版は準備中だよ。'):
    '全員が準備OKになったらホストがゲーム画面に進めるよ。';
@@ -162,7 +166,12 @@ $('sabotage-settings').addEventListener('click',event=>{
 });
 $('start-secret').addEventListener('click',async()=>{
  if(room?.phase!=='lobby'||!room.allReady)return;
- if(room.gameId==='shusse-race'&&room.members.length>=2&&room.members.length<=6){
+ if(room.gameId==='bodojan'&&room.members.length>=2&&room.members.length<=4){
+  try{const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());
+   if(!health.ok||health.version<13){notice('ボド雀の通信サーバー更新待ちだよ。');return}
+  }catch{notice('通信サーバーを確認できないよ。');return}
+  send({type:'bodojan-start'});
+ }else if(room.gameId==='shusse-race'&&room.members.length>=2&&room.members.length<=6){
   try{const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());
    if(!health.ok||health.version<12){notice('出世競争の通信サーバー更新待ちだよ。');return}
   }catch{notice('通信サーバーを確認できないよ。');return}

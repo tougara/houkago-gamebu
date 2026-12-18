@@ -1,0 +1,160 @@
+/* ボド雀 ONLINE — the existing CPU renderer, with server-owned game state.
+ * No wall tiles or other unrevealed hands are ever downloaded. */
+(()=>{
+'use strict';
+const params=new URLSearchParams(location.search);
+if(params.get('online')!=='1')return;
+const STORE='houkago-online-session-v1',base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
+let session;try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
+const requested=params.get('room')||'';
+const lobbyURL=code=>'../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan');
+if(!session||!/^[A-Z2-9]{8}$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||(requested&&session.code!==requested)||!/^https?:\/\/(?:[a-z0-9.-]+)(?::\d+)?$/i.test(base)){
+ location.replace(lobbyURL(requested));return;
+}
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let room=null,g=null,socket=null,retry=0,retryTimer=null,leaving=false,busy=false,stamp=null,phase=null,serial=null;
+let autoSent='',avatarPicker=false,notice='',statusText='接続中',clockInterval=null,exitPrevious=null,lastPlayedDiscard=null,serverOffset=0;
+const originalChoose=choose,originalTry=tryDiscard,originalReach=toggleReach,originalNext=nextRound,originalScore=showScoreResult,originalRoles=showRoles;
+document.body.classList.add('online-mode','online-offline');
+const status=document.createElement('span');status.className='online-status';status.id='online-status';status.textContent=statusText;status.title='ルーム '+session.code;
+document.querySelector('.header-brand').append(status);
+document.querySelector('header button[onclick="home()"]').textContent='退室';
+const connected=()=>socket?.readyState===WebSocket.OPEN;
+const isHost=()=>room?.hostId===session.id;
+function setStatus(value){statusText=value;status.textContent=value;status.title='ルーム '+session.code;document.body.classList.toggle('online-offline',value!=='オンライン')}
+function message(text){notice=text||'';let el=$('online-message');if(el)el.textContent=notice;else if(notice){status.textContent=notice;status.title=notice}}
+function send(action,extra={},wait=true){
+ if(!connected()||!g){message('再接続を待ってね');return false}
+ if(wait&&busy)return false;
+ try{socket.send(JSON.stringify({type:'bodojan-action',action,stamp:g.stamp,...extra}));if(wait)busy=true;return true}catch{message('通信に失敗したよ');return false}
+}
+function stopSocket(){clearTimeout(retryTimer);retryTimer=null;if(socket){const old=socket;socket=null;old.onclose=null;try{old.close()}catch{}}}
+function goLobby(clear=false){leaving=true;stopSocket();clearInterval(clockInterval);epoch++;stopClock();if(clear)sessionStorage.removeItem(STORE);location.replace(lobbyURL(clear?'':session.code))}
+function stopLocalClock(){clearInterval(clockInterval);clockInterval=null;stopClock();clockText='';showBoardClock()}
+function syncClock(){
+ stopLocalClock();if(!S||!g)return;
+ reserveMs=g.myReserve??20000;
+ if(!g.myClock||!connected())return;
+ const c=g.myClock;clockRun={start:c.start-serverOffset,reserve:c.reserve,limit:S.limit*1000};clockText=S.limit+'秒';
+ showBoardClock();clockInterval=setInterval(()=>{if(!S||!g?.myClock||!connected()){stopLocalClock();return}let c=clockParts();clockText=c.base+'秒';showBoardClock()},100);
+}
+function setup(){
+ if(!g||g.phase!=='setup')return;S=null;const me=g.players.find(p=>p.id===session.id),host=isHost(),all=room.members.every(m=>m.connected);
+ const playerCards=g.players.map(p=>{let member=room.members.find(m=>m.id===p.id);return '<div class="online-player">'+avatar(p.avatar)+'<div style="min-width:0;display:grid"><strong>'+esc(p.name)+(p.id===session.id?'（自分）':'')+'</strong><small>'+esc(NAMES[p.avatar])+(p.id===room.hostId?' / ホスト':'')+(member?.connected?'':' / 接続待ち')+'</small></div></div>'}).join('');
+ if(avatarPicker){
+  pop('<div class="online-setup"><div class="online-head"><h2>使用キャラクターを変更</h2><button onclick="bodoCloseAvatar()">戻る</button></div><div class="avatarpicker">'+NAMES.map((name,i)=>{let used=g.players.some(p=>p.id!==session.id&&p.avatar===i);return '<button '+(used?'disabled':'')+' class="'+(i===me.avatar?'chosen':'')+'" onclick="bodoAvatar('+i+')">'+avatar(i)+'<span>'+esc(name)+'</span></button>'}).join('')+'</div><p class="online-message" id="online-message">'+esc(notice||'他の人が使用中のキャラクターは選べません。')+'</p></div>','online-setup');return;
+ }
+ const options=(values,current)=>values.map(([v,label])=>'<option value="'+v+'" '+(String(v)===String(current)?'selected':'')+'>'+label+'</option>').join('');
+ const disable=host&&connected()?'':'disabled';
+ pop('<div class="online-setup"><div class="online-head"><h2>ボド雀 オンライン</h2><button onclick="home()">退室</button></div><div class="online-players">'+playerCards+'</div><div class="settings"><label>対局<select '+disable+' onchange="bodoSettings()" id="bodo-length">'+options([[0,'1局勝負'],[1,'親1周'],[2,'親2周']],g.settings.length)+'</select></label><label>同時ロン<select '+disable+' onchange="bodoSettings()" id="bodo-multi">'+options([[1,'全員ロン'],[0,'頭ハネ']],g.settings.multi?1:0)+'</select></label><label>持ち時間<select '+disable+' onchange="bodoSettings()" id="bodo-limit">'+options([[5,'5秒＋予備20秒'],[10,'10秒＋予備20秒'],[15,'15秒＋予備20秒']],g.settings.limit)+'</select></label></div><div class="home-actions" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button onclick="bodoOpenAvatar()">キャラ変更</button><button onclick="showRoles()">役一覧</button>'+(host?'<button class="gold" onclick="bodoBegin()" '+(all&&connected()?'':'disabled')+'>対局開始</button>':'<button disabled>ホスト待ち</button>')+'</div><p class="online-message" id="online-message">'+esc(notice||(all?'ルーム '+session.code+' / '+g.players.length+'人対戦':'全員の接続を待っています'))+'</p></div>','online-setup');
+}
+window.bodoOpenAvatar=()=>{avatarPicker=true;setup()};
+window.bodoCloseAvatar=()=>{avatarPicker=false;setup()};
+window.bodoAvatar=i=>{if(send('avatar',{avatar:i})){avatarPicker=false;message('反映中…')}};
+window.bodoSettings=()=>{send('settings',{settings:{length:+$('bodo-length').value,multi:$('bodo-multi').value==='1',limit:+$('bodo-limit').value}})};
+window.bodoBegin=()=>send('begin');
+function makeState(v){
+ const n=v.players.length,me=v.players.findIndex(p=>p.id===session.id),local=i=>(i-me+n)%n,order=Array.from({length:n},(_,j)=>(j+me)%n);
+ let r=v.result;
+ // Placeholder values only reserve slots. paintStandingHand renders CPU/opponent
+ // backs without a face unless the server publicly reveals the winning hand.
+ const players=order.map((i,j)=>{const p=v.players[i];return {name:j===0?'あなた':esc(p.name),avatar:p.avatar,score:p.score,h:p.hand?.slice()||Array(p.count).fill(0),d:p.d.map(x=>({...x})),reach:p.reach,drawn:p.drawn,first:!!p.first,initial:!!p.initial}});
+ const s={n,length:v.settings.length,limit:v.settings.limit,multi:v.settings.multi,players,dealer:local(v.dealer),turn:local(v.turn),moves:v.moves,serial:v.serial,pot:v.pot,wall:Array(v.wallCount).fill(0),last:v.last?{...v.last,i:local(v.last.i)}:null,initialDealer:v.initialDealer,finished:v.finished,phase:v.phase==='opening'?'dealing':v.phase==='ron'?(v.myRon?'ron':'resolve'):v.phase};
+ const result=r?{wins:r.wins.map(w=>({i:local(w.i),r:w.r})),from:r.from===null?null:local(r.from),t:r.t,before:order.map(i=>r.before[i]),word:r.word}:null;
+ return {s,result,local};
+}
+function showOpening(v){
+ epoch++;stopLocalClock();clearRonBeam();resetWinHands();$('table').classList.remove('winhold');closePop();
+ const elapsed=Math.max(0,v.serverNow-v.phaseStart);
+ S.phase='dealing';S.dealStep=Math.min(9,Math.max(0,Math.floor((elapsed-160)/dealInterval)+1));
+ selected=-1;declare=false;reachSkipped=false;tsumoSkipped=false;pending=null;handOptions=[];render();
+ if(S.dealStep<9)later(dealNext,Math.max(0,160+S.dealStep*dealInterval-elapsed));
+ else later(sortOpeningHands,Math.max(0,160+8*dealInterval+210-elapsed));
+}
+function presentResult(v){
+ epoch++;stopLocalClock();clearRonBeam();resetWinHands();$('table').classList.remove('winhold');closePop();selected=-1;declare=false;pending=null;handOptions=[];render();
+ let {wins,from,word}=roundResult;
+ const elapsed=Math.max(0,v.serverNow-v.phaseStart),cut=wins.some(w=>w.r.score===600)?3100:2500;
+ if(!wins.length){if(elapsed>=1200)showWinResult();else{flash(word);later(showWinResult,1200-elapsed)}return}
+ $('table').classList.add('winhold');
+ if(from!==null)document.querySelectorAll('#plane .tile.last').forEach(el=>el.classList.add('win-tile'));
+ const showFinal=()=>{winHandsRevealed=true;$('table').classList.add('revealing');render();showWinResult()};
+ if(elapsed>=cut+(from===null?0:1000)+2400){showFinal();return}
+ flash(word,wins[0].i,wins.some(w=>w.r.score===600));$('flash').classList.add('winfx');
+ later(()=>{$('flash').classList.remove('show','winfx');if(from===null){revealWinHands();return}playRonBeam(from,wins);later(()=>{clearRonBeam();revealWinHands()},1000)},Math.max(0,cut-elapsed));
+}
+function autoDecision(){
+ if(!autoWin||!connected()||!g||busy)return;
+ const action=g.phase==='turn'&&S?.turn===0&&g.myWin&&!tsumoSkipped?'tsumo':g.phase==='ron'&&g.myRon?'ron':null;
+ if(!action||autoSent===g.stamp+':'+action)return;
+ if(send(action,action==='ron'?{accept:true}:{}))autoSent=g.stamp+':'+action;
+}
+function receive(nextRoom){
+ if(!nextRoom||nextRoom.code!==session.code)return;room=nextRoom;
+ if(room.phase!=='bodojan'||!room.bodojan){goLobby();return}
+ const next=room.bodojan,previous=g,changed=stamp!==next.stamp||phase!==next.phase||modal==='online-connect';
+ g=next;serverOffset=next.serverNow-Date.now();busy=false;notice='';setStatus('オンライン');
+ if(g.phase==='setup'){stamp=g.stamp;phase=g.phase;serial=g.serial;if(modal!=='roles'&&modal!=='online-exit')setup();return}
+ // A duplicate welcome/broadcast or peer reconnect must not replay animations.
+ if(!changed&&g.phase!=='ron'){syncClock();return}
+ if(!changed&&g.phase==='ron'&&!!previous?.myRon===!!g.myRon){syncClock();return}
+ const mapped=makeState(g);
+ const newRound=serial!==g.serial; S=mapped.s;roundResult=mapped.result;stamp=g.stamp;phase=g.phase;serial=g.serial;
+ if(g.phase==='opening'){showOpening(g);return}
+ if(g.phase==='result'){presentResult(g);return}
+ if(g.phase==='end'){epoch++;stopLocalClock();closePop();originalNext();return}
+ if(changed){epoch++;stopLocalClock();if(modal!=='roles'&&modal!=='online-exit')closePop();if(newRound||previous?.phase==='opening'){$('flash').classList.remove('show','startfx');clearRonBeam();resetWinHands();$('table').classList.remove('winhold')}
+  selected=-1;declare=false;reachSkipped=false;tsumoSkipped=false;pending=null;handOptions=[];autoSent='';
+ }
+ if(S.phase==='turn'&&S.turn===0&&!S.players[0].reach)handOptions=choices(S.players[0].h);
+ if(S.phase==='ron')pending={from:mapped.local(g.last.i),t:g.last.t,eligible:[{i:0,r:g.myRon}]};
+ else pending=null;
+ render();syncClock();
+ if(g.last&&g.last.riichi){const key=g.serial+':'+g.last.i+':'+g.players[g.last.i].d.length;if(lastPlayedDiscard!==key){lastPlayedDiscard=key;flash('リーチ！',mapped.local(g.last.i))}}
+ autoDecision();
+}
+function connect(){
+ if(leaving)return;stopSocket();setStatus('接続中');
+ const ws=new WebSocket(base.replace(/^http/,'ws')+'/api/rooms/'+session.code+'/ws?token='+encodeURIComponent(session.token));socket=ws;
+ ws.onopen=()=>{if(socket!==ws)return;retry=0;setStatus('オンライン')};
+ ws.onmessage=e=>{if(socket!==ws)return;let msg;try{msg=JSON.parse(e.data)}catch{return}
+  if(msg.type==='welcome'||msg.type==='room')receive(msg.room);
+  else if(msg.type==='left')goLobby(true);
+  else if(msg.type==='error'){busy=false;autoSent='';message(msg.error||'操作できなかったよ');if(g?.phase==='setup'&&modal!=='online-exit')setup()}
+ };
+ ws.onclose=e=>{if(socket!==ws||leaving)return;socket=null;busy=false;stopLocalClock();
+  if([4000,4002,4003].includes(e.code)){goLobby(true);return}
+  if(e.code===4001){setStatus('別の端末で接続中');pop('<h2>接続が切り替わりました</h2><p>同じ参加情報が別の画面で使用されています。</p><button class="gold" onclick="bodoReconnect()">この画面で再接続</button><button onclick="bodoLocalLobby()">ロビーへ</button>','online-connect');return}
+  setStatus('再接続中');notice='再接続を待っています';retry=Math.min(retry+1,5);retryTimer=setTimeout(connect,Math.min(1500*2**(retry-1),12000));if(g?.phase==='setup'&&modal!=='online-exit')setup();
+ };
+ ws.onerror=()=>{};
+}
+window.bodoReconnect=()=>{connect()};
+window.bodoLocalLobby=()=>goLobby();
+function exitMenu(){
+ exitPrevious=modal;
+ pop('<div class="online-exit"><h2>終了・退室</h2>'+(isHost()?'<button class="gold" onclick="bodoExit(\'stop\')">対戦を終了してロビーへ</button>':'')+'<button class="red" onclick="bodoExit(\'leave\')">部屋から退室する</button><button onclick="bodoCancelExit()">対局に戻る</button><p id="online-message" role="status"></p></div>','online-exit');
+}
+window.bodoCancelExit=()=>{if(leaving)return;closePop();if(g?.phase==='setup')setup();else if(g?.phase==='result'){if(exitPrevious==='score')showScoreResult();else showWinResult()}else if(g?.phase==='end')originalNext()};
+window.bodoExit=async mode=>{
+ if(leaving)return;leaving=true;
+ try{message('確認中…');const r=await fetch(base+'/api/rooms/'+session.code+'/exit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:session.token,mode}),cache:'no-store'});const answer=await r.json();if(!r.ok||!answer.ok)throw Error(answer.error||'退出できませんでした');goLobby(mode==='leave')}
+ catch(e){leaving=false;message(e.message||'通信エラー。再度試してね')}
+};
+home=exitMenu;
+returnHome=()=>{if(g?.phase==='setup'){avatarPicker=false;setup()}else exitMenu()};
+showRoles=(...args)=>{originalRoles(...args)};
+enterTurn=()=>{}; // a local opening animation must NEVER start an offline turn
+getWin=i=>i===0&&g?.phase==='turn'&&S?.turn===0?g.myWin:null;
+choose=i=>{if(!busy&&connected())originalChoose(i)};
+tryDiscard=i=>{if(!busy&&connected())originalTry(i)};
+discard=(index,reach)=>{if(S?.phase==='turn'&&S.turn===0)send('discard',{index,reach:!!reach})};
+resolveRon=accept=>{if(S?.phase==='ron')send('ron',{accept:!!accept})};
+claimTsumo=()=>{if(needsTsumoDecision())send('tsumo')};
+toggleReach=()=>{if(!busy&&connected())originalReach()};
+toggleAuto=()=>{autoWin=!autoWin;if(S)render();autoDecision()};
+showScoreResult=()=>{originalScore();const b=$('scorenext');if(b&&!isHost()){b.textContent='ホストの進行待ち';b.onclick=()=>{b.disabled=true;b.textContent='ホストの進行待ち'}}};
+nextRound=()=>{if(!g)return;if(g.phase==='end'){exitMenu();return}if(g.phase==='result'&&isHost()){if($('scorenext')?.disabled)return;send('next')}};
+pop('<h2>ボド雀 オンライン</h2><p>対戦ルームに接続中…</p><button onclick="home()">退室</button>','online-connect');
+connect();
+})();

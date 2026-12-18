@@ -1,0 +1,177 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {webcrypto} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import {BODO_ID,createBodojan,bodojanAction,bodojanView,advanceBodojan,deck,evaluate,waits,sortHand} from '../worker/src/bodojan-engine.js';
+import {OnlineRoom} from '../worker/src/index.js';
+if(!globalThis.crypto)globalThis.crypto=webcrypto;
+const fixture=(n=4)=>createBodojan(Array.from({length:n},(_,i)=>({id:'p'+i,name:'人'+i})),'p0',1000);
+const act=(g,i,action,extra={},now=g.phaseStart+1,connected=true)=>bodojanAction(g,'p'+i,{stamp:g.stamp,action,...extra},now,connected);
+const step=g=>{assert.ok(g.deadline!==null);assert.equal(advanceBodojan(g,g.deadline),true)};
+const waiting=[0,0,0,1,1,1,2,2];
+
+test('2–4 people, unique avatar, host-only settings, private opening; no client may supply a wall',()=>{
+ for(const n of [2,3,4]){
+  const g=fixture(n);
+  assert.equal(act(g,1,'avatar',{avatar:0}),false);
+  assert.equal(act(g,1,'avatar',{avatar:14}),true);
+  assert.equal(act(g,1,'settings',{settings:{length:2,multi:true,limit:5}}),false);
+  assert.equal(act(g,0,'settings',{settings:{length:2,multi:false,limit:5}}),true);
+  assert.equal(act(g,0,'settings',{settings:{length:4,multi:false,limit:5}}),false);
+  assert.equal(act(g,1,'begin'),false);
+  assert.equal(act(g,0,'begin',{},1001,false),false);
+  assert.equal(act(g,0,'begin',{wall:[14,14]}),true);
+  assert.equal(g.phase,'opening');assert.equal(g.wall.length,79-n*8-1);
+  assert.deepEqual(g.wall.concat(...g.players.map(p=>p.h)).sort((a,b)=>a-b),deck().sort((a,b)=>a-b));
+  for(let i=0;i<n;i++){
+   const view=bodojanView(g,'p'+i);
+   assert.equal(view.players.filter(p=>p.hand).length,1);
+   assert.deepEqual(view.players[i].hand,g.players[i].h);
+   assert.equal(view.players.reduce((s,p)=>s+p.count,0),n*8+1);
+   assert.ok(!('wall' in view)&&!('ron' in view)&&!('hostId' in view));
+   assert.ok(!view.players.some(p=>'reserve' in p));
+   assert.equal(act(g,i,'discard',{index:0,reach:false}),false);
+  }
+  const original=g.players.map(p=>p.h.slice());step(g);
+  assert.equal(g.phase,'turn');assert.deepEqual(g.players.map(p=>p.h),original.map(h=>sortHand(h.slice(0,8)).concat(h.slice(8))));
+  assert.equal(g.deadline-g.phaseStart,25000);
+  assert.ok(bodojanView(g,'p'+g.turn).myClock);
+  assert.equal(bodojanView(g,'p'+((g.turn+1)%n)).myClock,null);
+  assert.equal(act(g,(g.turn+1)%n,'discard',{index:8,reach:false}),false);
+  assert.equal(act(g,g.turn,'discard',{index:8,reach:false,stamp:g.stamp-1}),false);
+ }
+});
+test('server validates riichi, waits, timeouts, reserve deductions and stale actions',()=>{
+ const g=fixture();act(g,0,'begin');step(g);g.turn=0;
+ g.players[0].h=waiting.concat(8);g.players[0].drawn=true;
+ const start=g.phaseStart;
+ assert.equal(act(g,0,'discard',{index:0,reach:true},start+500),false);
+ assert.equal(act(g,0,'discard',{index:8,reach:true},start+17000),true);
+ assert.equal(g.players[0].score,990);assert.equal(g.pot,10);assert.equal(g.players[0].reserve,18000);
+ assert.equal(g.players[0].reach,true);assert.equal(g.phase,'draw');
+ step(g);assert.equal(g.turn,3);assert.equal(g.players[3].h.length,9);step(g);
+ assert.equal(g.players[3].h.length,8);assert.equal(g.players[3].reserve,0);assert.ok(['draw','resolve','ron','result'].includes(g.phase));
+});
+test('simultaneous ron responses are private until resolved; multi-ron and head bump use seat order not response order',()=>{
+ for(const multi of [true,false]){
+  const g=fixture(4);act(g,0,'settings',{settings:{length:1,multi,limit:5}});act(g,0,'begin');step(g);g.turn=0;g.dealer=0;
+  g.players[0].h=[3,3,3,4,4,4,5,5,2];
+  for(let i of [2,3]){g.players[i].h=waiting.slice();g.players[i].reach=true;g.players[i].reserve=i===2?0:20000}
+  // p1 has a winning shape but previously discarded the same tile: furiten.
+  g.players[1].h=waiting.slice();g.players[1].reach=true;g.players[1].d=[{t:2,riichi:false}];
+  assert.ok(evaluate(waiting.concat(2)));
+  assert.equal(act(g,0,'discard',{index:8,reach:false}),true);
+  assert.equal(g.phase,'resolve');assert.equal(bodojanView(g,'p2').myRon,null);step(g);assert.equal(g.phase,'ron');
+  assert.equal(bodojanView(g,'p0').myRon,null);assert.equal(bodojanView(g,'p1').myRon,null);
+  assert.ok(bodojanView(g,'p2').myRon);assert.ok(bodojanView(g,'p3').myRon);
+  assert.equal(act(g,1,'ron',{accept:true}),false);
+  assert.equal(act(g,2,'ron',{accept:true}),true);
+  assert.equal(g.phase,'ron');assert.equal(bodojanView(g,'p2').myRon,null);
+  assert.equal(bodojanView(g,'p0').players.filter(p=>p.hand).length,1);
+  assert.equal(act(g,3,'ron',{accept:true}),true);
+  assert.equal(g.phase,'result');
+  assert.deepEqual(g.result.wins.map(w=>w.i),multi?[3,2]:[3]);
+  const v=bodojanView(g,'p0');assert.equal(v.players.filter(p=>p.hand).length,multi?3:2);
+  assert.equal(v.players[1].hand,undefined);assert.equal(v.players[3].hand.length,8);
+  assert.equal(g.players.reduce((s,p)=>s+p.score,0)+g.pot,4000);
+  assert.equal(act(g,0,'next',{},g.phaseStart+1),false);
+  assert.equal(act(g,1,'next',{},g.resultReadyAt+1),false);
+  assert.equal(act(g,0,'next',{},g.resultReadyAt+1),true);assert.equal(g.phase,'opening');assert.equal(g.serial,2);
+ }
+});
+test('ron deadlines are independent; skipping and timeouts continue safely',()=>{
+ const g=fixture(3);act(g,0,'settings',{settings:{length:1,multi:true,limit:5}});act(g,0,'begin');step(g);g.turn=0;
+ g.players[0].h=[3,3,3,4,4,4,5,5,2];for(let i of [1,2]){g.players[i].h=waiting.slice();g.players[i].reach=true;g.players[i].reserve=i===1?0:20000}
+ act(g,0,'discard',{index:8,reach:false});step(g);const first=g.deadline;step(g);assert.equal(g.phase,'ron');assert.ok(g.deadline>first);assert.equal(g.ron.offers.find(o=>o.i===1).answer,false);
+ assert.equal(act(g,2,'ron',{accept:false},first+500),true);assert.equal(g.phase,'draw');step(g);assert.equal(g.turn,2);assert.equal(g.players[2].h.length,9);assert.equal(g.players[2].reserve,19500);
+});
+test('tsumo score, initial dealer, repeat and final result; no hidden hand from others',()=>{
+ const g=fixture(3);act(g,0,'settings',{settings:{length:0,multi:true,limit:15}});act(g,0,'begin');step(g);g.turn=g.dealer=0;
+ g.players[0].h=Array(9).fill(0);const r=evaluate(g.players[0].h,true);
+ assert.ok(r);assert.equal(act(g,1,'tsumo'),false);assert.equal(act(g,0,'tsumo'),true);
+ assert.equal(g.players[0].score,1000+r.score);assert.equal(g.players[1].score,1000-r.score/2);
+ assert.equal(g.dealer,0);assert.equal(g.moves,0);assert.equal(g.finished,true);
+ const v=bodojanView(g,'p1');assert.deepEqual(v.players[0].hand,Array(9).fill(0));assert.equal(v.players[2].hand,undefined);
+ assert.equal(act(g,0,'next',{},g.resultReadyAt),true);assert.equal(g.phase,'end');
+});
+test('full timed games reach exhaustion and finish without deadlock, preserve tile and score totals',()=>{
+ for(let n of [2,3,4]){
+  const g=fixture(n);act(g,0,'settings',{settings:{length:1,multi:true,limit:5}});act(g,0,'begin');
+  let ticks=0;while(g.phase!=='end'){
+   assert.ok(++ticks<2000);
+   if(g.phase==='result'){assert.equal(act(g,0,'next',{},g.resultReadyAt+1),true);continue}
+   const tiles=g.wall.concat(...g.players.map(p=>p.h),...g.players.map(p=>p.d.map(d=>d.t)));
+   assert.equal(tiles.length,79);assert.equal(g.players.reduce((sum,p)=>sum+p.score,0)+g.pot,n*1000);
+   step(g);
+  }
+  assert.equal(g.moves,n);assert.equal(g.serial,n);
+ }
+});
+class Stub{
+ constructor(){this.values=new Map();this.sockets=[];this.alarmAt=null;
+  const storage={get:async k=>this.values.get(k),put:async(k,v)=>this.values.set(k,structuredClone(v)),deleteAll:async()=>this.values.clear(),setAlarm:async t=>{this.alarmAt=t},deleteAlarm:async()=>{this.alarmAt=null}};
+  this.room=new OnlineRoom({storage,blockConcurrencyWhile:fn=>fn(),getWebSockets:()=>this.sockets},{});
+ }
+}
+const req=(path,body)=>new Request('https://internal'+path,{method:'POST',body:JSON.stringify(body)});
+function sock(id){return {messages:[],deserializeAttachment:()=>({id}),send(x){this.messages.push(JSON.parse(x))},close(){}}}
+test('Worker lobby, authentication boundaries, per-socket privacy, alarms, stop, join cap',async()=>{
+ const st=new Stub(),o=st.room;
+ const a=await (await o.fetch(req('/create',{code:'ABCD2345',name:'Host',gameId:BODO_ID}))).json();assert.equal(a.room.maxPlayers,4);
+ const users=[a];for(let i=1;i<4;i++)users.push(await (await o.fetch(req('/join',{name:'Guest'+i}))).json());
+ assert.equal((await o.fetch(req('/join',{name:'too many'}))).status,409);
+ st.sockets.push(...users.map(u=>sock(u.id)));
+ const send=(i,data)=>o.webSocketMessage(st.sockets[i],JSON.stringify(data));
+ for(let i=0;i<4;i++)await send(i,{type:'ready',ready:true});
+ await send(1,{type:'bodojan-start'});assert.equal(o.room.bodojan,undefined);
+ await send(0,{type:'bodojan-start'});assert.equal(o.snapshot().phase,'bodojan');
+ assert.equal((await o.fetch(req('/join',{name:'late'}))).status,409);
+ await send(0,{type:'bodojan-action',action:'begin',stamp:0});assert.equal(o.room.bodojan.phase,'opening');assert.equal(st.alarmAt,o.room.bodojan.deadline);
+ for(let i=0;i<4;i++){let msg=st.sockets[i].messages.at(-1).room;assert.equal(msg.bodojan.players.filter(p=>'hand' in p).length,1);assert.equal(msg.bodojan.players[i].id,users[i].id);assert.ok(!('wall' in msg.bodojan));assert.ok(!JSON.stringify(msg).includes('tokenHash'))}
+ o.room.bodojan.deadline=Date.now()-1;await o.alarm();assert.equal(o.room.bodojan.phase,'turn');assert.equal(st.alarmAt,o.room.bodojan.deadline);
+ await send(1,{type:'room-stop'});assert.equal(o.snapshot().phase,'bodojan');
+ await send(0,{type:'room-stop'});assert.equal(o.snapshot().phase,'lobby');assert.equal(st.alarmAt,o.room.expiresAt);assert.ok(o.room.members.every(m=>!m.ready));
+ for(let i=0;i<4;i++)await send(i,{type:'ready',ready:true});await send(0,{type:'bodojan-start'});await o.removeMember(users[3].id);assert.equal(o.snapshot().phase,'lobby');assert.equal(o.room.members.length,3);
+});
+test('CPU and online definitions match exactly on deck and sampled roles',()=>{
+ const html=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8');
+ const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+ const context={module:{exports:{}}};vm.createContext(context);vm.runInContext(script,context);
+ const cpu=context.module.exports;
+ assert.deepEqual([...cpu.deck()],deck());
+ const samples=[Array(9).fill(0),[0,0,0,7,7,14,12,12,12],[4,4,4,5,5,5,12,12,12],[0,1,2,3,4,5,6,9,12]];
+ for(let i=0;i<200;i++){let d=deck();samples.push(Array.from({length:9},()=>d.splice(Math.floor(Math.random()*d.length),1)[0]))}
+ for(const h of samples){assert.deepEqual(JSON.parse(JSON.stringify(cpu.evaluate(h))),evaluate(h));assert.deepEqual(JSON.parse(JSON.stringify(cpu.waits(h.slice(0,8)))),waits(h.slice(0,8)))}
+});
+
+test('shared browser renderer rotates each real seat to own hand, sends only actions and displays private/public state',()=>{
+ const html=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8'),online=readFileSync(new URL('../games/bodojan/online-mode.js',import.meta.url),'utf8');
+ const cpu=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n');
+ function browser(id){
+  const nodes=new Map(),timers=[];
+  class El{
+   constructor(){this.innerHTML='';this.textContent='';this.dataset={};this.style={setProperty(){}};this.offsetWidth=20;this.clientWidth=0;this.classSet=new Set();this.classList={add:(...a)=>a.forEach(x=>this.classSet.add(x)),remove:(...a)=>a.forEach(x=>this.classSet.delete(x)),toggle:(x,y)=>y?this.classSet.add(x):this.classSet.delete(x)}}
+   querySelector(s){return s==='b'?new El():null}querySelectorAll(){return []}append(){}focus(){}addEventListener(){}setAttribute(){}
+  }
+  const get=id=>{if(!nodes.has(id))nodes.set(id,new El());return nodes.get(id)};
+  let socket=null;
+  class Socket{static OPEN=1;constructor(){socket=this;this.readyState=1;this.sent=[]}send(x){this.sent.push(JSON.parse(x))}close(){}}
+  const context={console,document:{getElementById:get,createElement:()=>new El(),body:Object.assign(new El(),{dataset:{}}),addEventListener(){},querySelectorAll(){return[]},querySelector:s=>s==='.header-brand'||s.startsWith('header button')?get(s):null},window:{addEventListener(){},HOUKAGO_ONLINE_API_URL:'https://example.com'},localStorage:{getItem(){return null}},sessionStorage:{getItem(){return JSON.stringify({code:'ABCD2345',id,token:'a'.repeat(64)})},removeItem(){}},location:{search:'?online=1&room=ABCD2345',replace(){}},URLSearchParams,WebSocket:Socket,matchMedia:()=>({matches:true}),setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},clearTimeout(){},setInterval:()=>1,clearInterval(){},innerWidth:688,innerHeight:294,confirm:()=>true};
+  vm.createContext(context);vm.runInContext(cpu,context);vm.runInContext(online,context);vm.runInContext('sound=false',context);
+  return {get,run:expression=>vm.runInContext(expression,context),send:g=>socket.onmessage({data:JSON.stringify({type:'room',room:{code:'ABCD2345',phase:'bodojan',hostId:'p0',members:g.players.map(p=>({id:p.id,name:p.name,connected:true})),bodojan:bodojanView(g,id,g.phase==='result'?g.phaseStart+8000:g.phaseStart)}})}),sent:()=>socket.sent};
+ }
+ const g=fixture(4),browsers=g.players.map(p=>browser(p.id));
+ for(let i=0;i<4;i++){const b=browsers[i];b.send(g);assert.match(b.get('panel').innerHTML,/ボド雀 オンライン/);assert.equal(b.get('panel').dataset.view,'online-setup')}
+ act(g,0,'begin');g.turn=g.dealer=2;
+ // Give the owner an ordinary non-winning hand so the simulated double tap can discard.
+ g.players[2].h=[0,1,2,3,4,5,6,7,8];for(let i of [0,1,3])g.players[i].h=[0,0,1,1,2,2,3,4];
+ for(let i=0;i<4;i++){const b=browsers[i];b.send(g);assert.equal(b.run('S.phase'),'dealing');assert.equal(b.run('S.turn'),(2-i+4)%4);assert.deepEqual([...b.run('S.players[0].h')],g.players[i].h);assert.equal((b.get('handrow').innerHTML.match(/deal-hidden/g)||[]).length,g.players[i].h.length);assert.equal(b.sent().length,0)}
+ step(g);
+ for(let i=0;i<4;i++){const b=browsers[i];b.send(g);assert.equal(b.run('S.phase'),'turn');assert.deepEqual([...b.run('S.players[0].h')],g.players[i].h);assert.equal(b.run('!!clockRun'),i===2);assert.equal(b.get('backs-left').innerHTML.includes('openface'),false)}
+ browsers[0].run('tryDiscard(0)');assert.equal(browsers[0].sent().length,0);
+ browsers[2].run('reachSkipped=true;tsumoSkipped=true;tryDiscard(8)');assert.equal(browsers[2].sent().at(-1).action,'discard');assert.equal(browsers[2].sent().at(-1).index,8);assert.equal(browsers[2].sent().at(-1).stamp,g.stamp);assert.ok(!('hand' in browsers[2].sent().at(-1)));
+ // A public tsumo by server seat 2 opens the correct rotated hand on every screen.
+ g.players[2].h=Array(9).fill(0);g.initialDealer=true;assert.equal(act(g,2,'tsumo'),true);
+ for(let i=0;i<4;i++){const b=browsers[i];b.send(g);assert.equal(b.run('S.phase'),'result');assert.equal(b.run('roundResult.wins[0].i'),(2-i+4)%4);assert.match(b.get('panel').innerHTML,/ツモ！/);assert.equal(b.run('winHandsRevealed'),true);const backs=['backs-own','backs-left','backs-top','backs-right'][(2-i+4)%4];assert.ok(b.get(backs).classSet.has('opened'));assert.equal((b.get(backs).innerHTML.match(/openface/g)||[]).length,9)}
+});

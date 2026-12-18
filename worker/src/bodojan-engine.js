@@ -1,0 +1,142 @@
+// ボド雀 v0.22 CPU版と同じ牌構成・20役判定。オンラインは秘密状態をサーバーだけで管理。
+const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
+const COLORS=['#e34444','#36a7c5','#ef87b5','#9861cb','#d9b52c','#38a064','#3064ce','#ed9136','#8c2748','#969696'];
+const C=[0,1,2,3,4,5,6,6,6,7,7,7,8,8,9];
+const TYPES=NAMES.map((_,i)=>({n:i,c:C[i]}));
+const W=14;
+const roles=[['独壇場',600,'同色9枚'],['フェアリー会',420,'ゆみ・もえ・りおな'],['雄大の右腕左腕',300,'雄大・けんすけ・トミー'],['イージーパンツの会',300,'松・ゆみ・ぶち'],['ゴリラ系女子',300,'じゅり・舞・もも'],['スキー旅行',300,'いーだー・えりぬ・自由'],['おしゃべりが過ぎる',300,'同色6枚＋別色3枚'],['サプライズパーティー',300,'親の最初の9枚で上がり成立'],['謎解き会',300,'もえ・えりぬ・別色自由'],['F&M',240,'雄大・もも・じゅり'],['師弟コンビ',240,'雄大・ゆみ・自由'],['デリカシーは大事',240,'松・ゆみ・自由'],['仲良しだね',240,'もも・みおりん・自由'],['相棒',180,'雄大・松・自由'],['サウナ旅行',180,'雄大・けんすけ・自由'],['なんだかんだお似合い',180,'もも・松・自由'],['エチゴリ',180,'もも・じゅり・自由'],['雄大沼',180,'雄大の実牌3枚＋別のリスト入り1組＋自由1組'],['ボドキャン',120,'異なる3色を各3枚'],['ボドゲ会',60,'異なる9色を各1枚']];
+const patterns=[[1,[4,9,10]],[2,[0,5,6]],[3,[1,4,7]],[4,[3,12,2]],[5,[8,11]],[8,[9,11]],[9,[0,2,3]],[10,[0,4]],[11,[1,4]],[12,[2,13]],[13,[0,1]],[14,[0,5]],[15,[2,1]],[16,[2,3]]];
+const copies=TYPES.map((t,i)=>i===W?1:i<6?9:3);
+function nextSeat(i,steps,n){return (i-(steps%n)+n)%n}
+function deck(){return copies.flatMap((k,t)=>Array(k).fill(t))}
+function sortHand(a){return a.sort((a,b)=>TYPES[a].c-TYPES[b].c||TYPES[a].n-TYPES[b].n||a-b)}
+const cache=new Map();
+function evaluate(hand,initial=false){if(hand.length!==9)return null;let key=hand.slice().sort((a,b)=>a-b).join(',');let best;if(cache.has(key))best=cache.get(key);else{
+  let real=hand.filter(t=>t!==W),w=9-real.length, counts=Array(9).fill(0);for(let t of real)counts[TYPES[t].c]++;
+  let rank=-1,score=0,groups=null;function offer(i,g){let p=roles[i][1],named=i!==0&&i!==6&&i!==18&&i!==19;let old=rank!==0&&rank!==6&&rank!==18&&rank!==19;if(p>score||(p===score&&named&&!old)){rank=i;score=p;groups=g?.map(x=>x.tiles.slice())||null}}
+  if(new Set(real.map(t=>TYPES[t].c)).size===real.length&&w<=copies[W])offer(19,null);
+  // Every ordinary set contains at least two real tiles of a single colour.
+  if(w<=copies[W]&&counts.every(x=>x===0||x>=2)){
+    function walk(a,j,gs){if(!a.length){if(j||gs.length!==3)return;let cs=gs.map(g=>g.c),distinct=new Set(cs).size;
+      if(distinct===1)offer(0,gs);if(distinct===2)offer(6,gs);if(distinct===3)offer(18,gs);
+      for(let [i,ns] of patterns){if(ns.every(n=>gs.some(g=>g.n===n))){if(i===8&&!(cs.filter(c=>c===7).length===2&&cs.some(c=>c!==7)))continue;offer(i,gs)}}
+      if(gs.some((g,i)=>g.n===0&&gs.some((h,k)=>k!==i&&h.w)))offer(17,gs);return;}
+      let t=a[0],c=TYPES[t].c;for(let k=1;k<a.length;k++){if(TYPES[a[k]].c!==c)continue;let pair=[t,a[k]];
+        function next(indices,ts,wild){let arr=a.filter((_,i)=>!indices.includes(i));let n=ts.every(v=>TYPES[v].n===TYPES[t].n)?TYPES[t].n:-1;walk(arr,j-wild,gs.concat({c,n,w:!!wild,tiles:wild?ts.concat(W):ts}))}
+        if(j)next([0,k],pair,1);for(let l=k+1;l<a.length;l++)if(TYPES[a[l]].c===c)next([0,k,l],pair.concat(a[l]),0);
+      }
+    }walk(real,w,[]);
+  }
+  best=rank<0?null:{i:rank,name:roles[rank][0],score,groups};if(cache.size>80000)cache.clear();cache.set(key,best);
+}return initial&&best&&best.score<=300?{...best,i:7,name:roles[7][0],score:300}:best}
+function waits(h){if(h.length!==8)return [];let ct=Array(TYPES.length).fill(0);h.forEach(t=>ct[t]++);return TYPES.map((_,t)=>ct[t]<copies[t]?evaluate(h.concat(t)):null).map((r,t)=>r?{t,...r}:null).filter(Boolean)}
+export const BODO_ID='bodojan', BODO_MAX=4;
+export {NAMES,roles,deck,evaluate,waits,sortHand};
+const SETUP_DEFAULT={length:1,multi:true,limit:15};
+const RESERVE=20000, OPENING=3300;
+const player=(g,id)=>g.players.find(p=>p.id===id);
+const randomIndex=n=>{const a=new Uint32Array(1);const max=2**32-2**32%n;do{crypto.getRandomValues(a)}while(a[0]>=max);return a[0]%n};
+function secureShuffle(a){for(let i=a.length-1;i>0;i--){let j=randomIndex(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+function validSettings(s){return !!s&&[0,1,2].includes(s.length)&&typeof s.multi==='boolean'&&[5,10,15].includes(s.limit)}
+export function createBodojan(members,hostId,now=Date.now()){
+ if(members.length<2||members.length>BODO_MAX)throw Error('2〜4人専用');
+ return {hostId,phase:'setup',stamp:0,phaseStart:now,deadline:null,players:members.map((m,i)=>({id:m.id,name:m.name,avatar:i,score:1000,h:[],d:[],reach:false,reserve:RESERVE})),settings:{...SETUP_DEFAULT},dealer:0,turn:0,moves:0,serial:0,pot:0,wall:[],last:null,initialDealer:false,result:null,finished:false,ron:null};
+}
+function stage(g,phase,now,delay=null){g.phase=phase;g.stamp++;g.phaseStart=now;g.deadline=delay===null?null:now+delay}
+function opening(g,now){
+ g.serial++;g.turn=g.dealer;g.wall=secureShuffle(deck());g.last=null;g.result=null;g.ron=null;g.initialDealer=true;
+ for(const p of g.players){p.h=g.wall.splice(0,8);p.d=[];p.reach=false;p.first=true;p.initial=waits(p.h).length>0;p.drawn=false;p.reserve=RESERVE}
+ g.players[g.dealer].h.push(g.wall.pop());g.players[g.dealer].drawn=true;
+ stage(g,'opening',now,OPENING);
+}
+function ownWin(g,i){const p=g.players[i];if(p.h.length!==9)return null;const initial=g.initialDealer&&i===g.dealer;return initial||p.reach||(p.first&&p.initial)?evaluate(p.h,initial):null}
+function turn(g,now){stage(g,'turn',now,g.settings.limit*1000+g.players[g.turn].reserve)}
+function charge(g,p,now){p.reserve=Math.max(0,p.reserve-Math.max(0,now-g.phaseStart-g.settings.limit*1000))}
+function skipToDraw(g,from,now,delay=350){
+ g.ron=null;
+ if(!g.wall.length){settle(g,[],null,null,now);return}
+ g.turn=nextSeat(from,1,g.players.length);stage(g,'draw',now,delay);
+}
+function settle(g,wins,from,t,now){
+ const before=g.players.map(p=>p.score),n=g.players.length;
+ for(const w of wins){const p=g.players[w.i];if(from===null){for(let j=0;j<n;j++)if(j!==w.i)g.players[j].score-=w.r.score/(n-1)}else g.players[from].score-=w.r.score;p.score+=w.r.score}
+ if(wins.length){g.players[wins[0].i].score+=g.pot;g.pot=0}
+ if(!wins.some(w=>w.i===g.dealer)){g.dealer=nextSeat(g.dealer,1,n);g.moves++}
+ g.finished=g.players.some(p=>p.score<=0)||g.settings.length===0||g.moves>=n*g.settings.length;
+ g.result={wins:wins.map(w=>({i:w.i,r:w.r,hand:g.players[w.i].h.slice()})),from,t,before,word:!wins.length?'流局':from===null?'ツモ！':wins.length===3?'トリプルロン！':wins.length===2?'ダブロン！':'ロン！'};
+ g.ron=null;stage(g,'result',now);
+ // Do not let even the host jump over the shared win reveal.
+ g.resultReadyAt=now+(!wins.length?1200:(wins.some(w=>w.r.score===600)?3100:2500)+(from===null?0:1000)+2400)+1000;
+}
+function finishRon(g,now){
+ const ron=g.ron;if(!ron)return;
+ let wins=ron.offers.filter(o=>o.answer===true).map(o=>({i:o.i,r:o.r}));
+ if(wins.length){if(!g.settings.multi)wins=wins.slice(0,1);settle(g,wins,ron.from,ron.t,now)}
+ else skipToDraw(g,ron.from,now);
+}
+function updateRonDeadline(g){
+ const open=g.ron.offers.filter(o=>o.answer===null);
+ g.deadline=open.length?Math.min(...open.map(o=>o.deadline)):null;
+}
+function drop(g,idx,reach,now){
+ const n=g.players.length,i=g.turn,p=g.players[i];
+ if(!Number.isInteger(idx)||idx<0||idx>=p.h.length||p.h.length!==9||typeof reach!=='boolean'||(p.reach&&idx!==8))return false;
+ if(reach&&(p.reach||p.score<10||!waits(p.h.filter((_,j)=>j!==idx)).length))return false;
+ charge(g,p,now);const t=p.h.splice(idx,1)[0];sortHand(p.h);p.drawn=false;p.first=false;g.initialDealer=false;
+ if(reach){p.score-=10;g.pot+=10;p.reach=true}
+ p.d.push({t,riichi:reach});g.last={i,t,riichi:reach};
+ const offers=[];
+ for(let j=1;j<n;j++){const k=nextSeat(i,j,n),q=g.players[k];if(q.reach&&!q.d.some(d=>d.t===t)){const r=evaluate(q.h.concat(t));if(r)offers.push({i:k,r,answer:null,deadline:null})}}
+ if(offers.length){g.ron={from:i,t,offers};stage(g,'resolve',now,reach?1800:350)}
+ else skipToDraw(g,i,now,reach?1800:650);
+ return true;
+}
+// Advance only authoritative time-driven stages. DO alarms call this at the
+// earliest deadline, including the independent ron response deadlines.
+export function advanceBodojan(g,now=Date.now()){
+ if(!g||g.deadline===null||now<g.deadline)return false;
+ if(g.phase==='opening'){for(const p of g.players)p.h=sortHand(p.h.slice(0,8)).concat(p.h.slice(8));turn(g,now);return true}
+ if(g.phase==='draw'){const p=g.players[g.turn];p.h.push(g.wall.pop());p.drawn=true;turn(g,now);return true}
+ if(g.phase==='turn'){return drop(g,8,false,now)}
+ if(g.phase==='resolve'){stage(g,'ron',now);for(const o of g.ron.offers)o.deadline=now+g.settings.limit*1000+g.players[o.i].reserve;updateRonDeadline(g);return true}
+ if(g.phase==='ron'){
+  for(const o of g.ron.offers)if(o.answer===null&&now>=o.deadline){o.answer=false;charge(g,g.players[o.i],o.deadline)}
+  if(g.ron.offers.every(o=>o.answer!==null))finishRon(g,now);else updateRonDeadline(g);
+  return true;
+ }
+ return false;
+}
+export function bodojanAction(g,id,data,now=Date.now(),allConnected=true){
+ if(!g||!data||typeof data!=='object')return false;
+ const p=player(g,id);if(!p)return false;
+ if(data.stamp!==g.stamp)return false;
+ if(g.phase==='setup'){
+  if(data.action==='avatar'&&Number.isInteger(data.avatar)&&data.avatar>=0&&data.avatar<NAMES.length&&!g.players.some(q=>q.id!==id&&q.avatar===data.avatar)){p.avatar=data.avatar;return true}
+  if(data.action==='settings'&&id===g.hostId&&validSettings(data.settings)){g.settings={length:data.settings.length,multi:data.settings.multi,limit:data.settings.limit};return true}
+  if(data.action==='begin'&&id===g.hostId&&allConnected){g.dealer=randomIndex(g.players.length);opening(g,now);return true}
+  return false;
+ }
+ if(g.deadline!==null&&now>=g.deadline)return false;
+ if(g.phase==='turn'&&g.players[g.turn].id===id){
+  if(data.action==='discard')return drop(g,data.index,data.reach,now);
+  if(data.action==='tsumo'){const r=ownWin(g,g.turn);if(!r)return false;charge(g,p,now);settle(g,[{i:g.turn,r}],null,null,now);return true}
+ }
+ if(g.phase==='ron'&&data.action==='ron'&&typeof data.accept==='boolean'){
+  const o=g.ron.offers.find(o=>g.players[o.i].id===id&&o.answer===null);if(!o||now>=o.deadline)return false;
+  o.answer=data.accept;charge(g,p,now);
+  if(g.ron.offers.every(o=>o.answer!==null))finishRon(g,now);else updateRonDeadline(g);return true;
+ }
+ if(g.phase==='result'&&data.action==='next'&&id===g.hostId&&now>=g.resultReadyAt){if(g.finished)stage(g,'end',now);else opening(g,now);return true}
+ return false;
+}
+// Only the viewer's hand and publicly revealed winning hands leave the server.
+export function bodojanView(g,id,now=Date.now()){
+ if(!g)return null;const i=g.players.findIndex(p=>p.id===id);if(i<0)return null;
+ const p=g.players[i],offer=g.phase==='ron'?g.ron.offers.find(o=>o.i===i&&o.answer===null):null;
+ const mine=g.phase==='turn'&&g.turn===i,won=new Map((g.result?.wins||[]).map(w=>[w.i,w.hand]));
+ const clock=mine?{start:g.phaseStart,deadline:g.deadline,reserve:p.reserve}:offer?{start:g.phaseStart,deadline:offer.deadline,reserve:p.reserve}:null;
+ return {phase:g.phase,stamp:g.stamp,phaseStart:g.phaseStart,serverNow:now,deadline:g.phase==='opening'||g.phase==='draw'?g.deadline:null,
+  settings:{...g.settings},dealer:g.dealer,turn:g.turn,moves:g.moves,serial:g.serial,pot:g.pot,wallCount:g.wall.length,initialDealer:g.initialDealer,finished:g.finished,last:g.last?{...g.last}:null,
+  players:g.players.map((q,j)=>({id:q.id,name:q.name,avatar:q.avatar,score:q.score,count:q.h.length,d:q.d.map(x=>({...x})),reach:q.reach,drawn:q.drawn, ...(j===i?{hand:q.h.slice(),first:!!q.first,initial:!!q.initial}:won.has(j)?{hand:won.get(j).slice()}: {})})),
+  myReserve:p.reserve,myClock:clock,myWin:mine?ownWin(g,i):null,myRon:offer?offer.r:null,result:g.result?{wins:g.result.wins.map(({i,r})=>({i,r})),from:g.result.from,t:g.result.t,before:g.result.before.slice(),word:g.result.word}:null,resultReadyAt:g.resultReadyAt||null};
+}
