@@ -46,7 +46,7 @@ function setup(){
  }
  const options=(values,current)=>values.map(([v,label])=>'<option value="'+v+'" '+(String(v)===String(current)?'selected':'')+'>'+label+'</option>').join('');
  const disable=host&&connected()?'':'disabled';
- pop('<div class="online-setup"><div class="online-head"><h2>'+gameTitleSpan()+' オンライン</h2><button onclick="home()">退室</button></div><div class="online-players">'+playerCards+'</div><div class="settings"><label>対局<select '+disable+' onchange="bodoSettings()" id="bodo-length">'+options([[0,'1局勝負'],[1,'親1周'],[2,'親2周']],g.settings.length)+'</select></label><label>同時ロン<select '+disable+' onchange="bodoSettings()" id="bodo-multi">'+options([[1,'全員ロン'],[0,'頭ハネ']],g.settings.multi?1:0)+'</select></label><label>持ち時間<select '+disable+' onchange="bodoSettings()" id="bodo-limit">'+options([[5,'5秒＋予備20秒'],[10,'10秒＋予備20秒'],[15,'15秒＋予備20秒']],g.settings.limit)+'</select></label></div><div class="home-actions" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button onclick="bodoOpenAvatar()">キャラ変更</button><button onclick="showRoles()">役一覧</button>'+(host?'<button class="gold" onclick="bodoBegin()" '+(all&&connected()?'':'disabled')+'>対局開始</button>':'<button disabled>ホスト待ち</button>')+'</div><p class="online-message" id="online-message">'+esc(notice||(all?'ルーム '+session.code+' / '+g.players.length+'人対戦':'全員の接続を待っています'))+'</p></div>','online-setup');
+ pop('<div class="online-setup"><div class="online-head"><h2>'+gameTitleSpan()+' オンライン</h2><button onclick="home()">退室</button></div><div class="online-players">'+playerCards+'</div><div class="settings"><label>対局<select '+disable+' onchange="bodoSettings()" id="bodo-length">'+options([[0,'1局勝負'],[1,'東風戦（親1周）'],[2,'半荘戦（親2周）']],g.settings.length)+'</select></label><label>同時ロン<select '+disable+' onchange="bodoSettings()" id="bodo-multi">'+options([[1,'全員ロン'],[0,'頭ハネ']],g.settings.multi?1:0)+'</select></label><label>持ち時間<select '+disable+' onchange="bodoSettings()" id="bodo-limit">'+options([[5,'5秒＋予備20秒'],[10,'10秒＋予備20秒'],[15,'15秒＋予備20秒']],g.settings.limit)+'</select></label></div><div class="home-actions" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button onclick="bodoOpenAvatar()">キャラ変更</button><button onclick="showRoles()">役一覧</button>'+(host?'<button class="gold" onclick="bodoBegin()" '+(all&&connected()?'':'disabled')+'>対局開始</button>':'<button disabled>ホスト待ち</button>')+'</div><p class="online-message" id="online-message">'+esc(notice||(all?'ルーム '+session.code+' / '+g.players.length+'人対戦':'全員の接続を待っています'))+'</p></div>','online-setup');
 }
 window.bodoOpenAvatar=()=>{avatarPicker=true;setup()};
 window.bodoCloseAvatar=()=>{avatarPicker=false;setup()};
@@ -99,11 +99,12 @@ function receive(nextRoom){
  if(!changed&&g.phase!=='ron'){syncClock();return}
  if(!changed&&g.phase==='ron'&&!!previous?.myRon===!!g.myRon){syncClock();return}
  const mapped=makeState(g);
- const newRound=serial!==g.serial; S=mapped.s;roundResult=mapped.result;stamp=g.stamp;phase=g.phase;serial=g.serial;
+ const newRound=serial!==g.serial; mapped.s.roundMoves=(g.phase==='result'||g.phase==='end')?(!newRound?S?.roundMoves:undefined):g.moves; S=mapped.s;roundResult=mapped.result;stamp=g.stamp;phase=g.phase;serial=g.serial;
  if(g.phase==='opening'){showOpening(g);return}
  if(g.phase==='result'){presentResult(g);return}
  if(g.phase==='end'){epoch++;stopLocalClock();closePop();originalNext();return}
- if(changed){epoch++;stopLocalClock();if(modal!=='roles'&&modal!=='online-exit')closePop();if(newRound||previous?.phase==='opening'){$('flash').classList.remove('show','startfx');clearRonBeam();resetWinHands();$('table').classList.remove('winhold')}
+ if(modal==='role-detail'&&(S.phase==='ron'||S.phase==='turn'&&S.turn===0))closePop();
+ if(changed){epoch++;stopLocalClock();if(!isRoleModal()&&modal!=='online-exit')closePop();if(newRound||previous?.phase==='opening'){$('flash').classList.remove('show','startfx');clearRonBeam();resetWinHands();$('table').classList.remove('winhold')}
   selected=-1;declare=false;reachSkipped=false;tsumoSkipped=false;pending=null;handOptions=[];autoSent='';
  }
  if(S.phase==='turn'&&S.turn===0&&!S.players[0].reach)handOptions=choices(S.players[0].h);

@@ -5,7 +5,7 @@ import vm from 'node:vm';
 const html=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8');
 const context=vm.createContext({module:{exports:{}}});
 vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],context);
-const {evaluate,waits,roleCandidates,rankPlacements,deck,copies}=context.module.exports;
+const {evaluate,waits,roleCandidates,rankPlacements,deck,copies,roundProgress}=context.module.exports;
 const normal=x=>JSON.parse(JSON.stringify(x));
 test('role guidance matches the actual highest-scoring role, including wildcard and exhausted tiles',()=>{
  const h=[0,0,0,1,1,1,2,2];
@@ -42,4 +42,23 @@ test('ranking is descending, ties share the rank, and original seat order remain
  assert.match(html,/150\+index\*620/);
  assert.match(html,/#role-candidates\{grid-area:1\/3\}/);
  assert.match(html,/prefers-reduced-motion:reduce\)\{\.final-placements/);
+});
+
+test('round progress follows dealer rotations in 2–4 player games and excludes extra repeat rounds',()=>{
+ for(const n of [2,3,4])for(const length of [1,2]){
+  const total=n*length;
+  for(let moves=0;moves<total;moves++){
+   const state={n,length,moves,serial:moves+7,phase:'turn'};
+   assert.deepEqual(normal(roundProgress(state)),{label:(moves<n?'東':'南')+(moves%n+1)+'局',remaining:total-moves,final:moves===total-1});
+   // A repeat keeps the same label and count even though a new hand was dealt.
+   assert.deepEqual(normal(roundProgress({...state,serial:state.serial+1})),normal(roundProgress(state)));
+   const result=roundProgress({...state,phase:'result',roundMoves:moves,moves:moves+1,finished:moves+1===total});
+   assert.equal(result.label,roundProgress(state).label);
+   assert.equal(result.remaining,total-moves-1);
+  }
+ }
+ assert.deepEqual(normal(roundProgress({n:4,length:0,moves:0,phase:'turn'})),{label:'1局勝負',remaining:1,final:false});
+ assert.equal(roundProgress({n:4,length:0,moves:0,phase:'result',finished:true}).remaining,0);
+ assert.deepEqual(normal(roundProgress({n:4,length:2,moves:3,phase:'result'})),{label:'精算中',remaining:5,final:false});
+ assert.equal(roundProgress({n:4,length:1,moves:2,phase:'result',roundMoves:1,finished:true}).remaining,0);
 });

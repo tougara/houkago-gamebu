@@ -196,6 +196,19 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  for(let i=0;i<4;i++){const b=browsers[i];b.send(g);assert.equal(b.run('S.phase'),'dealing');assert.equal(b.run('S.turn'),(2-i+4)%4);assert.deepEqual([...b.run('S.players[0].h')],g.players[i].h);assert.equal((b.get('handrow').innerHTML.match(/deal-hidden/g)||[]).length,g.players[i].h.length);assert.equal(b.sent().length,0)}
  step(g);
  for(let i=0;i<4;i++){const b=browsers[i];b.send(g);assert.equal(b.run('S.phase'),'turn');assert.deepEqual([...b.run('S.players[0].h')],g.players[i].h);assert.equal(b.run('!!clockRun'),i===2);assert.equal(b.get('backs-left').innerHTML.includes('openface'),false)}
+ // Both local editions use the same clickable candidate/detail surface.
+ for(let i=0;i<4;i++){
+  const b=browsers[i],markup=b.get('role-candidates').innerHTML,match=markup.match(/onclick="showRoleDetail\((\d+)\)"/);
+  assert.ok(match);assert.match(b.get('round').innerHTML,/東1局/);assert.match(b.get('round').innerHTML,/残り4局/);
+  const idx=+match[1];b.run('showRoleDetail('+idx+')');
+  assert.equal(b.get('panel').dataset.view,'role-detail');
+  assert.ok(b.get('panel').innerHTML.includes((i===1?b.run('roles['+idx+'][0]'):publicRoles[idx])+'</b>'));
+  assert.ok(b.get('panel').innerHTML.includes(b.run('roleDescription('+idx+',roles['+idx+'])')));
+  assert.equal((b.get('panel').innerHTML.match(/data-tile="/g)||[]).length,9);
+  assert.ok(b.get('panel').innerHTML.includes('対局に戻る'));
+  assert.equal(b.sent().length,0);
+  b.run('closePop()');assert.equal(b.run('modal'),'');
+ }
  browsers[0].run('tryDiscard(0)');assert.equal(browsers[0].sent().length,0);
  browsers[2].run('reachSkipped=true;tsumoSkipped=true;tryDiscard(8)');assert.equal(browsers[2].sent().at(-1).action,'discard');assert.equal(browsers[2].sent().at(-1).index,8);assert.equal(browsers[2].sent().at(-1).stamp,g.stamp);assert.ok(!('hand' in browsers[2].sent().at(-1)));
  // A public tsumo by server seat 2 opens the correct rotated hand on every screen.
