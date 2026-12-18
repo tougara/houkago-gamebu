@@ -761,6 +761,11 @@ html,body{width:100%;height:100%;overflow:hidden;-webkit-text-size-adjust:100%;t
  #game{--portrait-seat-h:43px;grid-template-rows:42px minmax(0,1fr) 125px;gap:3px}
  #game header>#top{top:calc(100% + 3px)}
  #plane{height:calc(100% - var(--portrait-seat-h) - 12px)}
+ /* Scores are already readable in all four player cards.  Do not compress
+    duplicated scores into the very short centre display. */
+ #plane #center{grid-template:1fr / minmax(0,1fr)}
+ #plane #center .center-main{grid-area:1/1}
+ #plane #center .cs:not(.hide){display:none}
  #bottom{grid-template-rows:60px minmax(0,1fr)}
 }
 @media(orientation:landscape) and (max-width:560px){
