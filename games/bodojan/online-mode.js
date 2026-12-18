@@ -39,7 +39,7 @@ function syncClock(){
  showBoardClock();clockInterval=setInterval(()=>{if(!S||!g?.myClock||!connected()){stopLocalClock();return}let c=clockParts();clockText=c.base+'秒';showBoardClock()},100);
 }
 function setup(){
- if(!g||g.phase!=='setup')return;S=null;const me=g.players.find(p=>p.id===session.id),host=isHost(),all=room.members.every(m=>m.connected);
+ if(!g||g.phase!=='setup')return;S=null;inspectedColor=-1;const me=g.players.find(p=>p.id===session.id),host=isHost(),all=room.members.every(m=>m.connected);
  const playerCards=g.players.map(p=>{let member=room.members.find(m=>m.id===p.id);return '<div class="online-player">'+avatar(p.avatar)+'<div style="min-width:0;display:grid"><strong>'+esc(p.name)+(p.id===session.id?'（自分）':'')+'</strong><small>'+characterSpan(p.avatar)+(p.id===room.hostId?' / ホスト':'')+(member?.connected?'':' / 接続待ち')+'</small></div></div>'}).join('');
  if(avatarPicker){
   pop('<div class="online-setup"><div class="online-head"><h2>使用キャラクターを変更</h2><button onclick="bodoCloseAvatar()">戻る</button></div><div class="avatarpicker">'+NAMES.map((name,i)=>{let used=g.players.some(p=>p.id!==session.id&&p.avatar===i);return '<button '+(used?'disabled':'')+' class="'+(i===me.avatar?'chosen':'')+'" onclick="bodoAvatar('+i+')">'+avatar(i)+characterSpan(i)+'</button>'}).join('')+'</div><p class="online-message" id="online-message">'+esc(notice||'他の人が使用中のキャラクターは選べません。')+'</p></div>','online-setup');return;
@@ -67,12 +67,12 @@ function showOpening(v){
  epoch++;stopLocalClock();clearRonBeam();resetWinHands();$('table').classList.remove('winhold');closePop();
  const elapsed=Math.max(0,v.serverNow-v.phaseStart);
  S.phase='dealing';S.dealStep=Math.min(9,Math.max(0,Math.floor((elapsed-160)/dealInterval)+1));
- selected=-1;declare=false;reachSkipped=false;tsumoSkipped=false;pending=null;handOptions=[];render();
+ selected=-1;inspectedColor=-1;declare=false;reachSkipped=false;tsumoSkipped=false;pending=null;handOptions=[];render();
  if(S.dealStep<9)later(dealNext,Math.max(0,160+S.dealStep*dealInterval-elapsed));
  else later(sortOpeningHands,Math.max(0,160+8*dealInterval+210-elapsed));
 }
 function presentResult(v){
- epoch++;stopLocalClock();clearRonBeam();resetWinHands();$('table').classList.remove('winhold');closePop();selected=-1;declare=false;pending=null;handOptions=[];render();
+ epoch++;stopLocalClock();clearRonBeam();resetWinHands();$('table').classList.remove('winhold');closePop();selected=-1;inspectedColor=-1;declare=false;pending=null;handOptions=[];render();
  let {wins,from,word}=roundResult;
  const elapsed=Math.max(0,v.serverNow-v.phaseStart),cut=wins.some(w=>w.r.score===600)?3100:2500;
  if(!wins.length){if(elapsed>=1200)showWinResult();else{flash(word);later(showWinResult,1200-elapsed)}return}
@@ -99,7 +99,11 @@ function receive(nextRoom){
  if(!changed&&g.phase!=='ron'){syncClock();return}
  if(!changed&&g.phase==='ron'&&!!previous?.myRon===!!g.myRon){syncClock();return}
  const mapped=makeState(g);
- const newRound=serial!==g.serial; mapped.s.roundMoves=(g.phase==='result'||g.phase==='end')?(!newRound?S?.roundMoves:undefined):g.moves; S=mapped.s;roundResult=mapped.result;stamp=g.stamp;phase=g.phase;serial=g.serial;
+ const newRound=serial!==g.serial;
+ // The inspection is local UI state. Keep it on other players' updates, but clear it
+ // when our own discard is acknowledged (including a timeout) or a new round starts.
+ if(newRound||mapped.s.players[0].d.length>(S?.players[0].d.length??0))inspectedColor=-1;
+ mapped.s.roundMoves=(g.phase==='result'||g.phase==='end')?(!newRound?S?.roundMoves:undefined):g.moves; S=mapped.s;roundResult=mapped.result;stamp=g.stamp;phase=g.phase;serial=g.serial;
  if(g.phase==='opening'){showOpening(g);return}
  if(g.phase==='result'){presentResult(g);return}
  if(g.phase==='end'){epoch++;stopLocalClock();closePop();originalNext();return}

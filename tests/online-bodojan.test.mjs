@@ -149,8 +149,11 @@ test('CPU and online definitions match exactly on deck and sampled roles',()=>{
 test('shared browser renderer rotates each real seat to own hand, sends only actions and displays private/public state',()=>{
  const html=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8'),online=readFileSync(new URL('../games/bodojan/online-mode.js',import.meta.url),'utf8');
  const cpu=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n');
- function browser(id){
+ function browser(id,isOnline=true){
   const nodes=new Map(),timers=[],listeners=new Map(),storage=new Map();
+  let riverTiles=[],handTiles=[];
+  function inspectionTiles(ids){return ids.map(t=>Object.assign(new El(),{dataset:{tile:String(t)}}))}
+  function queryTiles(selector){return selector==='#plane .river .tile'?riverTiles:['.handtile','#handrow .handtile'].includes(selector)?handTiles:[]}
   class El{
    constructor(){this.innerHTML='';this.textContent='';this.dataset={};this.style={setProperty(){}};this.offsetWidth=20;this.clientWidth=0;this.classSet=new Set();this.classList={add:(...a)=>a.forEach(x=>this.classSet.add(x)),remove:(...a)=>a.forEach(x=>this.classSet.delete(x)),toggle:(x,y)=>y?this.classSet.add(x):this.classSet.delete(x)}}
    querySelector(s){return s==='b'?new El():null}querySelectorAll(){return []}append(){}focus(){}addEventListener(){}setAttribute(){}
@@ -158,12 +161,24 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
   const get=id=>{if(!nodes.has(id))nodes.set(id,new El());return nodes.get(id)};
   let socket=null;
   class Socket{static OPEN=1;constructor(){socket=this;this.readyState=1;this.sent=[]}send(x){this.sent.push(JSON.parse(x))}close(){}}
-  const context={console,document:{getElementById:get,createElement:()=>new El(),body:Object.assign(new El(),{dataset:{}}),addEventListener(name,fn){listeners.set(name,fn)},querySelectorAll(){return[]},querySelector:s=>s==='.header-brand'||s.startsWith('header button')?get(s):null},window:{addEventListener(){},HOUKAGO_ONLINE_API_URL:'https://example.com'},localStorage:{getItem(){return null}},sessionStorage:{getItem(k){return k==='houkago-online-session-v1'?JSON.stringify({code:'ABCD2345',id,token:'a'.repeat(64)}):storage.get(k)||null},setItem(k,v){storage.set(k,v)},removeItem(k){storage.delete(k)}},location:{search:'?online=1&room=ABCD2345',replace(){}},URLSearchParams,WebSocket:Socket,matchMedia:()=>({matches:true}),setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},clearTimeout(){},setInterval:()=>1,clearInterval(){},innerWidth:688,innerHeight:294,confirm:()=>true};
-  vm.createContext(context);vm.runInContext(cpu,context);vm.runInContext(online,context);vm.runInContext('sound=false',context);
+  const context={console,document:{getElementById:get,createElement:()=>new El(),body:Object.assign(new El(),{dataset:{}}),addEventListener(name,fn){listeners.set(name,fn)},querySelectorAll:queryTiles,querySelector:s=>s==='.header-brand'||s.startsWith('header button')?get(s):null},window:{addEventListener(){},HOUKAGO_ONLINE_API_URL:'https://example.com'},localStorage:{getItem(){return null}},sessionStorage:{getItem(k){return k==='houkago-online-session-v1'?JSON.stringify({code:'ABCD2345',id,token:'a'.repeat(64)}):storage.get(k)||null},setItem(k,v){storage.set(k,v)},removeItem(k){storage.delete(k)}},location:{search:'?online=1&room=ABCD2345',replace(){}},URLSearchParams,WebSocket:Socket,matchMedia:()=>({matches:true}),setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},clearTimeout(){},setInterval:()=>1,clearInterval(){},innerWidth:688,innerHeight:294,confirm:()=>true};
+  vm.createContext(context);vm.runInContext(cpu,context);if(isOnline)vm.runInContext(online,context);vm.runInContext('sound=false',context);
   const title=new El();title.closest=()=>title;
-  return {tapTitle:()=>listeners.get('click')({target:title}),storage,get,run:expression=>vm.runInContext(expression,context),send:g=>socket.onmessage({data:JSON.stringify({type:'room',room:{code:'ABCD2345',phase:'bodojan',hostId:'p0',members:g.players.map(p=>({id:p.id,name:p.name,connected:true})),bodojan:bodojanView(g,id,g.phase==='result'?g.phaseStart+8000:g.phaseStart)}})}),sent:()=>socket.sent};
+  return {inspection(hand,river){handTiles=inspectionTiles(hand);riverTiles=inspectionTiles(river)},matches:()=>riverTiles.filter(el=>el.classSet.has('match-discard')).map(el=>+el.dataset.tile),inspected:()=>handTiles.filter(el=>el.classSet.has('inspect-color')).map(el=>+el.dataset.tile),tapTitle:()=>listeners.get('click')({target:title}),storage,get,run:expression=>vm.runInContext(expression,context),send:g=>socket.onmessage({data:JSON.stringify({type:'room',room:{code:'ABCD2345',phase:'bodojan',hostId:'p0',members:g.players.map(p=>({id:p.id,name:p.name,connected:true})),bodojan:bodojanView(g,id,g.phase==='result'?g.phaseStart+8000:g.phaseStart)}})}),sent:()=>socket.sent};
  }
  const g=fixture(4),browsers=g.players.map(p=>browser(p.id));
+ // Offline CPU: all live phases allow color inspection, never a discard selection.
+ const local=browser('p0',false),allTiles=Array.from({length:15},(_,i)=>i);
+ local.inspection([9,10,6,14],allTiles);
+ local.run("S={turn:1,phase:'turn',players:[{h:[9,10,6,14]}]};choose(0)");
+ assert.deepEqual(local.matches(),[9,10,11]);
+ assert.deepEqual(local.inspected(),[9,10]);
+ local.run("S.phase='draw';choose(2)");assert.deepEqual(local.matches(),[6,7,8]);
+ local.run("S.phase='resolve';choose(3)");assert.deepEqual(local.matches(),[14]);
+ local.run("S.phase='ron';choose(1);choose(1);tryDiscard(1)");assert.deepEqual(local.matches(),[9,10,11]);
+ assert.equal(local.run('selected'),-1);
+ local.run("S.phase='dealing';choose(2);highlightDiscards()");assert.deepEqual(local.matches(),[]);
+ local.run("S.phase='result';choose(2);highlightDiscards()");assert.deepEqual(local.matches(),[]);
  const publicNames=['ボス','諜報員','盗賊','道化師','小悪魔','爆弾魔','フィクサー','審判','逃亡者','シスター','狂信者','暗殺者','断罪者','用心棒','リスト'];
  const publicRoles=['完全支配','禁断の儀式','組織の三巨頭','偽りの判決','闇のサーカス','生死の追走劇','二大勢力','電撃制圧','聖域の影','悪党の密会','悪魔の契約','隠された素顔','戦利品の護衛','影の右腕','爆裂の号令','秘密の共謀','華麗なる悪党','ブラックリスト','三勢力同盟','裏社会の総会'];
  for(const b of browsers){
@@ -192,7 +207,7 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  browsers[1].tapTitle();browsers[1].tapTitle();
  act(g,0,'begin');g.turn=g.dealer=2;
  // Give the owner an ordinary non-winning hand so the simulated double tap can discard.
- g.players[2].h=[0,1,2,3,4,5,6,7,8];for(let i of [0,1,3])g.players[i].h=[0,0,1,1,2,2,3,4];
+ g.players[2].h=[0,1,2,3,4,5,6,7,8];for(let i of [0,1,3])g.players[i].h=[0,0,1,1,2,2,9,10];
  for(let i=0;i<4;i++){const b=browsers[i];b.send(g);assert.equal(b.run('S.phase'),'dealing');assert.equal(b.run('S.turn'),(2-i+4)%4);assert.deepEqual([...b.run('S.players[0].h')],g.players[i].h);assert.equal((b.get('handrow').innerHTML.match(/deal-hidden/g)||[]).length,g.players[i].h.length);assert.equal(b.sent().length,0)}
  step(g);
  for(let i=0;i<4;i++){const b=browsers[i];b.send(g);assert.equal(b.run('S.phase'),'turn');assert.deepEqual([...b.run('S.players[0].h')],g.players[i].h);assert.equal(b.run('!!clockRun'),i===2);assert.equal(b.get('backs-left').innerHTML.includes('openface'),false)}
@@ -209,8 +224,29 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
   assert.equal(b.sent().length,0);
   b.run('closePop()');assert.equal(b.run('modal'),'');
  }
+ // Both editions identify the entire orange group during another player's turn.
+ for(let i of [0,1]){
+  const b=browsers[i];b.inspection(g.players[i].h,allTiles);
+  b.run('choose(6);choose(6)');
+  assert.deepEqual(b.matches(),[9,10,11]);assert.deepEqual(b.inspected(),[9,10]);
+  assert.equal(b.run('selected'),-1);assert.equal(b.sent().length,0);
+  // A fresh server update rerenders the rivers without losing the inspection.
+  const updated=structuredClone(g);updated.stamp++;updated.players[2].d.push({t:11,riichi:false});
+  b.send(updated);
+  assert.deepEqual(b.matches(),[9,10,11]);assert.equal(b.run('selected'),-1);
+  // Becoming the active player never promotes the earlier inspection into a discard.
+  updated.turn=i;updated.stamp++;updated.players[i].h.push(5);
+  b.send(updated);assert.equal(b.run('selected'),-1);
+  b.run('reachSkipped=true;tsumoSkipped=true;choose(0)');
+  assert.equal(b.run('selected'),0);assert.deepEqual(b.matches(),[0]);assert.equal(b.sent().length,0);
+  // Restore original game view for the rest of the integration test.
+  b.send(g);
+ }
  browsers[0].run('tryDiscard(0)');assert.equal(browsers[0].sent().length,0);
- browsers[2].run('reachSkipped=true;tsumoSkipped=true;tryDiscard(8)');assert.equal(browsers[2].sent().at(-1).action,'discard');assert.equal(browsers[2].sent().at(-1).index,8);assert.equal(browsers[2].sent().at(-1).stamp,g.stamp);assert.ok(!('hand' in browsers[2].sent().at(-1)));
+ browsers[2].inspection(g.players[2].h,allTiles);
+ browsers[2].run('reachSkipped=true;tsumoSkipped=true;choose(8)');
+ assert.deepEqual(browsers[2].matches(),[6,7,8]);assert.equal(browsers[2].sent().length,0);
+ browsers[2].run('choose(8)');assert.equal(browsers[2].sent().at(-1).action,'discard');assert.equal(browsers[2].sent().at(-1).index,8);assert.equal(browsers[2].sent().at(-1).stamp,g.stamp);assert.ok(!('hand' in browsers[2].sent().at(-1)));
  // A public tsumo by server seat 2 opens the correct rotated hand on every screen.
  g.players[2].h=Array(9).fill(0);g.initialDealer=true;assert.equal(act(g,2,'tsumo'),true);
  for(let i=0;i<4;i++){const b=browsers[i];b.send(g);assert.equal(b.run('S.phase'),'result');assert.equal(b.run('roundResult.wins[0].i'),(2-i+4)%4);assert.match(b.get('panel').innerHTML,/ツモ！/);assert.ok(b.get('panel').innerHTML.includes(i===1?'独壇場</div>':'完全支配</div>'));assert.equal(b.run('winHandsRevealed'),true);const backs=['backs-own','backs-left','backs-top','backs-right'][(2-i+4)%4];assert.ok(b.get(backs).classSet.has('opened'));assert.equal((b.get(backs).innerHTML.match(/openface/g)||[]).length,9)}
