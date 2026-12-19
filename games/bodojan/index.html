@@ -697,7 +697,7 @@ body[data-edition="blacklist"] .home-character #pickedName{font-size:clamp(14px,
 .role-test-actions{display:flex;justify-content:center;gap:6px}
 @media(orientation:portrait){.role-test-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-/* v0.35: fit the actual visible viewport; preserve the existing landscape layout.
+/* v0.36: fit the actual visible viewport; preserve the existing landscape layout.
    Explicit pixel sizing avoids unbounded intrinsic images on old iPad Safari. */
 html,body{width:100%;height:100%;overflow:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #game{height:var(--viewport-height,100vh);min-width:0;min-height:0;max-height:100%;padding-top:4px;padding-bottom:4px;padding-top:max(4px,env(safe-area-inset-top));padding-bottom:max(4px,env(safe-area-inset-bottom));padding-left:6px;padding-right:6px;padding-left:max(6px,env(safe-area-inset-left));padding-right:max(6px,env(safe-area-inset-right))}
@@ -796,7 +796,7 @@ html,body{width:100%;height:100%;overflow:hidden;-webkit-text-size-adjust:100%;t
  .tile .name,.role-example .name,.winpanel .resulttiles .tile .name{font-size:clamp(6px,1.5vw,11px);overflow:hidden}
 }
 
-/* v0.35: the match intro must fit its cards, not just the playing field. */
+/* v0.36: the match intro must fit its cards, not just the playing field. */
 #overlay.intro-overlay{grid-template-columns:minmax(0,1fr);overflow-x:hidden}
 .panel[data-view="intro"]{width:min(96vw,calc(100vw - 16px),940px);max-height:calc(var(--viewport-height,100vh) - 16px);overflow-x:hidden}
 .introgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -821,7 +821,25 @@ html,body{width:100%;height:100%;overflow:hidden;-webkit-text-size-adjust:100%;t
  .introcard{padding:3px;gap:2px}
  .introtitle{margin:1px 0}
 }
-</style></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.35</small></b><span id="round">CPU試遊版</span></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="home()">設定／終了</button></div></header><main id="table"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><div id="center"><span class="cs" id="cs-top"></span><span class="cs" id="cs-left"></span><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div><span class="cs" id="cs-right"></span><span class="cs" id="cs-own"></span></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></main><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
+/* Keep the compact home within short portrait viewports too. */
+#overlay.home-overlay{grid-template-columns:minmax(0,1fr);overflow-x:hidden}
+.panel[data-view="home"]{width:min(96vw,calc(100vw - 16px),780px)}
+@media(orientation:portrait) and (max-height:500px){
+ .panel[data-view="home"]{padding:8px}
+ .home-screen{gap:5px}
+ .panel[data-view="home"] .home-head h1{font-size:clamp(24px,8vw,34px)}
+ .panel[data-view="home"] .home-head p{font-size:9px;line-height:1.2}
+ .home-screen .homecontent{gap:5px}
+ .home-screen .settings{gap:4px 6px}
+ .home-screen .settings label{gap:2px}
+ .home-screen .settings select{padding:4px;font-size:clamp(10px,3.4vw,12px)}
+ .home-character{padding:5px;gap:5px}
+ .home-character #pickedAvatar .avatar{height:clamp(44px,14vh,64px)}
+ .home-character .character-info{gap:3px}
+ .home-character button{min-height:25px}
+ .home-screen .home-actions button{min-height:35px}
+}
+</style></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.36</small></b><span id="round">CPU試遊版</span></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="home()">設定／終了</button></div></header><main id="table"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><div id="center"><span class="cs" id="cs-top"></span><span class="cs" id="cs-left"></span><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div><span class="cs" id="cs-right"></span><span class="cs" id="cs-own"></span></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></main><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
 const COLORS=['#e34444','#36a7c5','#ef87b5','#9861cb','#d9b52c','#38a064','#3064ce','#ed9136','#8c2748','#969696'];
 const C=[0,1,2,3,4,5,6,6,6,7,7,7,8,8,9];
 const TYPES=NAMES.map((_,i)=>({n:i,c:C[i]}));
@@ -963,7 +981,7 @@ try{classicEdition=sessionStorage.getItem(EDITION_KEY)==='classic'}catch{}
 function gameTitle(){return classicEdition?'ボド雀':'ブラックリスト雀'}
 function displayName(i){return (classicEdition?NAMES:PUBLIC_NAMES)[i]??''}
 function displayRoleName(i){return (classicEdition?roles[i]?.[0]:PUBLIC_ROLES[i])??''}
-function gameDescription(){return classicEdition?'仲間の牌をそろえよう。全79枚・リスト1枚・CPU試遊版 v0.35':'巨大犯罪組織を舞台にした戦略型麻雀ゲーム。構成員を集めて役を完成させ、裏社会の頂点を目指せ！ 全79枚・リスト1枚・v0.35'}
+function gameDescription(){return classicEdition?'仲間の牌をそろえよう。全79枚・リスト1枚・CPU試遊版 v0.36':'巨大犯罪組織を舞台にした戦略型麻雀ゲーム。構成員を集めて役を完成させ、裏社会の頂点を目指せ！ 全79枚・リスト1枚・v0.36'}
 function gameTitleSpan(){return '<span data-game-title>'+gameTitle()+'</span>'}
 function characterSpan(i){return '<span data-character="'+i+'">'+displayName(i)+'</span>'}
 function roleNote(){return '各組3枚。リストは全79枚中1枚。特殊役の代用にも使用可能（'+displayRoleName(17)+'は上記条件）。複数成立時は最高得点の1役。例牌は一例。待ち牌のいずれかと同色の牌を自分が捨てている場合、すべての待ちでロン不可（フリテン）。待ちが変わり、該当する捨て牌がなくなれば解消。リーチ後にロンを見送るか時間切れになった場合は、その局はロン不可。フリテンでもツモ可。'}
@@ -1002,7 +1020,7 @@ function scoreText(v){return (v>0?'+':'')+v}
 function beep(freq=480,dur=.08){if(!sound)return;try{ctx??=new (window.AudioContext||window.webkitAudioContext)();ctx.resume();let o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=freq;g.gain.setValueAtTime(.035,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+dur);o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+dur)}catch{}}
 function later(fn,ms){let e=epoch;setTimeout(()=>{if(e===epoch)fn()},ms)}function flash(t,i=null,special=false){let f=$('flash');f.innerHTML=(i!==null&&S?avatar(S.players[i].avatar):'')+'<span>'+t+'</span>';f.className=(special?'specialfx':t.includes('リーチ')?'reachfx':'');void f.offsetWidth;f.classList.add('show');beep(t.includes('ロン')?720:580,.2)}
 function tile(t,cl='',attr=''){let a=TYPES[t],name=displayName(a.n);return '<div class="tile '+cl+'" '+attr+' data-tile="'+t+'" style="--name-chars:'+name.length+';--c:'+COLORS[a.c]+'" title="'+name+'"><div class="art"><img draggable="false" src="'+ART[a.n]+'" alt=""></div><span class="name">'+name+'</span>'+'</div>'}
-function pop(html,type){modal=type;$('panel').dataset.view=type;$('overlay').classList.toggle('role-cutin-overlay',type==='role-cutin');$('overlay').classList.toggle('intro-overlay',type==='intro');$('panel').innerHTML=html;$('overlay').classList.remove('hide')}function closePop(){modal='';$('overlay').classList.add('hide')}
+function pop(html,type){modal=type;$('panel').dataset.view=type;$('overlay').classList.toggle('role-cutin-overlay',type==='role-cutin');$('overlay').classList.toggle('intro-overlay',type==='intro');$('overlay').classList.toggle('home-overlay',type==='home');$('panel').innerHTML=html;$('overlay').classList.remove('hide')}function closePop(){modal='';$('overlay').classList.add('hide')}
 function home(){if(S&&S.phase!=='end'&&!confirm('対局を終了して設定に戻る？'))return;epoch++;stopClock();reserveMs=20000;clearRonBeam();S=null;pending=null;selected=-1;inspectedColor=-1;declare=false;clockText='';$('handrow').classList.remove('dealing');$('decision').classList.add('hide');$('decision').dataset.mode='';$('table').classList.remove('winhold');resetWinHands();showBoardClock();pop('<div id="homeScreen" class="home-screen"><div class="home-head"><h1>'+gameTitleSpan()+'</h1><p data-game-description>'+gameDescription()+'</p></div><div class="homecontent"><div class="settings"><label>人数<select id="count"><option value="4">4人（CPU3人）</option><option value="3">3人（CPU2人）</option><option value="2">2人（CPU1人）</option></select></label><label>対局<select id="length"><option value="0">1局勝負</option><option value="1" selected>東風戦（親1周）</option><option value="2">半荘戦（親2周）</option></select></label><label>同時ロン<select id="multi"><option value="1">全員ロン</option><option value="0">頭ハネ</option></select></label><label>持ち時間<select id="limit" aria-label="持ち時間"><option value="5">5秒 ＋ 予備20秒</option><option value="10">10秒 ＋ 予備20秒</option><option value="15" selected>15秒 ＋ 予備20秒</option></select></label></div><div class="home-character"><div id="pickedAvatar">'+avatar(avatarChoice)+'</div><div class="character-info"><span class="charlabel">使用キャラクター</span><strong id="pickedName" data-character="'+avatarChoice+'">'+displayName(avatarChoice)+'</strong><button id="changeAvatar" onclick="openAvatarPicker()">変更</button></div></div></div><div class="home-actions"><button class="gold" onclick="start()">CPU対戦スタート</button><button onclick="location.href=&quot;../../online/?game=bodojan&quot;">オンライン対戦</button><button onclick="showRoles()">全20役を見る</button><button onclick="openThemes()">牌・卓デザイン</button></div><p class="home-help">スマホ横画面推奨 • 牌を2回タップ／上へスワイプで打牌</p></div><div id="avatarScreen" class="avatar-screen hide"><div class="picker-head"><h2>使用キャラクターを選択</h2><button onclick="closeAvatarPicker()">戻る</button></div><div class="avatarpicker">'+NAMES.map((name,i)=>'<button aria-pressed="'+(i===avatarChoice)+'" class="'+(i===avatarChoice?'chosen':'')+'" onclick="pickAvatar('+i+')">'+avatar(i)+characterSpan(i)+'</button>').join('')+'</div></div>','home');$('panel').scrollTop=0}
 const roleExamples=[[0,0,0,0,0,0,0,0,0],[4,4,4,9,9,9,10,10,10],[0,0,0,5,5,5,6,6,6],[1,1,1,4,4,4,7,7,7],[3,3,3,12,12,12,2,2,2],[8,8,8,11,11,11,5,5,5],[1,1,1,1,1,1,5,5,5],[0,1,2,3,4,5,6,9,12],[9,9,9,11,11,11,5,5,5],[0,0,0,2,2,2,3,3,3],[0,0,0,4,4,4,12,12,12],[1,1,1,4,4,4,12,12,12],[2,2,2,13,13,13,5,5,5],[0,0,0,1,1,1,12,12,12],[0,0,0,5,5,5,12,12,12],[2,2,2,1,1,1,12,12,12],[2,2,2,3,3,3,5,5,5],[0,0,0,7,7,14,12,12,12],[4,4,4,5,5,5,12,12,12],[0,1,2,3,4,5,6,9,12]];
 // Each role's cast follows its actual definition. Color roles show the
@@ -1222,4 +1240,4 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal==='role-detai
 refreshPresentation();
 if(roleTestMode){showRoleTestMenu();const requested=roleTestParams.get('role');if(requested!==null&&/^\d+$/.test(requested))playRoleTest(+requested)}else home();
 if(!roleTestMode&&typeof requestIdleCallback==='function')requestIdleCallback(()=>{if(!S)roleTargets()});
-</script><script src="../../online/config.js"></script><script src="online-mode.js?v=35"></script></body></html>
+</script><script src="../../online/config.js"></script><script src="online-mode.js?v=36"></script></body></html>
