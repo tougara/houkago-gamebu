@@ -151,7 +151,7 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  const html=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8'),online=readFileSync(new URL('../games/bodojan/online-mode.js',import.meta.url),'utf8');
  const cpu=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n');
  function browser(id,isOnline=true,search=isOnline?'?online=1&room=ABCD2345':''){
-  const nodes=new Map(),timers=[],listeners=new Map(),storage=new Map();
+  const nodes=new Map(),timers=[],listeners=new Map(),storage=new Map(),audioLog=[];
   let riverTiles=[],handTiles=[];
   function inspectionTiles(ids){return ids.map(t=>Object.assign(new El(),{dataset:{tile:String(t)}}))}
   function queryTiles(selector){return selector==='#plane .river .tile'?riverTiles:['.handtile','#handrow .handtile'].includes(selector)?handTiles:[]}
@@ -162,12 +162,47 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
   const get=id=>{if(!nodes.has(id))nodes.set(id,new El());return nodes.get(id)};
   let socket=null;
   class Socket{static OPEN=1;constructor(){socket=this;this.readyState=1;this.sent=[]}send(x){this.sent.push(JSON.parse(x))}close(){}}
-  const context={console,document:{getElementById:get,createElement:()=>new El(),body:Object.assign(new El(),{dataset:{}}),addEventListener(name,fn){listeners.set(name,fn)},querySelectorAll:queryTiles,querySelector:s=>s==='.header-brand'||s.startsWith('header button')?get(s):null},window:{addEventListener(){},HOUKAGO_ONLINE_API_URL:'https://example.com'},localStorage:{getItem(){return null}},sessionStorage:{getItem(k){return k==='houkago-online-session-v1'?JSON.stringify({code:'ABCD2345',id,token:'a'.repeat(64)}):storage.get(k)||null},setItem(k,v){storage.set(k,v)},removeItem(k){storage.delete(k)}},location:{search,replace(){}},URLSearchParams,WebSocket:Socket,matchMedia:()=>({matches:true}),setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},clearTimeout(){},setInterval:()=>1,clearInterval(){},innerWidth:688,innerHeight:294,confirm:()=>true};
+  const context={console,document:{getElementById:get,createElement:()=>new El(),body:Object.assign(new El(),{dataset:{}}),addEventListener(name,fn){listeners.set(name,fn)},querySelectorAll:queryTiles,querySelector:s=>s==='.header-brand'||s.startsWith('header button')?get(s):null},window:{addEventListener(){},HOUKAGO_ONLINE_API_URL:'https://example.com',BodojanSE:{play:(id,step)=>audioLog.push([id,step]),stop(){},gesture(){}}},localStorage:{getItem(){return null}},sessionStorage:{getItem(k){return k==='houkago-online-session-v1'?JSON.stringify({code:'ABCD2345',id,token:'a'.repeat(64)}):storage.get(k)||null},setItem(k,v){storage.set(k,v)},removeItem(k){storage.delete(k)}},location:{search,replace(){}},URLSearchParams,WebSocket:Socket,matchMedia:()=>({matches:true}),setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},clearTimeout(){},setInterval:()=>1,clearInterval(){},innerWidth:688,innerHeight:294,confirm:()=>true};
   vm.createContext(context);vm.runInContext(cpu,context);if(isOnline)vm.runInContext(online,context);vm.runInContext('sound=false',context);
   const title=new El();title.closest=()=>title;
-  return {inspection(hand,river){handTiles=inspectionTiles(hand);riverTiles=inspectionTiles(river)},matches:()=>riverTiles.filter(el=>el.classSet.has('match-discard')).map(el=>+el.dataset.tile),inspected:()=>handTiles.filter(el=>el.classSet.has('inspect-color')).map(el=>+el.dataset.tile),tapTitle:()=>listeners.get('click')({target:title}),storage,get,run:expression=>vm.runInContext(expression,context),fireTimer(ms){const j=timers.findLastIndex(t=>t.ms===ms);assert.ok(j>=0,'missing timer '+ms);timers.splice(j,1)[0].fn()},send:(g,elapsed=g.phase==='result'?8000:0)=>socket.onmessage({data:JSON.stringify({type:'room',room:{code:'ABCD2345',phase:'bodojan',hostId:'p0',members:g.players.filter(p=>!p.cpu).map(p=>({id:p.id,name:p.name,connected:true})),bodojan:bodojanView(g,id,g.phaseStart+elapsed)}})}),sent:()=>socket.sent};
+  return {audioLog,inspection(hand,river){handTiles=inspectionTiles(hand);riverTiles=inspectionTiles(river)},matches:()=>riverTiles.filter(el=>el.classSet.has('match-discard')).map(el=>+el.dataset.tile),inspected:()=>handTiles.filter(el=>el.classSet.has('inspect-color')).map(el=>+el.dataset.tile),tapTitle:()=>listeners.get('click')({target:title}),storage,get,run:expression=>vm.runInContext(expression,context),fireTimer(ms){const j=timers.findLastIndex(t=>t.ms===ms);assert.ok(j>=0,'missing timer '+ms);timers.splice(j,1)[0].fn()},send:(g,elapsed=g.phase==='result'?8000:0)=>socket.onmessage({data:JSON.stringify({type:'room',room:{code:'ABCD2345',phase:'bodojan',hostId:'p0',members:g.players.filter(p=>!p.cpu).map(p=>({id:p.id,name:p.name,connected:true})),bodojan:bodojanView(g,id,g.phaseStart+elapsed)}})}),sent:()=>socket.sent};
  }
  const g=fixture(4),browsers=g.players.map(p=>browser(p.id));
+ // Audio routes use exactly the same local engine and confirmed online state.
+ const audioLocal=browser('local',false);
+ audioLocal.run('sound=true');
+ for(const [id,value] of Object.entries({count:'4',limit:'15',length:'1',multi:'1',furiten:'0'}))audioLocal.get(id).value=value;
+ audioLocal.run('start();S.dealer=0');assert.deepEqual(audioLocal.audioLog.map(x=>x[0]),['start']);
+ audioLocal.fireTimer(2300);audioLocal.fireTimer(160);
+ for(let j=1;j<9;j++)audioLocal.fireTimer(110);
+ assert.deepEqual(audioLocal.audioLog.filter(x=>x[0]==='deal').map(x=>x[1]),[0,1,2,3,4,5,6,7,8]);
+ audioLocal.fireTimer(210);audioLocal.fireTimer(450);audioLocal.fireTimer(1400);
+ assert.deepEqual(audioLocal.audioLog.map(x=>x[0]),['start',...Array(9).fill('deal'),'sort']);
+ audioLocal.run('reachSkipped=true;tsumoSkipped=true;choose(0);choose(0)');
+ assert.deepEqual(audioLocal.audioLog.slice(-2).map(x=>x[0]),['select','discard']);
+ audioLocal.run("clockCue('test',{base:5});clockCue('test',{base:5});clockCue('test',{base:4});clockCue('test',{extra:true,reserve:5});clockCue('test',{expired:true});clockCue('test',{expired:true})");
+ assert.deepEqual(audioLocal.audioLog.slice(-4).map(x=>x[0]),['clock','clock','clock','clock-end']);
+ audioLocal.run("sound=false;playSE('ron')");assert.equal(audioLocal.audioLog.at(-1)[0],'clock-end');
+ const audioOnline=browser('p0'),ag=fixture(2);audioOnline.run('sound=true');
+ audioOnline.send(ag);assert.ok(act(ag,0,'begin'));ag.turn=ag.dealer=0;
+ ag.players[0].h=waiting.concat(8);ag.players[1].h=[3,4,5,6,7,8,9,10];ag.players[1].reach=false;
+ audioOnline.send(ag);audioOnline.fireTimer(160);for(let j=1;j<9;j++)audioOnline.fireTimer(110);
+ audioOnline.fireTimer(210);audioOnline.fireTimer(450);step(ag);audioOnline.send(ag);
+ assert.deepEqual(audioOnline.audioLog.map(x=>x[0]),[...Array(9).fill('deal'),'sort','start']);
+ assert.ok(act(ag,0,'discard',{index:8,reach:true}));
+ audioOnline.send(ag);assert.deepEqual(audioOnline.audioLog.slice(-2).map(x=>x[0]),['discard','reach']);
+ const afterDiscard=audioOnline.audioLog.length;audioOnline.send(ag);assert.equal(audioOnline.audioLog.length,afterDiscard);
+ audioOnline.fireTimer(700);assert.equal(audioOnline.audioLog.at(-1)[0],'stick');
+ step(ag);audioOnline.send(ag);assert.equal(audioOnline.audioLog.at(-1)[0],'draw');
+ const afterDraw=audioOnline.audioLog.length;audioOnline.send(ag);assert.equal(audioOnline.audioLog.length,afterDraw);
+ const reconnect=browser('p0');reconnect.run('sound=true');reconnect.send(ag,2000);assert.deepEqual(reconnect.audioLog,[]);
+ ag.players[ag.turn].h=Array(9).fill(0);ag.dealer=ag.turn;ag.initialDealer=true;assert.ok(act(ag,ag.turn,'tsumo'));
+ audioOnline.send(ag,0);assert.equal(audioOnline.audioLog.at(-1)[0],'tsumo');
+ audioOnline.send(ag,10);assert.equal(audioOnline.audioLog.filter(x=>x[0]==='tsumo').length,1);
+ audioOnline.fireTimer(3100);assert.equal(audioOnline.audioLog.at(-1)[0],'reveal');
+ audioOnline.fireTimer(2400);audioOnline.fireTimer(720);assert.equal(audioOnline.audioLog.at(-1)[0],'role-high');
+ const lateResult=browser('p0');lateResult.run('sound=true');lateResult.send(ag,8500);assert.deepEqual(lateResult.audioLog,[]);
+
  // Offline CPU: all live phases allow color inspection, never a discard selection.
  const local=browser('p0',false),allTiles=Array.from({length:15},(_,i)=>i);
  assert.match(local.get('panel').innerHTML,/id="furiten"[^>]*><option value="0" selected>なし/);

@@ -20,6 +20,7 @@ const status=document.createElement('span');status.className='online-status';sta
 document.querySelector('.header-brand').append(status);
 document.querySelector('header button[onclick="home()"]').textContent='退室';
 const connected=()=>socket?.readyState===WebSocket.OPEN;
+window.bodojanSEEnabled=()=>sound&&connected()&&!leaving;
 const isHost=()=>room?.hostId===session.id;
 function setStatus(value){statusText=value;status.textContent=value;status.title='ルーム '+session.code;document.body.classList.toggle('online-offline',value!=='オンライン')}
 function message(text){notice=text||'';let el=$('online-message');if(el)el.textContent=notice;else if(notice){status.textContent=notice;status.title=notice}}
@@ -29,14 +30,15 @@ function send(action,extra={},wait=true){
  try{socket.send(JSON.stringify({type:'bodojan-action',action,stamp:g.stamp,...extra}));if(wait)busy=true;return true}catch{message('通信に失敗したよ');return false}
 }
 function stopSocket(){clearTimeout(retryTimer);retryTimer=null;if(socket){const old=socket;socket=null;old.onclose=null;try{old.close()}catch{}}}
-function goLobby(clear=false){leaving=true;stopSocket();clearInterval(clockInterval);epoch++;stopClock();if(clear)sessionStorage.removeItem(STORE);location.replace(lobbyURL(clear?'':session.code))}
+function goLobby(clear=false){leaving=true;stopSocket();clearInterval(clockInterval);epoch++;stopGameSE();stopClock();if(clear)sessionStorage.removeItem(STORE);location.replace(lobbyURL(clear?'':session.code))}
 function stopLocalClock(){clearInterval(clockInterval);clockInterval=null;stopClock();clockText='';showBoardClock()}
+const clockKey=v=>v.serial+':'+v.stamp+':'+v.myClock.start;
 function syncClock(){
  stopLocalClock();if(!S||!g)return;
  reserveMs=g.myReserve??20000;
  if(!g.myClock||!connected())return;
  const c=g.myClock;clockRun={start:c.start-serverOffset,reserve:c.reserve,limit:S.limit*1000};clockText=S.limit+'秒';
- showBoardClock();clockInterval=setInterval(()=>{if(!S||!g?.myClock||!connected()){stopLocalClock();return}let c=clockParts();clockText=c.base+'秒';showBoardClock()},100);
+ const key=clockKey(g);const tick=()=>{if(!S||!g?.myClock||!connected()){stopLocalClock();return}let c=clockParts();clockText=c.base+'秒';showBoardClock();clockCue(key,c)};tick();clockInterval=setInterval(tick,100);
 }
 function setup(){
  if(!g||g.phase!=='setup')return;S=null;inspectedColor=-1;const me=g.players.find(p=>p.id===session.id),host=isHost(),all=room.members.every(m=>m.connected);
@@ -68,7 +70,7 @@ function makeState(v){
  return {s,result,local};
 }
 function showOpening(v){
- epoch++;stopLocalClock();clearRonBeam();resetWinHands();$('table').classList.remove('winhold');closePop();
+ epoch++;stopGameSE();introCuePlayed=false;stopLocalClock();clearRonBeam();resetWinHands();$('table').classList.remove('winhold');closePop();
  const elapsed=Math.max(0,v.serverNow-v.phaseStart);
  S.phase='dealing';S.dealStep=Math.min(9,Math.max(0,Math.floor((elapsed-160)/dealInterval)+1));
  selected=-1;inspectedColor=-1;declare=false;reachSkipped=false;tsumoSkipped=false;pending=null;handOptions=[];render();
@@ -79,7 +81,7 @@ function presentResult(v){
  epoch++;stopLocalClock();clearRonBeam();resetWinHands();$('table').classList.remove('winhold');closePop();selected=-1;inspectedColor=-1;declare=false;pending=null;handOptions=[];render();
  let {wins,from,word}=roundResult;
  const elapsed=Math.max(0,v.serverNow-v.phaseStart),cut=wins.some(w=>w.r.score===600)?3100:2500;
- if(!wins.length){if(elapsed>=1200)showWinResult();else{flash(word);later(showWinResult,1200-elapsed)}return}
+ if(!wins.length){if(elapsed>=1200)showWinResult();else{flash(word,null,false,elapsed<=700);later(showWinResult,1200-elapsed)}return}
  $('table').classList.add('winhold');
  if(from!==null)document.querySelectorAll('#plane .tile.last').forEach(el=>el.classList.add('win-tile'));
  const revealAt=cut+(from===null?0:1000),roleAt=revealAt+2400;
@@ -90,7 +92,7 @@ function presentResult(v){
   else later(showRoleCutins,roleAt-elapsed);
   return;
  }
- flash(word,wins[0].i,wins.some(w=>w.r.score===600));$('flash').classList.add('winfx');
+ flash(word,wins[0].i,wins.some(w=>w.r.score===600),elapsed<=700);$('flash').classList.add('winfx');
  later(()=>{$('flash').classList.remove('show','winfx');if(from===null){revealWinHands();return}playRonBeam(from,wins);later(()=>{clearRonBeam();revealWinHands()},1000)},Math.max(0,cut-elapsed));
 }
 function autoDecision(){
@@ -109,13 +111,20 @@ function receive(nextRoom){
  if(!changed&&g.phase!=='ron'){syncClock();return}
  if(!changed&&g.phase==='ron'&&!!previous?.myRon===!!g.myRon){syncClock();return}
  const mapped=makeState(g);
+ // Derive audio only from a newly acknowledged public action. A repeated
+ // broadcast, initial snapshot or stale reconnect must never replay old tiles.
+ const fresh=!!previous&&previous.serial===g.serial&&previous.stamp!==g.stamp&&g.serverNow-g.phaseStart<=700;
+ const last=g.last,prior=last&&previous?.players[last.i]?.d.length;
+ const newDiscard=fresh&&last&&g.players[last.i].d.length>prior;
+ const newDraw=fresh&&g.phase==='turn'&&g.wallCount===previous.wallCount-1&&g.players[g.turn].drawn;
+ if(previous?.myClock&&previous.stamp!==g.stamp&&g.phaseStart>=previous.myClock.deadline&&g.serverNow-previous.myClock.deadline<=700)clockCue(clockKey(previous),{expired:true});
  const newRound=serial!==g.serial;
  // The inspection is local UI state. Keep it on other players' updates, but clear it
  // when our own discard is acknowledged (including a timeout) or a new round starts.
  if(newRound||mapped.s.players[0].d.length>(S?.players[0].d.length??0))inspectedColor=-1;
  mapped.s.roundMoves=Number.isInteger(g.roundMoves)?g.roundMoves:(g.phase==='result'||g.phase==='end')?(!newRound?S?.roundMoves:undefined):g.moves; S=mapped.s;roundResult=mapped.result;stamp=g.stamp;phase=g.phase;serial=g.serial;
  if(g.phase==='opening'){showOpening(g);return}
- if(g.phase==='result'){presentResult(g);return}
+ if(g.phase==='result'){if(newDiscard)playSE('discard');presentResult(g);return}
  if(g.phase==='end'){epoch++;stopLocalClock();closePop();originalNext();return}
  if(modal==='role-detail'&&(S.phase==='ron'||S.phase==='turn'&&S.turn===0))closePop();
  if(changed){epoch++;stopLocalClock();if(!isRoleModal()&&modal!=='online-exit')closePop();if(newRound||previous?.phase==='opening'){$('flash').classList.remove('show','startfx');clearRonBeam();resetWinHands();$('table').classList.remove('winhold')}
@@ -124,8 +133,8 @@ function receive(nextRoom){
  if(S.phase==='turn'&&S.turn===0&&!S.players[0].reach)handOptions=choices(S.players[0].h);
  if(S.phase==='ron')pending={from:mapped.local(g.last.i),t:g.last.t,eligible:[{i:0,r:g.myRon}]};
  else pending=null;
- render();syncClock();
- if(g.last&&g.last.riichi){const key=g.serial+':'+g.last.i+':'+g.players[g.last.i].d.length;if(lastPlayedDiscard!==key){lastPlayedDiscard=key;flash('リーチ！',mapped.local(g.last.i))}}
+ render();syncClock();if(newDiscard)playSE('discard');if(newDraw)playSE('draw');
+ if(g.last&&g.last.riichi){const key=g.serial+':'+g.last.i+':'+g.players[g.last.i].d.length;if(lastPlayedDiscard!==key){lastPlayedDiscard=key;flash('リーチ！',mapped.local(g.last.i),false,!!newDiscard)}}
  autoDecision();
 }
 function connect(){
@@ -137,7 +146,7 @@ function connect(){
   else if(msg.type==='left')goLobby(true);
   else if(msg.type==='error'){busy=false;autoSent='';message(msg.error||'操作できなかったよ');if(g?.phase==='setup'&&!isRoleModal()&&modal!=='online-exit')setup()}
  };
- ws.onclose=e=>{if(socket!==ws||leaving)return;socket=null;busy=false;stopLocalClock();
+ ws.onclose=e=>{if(socket!==ws||leaving)return;socket=null;busy=false;stopGameSE();stopLocalClock();
   if([4000,4002,4003].includes(e.code)){goLobby(true);return}
   if(e.code===4001){setStatus('別の端末で接続中');pop('<h2>接続が切り替わりました</h2><p>同じ参加情報が別の画面で使用されています。</p><button class="gold" onclick="bodoReconnect()">この画面で再接続</button><button onclick="bodoLocalLobby()">ロビーへ</button>','online-connect');return}
   setStatus('再接続中');notice='再接続を待っています';retry=Math.min(retry+1,5);retryTimer=setTimeout(connect,Math.min(1500*2**(retry-1),12000));if(g?.phase==='setup'&&!isRoleModal()&&modal!=='online-exit')setup();
