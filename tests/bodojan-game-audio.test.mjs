@@ -36,7 +36,7 @@ test('production loads the approved audio bridge, not the old oscillators, and a
  const html=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8');
  const online=readFileSync(new URL('../games/bodojan/online-mode.js',import.meta.url),'utf8');
  const adapter=readFileSync(new URL('../games/bodojan/game-audio.mjs',import.meta.url),'utf8');
- assert.match(html,/game-audio\.mjs\?v=51/);assert.match(html,/online-mode\.js\?v=51/);
+ assert.match(html,/game-audio\.mjs\?v=52/);assert.match(html,/online-mode\.js\?v=52/);
  assert.match(adapter,/sfx-v2\.mjs\?v=2/);assert.doesNotMatch(html,/function beep\(|createOscillator\(/);
  for(const id of ['button','select','draw','discard','deal','sort','stick','reveal','start','reach','ron','tsumo','role','role-high','draw-round','clock','clock-end','score','rank','victory'])assert.ok((html+online+adapter).includes("'"+id+"'"),id);
 });

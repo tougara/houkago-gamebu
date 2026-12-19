@@ -179,10 +179,12 @@ test('tile inventory shows every physical tile in its color row, with edition-sp
  assert.match(html,/\.inventory-grid\{display:grid;grid-template-columns:repeat\(9,minmax\(0,1fr\)\)/);
 });
 
-test('center status is a flat sibling of the 3D plane, projected using an invisible anchor without negative stacking layers',()=>{
- assert.match(html,/<div id="center-anchor" aria-hidden="true"><\/div><\/div><div id="center">/);
+test('center status is in a flat foreground layer outside the isolated 3D scene',()=>{
+ assert.match(html,/<div id="center-anchor" aria-hidden="true"><\/div><\/div><\/div><div id="center">/);
  assert.match(html,/let cy=\$\('center-anchor'\)\.offsetHeight\/2\+5;let cw=\$\('center-anchor'\)\.offsetWidth\/2\+6/);
- assert.match(html,/#table #center\{position:absolute;[^}]*transform:none;transform-style:flat/);
+ assert.match(html,/#table #center\{position:absolute;[^}]*transform:translateZ\(0\);transform-style:flat;isolation:isolate;z-index:4/);
+ assert.match(html,/#table-scene\{position:absolute;inset:0;z-index:0;isolation:isolate;transform-style:flat;[^}]*transform:translateZ\(0\)/);
+ assert.match(html,/<main id="table"><div id="table-scene"><div id="plane"/);
  assert.doesNotMatch(html,/#center::before|#center::after/);
  const ctx=vm.createContext({});
  vm.runInContext(html.slice(html.indexOf('function fitCenterPanel('),html.indexOf('function sizeCenterPanel(')),ctx);
@@ -190,6 +192,7 @@ test('center status is a flat sibling of the 3D plane, projected using an invisi
 });
 test('role reference keeps the return and score tabs outside the only scroll region and permits swipes starting on tiles',()=>{
  assert.match(html,/class="role-tabs"[^\n]*<div class="reference-scroll"><div class="role-sheets">/);
+ assert.match(html,/\.panel\[data-view="roles"\]\{height:calc\(var\(--viewport-height,100vh\) - 16px\)\}/);
  assert.match(html,/\.panel\[data-view="roles"\] \.role-tabs\{position:static;flex:none\}/);
  assert.match(html,/\.reference-scroll\{[^}]*min-height:0;[^}]*overflow-y:auto/);
  assert.match(html,/\.reference-scroll \.tile,\.reference-scroll \.tile img\{touch-action:pan-y/);
@@ -212,4 +215,10 @@ test('compact home keeps the two play actions and four reference/settings links 
  for(const key of ['count','length','multi','limit','furiten']){assert.ok(!main.includes('id="'+key+'"'));assert.ok(home.includes('id="'+key+'"'))}
  assert.match(html,/\.compact-home\.hide,\.compact-sub\.hide\{display:none\}/);
  assert.match(html,/\.audio-levels\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
+});
+
+test('SE and auto-win have fixed grid slots rather than label-dependent wrapping',()=>{
+ assert.match(html,/#actions \.game-controls\{display:grid;grid-template-columns:minmax\(0,1.58fr\) minmax\(0,1fr\);gap:3px;width:100%/);
+ assert.match(html,/#actions \.game-controls button\{width:100%;min-width:0;[^}]*justify-self:stretch/);
+ assert.match(html,/\.audio-switch \[data-se-toggle\],\.online-head-actions \[data-se-toggle\]\{width:6.5em;flex:0 0 6.5em/);
 });

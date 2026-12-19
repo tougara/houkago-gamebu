@@ -995,12 +995,13 @@ body[data-edition="classic"] .rules-section{background:#2b424c;border-color:#7e9
 .inventory-grid .inventory-tile{width:100%;height:auto;aspect-ratio:.72;min-width:0;max-width:none;padding:1px;border-radius:3px;box-shadow:0 2px 0 #b7a88c,0 3px 0 #85765d;overflow:hidden}
 .inventory-grid .inventory-tile .name{display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:100%;min-height:calc(1.2em + 1px);font-size:clamp(4px,calc(90cqw / var(--name-chars,4)),11px);line-height:1.2;white-space:nowrap;overflow:visible}
 body[data-edition="classic"] .inventory-group{background:#2b424c;border-color:#7e9699}
-/* v0.47: WebKit's 3D compositing can interleave the table surface with
-   negative-z center layers. Keep only an invisible measurement anchor inside
-   the perspective scene, and draw the entire status in a flat sibling. */
+/* v0.52: the 3D plane and its depth-sorted tiles are contained in a
+   flat compositing layer. A separate foreground layer paints the center in
+   ordinary screen coordinates, so WebKit cannot depth-test it against the felt. */
+#table-scene{position:absolute;inset:0;z-index:0;isolation:isolate;transform-style:flat;-webkit-transform:translateZ(0);transform:translateZ(0);overflow:hidden;pointer-events:none}
 #center-anchor{position:absolute;left:50%;top:50%;width:clamp(88px,25%,172px);height:clamp(25px,17%,53px);transform:translate(-50%,-50%);visibility:hidden;pointer-events:none}
 @media(orientation:portrait){#center-anchor{width:clamp(100px,39%,170px);height:clamp(34px,15%,62px)}}
-#table #center{position:absolute;left:var(--center-x,40%);top:var(--center-y,45%);width:var(--center-w,20%);height:var(--center-h,10%);min-width:0;max-width:none;transform:none;transform-style:flat;isolation:auto;z-index:2;display:flex;justify-content:center;align-items:center;padding:1px 5px;gap:0;box-shadow:none;border:0;border-radius:0;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 60' preserveAspectRatio='none'%3E%3Cpath d='M8 1H172L179 59H1Z' fill='%23132c2a' stroke='%23bba474' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% 100% no-repeat;pointer-events:none}
+#table #center{position:absolute;left:var(--center-x,40%);top:var(--center-y,45%);width:var(--center-w,20%);height:var(--center-h,10%);min-width:0;max-width:none;-webkit-transform:translateZ(0);transform:translateZ(0);transform-style:flat;isolation:isolate;z-index:4;display:flex;justify-content:center;align-items:center;padding:1px 5px;gap:0;box-shadow:none;border:0;border-radius:0;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 60' preserveAspectRatio='none'%3E%3Cpath d='M8 1H172L179 59H1Z' fill='%23132c2a' stroke='%23bba474' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% 100% no-repeat;pointer-events:none}
 #table #center .center-main{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:0;line-height:1.05}
 #table #center .center-count{gap:3px;align-items:baseline;white-space:nowrap}
 #table #center .wall{font-size:clamp(10px,calc(var(--center-h,30px)*.46),27px);line-height:1}
@@ -1009,6 +1010,8 @@ body[data-edition="classic"] .inventory-group{background:#2b424c;border-color:#7
 #overlay[data-view="roles"],#overlay[data-view="rules"],#overlay[data-view="tile-inventory"]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);overflow:hidden}
 .panel[data-view="roles"],.panel[data-view="rules"],.panel[data-view="tile-inventory"]{display:flex;flex-direction:column;min-height:0;max-height:calc(var(--viewport-height,100vh) - 16px);overflow:hidden}
 .panel[data-view="roles"] .roles-head,.panel[data-view="rules"] .roles-head,.panel[data-view="tile-inventory"] .roles-head{flex:none}
+/* The same panel top/bottom for every score tab. Only the role sheets scroll. */
+.panel[data-view="roles"]{height:calc(var(--viewport-height,100vh) - 16px)}
 .panel[data-view="roles"] .role-tabs{position:static;flex:none}
 .reference-scroll{flex:1 1 auto;min-height:0;min-width:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:1px 2px 5px}
 .reference-scroll .tile,.reference-scroll .tile img{touch-action:pan-y;-webkit-user-drag:none;pointer-events:none}
@@ -1030,7 +1033,7 @@ body[data-edition="classic"] .inventory-group{background:#2b424c;border-color:#7
 @media(orientation:portrait){.cpu-avatars button .avatar{width:clamp(24px,7vw,36px)}}
 @media(orientation:landscape) and (max-height:310px){.home-character-area{gap:2px}.home-character #pickedAvatar .avatar{height:34px}.cpu-avatars button{padding:2px;font-size:8px}.cpu-avatars button .avatar{width:20px;height:23px}}
 
-/* v0.51: a compact home and dedicated settings screens. Use the visual viewport
+/* v0.52: a compact home and dedicated settings screens. Use the visual viewport
    rather than content-driven scrolling; the two main actions never leave view. */
 .panel[data-view="home"],.panel[data-view="match-settings"],.panel[data-view="audio"],.panel[data-view="game-settings"]{
  width:min(calc(100vw - 16px),720px);max-height:calc(var(--viewport-height,100vh) - 16px);padding:clamp(8px,2.4dvh,20px);overflow:hidden;
@@ -1130,7 +1133,22 @@ body[data-edition="classic"] .inventory-group{background:#2b424c;border-color:#7
  .audio-row{padding:3px 7px}
  .compact-links button{min-height:28px}
 }
-</style></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.51</small></b><span id="round">CPU試遊版</span></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="showRules()">ルール</button> <button onclick="openGameSettings()">設定／終了</button></div></header><main id="table"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><div id="center-anchor" aria-hidden="true"></div></div><div id="center"><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
+
+/* Stable in-game toggle slots. Reserve the same area for ON/OFF/unlock. */
+#actions .game-controls{display:grid;grid-template-columns:minmax(0,1.58fr) minmax(0,1fr);gap:3px;width:100%;container-type:inline-size}
+#actions .game-controls button{width:100%;min-width:0;padding-inline:2px;font-size:clamp(8px,1.4vw,14px);font-size:clamp(8px,8cqw,14px);justify-self:stretch;margin:0}
+#actions .game-controls button[data-se-toggle]{font-size:clamp(7px,1.2vw,14px);font-size:clamp(7px,7.3cqw,14px)}
+#actions .game-controls button[onclick="toggleReach()"]{grid-column:1/-1}
+.audio-switch [data-se-toggle],.online-head-actions [data-se-toggle]{width:6.5em;flex:0 0 6.5em;text-align:center}
+@media(orientation:landscape) and (max-width:560px){
+ #actions .game-controls{grid-template-columns:minmax(0,1fr);gap:2px}
+ #actions .game-controls button,#actions .game-controls button[data-se-toggle]{font-size:9px}
+}
+@media(orientation:portrait){
+ #actions .game-controls button{font-size:clamp(8px,2.8vw,14px);font-size:clamp(8px,8cqw,14px)}
+ #actions .game-controls button[data-se-toggle]{font-size:clamp(7px,2.5vw,14px);font-size:clamp(7px,7.3cqw,14px)}
+}
+</style></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.52</small></b><span id="round">CPU試遊版</span></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="showRules()">ルール</button> <button onclick="openGameSettings()">設定／終了</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><div id="center-anchor" aria-hidden="true"></div></div></div><div id="center"><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
 const COLORS=['#e34444','#36a7c5','#ef87b5','#9861cb','#d9b52c','#38a064','#3064ce','#ed9136','#8c2748','#969696'];
 const C=[0,1,2,3,4,5,6,6,6,7,7,7,8,8,9];
 const TYPES=NAMES.map((_,i)=>({n:i,c:C[i]}));
@@ -1324,7 +1342,7 @@ try{classicEdition=sessionStorage.getItem(EDITION_KEY)==='classic'}catch{}
 function gameTitle(){return classicEdition?'ボド雀':'ブラックリスト雀'}
 function displayName(i){return (classicEdition?NAMES:PUBLIC_NAMES)[i]??''}
 function displayRoleName(i){return (classicEdition?roles[i]?.[0]:PUBLIC_ROLES[i])??''}
-function gameDescription(){return '全79枚 ・ 25,000点開始 ・ v0.51'}
+function gameDescription(){return '全79枚 ・ 25,000点開始 ・ v0.52'}
 function gameTitleSpan(){return '<span data-game-title>'+gameTitle()+'</span>'}
 function characterSpan(i){return '<span data-character="'+i+'">'+displayName(i)+'</span>'}
 let furitenChoice=false;
@@ -1579,8 +1597,14 @@ function showTileInventory(){
  pop('<div class="roles-head"><h2>牌一覧</h2><button onclick="showRules()">ルールへ</button></div><div class="reference-scroll">'+tileInventoryContent()+(S?'<p class="detail-clock-note">対局・持ち時間は進行します。</p>':'')+'</div>','tile-inventory');$('panel').scrollTop=0;
 }
 function showRoles(points=rolePoint){
- if(!canOpenHelp())return;rememberHelpHome();rolePoint=points;let tabs=[...new Set(roles.map(r=>r[1]))];
- pop('<div class="roles-head"><h2>役一覧 <small>20役・基本点（子のロン）</small></h2><button onclick="closeHelp()">戻る</button></div><div class="role-tabs" role="tablist" aria-label="基本点で絞り込む">'+tabs.map(p=>'<button role="tab" aria-label="'+rolePointText(p)+'点" aria-selected="'+(p===points)+'" class="'+(p===points?'gold':'')+'" onclick="showRoles('+p+')">'+rolePointText(p)+'<small>点</small></button>').join('')+'</div><div class="reference-scroll"><div class="role-sheets">'+roles.map((r,i)=>r[1]!==points?'':roleSheet(i)).join('')+'</div></div>','roles');$('panel').scrollTop=0;
+ if(!canOpenHelp())return;rememberHelpHome();rolePoint=points;let tabs=[...new Set(roles.map(r=>r[1]))],sheets=roles.map((r,i)=>r[1]!==points?'':roleSheet(i)).join('');
+ const panel=$('panel'),body=modal==='roles'?panel.querySelector?.('.role-sheets'):null;
+ if(body){
+  body.innerHTML=sheets;
+  panel.querySelectorAll('[data-role-points]').forEach(tab=>{const active=+tab.dataset.rolePoints===points;tab.classList.toggle('gold',active);tab.setAttribute('aria-selected',String(active))});
+  panel.querySelector('.reference-scroll').scrollTop=0;return;
+ }
+ pop('<div class="roles-head"><h2>役一覧 <small>20役・基本点（子のロン）</small></h2><button onclick="closeHelp()">戻る</button></div><div class="role-tabs" role="tablist" aria-label="基本点で絞り込む">'+tabs.map(p=>'<button role="tab" data-role-points="'+p+'" aria-label="'+rolePointText(p)+'点" aria-selected="'+(p===points)+'" class="'+(p===points?'gold':'')+'" onclick="showRoles('+p+')">'+rolePointText(p)+'<small>点</small></button>').join('')+'</div><div class="reference-scroll"><div class="role-sheets">'+sheets+'</div></div>','roles');panel.scrollTop=0;
 }
 const themeOptions={tileColor:[['ivory','アイボリー'],['silver','シルバー'],['gold','ゴールド'],['dark','ダーク']],tilePattern:[['plain','無地'],['line','斜線'],['dots','ドット']],boardColor:[['green','緑'],['blue','青'],['red','赤'],['black','黒']],boardPattern:[['plain','無地'],['line','斜線'],['grid','格子'],['dots','ドット']]};
 let theme={tileColor:'ivory',tilePattern:'plain',boardColor:'green',boardPattern:'line'},homeDraft=null;
@@ -1799,4 +1823,4 @@ const layoutMode=roleTestParams.get('layoutTest');
 if(layoutMode&&roleTestParams.has('edition')){classicEdition=roleTestParams.get('edition')==='classic';refreshPresentation()}
 if(roleTestMode){showRoleTestMenu();const requested=roleTestParams.get('role');if(requested!==null&&/^\d+$/.test(requested))playRoleTest(+requested)}else if(roleTestParams.get('online')!=='1'&&['clock','reach','ron','tsumo','flash','score','dense','intro'].includes(layoutMode))showLayoutPreview(layoutMode,+roleTestParams.get('players'));else home();
 if(!roleTestMode&&typeof requestIdleCallback==='function')requestIdleCallback(()=>{if(!S)roleTargets()});
-</script><script src="../../online/config.js"></script><script src="online-mode.js?v=51"></script><script type="module" src="game-audio.mjs?v=51"></script></body></html>
+</script><script src="../../online/config.js"></script><script src="online-mode.js?v=52"></script><script type="module" src="game-audio.mjs?v=52"></script></body></html>
