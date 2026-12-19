@@ -21,8 +21,7 @@ function geometry(w,h){
   const hud=h<=380?clamp(h*.10,27,38):clamp(h*.09,32,58);
   return {width:game-left-right-(narrow?6:8),height:clamp(h*.26,72,170),paddingTop:Math.max(1,hud-7-4)};
  }
- const bottom=h<=500?125:clamp(w*.39,133,215);
- return {width:game,height:bottom-(h<=500?60:Math.max(66,bottom*.44))-4};
+ return {width:game,height:h<=500?51:clamp(w*.155,50,114)};
 }
 
 test('nine physical tiles and own panel fit narrow, landscape-phone, portrait, tablet and desktop hand rows',()=>{
@@ -35,6 +34,7 @@ test('nine physical tiles and own panel fit narrow, landscape-phone, portrait, t
   vm.runInContext('resizeGame()',context);
   const mine=vars.get('--fit-mine'),tw=vars.get('--fit-tile'),th=vars.get('--fit-tile-height');
   assert.ok(tw>0&&th>0,`${w}x${h}: tile has a physical size`);
+  if(! (w>h))assert.equal(mine,0);
   assert.ok(mine+tw*9+30<=row.clientWidth-2+.001,`${w}x${h}: nine tiles plus draw gap fit`);
   assert.ok(th+8<=row.clientHeight-(g.paddingTop??1)-4+.001,`${w}x${h}: tile height plus lift fits`);
   assert.ok(Math.abs(tw/th-.72)<.00001);
@@ -148,4 +148,29 @@ test('landscape reclaims the full HUD height except a 7px gap without moving con
  assert.match(override,/#table-hud #decision\{pointer-events:auto;align-self:start/);
  assert.match(override,/#table-hud #boardclock\{position:absolute;grid-column:3;grid-row:1/);
  assert.match(override,/#handrow\{padding-top:max\(1px,calc\(var\(--hud-h\) - var\(--hud-slot\) - 4px\)\)/);
+});
+
+test('portrait own and CPU seats share the same card geometry, with a dedicated hand row',()=>{
+ assert.match(html,/#game header>#top,#game #table>\.side,#game #handrow \.mine\{height:var\(--portrait-seat-h\);width:var\(--portrait-seat-w\)/);
+ assert.match(html,/#game #handrow \.mine\{position:absolute;left:0;bottom:calc\(100% \+ 4px\)/);
+ assert.match(html,/#handrow\{grid-area:3\/1\/4\/3\}/);
+ assert.match(html,/class="mine seat">'\+seatInfo\(p,0\)/);
+ assert.match(html,/el\.innerHTML=seatInfo\(p,i\)/);
+ assert.match(html,/#handrow \.handtile \.name\{[^}]*line-height:1\.25/);
+});
+test('tile inventory renders all actual tile counts, with edition-specific names',()=>{
+ const code=html.slice(html.indexOf('function tileInventoryContent('),html.indexOf('function showTileInventory('));
+ const copies=[9,9,9,9,9,9,3,3,3,3,3,3,3,3,1];
+ let classic=false;
+ const ctx=vm.createContext({copies,TYPES:copies.map((_,i)=>({n:i})),avatar:i=>'<i>'+i+'</i>',displayName:i=>(classic?'classic':'public')+i});
+ vm.runInContext(code,ctx);
+ for(const edition of [false,true]){
+  classic=edition;const markup=vm.runInContext('tileInventoryContent()',ctx);
+  assert.match(markup,/全 15種類・79枚/);
+  assert.equal((markup.match(/class="inventory-item"/g)||[]).length,15);
+  assert.equal((markup.match(/<strong>9枚<\/strong>/g)||[]).length,6);
+  assert.equal((markup.match(/<strong>3枚<\/strong>/g)||[]).length,8);
+  assert.equal((markup.match(/<strong>1枚<\/strong>/g)||[]).length,1);
+  assert.match(markup,edition?/classic14/:/public14/);
+ }
 });
