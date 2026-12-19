@@ -43,7 +43,42 @@ function ronWin(p,t,furiten=true){
  return actual&&(!furiten||!isFuriten(p,winning))?evaluate(p.h.concat(t)):null;
 }
 
+function choices(h){return h.map((_,i)=>waits(h.filter((_,j)=>i!==j)))}
+function cpuChoice(h,visible=[]){let opts=choices(h),best=-Infinity,idx=0,counts=Array(TYPES.length).fill(0);h.concat(visible).forEach(t=>counts[t]++);for(let i=0;i<h.length;i++){let r=h.filter((_,j)=>j!==i),cs=Array(9).fill(0),ns=Array(15).fill(0),w=0;for(let t of r){if(t===W)w++;else{cs[TYPES[t].c]++;ns[TYPES[t].n]++}}let value=opts[i].length?500+opts[i].reduce((a,x)=>a+Math.max(0,copies[x.t]-counts[x.t])*(10+x.score/90),0):w*5+cs.reduce((s,n)=>s+Math.floor(n/3)*7+(n%3===2?4:n%3===1?0.5:0),0)+ns.reduce((s,n)=>s+Math.floor(n/3)*1.1+(n%3===2?.8:0),0)+new Set(r.filter(t=>t!==W).map(t=>TYPES[t].c)).size*.45;
+ if(value>best){best=value;idx=i}}
+ return {i:idx,ready:opts[idx].length>0};}
+
 export const BODO_ID='bodojan', BODO_MAX=4;
+// v0.41: each role retains its existing strength key; these are actual mahjong-style payouts.
+// [child ron, dealer ron, other child's tsumo payment, dealer's payment, dealer tsumo all]
+const POINT_TABLE={60:[1600,2400,400,800,800],120:[2600,3900,700,1300,1300],180:[3900,5800,1000,2000,2000],240:[5200,7700,1300,2600,2600],300:[8000,12000,2000,4000,4000],420:[12000,18000,3000,6000,6000],600:[16000,24000,4000,8000,8000]};
+const START_POINTS=25000, RIICHI_POINTS=1000;
+const initialPoints=state=>state?.scoreVersion===2?START_POINTS:1000;
+const reachCost=state=>state?.scoreVersion===2?RIICHI_POINTS:10;
+function winPayments({n,dealer,honba=0,scoreVersion},winner,score,from){
+ const payments=Array(n).fill(0);
+ if(scoreVersion!==2){
+  if(from!==null)payments[from]=score;
+  else for(let i=0;i<n;i++)if(i!==winner)payments[i]=score/(n-1);
+  return payments;
+ }
+ const [childRon,dealerRon,childPay,dealerPay,all]=POINT_TABLE[score];
+ const parent=winner===dealer;
+ if(from!==null){payments[from]=(parent?dealerRon:childRon)+honba*300;return payments}
+ if(n===4){for(let i=0;i<n;i++)if(i!==winner)payments[i]=(parent?all:i===dealer?dealerPay:childPay)+honba*100;return payments}
+ // 2/3-player games retain the full four-player tsumo value (no tsumo loss).
+ // Split it proportionately, in 100-point units, with the dealer paying double.
+ const units=(parent?all*3:dealerPay+childPay*2)/100+honba*3;
+ const seats=Array.from({length:n-1},(_,k)=>(winner-k-1+n)%n).map(i=>({i,weight:!parent&&i===dealer?2:1}));
+ const weight=seats.reduce((a,x)=>a+x.weight,0);
+ for(const x of seats){const share=units*x.weight/weight;x.units=Math.floor(share);x.rem=share-x.units}
+ let remaining=units-seats.reduce((a,x)=>a+x.units,0);
+ for(const x of seats.slice().sort((a,b)=>b.rem-a.rem))if(remaining>0){x.units++;remaining--}
+ for(const x of seats)payments[x.i]=x.units*100;
+ return payments;
+}
+function winAmount(state,winner,score,from){return winPayments(state,winner,score,from).reduce((a,v)=>a+v,0)}
+
 // Shared CPU/server round progression. Scores are after ordinary win payments.
 function endRoundPlan({n,length,moves,honba,dealer,scores,pot},winnerSeats,tenpai=[]){
  const draw=winnerSeats.length===0;
@@ -61,7 +96,7 @@ function endRoundPlan({n,length,moves,honba,dealer,scores,pot},winnerSeats,tenpa
  }
  return {repeat,dealer:repeat?dealer:(dealer+n-1)%n,moves:nextMoves,honba:repeat||draw?(honba??0)+1:0,finished:!!finishReason,finishReason,finalPot};
 }
-export {NAMES,roles,deck,evaluate,waits,sortHand,isFuriten,ronWin,endRoundPlan};
+export {NAMES,roles,deck,evaluate,waits,sortHand,isFuriten,ronWin,endRoundPlan,winPayments,winAmount,POINT_TABLE,START_POINTS,RIICHI_POINTS,initialPoints,reachCost};
 const SETUP_DEFAULT={length:1,multi:true,limit:15,furiten:false};
 // Rooms started under v0.36 keep their original rule for the rest of the match.
 const furitenEnabled=g=>g.settings.furiten??(g.phase!=='setup');
@@ -72,7 +107,18 @@ function secureShuffle(a){for(let i=a.length-1;i>0;i--){let j=randomIndex(i+1);[
 function validSettings(s){return !!s&&[0,1,2].includes(s.length)&&typeof s.multi==='boolean'&&[5,10,15].includes(s.limit)&&(s.furiten===undefined||typeof s.furiten==='boolean')}
 export function createBodojan(members,hostId,now=Date.now()){
  if(members.length<2||members.length>BODO_MAX)throw Error('2〜4人専用');
- return {hostId,phase:'setup',stamp:0,phaseStart:now,deadline:null,players:members.map((m,i)=>({id:m.id,name:m.name,avatar:i,score:1000,h:[],d:[],reach:false,reserve:RESERVE})),settings:{...SETUP_DEFAULT},dealer:0,turn:0,moves:0,honba:0,roundHonba:0,roundMoves:0,serial:0,pot:0,wall:[],last:null,initialDealer:false,result:null,finished:false,ron:null};
+ return {hostId,scoreVersion:2,phase:'setup',stamp:0,phaseStart:now,deadline:null,players:members.map((m,i)=>({id:m.id,name:m.name,avatar:i,score:START_POINTS,h:[],d:[],reach:false,reserve:RESERVE})),settings:{...SETUP_DEFAULT,seats:members.length},dealer:0,turn:0,moves:0,honba:0,roundHonba:0,roundMoves:0,serial:0,pot:0,wall:[],last:null,initialDealer:false,result:null,finished:false,ron:null};
+}
+function resizeCpuSeats(g,seats){
+ const people=g.players.filter(p=>!p.cpu),target=seats??g.players.length;
+ if(!Number.isInteger(target)||target<people.length||target>BODO_MAX)return false;
+ const bots=g.players.filter(p=>p.cpu).slice(0,target-people.length),used=new Set(people.concat(bots).map(p=>p.avatar));
+ while(people.length+bots.length<target){
+  const number=bots.length+1,available=NAMES.map((_,i)=>i).filter(i=>i!==W&&!used.has(i));
+  const avatar=available[randomIndex(available.length)];used.add(avatar);
+  bots.push({id:'cpu:'+number,cpu:true,name:'CPU '+number,avatar,score:initialPoints(g),h:[],d:[],reach:false,reserve:RESERVE});
+ }
+ g.players=people.concat(bots);return true;
 }
 function stage(g,phase,now,delay=null){g.phase=phase;g.stamp++;g.phaseStart=now;g.deadline=delay===null?null:now+delay}
 function opening(g,now){
@@ -82,7 +128,7 @@ function opening(g,now){
  stage(g,'opening',now,OPENING);
 }
 function ownWin(g,i){const p=g.players[i];if(p.h.length!==9)return null;const initial=g.initialDealer&&i===g.dealer;return initial||p.reach||(p.first&&p.initial)?evaluate(p.h,initial):null}
-function turn(g,now){stage(g,'turn',now,g.settings.limit*1000+g.players[g.turn].reserve)}
+function turn(g,now){const p=g.players[g.turn];stage(g,'turn',now,p.cpu?750:g.settings.limit*1000+p.reserve)}
 function charge(g,p,now){p.reserve=Math.max(0,p.reserve-Math.max(0,now-g.phaseStart-g.settings.limit*1000))}
 function skipToDraw(g,from,now,delay=350){
  g.ron=null;
@@ -92,14 +138,15 @@ function skipToDraw(g,from,now,delay=350){
 function settle(g,wins,from,t,now){
  const before=g.players.map(p=>p.score),n=g.players.length;
  g.roundMoves=g.moves;g.roundHonba=g.honba??0;
- for(const w of wins){const p=g.players[w.i];if(from===null){for(let j=0;j<n;j++)if(j!==w.i)g.players[j].score-=w.r.score/(n-1)}else g.players[from].score-=w.r.score;p.score+=w.r.score}
+ const roundDealer=g.dealer,winPot=wins.length?g.pot:0;
+ wins=wins.map(w=>{const payments=winPayments({n,dealer:g.dealer,honba:g.honba,scoreVersion:g.scoreVersion},w.i,w.r.score,from),amount=payments.reduce((a,v)=>a+v,0);payments.forEach((v,i)=>g.players[i].score-=v);g.players[w.i].score+=amount;return {...w,amount}});
  if(wins.length){g.players[wins[0].i].score+=g.pot;g.pot=0}
  const tenpai=wins.length?[]:g.players.flatMap((p,i)=>waits(p.h).length?[i]:[]);
  const plan=endRoundPlan({n,length:g.settings.length,moves:g.moves,honba:g.honba,dealer:g.dealer,scores:g.players.map(p=>p.score),pot:g.pot},wins.map(w=>w.i),tenpai);
  const {repeat,finishReason,finalPot}=plan;
  g.dealer=plan.dealer;g.moves=plan.moves;g.honba=plan.honba;g.finished=plan.finished;
  if(finalPot){g.players[finalPot.i].score+=finalPot.amount;g.pot=0}
- g.result={wins:wins.map(w=>({i:w.i,r:w.r,hand:g.players[w.i].h.slice()})),from,t,before,tenpai,repeat,finishReason,finalPot,word:!wins.length?'流局':from===null?'ツモ！':wins.length===3?'トリプルロン！':wins.length===2?'ダブロン！':'ロン！'};
+ g.result={wins:wins.map(w=>({i:w.i,r:w.r,amount:w.amount,hand:g.players[w.i].h.slice()})),from,t,before,tenpai,repeat,finishReason,finalPot,roundDealer,winPot,word:!wins.length?'流局':from===null?'ツモ！':wins.length===3?'トリプルロン！':wins.length===2?'ダブロン！':'ロン！'};
  g.ron=null;stage(g,'result',now);
  // Do not let even the host jump over the shared win reveal.
  g.resultReadyAt=now+(!wins.length?1200:(wins.some(w=>w.r.score===600)?3100:2500)+(from===null?0:1000)+2400)+1000;
@@ -117,9 +164,9 @@ function updateRonDeadline(g){
 function drop(g,idx,reach,now){
  const n=g.players.length,i=g.turn,p=g.players[i];
  if(!Number.isInteger(idx)||idx<0||idx>=p.h.length||p.h.length!==9||typeof reach!=='boolean'||(p.reach&&idx!==8))return false;
- if(reach&&(p.reach||p.score<10||!waits(p.h.filter((_,j)=>j!==idx)).length))return false;
+ if(reach&&(p.reach||p.score<reachCost(g)||!waits(p.h.filter((_,j)=>j!==idx)).length))return false;
  charge(g,p,now);const t=p.h.splice(idx,1)[0];sortHand(p.h);p.drawn=false;p.first=false;g.initialDealer=false;
- if(reach){p.score-=10;g.pot+=10;p.reach=true}
+ if(reach){p.score-=reachCost(g);g.pot+=reachCost(g);p.reach=true}
  p.d.push({t,riichi:reach});g.last={i,t,riichi:reach};
  const offers=[];
  for(let j=1;j<n;j++){const k=nextSeat(i,j,n),q=g.players[k];const r=ronWin(q,t,furitenEnabled(g));if(r)offers.push({i:k,r,answer:null,deadline:null})}
@@ -133,8 +180,19 @@ export function advanceBodojan(g,now=Date.now()){
  if(!g||g.deadline===null||now<g.deadline)return false;
  if(g.phase==='opening'){for(const p of g.players)p.h=sortHand(p.h.slice(0,8)).concat(p.h.slice(8));turn(g,now);return true}
  if(g.phase==='draw'){const p=g.players[g.turn];p.h.push(g.wall.pop());p.drawn=true;turn(g,now);return true}
- if(g.phase==='turn'){return drop(g,8,false,now)}
- if(g.phase==='resolve'){stage(g,'ron',now);for(const o of g.ron.offers)o.deadline=now+g.settings.limit*1000+g.players[o.i].reserve;updateRonDeadline(g);return true}
+ if(g.phase==='turn'){
+  const i=g.turn,p=g.players[i];
+  if(!p.cpu)return drop(g,8,false,now);
+  const r=ownWin(g,i);if(r){settle(g,[{i,r}],null,null,now);return true}
+  const choice=p.reach?{i:8,ready:false}:cpuChoice(p.h,g.players.flatMap(q=>q.d.map(d=>d.t)));
+  return drop(g,choice.i,choice.ready&&!p.reach&&p.score>=reachCost(g),now);
+ }
+ if(g.phase==='resolve'){
+  stage(g,'ron',now);
+  for(const o of g.ron.offers){const p=g.players[o.i];if(p.cpu)o.answer=true;else o.deadline=now+g.settings.limit*1000+p.reserve}
+  if(g.ron.offers.every(o=>o.answer!==null))finishRon(g,now);else updateRonDeadline(g);
+  return true;
+ }
  if(g.phase==='ron'){
   for(const o of g.ron.offers)if(o.answer===null&&now>=o.deadline){o.answer=false;if(furitenEnabled(g))g.players[o.i].furitenPassed=true;charge(g,g.players[o.i],o.deadline)}
   if(g.ron.offers.every(o=>o.answer!==null))finishRon(g,now);else updateRonDeadline(g);
@@ -144,11 +202,15 @@ export function advanceBodojan(g,now=Date.now()){
 }
 export function bodojanAction(g,id,data,now=Date.now(),allConnected=true){
  if(!g||!data||typeof data!=='object')return false;
- const p=player(g,id);if(!p)return false;
+ const p=player(g,id);if(!p||p.cpu)return false;
  if(data.stamp!==g.stamp)return false;
  if(g.phase==='setup'){
   if(data.action==='avatar'&&Number.isInteger(data.avatar)&&data.avatar>=0&&data.avatar<NAMES.length&&!g.players.some(q=>q.id!==id&&q.avatar===data.avatar)){p.avatar=data.avatar;return true}
-  if(data.action==='settings'&&id===g.hostId&&validSettings(data.settings)){g.settings={length:data.settings.length,multi:data.settings.multi,limit:data.settings.limit,furiten:data.settings.furiten??g.settings.furiten??false};return true}
+  if(data.action==='settings'&&id===g.hostId&&validSettings(data.settings)){
+   const seats=data.settings.seats??g.players.length;
+   if(!resizeCpuSeats(g,seats))return false;
+   g.settings={length:data.settings.length,multi:data.settings.multi,limit:data.settings.limit,furiten:data.settings.furiten??g.settings.furiten??false,seats};return true;
+  }
   if(data.action==='begin'&&id===g.hostId&&allConnected){g.settings.furiten=furitenEnabled(g);g.dealer=randomIndex(g.players.length);opening(g,now);return true}
   return false;
  }
@@ -172,7 +234,7 @@ export function bodojanView(g,id,now=Date.now()){
  const mine=g.phase==='turn'&&g.turn===i,won=new Map((g.result?.wins||[]).map(w=>[w.i,w.hand]));
  const clock=mine?{start:g.phaseStart,deadline:g.deadline,reserve:p.reserve}:offer?{start:g.phaseStart,deadline:offer.deadline,reserve:p.reserve}:null;
  return {phase:g.phase,stamp:g.stamp,phaseStart:g.phaseStart,serverNow:now,deadline:g.phase==='opening'||g.phase==='draw'?g.deadline:null,
-  settings:{...g.settings,furiten:furitenEnabled(g)},dealer:g.dealer,turn:g.turn,moves:g.moves,honba:g.honba??0,roundHonba:g.roundHonba??0,roundMoves:g.roundMoves,serial:g.serial,pot:g.pot,wallCount:g.wall.length,initialDealer:g.initialDealer,finished:g.finished,last:g.last?{...g.last}:null,
-  players:g.players.map((q,j)=>({id:q.id,name:q.name,avatar:q.avatar,score:q.score,count:q.h.length,d:q.d.map(x=>({...x})),reach:q.reach,drawn:q.drawn, ...(j===i?{hand:q.h.slice(),first:!!q.first,initial:!!q.initial}:won.has(j)?{hand:won.get(j).slice()}: {})})),
-  myReserve:p.reserve,myFuritenPassed:furitenEnabled(g)&&!!p.furitenPassed,myClock:clock,myWin:mine?ownWin(g,i):null,myRon:offer?offer.r:null,result:g.result?{wins:g.result.wins.map(({i,r})=>({i,r})),from:g.result.from,t:g.result.t,before:g.result.before.slice(),word:g.result.word,tenpai:g.result.tenpai?.slice(),repeat:g.result.repeat,finishReason:g.result.finishReason,finalPot:g.result.finalPot?{...g.result.finalPot}:null}:null,resultReadyAt:g.resultReadyAt||null};
+  scoreVersion:g.scoreVersion??1,settings:{...g.settings,furiten:furitenEnabled(g)},dealer:g.dealer,turn:g.turn,moves:g.moves,honba:g.honba??0,roundHonba:g.roundHonba??0,roundMoves:g.roundMoves,serial:g.serial,pot:g.pot,wallCount:g.wall.length,initialDealer:g.initialDealer,finished:g.finished,last:g.last?{...g.last}:null,
+  players:g.players.map((q,j)=>({id:q.id,name:q.name,cpu:!!q.cpu,avatar:q.avatar,score:q.score,count:q.h.length,d:q.d.map(x=>({...x})),reach:q.reach,drawn:q.drawn, ...(j===i?{hand:q.h.slice(),first:!!q.first,initial:!!q.initial}:won.has(j)?{hand:won.get(j).slice()}: {})})),
+  myReserve:p.reserve,myFuritenPassed:furitenEnabled(g)&&!!p.furitenPassed,myClock:clock,myWin:mine?ownWin(g,i):null,myRon:offer?offer.r:null,result:g.result?{wins:g.result.wins.map(({i,r,amount})=>({i,r,amount})),from:g.result.from,t:g.result.t,before:g.result.before.slice(),word:g.result.word,roundDealer:g.result.roundDealer,winPot:g.result.winPot,tenpai:g.result.tenpai?.slice(),repeat:g.result.repeat,finishReason:g.result.finishReason,finalPot:g.result.finalPot?{...g.result.finalPot}:null}:null,resultReadyAt:g.resultReadyAt||null};
 }

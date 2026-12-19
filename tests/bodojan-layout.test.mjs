@@ -121,6 +121,9 @@ test('table HUD tracks front edge without phase-dependent geometry and preserves
  assert.match(html,/<\/main><div id="table-hud"><div id="boardclock"/);
  assert.match(html,/#table-hud #decision \.decision-buttons\{[^}]*grid-template-columns:minmax\(0,1\.55fr\) minmax\(0,1fr\)/);
  assert.match(html,/#table-hud #decision \.decision-buttons \.decision-skip\{height:78%/);
+ assert.match(html,/#table-hud #decision\{grid-column:2;justify-self:center/);
+ assert.match(html,/#table-hud #boardclock\{grid-column:3;justify-self:end/);
+ assert.match(html,/body\[data-edition="classic"\]\{background:radial-gradient/);
  assert.match(html,/#flash>span\{[^}]*white-space:nowrap/);
  assert.match(html,/f\.style\.setProperty\('--flash-length',Math\.max\(2,Array\.from\(t\)\.length\)\)/);
 });

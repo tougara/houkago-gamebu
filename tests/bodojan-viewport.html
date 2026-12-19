@@ -34,7 +34,7 @@ iframe{position:absolute;inset:0;display:block;border:1px solid #8c9e95;box-sizi
 </select></label>
 <span id="dimensions"></span>
 </header>
-<div id="holder"><div id="stage"><iframe id="preview" title="ボド雀の画面表示確認" src="../games/bodojan/?v=40"></iframe></div></div>
+<div id="holder"><div id="stage"><iframe id="preview" title="ボド雀の画面表示確認" src="../games/bodojan/?v=41"></iframe></div></div>
 <script>
 const select=document.getElementById('size'),frame=document.getElementById('preview'),holder=document.getElementById('holder'),stage=document.getElementById('stage');
 function previewFit(w,h,availableW,availableH){
@@ -51,7 +51,7 @@ function fit(){
  document.getElementById('dimensions').textContent=w+' × '+h+' CSS px';
 }
 select.addEventListener('change',fit);
-const state=document.getElementById('layout-state'),gameUrl='../games/bodojan/?v=40';
+const state=document.getElementById('layout-state'),gameUrl='../games/bodojan/?v=41';
 function loadState(){frame.src=gameUrl+(state.value?'&layoutTest='+encodeURIComponent(state.value):'')}
 state.addEventListener('change',loadState);document.getElementById('reset').addEventListener('click',()=>{state.value='';loadState()});
 window.addEventListener('resize',fit);window.visualViewport?.addEventListener('resize',fit);

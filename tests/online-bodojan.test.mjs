@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import {webcrypto} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {BODO_ID,createBodojan,bodojanAction,bodojanView,advanceBodojan,deck,evaluate,waits,sortHand,isFuriten,ronWin,endRoundPlan} from '../worker/src/bodojan-engine.js';
+import {BODO_ID,createBodojan,bodojanAction,bodojanView,advanceBodojan,deck,evaluate,waits,sortHand,isFuriten,ronWin,endRoundPlan,winPayments,winAmount,POINT_TABLE,START_POINTS,RIICHI_POINTS} from '../worker/src/bodojan-engine.js';
 import {OnlineRoom} from '../worker/src/index.js';
 if(!globalThis.crypto)globalThis.crypto=webcrypto;
-const fixture=(n=4)=>createBodojan(Array.from({length:n},(_,i)=>({id:'p'+i,name:'人'+i})),'p0',1000);
+const fresh=(n=4)=>createBodojan(Array.from({length:n},(_,i)=>({id:'p'+i,name:'人'+i})),'p0',1000);
+const fixture=(n=4)=>{const g=fresh(n);delete g.scoreVersion;g.players.forEach(p=>p.score=1000);return g};
 const act=(g,i,action,extra={},now=g.phaseStart+1,connected=true)=>bodojanAction(g,'p'+i,{stamp:g.stamp,action,...extra},now,connected);
 const step=g=>{assert.ok(g.deadline!==null);assert.equal(advanceBodojan(g,g.deadline),true)};
 const waiting=[0,0,0,1,1,1,2,2];
@@ -164,7 +165,7 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
   const context={console,document:{getElementById:get,createElement:()=>new El(),body:Object.assign(new El(),{dataset:{}}),addEventListener(name,fn){listeners.set(name,fn)},querySelectorAll:queryTiles,querySelector:s=>s==='.header-brand'||s.startsWith('header button')?get(s):null},window:{addEventListener(){},HOUKAGO_ONLINE_API_URL:'https://example.com'},localStorage:{getItem(){return null}},sessionStorage:{getItem(k){return k==='houkago-online-session-v1'?JSON.stringify({code:'ABCD2345',id,token:'a'.repeat(64)}):storage.get(k)||null},setItem(k,v){storage.set(k,v)},removeItem(k){storage.delete(k)}},location:{search,replace(){}},URLSearchParams,WebSocket:Socket,matchMedia:()=>({matches:true}),setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},clearTimeout(){},setInterval:()=>1,clearInterval(){},innerWidth:688,innerHeight:294,confirm:()=>true};
   vm.createContext(context);vm.runInContext(cpu,context);if(isOnline)vm.runInContext(online,context);vm.runInContext('sound=false',context);
   const title=new El();title.closest=()=>title;
-  return {inspection(hand,river){handTiles=inspectionTiles(hand);riverTiles=inspectionTiles(river)},matches:()=>riverTiles.filter(el=>el.classSet.has('match-discard')).map(el=>+el.dataset.tile),inspected:()=>handTiles.filter(el=>el.classSet.has('inspect-color')).map(el=>+el.dataset.tile),tapTitle:()=>listeners.get('click')({target:title}),storage,get,run:expression=>vm.runInContext(expression,context),fireTimer(ms){const j=timers.findLastIndex(t=>t.ms===ms);assert.ok(j>=0,'missing timer '+ms);timers.splice(j,1)[0].fn()},send:(g,elapsed=g.phase==='result'?8000:0)=>socket.onmessage({data:JSON.stringify({type:'room',room:{code:'ABCD2345',phase:'bodojan',hostId:'p0',members:g.players.map(p=>({id:p.id,name:p.name,connected:true})),bodojan:bodojanView(g,id,g.phaseStart+elapsed)}})}),sent:()=>socket.sent};
+  return {inspection(hand,river){handTiles=inspectionTiles(hand);riverTiles=inspectionTiles(river)},matches:()=>riverTiles.filter(el=>el.classSet.has('match-discard')).map(el=>+el.dataset.tile),inspected:()=>handTiles.filter(el=>el.classSet.has('inspect-color')).map(el=>+el.dataset.tile),tapTitle:()=>listeners.get('click')({target:title}),storage,get,run:expression=>vm.runInContext(expression,context),fireTimer(ms){const j=timers.findLastIndex(t=>t.ms===ms);assert.ok(j>=0,'missing timer '+ms);timers.splice(j,1)[0].fn()},send:(g,elapsed=g.phase==='result'?8000:0)=>socket.onmessage({data:JSON.stringify({type:'room',room:{code:'ABCD2345',phase:'bodojan',hostId:'p0',members:g.players.filter(p=>!p.cpu).map(p=>({id:p.id,name:p.name,connected:true})),bodojan:bodojanView(g,id,g.phaseStart+elapsed)}})}),sent:()=>socket.sent};
  }
  const g=fixture(4),browsers=g.players.map(p=>browser(p.id));
  // Offline CPU: all live phases allow color inspection, never a discard selection.
@@ -213,7 +214,7 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
    assert.equal(preview.run('modal'),'result');
    assert.ok(preview.get('panel').innerHTML.includes(preview.run('displayRoleName('+role+')')+'</div>'));
    assert.equal((preview.get('panel').innerHTML.match(/data-tile="/g)||[]).length,9);
-   assert.ok(preview.get('panel').innerHTML.includes(preview.run('roles['+role+'][1]')+' 点'));
+   assert.ok(preview.get('panel').innerHTML.includes(preview.run('rolePointText(roles['+role+'][1])')+' 点'));
    preview.run('showRoleTestMenu()');
   }
  }
@@ -330,6 +331,22 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
   assert.match(b.get('panel').innerHTML,/オーラス・親テンパイやめ/);
   assert.match(b.get('panel').innerHTML,/残り供託 10点/);
  }
+
+ // The host can fill empty seats in the UI; guest sees choices but cannot edit.
+ const mixed=fresh(2),hostBrowser=browser('p0'),guestBrowser=browser('p1');
+ hostBrowser.send(mixed);guestBrowser.send(mixed);
+ assert.match(hostBrowser.get('panel').innerHTML,/3人対戦（CPU 1人追加）/);
+ assert.match(hostBrowser.get('panel').innerHTML,/4人対戦（CPU 2人追加）/);
+ assert.match(guestBrowser.get('panel').innerHTML,/<select disabled[^>]*id="bodo-seats">/);
+ for(const [name,value] of Object.entries({'bodo-seats':'4','bodo-length':'1','bodo-limit':'15','bodo-multi':'1','bodo-furiten':'0'}))hostBrowser.get(name).value=value;
+ hostBrowser.run('window.bodoSettings()');assert.equal(hostBrowser.sent().at(-1).settings.seats,4);
+ assert.ok(act(mixed,0,'settings',{settings:{length:1,multi:true,limit:15,furiten:false,seats:4}}));
+ hostBrowser.send(mixed);guestBrowser.send(mixed);
+ assert.match(hostBrowser.get('panel').innerHTML,/人間 2人・CPU 2人/);
+ assert.match(guestBrowser.get('panel').innerHTML,/CPU 2/);
+ assert.ok(act(mixed,0,'begin'));step(mixed);hostBrowser.send(mixed);
+ assert.equal(hostBrowser.run('S.n'),4);assert.equal(hostBrowser.run('S.scoreVersion'),2);
+ assert.match(hostBrowser.get('handrow').innerHTML,/25,000/);
 
 });
 
@@ -465,4 +482,113 @@ test('CPU and Worker round planning agree for every seat, match length, draw, mu
    }
   }
  }
+});
+
+test('v0.41 payout chart uses 25,000 points, 1,000 riichi and exact hundred-point transfers',()=>{
+ const g=fresh();assert.equal(g.scoreVersion,2);assert.ok(g.players.every(p=>p.score===25000));assert.equal(START_POINTS,25000);assert.equal(RIICHI_POINTS,1000);
+ const state={n:4,scoreVersion:2,dealer:0,honba:0};
+ assert.deepEqual(winPayments(state,1,300,2),[0,0,8000,0]);
+ assert.deepEqual(winPayments(state,0,300,2),[0,0,12000,0]);
+ assert.deepEqual(winPayments(state,1,300,null),[4000,0,2000,2000]);
+ assert.deepEqual(winPayments(state,0,300,null),[0,4000,4000,4000]);
+ assert.deepEqual(winPayments({...state,honba:2},1,180,2),[0,0,4500,0]);
+ assert.deepEqual(winPayments({...state,honba:2},1,180,null),[2200,0,1200,1200]);
+ const html=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8');
+ const context={module:{exports:{}}};vm.createContext(context);vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],context);
+ const cpu=context.module.exports;
+ for(const n of [2,3,4])for(let dealer=0;dealer<n;dealer++)for(let i=0;i<n;i++)for(const score of Object.keys(POINT_TABLE).map(Number))for(const honba of [0,1,5]){
+  const st={n,scoreVersion:2,dealer,honba};
+  for(const from of [null,...Array.from({length:n},(_,j)=>j).filter(j=>j!==i)]){
+   const payments=winPayments(st,i,score,from);assert.deepEqual([...cpu.winPayments(st,i,score,from)],payments);
+   assert.equal(payments[i],0);assert.ok(payments.every(v=>v>=0&&v%100===0));
+   if(from===null){const row=POINT_TABLE[score];assert.equal(winAmount(st,i,score,from),(i===dealer?row[4]*3:row[2]*2+row[3])+honba*300)}
+  }
+ }
+});
+test('actual new server settlement includes dealer payment, honba and deposits; old ongoing games remain unchanged',()=>{
+ const g=fresh();act(g,0,'begin');step(g);g.dealer=0;g.turn=1;g.honba=2;g.initialDealer=false;g.players[1].reach=true;g.players[1].h=Array(9).fill(1);
+ g.players[1].score-=1000;g.pot=1000;
+ const r=evaluate(g.players[1].h),paid=winPayments({n:4,dealer:0,scoreVersion:2,honba:2},1,r.score,null);
+ assert.ok(act(g,1,'tsumo'));const amount=paid.reduce((a,v)=>a+v,0);
+ assert.deepEqual(g.players.map(p=>p.score),[25000-paid[0],25000+amount,25000-paid[2],25000-paid[3]]);
+ assert.equal(g.result.wins[0].amount,amount);assert.equal(g.result.winPot,1000);assert.equal(g.result.roundDealer,0);assert.equal(g.pot,0);
+ const v=bodojanView(g,'p2');assert.equal(v.scoreVersion,2);assert.equal(v.result.wins[0].amount,amount);
+ const riichi=fresh();act(riichi,0,'begin');step(riichi);riichi.turn=riichi.dealer=0;riichi.players[0].h=waiting.concat(8);
+ assert.ok(act(riichi,0,'discard',{index:8,reach:true}));assert.equal(riichi.players[0].score,24000);assert.equal(riichi.pot,1000);
+ const poor=fresh();act(poor,0,'begin');step(poor);poor.turn=poor.dealer=0;poor.players[0].h=waiting.concat(8);poor.players[0].score=900;
+ assert.equal(act(poor,0,'discard',{index:8,reach:true}),false);
+});
+test('host may add/remove only missing CPU seats in setup; humans and characters stay unique',()=>{
+ for(const humans of [2,3,4]){
+  const g=fresh(humans),settings={length:1,limit:5,multi:true,furiten:true};
+  assert.equal(act(g,1,'settings',{settings:{...settings,seats:4}}),false);
+  assert.equal(act(g,0,'settings',{settings:{...settings,seats:humans-1}}),false);
+  assert.equal(act(g,0,'settings',{settings:{...settings,seats:5}}),false);
+  assert.equal(act(g,0,'settings',{settings:{...settings,seats:3.5}}),false);
+  const humanIds=g.players.map(p=>p.id);const humanAvatars=g.players.map(p=>p.avatar);
+  for(let total=humans;total<=4;total++){
+   assert.ok(act(g,0,'settings',{settings:{...settings,seats:total}}));
+   assert.equal(g.players.length,total);assert.deepEqual(g.players.filter(p=>!p.cpu).map(p=>p.id),humanIds);
+   assert.deepEqual(g.players.filter(p=>!p.cpu).map(p=>p.avatar),humanAvatars);
+   assert.equal(g.players.filter(p=>p.cpu).length,total-humans);assert.equal(new Set(g.players.map(p=>p.avatar)).size,total);
+   assert.equal(bodojanView(g,'p1').players.filter(p=>p.cpu).length,total-humans);
+  }
+  assert.ok(act(g,0,'settings',{settings:{...settings,seats:humans}}));assert.equal(g.players.length,humans);
+  assert.ok(act(g,0,'settings',{settings:{...settings,seats:4}}));
+  assert.ok(act(g,0,'begin'));assert.equal(g.wall.length,46);
+  assert.equal(act(g,0,'settings',{settings:{...settings,seats:2}}),false);
+  for(const p of g.players.filter(p=>p.cpu)){
+   assert.equal(bodojanAction(g,p.id,{stamp:g.stamp,action:'discard',index:8,reach:false},g.phaseStart+1),false);
+   assert.equal(bodojanView(g,'p0').players.find(q=>q.id===p.id).hand,undefined);
+  }
+ }
+});
+test('CPU chooses real discards and riichi, automatically tsumos and rons, waits for simultaneous human ron',()=>{
+ const setup=(n=2,total=4)=>{const g=fresh(n);act(g,0,'settings',{settings:{length:1,multi:true,limit:5,furiten:true,seats:total}});act(g,0,'begin');step(g);return g};
+ const g=setup();g.turn=g.dealer=2;g.players[2].h=waiting.concat(8);g.initialDealer=false;g.players[2].first=false;g.players[2].initial=false;g.players[2].reach=false;
+ g.players.filter((_,i)=>i!==2).forEach(p=>{p.reach=false;p.h=[0,1,2,3,4,5,6,7]});
+ step(g);assert.equal(g.players[2].h.length,8);assert.equal(g.players[2].reach,true);assert.equal(g.players[2].score,24000);assert.equal(g.pot,1000);
+ const tsumo=setup();tsumo.turn=tsumo.dealer=2;tsumo.initialDealer=true;tsumo.players[2].h=Array(9).fill(0);step(tsumo);assert.equal(tsumo.phase,'result');assert.equal(tsumo.result.wins[0].i,2);assert.equal(tsumo.result.wins[0].amount,24000);
+ for(const multi of [true,false]){
+  const ron=setup();ron.settings.multi=multi;ron.turn=ron.dealer=0;ron.players[0].h=[3,3,3,4,4,4,5,5,2];
+  for(const i of [1,2,3]){const p=ron.players[i];p.h=waiting.slice();p.reach=true;p.furitenPassed=false;p.d=[]}
+  assert.ok(act(ron,0,'discard',{index:8,reach:false}));step(ron);assert.equal(ron.phase,'ron');
+  assert.equal(ron.ron.offers.filter(x=>x.answer===true).length,2);assert.ok(bodojanView(ron,'p1').myRon);
+  assert.equal(bodojanView(ron,'p0').players.filter(p=>p.hand).length,1);
+  assert.ok(act(ron,1,'ron',{accept:true}));assert.equal(ron.phase,'result');
+  assert.deepEqual(ron.result.wins.map(w=>w.i),multi?[3,2,1]:[3]);
+  assert.equal(ron.players.reduce((a,p)=>a+p.score,0)+ron.pot,100000);
+ }
+ const cpuOnly=setup();cpuOnly.turn=cpuOnly.dealer=0;cpuOnly.players[0].h=[3,3,3,4,4,4,5,5,2];
+ cpuOnly.players[1].reach=false;for(const i of [2,3]){cpuOnly.players[i].reach=true;cpuOnly.players[i].h=waiting.slice();cpuOnly.players[i].d=[]}
+ assert.ok(act(cpuOnly,0,'discard',{index:8,reach:false}));step(cpuOnly);assert.equal(cpuOnly.phase,'result');assert.deepEqual(cpuOnly.result.wins.map(w=>w.i),[3,2]);
+});
+test('mixed human/CPU timed tables terminate safely, keep real tile counts and conserve points',()=>{
+ for(const total of [3,4]){
+  const g=fresh(2);act(g,0,'settings',{settings:{length:1,multi:true,limit:5,seats:total}});act(g,0,'begin');
+  let ticks=0;while(g.phase!=='end'){
+   assert.ok(++ticks<3000);assert.equal(g.players.reduce((s,p)=>s+p.score,0)+g.pot,total*25000);
+   const tiles=g.wall.concat(...g.players.map(p=>p.h),...g.players.map(p=>p.d.map(d=>d.t)));assert.deepEqual(tiles.sort((a,b)=>a-b),deck().sort((a,b)=>a-b));
+   if(g.phase==='result'){assert.ok(act(g,0,'next',{},g.resultReadyAt+1));continue}
+   step(g);
+  }
+  assert.equal(g.pot,0);
+ }
+});
+
+test('mixed lobby retains real membership and alarms advance CPU turns without a socket',async()=>{
+ const st=new Stub(),o=st.room;
+ const a=await (await o.fetch(req('/create',{code:'ABCD2345',name:'Host',gameId:BODO_ID}))).json();
+ const b=await (await o.fetch(req('/join',{name:'Guest'}))).json();
+ st.sockets.push(sock(a.id),sock(b.id));
+ const send=(i,data)=>o.webSocketMessage(st.sockets[i],JSON.stringify(data));
+ for(const i of [0,1])await send(i,{type:'ready',ready:true});
+ await send(0,{type:'bodojan-start'});
+ await send(0,{type:'bodojan-action',action:'settings',stamp:0,settings:{seats:4,length:1,multi:true,limit:5,furiten:false}});
+ assert.equal(o.snapshot().members.length,2);assert.equal(o.room.bodojan.players.length,4);
+ await send(0,{type:'bodojan-action',action:'begin',stamp:0});
+ const g=o.room.bodojan;g.turn=g.dealer=2;g.players.forEach(p=>p.h=[0,1,2,3,4,5,6,7]);g.players[2].h.push(8);g.initialDealer=false;
+ g.deadline=Date.now()-1;await o.alarm();assert.equal(g.phase,'turn');assert.equal(g.deadline-g.phaseStart,750);
+ g.deadline=Date.now()-1;await o.alarm();assert.equal(g.players[2].h.length,8);assert.ok(g.players[2].d.length===1);assert.equal(st.alarmAt,g.deadline);
+ for(const socket of st.sockets){const v=socket.messages.at(-1).room.bodojan;assert.equal(v.players.filter(p=>p.hand).length,1);assert.equal(v.players.filter(p=>p.cpu).length,2)}
 });
