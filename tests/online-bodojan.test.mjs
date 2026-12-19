@@ -176,6 +176,23 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  local.run('S=null;home()');assert.match(local.get('panel').innerHTML,/value="1" selected>あり/);
  local.get('furiten').value='0';local.run('start()');assert.equal(local.run('S.furiten'),false);
  local.run('S=null;home()');
+ // Both title editions separate role reference from general rules, retaining setup selections.
+ for(const classic of [false,true]){
+  local.run('classicEdition='+classic);
+  local.get('count').value='3';local.get('furiten').value='1';
+  local.run('showRoles(600)');
+  assert.equal(local.run('modal'),'roles');
+  assert.equal((local.get('panel').innerHTML.match(/role="tab"/g)||[]).length,7);
+  assert.ok(local.get('panel').innerHTML.includes(local.run('displayRoleName(0)')));
+  assert.doesNotMatch(local.get('panel').innerHTML,/連荘・終局|持ち点25,000点|フリテンなし/);
+  local.run('showRoles(120);closeHelp()');
+  assert.equal(local.get('count').value,'3');assert.equal(local.get('furiten').value,'1');
+  local.run('showRules()');assert.equal(local.run('modal'),'rules');
+  for(const word of ['遊び方','得点・供託','リーチ・フリテン','連荘・終局','25,000点'])assert.ok(local.get('panel').innerHTML.includes(word));
+  assert.ok(local.get('panel').innerHTML.includes(local.run('displayRoleName(17)')));
+  local.run('closeHelp()');assert.equal(local.run('modal'),'home');
+ }
+ local.run('classicEdition=false');
 
  local.inspection([9,10,6,14],allTiles);
  local.run("S={turn:1,phase:'turn',players:[{h:[9,10,6,14]}]};choose(0)");
@@ -284,6 +301,9 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  for(let i=0;i<4;i++){
   const b=browsers[i],markup=b.get('role-candidates').innerHTML,match=markup.match(/onclick="showRoleDetail\((\d+)\)"/);
   assert.ok(match);assert.match(b.get('round').innerHTML,/東一局/);assert.match(b.get('round').innerHTML,/残り4局/);
+  b.run('showRules()');assert.equal(b.run('modal'),'rules');assert.ok(b.run('isRoleModal()'));
+  assert.match(b.get('panel').innerHTML,/連荘・終局/);
+  b.run('closeHelp()');assert.equal(b.run('modal'),'');
   const idx=+match[1];b.run('showRoleDetail('+idx+')');
   assert.equal(b.get('panel').dataset.view,'role-detail');
   assert.ok(b.get('panel').innerHTML.includes((i===1?b.run('roles['+idx+'][0]'):publicRoles[idx])+'</b>'));

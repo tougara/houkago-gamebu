@@ -127,3 +127,15 @@ test('table HUD tracks front edge without phase-dependent geometry and preserves
  assert.match(html,/#flash>span\{[^}]*white-space:nowrap/);
  assert.match(html,/f\.style\.setProperty\('--flash-length',Math\.max\(2,Array\.from\(t\)\.length\)\)/);
 });
+
+test('role filters wrap without cropping, and central status has no duplicate player score nodes',()=>{
+ const center=html.match(/<div id="center">([\s\S]*?)<\/div><\/div><div id="left"/)?.[1];
+ assert.ok(center);
+ assert.doesNotMatch(center,/class="cs"|id="cs-/);
+ assert.match(center,/id="wall"/);
+ assert.match(center,/id="pot"/);
+ assert.match(center,/id="status"/);
+ assert.doesNotMatch(html,/\$\('cs-'\+key\)/);
+ assert.match(html,/\.role-tabs\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)\}/);
+ assert.match(html,/\.roles-head>button\{[^}]*white-space:nowrap/);
+});
