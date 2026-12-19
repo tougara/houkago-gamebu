@@ -41,7 +41,7 @@ iframe{position:absolute;inset:0;display:block;border:1px solid #8c9e95;box-sizi
 <label>版 <select id="edition"><option value="blacklist">ブラックリスト雀</option><option value="classic">ボド雀</option></select></label>
 <span id="dimensions"></span>
 </header>
-<div id="holder"><div id="stage"><iframe id="preview" title="ボド雀の画面表示確認" src="../games/bodojan/?v=47"></iframe></div></div>
+<div id="holder"><div id="stage"><iframe id="preview" title="ボド雀の画面表示確認" src="../games/bodojan/?v=48"></iframe></div></div>
 <script>
 const select=document.getElementById('size'),frame=document.getElementById('preview'),holder=document.getElementById('holder'),stage=document.getElementById('stage');
 function previewFit(w,h,availableW,availableH){
@@ -58,7 +58,7 @@ function fit(){
  document.getElementById('dimensions').textContent=w+' × '+h+' CSS px';
 }
 select.addEventListener('change',fit);
-const state=document.getElementById('layout-state'),gameUrl='../games/bodojan/?v=47';
+const state=document.getElementById('layout-state'),gameUrl='../games/bodojan/?v=48';
 const players=document.getElementById('players'),edition=document.getElementById('edition');
 function loadState(){frame.src=gameUrl+(state.value?'&layoutTest='+encodeURIComponent(state.value)+'&players='+players.value+'&edition='+edition.value:'')}
 players.addEventListener('change',loadState);edition.addEventListener('change',loadState);

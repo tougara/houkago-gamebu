@@ -7,7 +7,7 @@ import {BODO_ID,createBodojan,bodojanAction,bodojanView,advanceBodojan,deck,eval
 import {OnlineRoom} from '../worker/src/index.js';
 if(!globalThis.crypto)globalThis.crypto=webcrypto;
 const fresh=(n=4)=>createBodojan(Array.from({length:n},(_,i)=>({id:'p'+i,name:'人'+i})),'p0',1000);
-const fixture=(n=4)=>{const g=fresh(n);delete g.scoreVersion;g.players.forEach(p=>p.score=1000);return g};
+const fixture=(n=4)=>{const g=fresh(n);g.players=g.players.filter(p=>!p.cpu);g.settings.seats=n;delete g.scoreVersion;g.players.forEach(p=>p.score=1000);return g};
 const act=(g,i,action,extra={},now=g.phaseStart+1,connected=true)=>bodojanAction(g,'p'+i,{stamp:g.stamp,action,...extra},now,connected);
 const step=g=>{assert.ok(g.deadline!==null);assert.equal(advanceBodojan(g,g.deadline),true)};
 const waiting=[0,0,0,1,1,1,2,2];
@@ -364,6 +364,21 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  hostBrowser.send(mixed);guestBrowser.send(mixed);
  assert.match(hostBrowser.get('panel').innerHTML,/人間 2人・CPU 2人/);
  assert.match(guestBrowser.get('panel').innerHTML,/CPU 2/);
+ const pickHost=browser('p0'),pickGuest=browser('p1');pickHost.send(mixed);pickGuest.send(mixed);
+ assert.match(pickHost.get('panel').innerHTML,/bodoOpenAvatar\(2\)/);
+ assert.doesNotMatch(pickGuest.get('panel').innerHTML,/bodoOpenAvatar\(2\)/);
+ pickGuest.run('window.bodoOpenAvatar(1)');assert.match(pickGuest.get('panel').innerHTML,/使用キャラクターを変更/);
+ pickGuest.run('window.bodoAvatar('+mixed.players[2].avatar+')');assert.equal(pickGuest.sent().at(-1).action,'avatar');
+ pickHost.run('window.bodoOpenAvatar(2)');assert.match(pickHost.get('panel').innerHTML,/CPU 1キャラクターを変更/);
+ pickHost.run('window.bodoAvatar(14)');assert.deepEqual(pickHost.sent().at(-1),{type:'bodojan-action',action:'cpu-avatar',stamp:mixed.stamp,avatar:14,cpuId:'cpu:1'});
+ const localPicker=browser('local',false);localPicker.run('home()');localPicker.get('count').value='4';localPicker.run('renderLocalCpu()');
+ const savedCpu=[...localPicker.run('cpuAvatarChoices')];assert.equal(new Set(savedCpu).size,3);assert.match(localPicker.get('cpuAvatars').innerHTML,/CPU 3/);
+ localPicker.run('openAvatarPicker(0);pickAvatar('+savedCpu[0]+')');assert.equal(localPicker.run('avatarChoice'),savedCpu[0]);assert.notEqual(localPicker.run('cpuAvatarChoices[0]'),savedCpu[0]);assert.equal(localPicker.run('cpuAvatarChoices[1]'),savedCpu[1]);
+ localPicker.run('openAvatarPicker(1);pickAvatar(14)');assert.equal(localPicker.run('cpuAvatarChoices[0]'),14);
+ localPicker.get('count').value='2';localPicker.run('renderLocalCpu()');assert.equal(localPicker.run('cpuAvatarChoices.length'),1);
+ localPicker.get('count').value='4';localPicker.run('renderLocalCpu()');assert.equal(localPicker.run('cpuAvatarChoices[0]'),14);
+ for(const [k,v] of Object.entries({limit:'15',length:'1',multi:'1',furiten:'0'}))localPicker.get(k).value=v;
+ localPicker.run('start()');assert.equal(localPicker.run('S.players[1].avatar'),14);assert.equal(localPicker.run('new Set(S.players.map(p=>p.avatar)).size'),4);
  assert.ok(act(mixed,0,'begin'));step(mixed);hostBrowser.send(mixed);
  assert.equal(hostBrowser.run('S.n'),4);assert.equal(hostBrowser.run('S.scoreVersion'),2);
  assert.match(hostBrowser.get('handrow').innerHTML,/25,000/);
@@ -538,6 +553,22 @@ test('actual new server settlement includes dealer payment, honba and deposits; 
  const poor=fresh();act(poor,0,'begin');step(poor);poor.turn=poor.dealer=0;poor.players[0].h=waiting.concat(8);poor.players[0].score=900;
  assert.equal(act(poor,0,'discard',{index:8,reach:true}),false);
 });
+test('new room defaults to four seats; human selection displaces CPU only, and only host can edit CPU',()=>{
+ for(const humans of [2,3,4]){
+  const g=fresh(humans);assert.equal(g.settings.seats,4);assert.equal(g.players.length,4);assert.equal(g.players.filter(p=>p.cpu).length,4-humans);
+  if(humans===4)continue;
+  const bot=g.players[humans],chosen=bot.avatar,original=g.players.map(p=>p.avatar);
+  assert.equal(act(g,1,'cpu-avatar',{cpuId:bot.id,avatar:14}),false);
+  assert.equal(act(g,0,'cpu-avatar',{cpuId:'p1',avatar:14}),false);
+  assert.equal(act(g,0,'cpu-avatar',{cpuId:bot.id,avatar:1}),false);
+  assert.deepEqual(g.players.map(p=>p.avatar),original);
+  assert.ok(act(g,1,'avatar',{avatar:chosen}));assert.equal(g.players[1].avatar,chosen);assert.notEqual(bot.avatar,chosen);assert.equal(new Set(g.players.map(p=>p.avatar)).size,4);
+  assert.ok(act(g,0,'cpu-avatar',{cpuId:bot.id,avatar:14}));assert.equal(bot.avatar,14);
+  if(humans===2){const other=g.players[3],a=other.avatar;assert.ok(act(g,0,'cpu-avatar',{cpuId:bot.id,avatar:a}));assert.equal(bot.avatar,a);assert.notEqual(other.avatar,a)}
+  assert.equal(new Set(g.players.map(p=>p.avatar)).size,4);
+  assert.ok(act(g,0,'begin'));assert.equal(act(g,0,'cpu-avatar',{cpuId:bot.id,avatar:14}),false);
+ }
+});
 test('host may add/remove only missing CPU seats in setup; humans and characters stay unique',()=>{
  for(const humans of [2,3,4]){
   const g=fresh(humans),settings={length:1,limit:5,multi:true,furiten:true};
@@ -545,7 +576,7 @@ test('host may add/remove only missing CPU seats in setup; humans and characters
   assert.equal(act(g,0,'settings',{settings:{...settings,seats:humans-1}}),false);
   assert.equal(act(g,0,'settings',{settings:{...settings,seats:5}}),false);
   assert.equal(act(g,0,'settings',{settings:{...settings,seats:3.5}}),false);
-  const humanIds=g.players.map(p=>p.id);const humanAvatars=g.players.map(p=>p.avatar);
+  const humanIds=g.players.filter(p=>!p.cpu).map(p=>p.id);const humanAvatars=g.players.filter(p=>!p.cpu).map(p=>p.avatar);
   for(let total=humans;total<=4;total++){
    assert.ok(act(g,0,'settings',{settings:{...settings,seats:total}}));
    assert.equal(g.players.length,total);assert.deepEqual(g.players.filter(p=>!p.cpu).map(p=>p.id),humanIds);

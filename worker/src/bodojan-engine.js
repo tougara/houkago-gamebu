@@ -107,7 +107,8 @@ function secureShuffle(a){for(let i=a.length-1;i>0;i--){let j=randomIndex(i+1);[
 function validSettings(s){return !!s&&[0,1,2].includes(s.length)&&typeof s.multi==='boolean'&&[5,10,15].includes(s.limit)&&(s.furiten===undefined||typeof s.furiten==='boolean')}
 export function createBodojan(members,hostId,now=Date.now()){
  if(members.length<2||members.length>BODO_MAX)throw Error('2〜4人専用');
- return {hostId,scoreVersion:2,phase:'setup',stamp:0,phaseStart:now,deadline:null,players:members.map((m,i)=>({id:m.id,name:m.name,avatar:i,score:START_POINTS,h:[],d:[],reach:false,reserve:RESERVE})),settings:{...SETUP_DEFAULT,seats:members.length},dealer:0,turn:0,moves:0,honba:0,roundHonba:0,roundMoves:0,serial:0,pot:0,wall:[],last:null,initialDealer:false,result:null,finished:false,ron:null};
+ const g={hostId,scoreVersion:2,phase:'setup',stamp:0,phaseStart:now,deadline:null,players:members.map((m,i)=>({id:m.id,name:m.name,avatar:i,score:START_POINTS,h:[],d:[],reach:false,reserve:RESERVE})),settings:{...SETUP_DEFAULT,seats:BODO_MAX},dealer:0,turn:0,moves:0,honba:0,roundHonba:0,roundMoves:0,serial:0,pot:0,wall:[],last:null,initialDealer:false,result:null,finished:false,ron:null};
+ resizeCpuSeats(g,BODO_MAX);return g;
 }
 function resizeCpuSeats(g,seats){
  const people=g.players.filter(p=>!p.cpu),target=seats??g.players.length;
@@ -205,7 +206,15 @@ export function bodojanAction(g,id,data,now=Date.now(),allConnected=true){
  const p=player(g,id);if(!p||p.cpu)return false;
  if(data.stamp!==g.stamp)return false;
  if(g.phase==='setup'){
-  if(data.action==='avatar'&&Number.isInteger(data.avatar)&&data.avatar>=0&&data.avatar<NAMES.length&&!g.players.some(q=>q.id!==id&&q.avatar===data.avatar)){p.avatar=data.avatar;return true}
+  if(data.action==='avatar'||data.action==='cpu-avatar'){
+   const target=data.action==='avatar'?p:(id===g.hostId?player(g,data.cpuId):null);
+   if(!target||(data.action==='cpu-avatar'&&!target.cpu)||!Number.isInteger(data.avatar)||data.avatar<0||data.avatar>=NAMES.length)return false;
+   const displaced=g.players.find(q=>q!==target&&q.avatar===data.avatar);
+   if(displaced&&!displaced.cpu)return false;
+   target.avatar=data.avatar;
+   if(displaced){const available=NAMES.map((_,i)=>i).filter(i=>i!==W&&!g.players.some(q=>q!==displaced&&q.avatar===i));displaced.avatar=available[randomIndex(available.length)]}
+   return true;
+  }
   if(data.action==='settings'&&id===g.hostId&&validSettings(data.settings)){
    const seats=data.settings.seats??g.players.length;
    if(!resizeCpuSeats(g,seats))return false;

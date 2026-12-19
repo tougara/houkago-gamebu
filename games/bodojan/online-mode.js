@@ -13,7 +13,7 @@ if(!session||!/^[A-Z2-9]{8}$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session
 }
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let room=null,g=null,socket=null,retry=0,retryTimer=null,leaving=false,busy=false,stamp=null,phase=null,serial=null;
-let autoSent='',avatarPicker=false,notice='',statusText='接続中',clockInterval=null,exitPrevious=null,lastPlayedDiscard=null,serverOffset=0;
+let autoSent='',avatarPicker=null,notice='',statusText='接続中',clockInterval=null,exitPrevious=null,lastPlayedDiscard=null,serverOffset=0;
 const originalChoose=choose,originalTry=tryDiscard,originalReach=toggleReach,originalNext=nextRound,originalScore=showScoreResult,originalRoles=showRoles;
 document.body.classList.add('online-mode','online-offline');
 const status=document.createElement('span');status.className='online-status';status.id='online-status';status.textContent=statusText;status.title='ルーム '+session.code;
@@ -40,9 +40,11 @@ function syncClock(){
 }
 function setup(){
  if(!g||g.phase!=='setup')return;S=null;inspectedColor=-1;const me=g.players.find(p=>p.id===session.id),host=isHost(),all=room.members.every(m=>m.connected);
- const playerCards=g.players.map(p=>{let member=room.members.find(m=>m.id===p.id);return '<div class="online-player">'+avatar(p.avatar)+'<div style="min-width:0;display:grid"><strong>'+esc(p.name)+(p.id===session.id?'（自分）':'')+'</strong><small>'+characterSpan(p.avatar)+(p.id===room.hostId?' / ホスト':'')+(p.cpu?' / CPU':member?.connected?'':' / 接続待ち')+'</small></div></div>'}).join('');
- if(avatarPicker){
-  pop('<div class="online-setup"><div class="online-head"><h2>使用キャラクターを変更</h2><button onclick="bodoCloseAvatar()">戻る</button></div><div class="avatarpicker">'+NAMES.map((name,i)=>{let used=g.players.some(p=>p.id!==session.id&&p.avatar===i);return '<button '+(used?'disabled':'')+' class="'+(i===me.avatar?'chosen':'')+'" onclick="bodoAvatar('+i+')">'+avatar(i)+characterSpan(i)+'</button>'}).join('')+'</div><p class="online-message" id="online-message">'+esc(notice||'他の人が使用中のキャラクターは選べません。')+'</p></div>','online-setup');return;
+ const playerCards=g.players.map((p,i)=>{let member=room.members.find(m=>m.id===p.id),editable=p.id===session.id||host&&p.cpu;return '<'+(editable?'button type="button" onclick="bodoOpenAvatar('+i+')" aria-label="'+(p.cpu?esc(p.name):'自分')+'のキャラ変更"':'div')+' class="online-player'+(editable?' avatar-editable':'')+'">'+avatar(p.avatar)+'<div style="min-width:0;display:grid;text-align:left"><strong>'+esc(p.name)+(p.id===session.id?'（自分）':'')+'</strong><small>'+characterSpan(p.avatar)+(p.id===room.hostId?' / ホスト':'')+(p.cpu?' / CPU':member?.connected?'':' / 接続待ち')+'</small>'+(editable?'<small class="avatar-change-label">変更</small>':'')+'</div></'+(editable?'button':'div')+'>'}).join('');
+ if(avatarPicker!==null){
+  const target=g.players.find(p=>p.id===avatarPicker);
+  if(!target||(target.id!==session.id&&(!host||!target.cpu))){avatarPicker=null;setup();return}
+  pop('<div class="online-setup"><div class="online-head"><h2>'+ (target.cpu?esc(target.name):'使用')+'キャラクターを変更</h2><button onclick="bodoCloseAvatar()">戻る</button></div><div class="avatarpicker">'+NAMES.map((name,i)=>{let used=g.players.find(p=>p.id!==target.id&&p.avatar===i);return '<button '+(used&&!used.cpu?'disabled':'')+' class="'+(i===target.avatar?'chosen':'')+'" onclick="bodoAvatar('+i+')">'+avatar(i)+characterSpan(i)+(used&&used.cpu?'<small>'+esc(used.name)+'</small>':'')+'</button>'}).join('')+'</div><p class="online-message" id="online-message">'+esc(notice||'他の人のキャラは選べません。CPUのキャラを選ぶと、そのCPUは未使用キャラに変わります。')+'</p></div>','online-setup');return;
  }
  const options=(values,current)=>values.map(([v,label])=>'<option value="'+v+'" '+(String(v)===String(current)?'selected':'')+'>'+label+'</option>').join('');
  const disable=host&&connected()?'':'disabled';
@@ -50,9 +52,9 @@ function setup(){
  const seatOptions=Array.from({length:5-humans},(_,k)=>{const total=humans+k;return [total,total+'人対戦'+(k?'（CPU '+k+'人追加）':'（CPUなし）')]});
  pop('<div class="online-setup"><div class="online-head"><h2>'+gameTitleSpan()+' オンライン</h2><button onclick="home()">退室</button></div><div class="online-players">'+playerCards+'</div><div class="settings"><label class="online-seats">対戦人数<select '+disable+' onchange="bodoSettings()" id="bodo-seats">'+options(seatOptions,g.settings.seats??g.players.length)+'</select></label><label>対局<select '+disable+' onchange="bodoSettings()" id="bodo-length">'+options([[0,'1局勝負'],[1,'東風戦（親1周）'],[2,'半荘戦（親2周）']],g.settings.length)+'</select></label><label>同時ロン<select '+disable+' onchange="bodoSettings()" id="bodo-multi">'+options([[1,'全員ロン'],[0,'頭ハネ']],g.settings.multi?1:0)+'</select></label><label>持ち時間<select '+disable+' onchange="bodoSettings()" id="bodo-limit">'+options([[5,'5秒＋予備20秒'],[10,'10秒＋予備20秒'],[15,'15秒＋予備20秒']],g.settings.limit)+'</select></label><label>フリテン<select '+disable+' onchange="bodoSettings()" id="bodo-furiten">'+options([[0,'なし'],[1,'あり']],g.settings.furiten?1:0)+'</select></label></div><div class="home-actions"><button onclick="bodoOpenAvatar()">キャラ変更</button><button onclick="showRoles()">役一覧</button><button onclick="showRules()">ルール</button>'+(host?'<button class="gold" onclick="bodoBegin()" '+(all&&connected()?'':'disabled')+'>対局開始</button>':'<button disabled>ホスト待ち</button>')+'</div><p class="online-message" id="online-message">'+esc(notice||(all?'ルーム '+session.code+' / '+g.players.length+'人対戦（人間 '+humans+'人・CPU '+(g.players.length-humans)+'人）':'全員の接続を待っています'))+'</p></div>','online-setup');
 }
-window.bodoOpenAvatar=()=>{avatarPicker=true;setup()};
-window.bodoCloseAvatar=()=>{avatarPicker=false;setup()};
-window.bodoAvatar=i=>{if(send('avatar',{avatar:i})){avatarPicker=false;message('反映中…')}};
+window.bodoOpenAvatar=(i)=>{const target=i===undefined?g?.players.find(p=>p.id===session.id):g?.players[i];if(!target||(target.id!==session.id&&(!isHost()||!target.cpu)))return;avatarPicker=target.id;setup()};
+window.bodoCloseAvatar=()=>{avatarPicker=null;setup()};
+window.bodoAvatar=i=>{const target=g?.players.find(p=>p.id===avatarPicker);if(!target)return;if(send(target.cpu?'cpu-avatar':'avatar',target.cpu?{avatar:i,cpuId:target.id}:{avatar:i})){avatarPicker=null;message('反映中…')}};
 window.bodoSettings=()=>{send('settings',{settings:{seats:+$('bodo-seats').value,length:+$('bodo-length').value,multi:$('bodo-multi').value==='1',limit:+$('bodo-limit').value,furiten:$('bodo-furiten').value==='1'}})};
 window.bodoBegin=()=>send('begin');
 function makeState(v){
@@ -155,7 +157,7 @@ window.bodoExit=async mode=>{
  catch(e){leaving=false;message(e.message||'通信エラー。再度試してね')}
 };
 home=exitMenu;
-returnHome=()=>{if(g?.phase==='setup'){avatarPicker=false;setup()}else exitMenu()};
+returnHome=()=>{if(g?.phase==='setup'){avatarPicker=null;setup()}else exitMenu()};
 showRoles=(...args)=>{originalRoles(...args)};
 enterTurn=()=>{}; // a local opening animation must NEVER start an offline turn
 getWin=i=>i===0&&g?.phase==='turn'&&S?.turn===0?g.myWin:null;
