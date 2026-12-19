@@ -985,21 +985,20 @@ body[data-edition="classic"] .rules-section{background:#2b424c;border-color:#7e9
 @media(orientation:landscape) and (max-width:560px){
  #table-hud{grid-template-columns:clamp(65px,16vw,90px) minmax(0,1fr) clamp(85px,21vw,119px);gap:3px}
 }
-/* Rule reference: use exactly the real deck's types and multiplicities. */
-.panel[data-view="tile-inventory"]{width:min(96vw,820px);max-width:calc(100vw - 12px);padding:clamp(8px,2vmin,16px)}
+/* Show the actual physical deck grouped by tile color.  Nine fixed columns
+   preserve tile sizes and order even for the six-tile and single-tile rows. */
+.panel[data-view="tile-inventory"]{width:min(96vw,580px);max-width:calc(100vw - 12px);padding:clamp(8px,2vmin,16px)}
 .inventory-link{display:block;width:100%;margin:8px 0 0;text-align:center;font-weight:800;color:#ffe1a0}
 .inventory-summary{color:#f4d996;font-weight:800;margin:6px 0;text-align:left}
-.inventory-group{margin:6px 0 10px;text-align:left}
-.inventory-group h3{margin:0 0 4px;color:#ffe1a0;font-size:clamp(12px,3.5vmin,17px)}
-.inventory-group h3 small{color:#b7d0c7;font-weight:500;margin-left:5px}
-.inventory-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,142px),1fr));gap:4px}
-.inventory-item{display:flex;align-items:center;gap:6px;background:#142d2b;border:1px solid #698477;border-radius:6px;min-width:0;padding:4px}
-.inventory-item .avatar{width:36px;height:45px;flex:none}
-.inventory-item>div{min-width:0;display:grid;gap:2px;font-size:clamp(11px,3vmin,15px);overflow-wrap:anywhere}
-.inventory-item strong{color:#f4d996;font-variant-numeric:tabular-nums}
-body[data-edition="classic"] .inventory-item{background:#2b424c;border-color:#7e9699}
-@media(orientation:landscape) and (max-height:380px){.inventory-item .avatar{width:27px;height:34px}}
-</style></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.45</small></b><span id="round">CPU試遊版</span></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="showRules()">ルール</button> <button onclick="home()">設定／終了</button></div></header><main id="table"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><div id="center"><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
+.inventory-group{margin:5px 0 8px;text-align:left;padding:5px 5px 8px;background:#142d2b;border:1px solid #698477;border-radius:6px}
+.inventory-group h3{display:flex;align-items:center;gap:5px;margin:0 0 4px;color:#ffe1a0;font-size:clamp(11px,3.3vmin,15px);line-height:1.2}
+.inventory-group h3 i{display:inline-block;width:.85em;height:.85em;border:1px solid #ffffff65;border-radius:3px;background:var(--inventory-color);flex:none}
+.inventory-group h3 small{color:#b7d0c7;font-weight:500;margin-left:auto;white-space:nowrap}
+.inventory-grid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:clamp(1px,.45vw,4px);align-items:start}
+.inventory-grid .inventory-tile{width:100%;height:auto;aspect-ratio:.72;min-width:0;max-width:none;padding:1px;border-radius:3px;box-shadow:0 2px 0 #b7a88c,0 3px 0 #85765d;overflow:hidden}
+.inventory-grid .inventory-tile .name{display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:100%;min-height:calc(1.2em + 1px);font-size:clamp(4px,calc(90cqw / var(--name-chars,4)),11px);line-height:1.2;white-space:nowrap;overflow:visible}
+body[data-edition="classic"] .inventory-group{background:#2b424c;border-color:#7e9699}
+</style></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.46</small></b><span id="round">CPU試遊版</span></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="showRules()">ルール</button> <button onclick="home()">設定／終了</button></div></header><main id="table"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><div id="center"><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
 const COLORS=['#e34444','#36a7c5','#ef87b5','#9861cb','#d9b52c','#38a064','#3064ce','#ed9136','#8c2748','#969696'];
 const C=[0,1,2,3,4,5,6,6,6,7,7,7,8,8,9];
 const TYPES=NAMES.map((_,i)=>({n:i,c:C[i]}));
@@ -1193,7 +1192,7 @@ try{classicEdition=sessionStorage.getItem(EDITION_KEY)==='classic'}catch{}
 function gameTitle(){return classicEdition?'ボド雀':'ブラックリスト雀'}
 function displayName(i){return (classicEdition?NAMES:PUBLIC_NAMES)[i]??''}
 function displayRoleName(i){return (classicEdition?roles[i]?.[0]:PUBLIC_ROLES[i])??''}
-function gameDescription(){return classicEdition?'仲間の牌をそろえよう。全79枚・リスト1枚・25,000点開始・v0.45':'巨大犯罪組織を舞台にした戦略型麻雀ゲーム。構成員を集めて役を完成させ、裏社会の頂点を目指せ！ 全79枚・リスト1枚・25,000点開始・v0.45'}
+function gameDescription(){return classicEdition?'仲間の牌をそろえよう。全79枚・リスト1枚・25,000点開始・v0.46':'巨大犯罪組織を舞台にした戦略型麻雀ゲーム。構成員を集めて役を完成させ、裏社会の頂点を目指せ！ 全79枚・リスト1枚・25,000点開始・v0.46'}
 function gameTitleSpan(){return '<span data-game-title>'+gameTitle()+'</span>'}
 function characterSpan(i){return '<span data-character="'+i+'">'+displayName(i)+'</span>'}
 let furitenChoice=false;
@@ -1372,9 +1371,15 @@ function showRules(){
  pop('<div class="roles-head"><h2>ルール</h2><button onclick="closeHelp()">戻る</button></div><button class="inventory-link" onclick="showTileInventory()">牌一覧・枚数を確認</button><div class="rules-sections">' +rulesContent()+'</div>'+(S?'<p class="detail-clock-note">対局・持ち時間は進行します。</p>':''),'rules');$('panel').scrollTop=0;
 }
 function tileInventoryContent(){
+ const labels=['赤','水色','ピンク','紫','黄','緑','青','オレンジ','ワインレッド','リスト'];
  const total=copies.reduce((n,c)=>n+c,0);
- const groups=[9,3,1].map(count=>({count,types:TYPES.map((_,t)=>t).filter(t=>copies[t]===count)}));
- return '<p class="inventory-summary">全 '+TYPES.length+'種類・'+total+'枚</p>'+groups.map(({count,types})=>'<section class="inventory-group"><h3>'+count+'枚ずつ <small>'+types.length+'種類・計'+count*types.length+'枚</small></h3><div class="inventory-grid">'+types.map(t=>'<article class="inventory-item">'+avatar(t)+'<div><b>'+displayName(t)+'</b><strong>'+copies[t]+'枚</strong></div></article>').join('')+'</div></section>').join('');
+ // The visible order of the orange characters is もえ、えりぬ、りおな; the deck is unchanged.
+ const order=TYPES.map((_,t)=>t).sort((a,b)=>(a===10?11:a===11?10:a)-(b===10?11:b===11?10:b));
+ const groups=COLORS.map((color,c)=>({color,c,types:order.filter(t=>TYPES[t].c===c)})).filter(g=>g.types.length);
+ return '<p class="inventory-summary">全 '+TYPES.length+'種類・'+total+'枚</p>'+groups.map(({color,c,types})=>{
+  const tiles=types.flatMap(t=>Array(copies[t]).fill(t));
+  return '<section class="inventory-group" data-color="'+c+'" style="--inventory-color:'+color+'"><h3><i aria-hidden="true"></i>'+labels[c]+' <small>'+tiles.length+'枚</small></h3><div class="inventory-grid">'+tiles.map(t=>tile(t,'inventory-tile')).join('')+'</div></section>';
+ }).join('');
 }
 function showTileInventory(){
  if(!canOpenHelp())return;

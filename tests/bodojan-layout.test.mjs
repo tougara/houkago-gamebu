@@ -158,19 +158,23 @@ test('portrait own and CPU seats share the same card geometry, with a dedicated 
  assert.match(html,/el\.innerHTML=seatInfo\(p,i\)/);
  assert.match(html,/#handrow \.handtile \.name\{[^}]*line-height:1\.25/);
 });
-test('tile inventory renders all actual tile counts, with edition-specific names',()=>{
+test('tile inventory shows every physical tile in its color row, with edition-specific names',()=>{
  const code=html.slice(html.indexOf('function tileInventoryContent('),html.indexOf('function showTileInventory('));
  const copies=[9,9,9,9,9,9,3,3,3,3,3,3,3,3,1];
+ const colors=[0,1,2,3,4,5,6,6,6,7,7,7,8,8,9];
  let classic=false;
- const ctx=vm.createContext({copies,TYPES:copies.map((_,i)=>({n:i})),avatar:i=>'<i>'+i+'</i>',displayName:i=>(classic?'classic':'public')+i});
+ const ctx=vm.createContext({copies,TYPES:copies.map((_,i)=>({n:i,c:colors[i]})),COLORS:Array.from({length:10},(_,i)=>'#'+i),tile:(t,cl)=>'<i class="'+cl+'" data-tile="'+t+'">'+(classic?'classic':'public')+t+'</i>'});
  vm.runInContext(code,ctx);
  for(const edition of [false,true]){
   classic=edition;const markup=vm.runInContext('tileInventoryContent()',ctx);
   assert.match(markup,/全 15種類・79枚/);
-  assert.equal((markup.match(/class="inventory-item"/g)||[]).length,15);
-  assert.equal((markup.match(/<strong>9枚<\/strong>/g)||[]).length,6);
-  assert.equal((markup.match(/<strong>3枚<\/strong>/g)||[]).length,8);
-  assert.equal((markup.match(/<strong>1枚<\/strong>/g)||[]).length,1);
+  const rows=[...markup.matchAll(/<section class="inventory-group" data-color="(\d+)"[^>]*>(.*?)<\/section>/g)];
+  assert.equal(rows.length,10);
+  assert.deepEqual(rows.map(r=>[...r[2].matchAll(/data-tile="(\d+)"/g)].length),[9,9,9,9,9,9,9,9,6,1]);
+  for(const [,c,row] of rows)assert.ok([...row.matchAll(/data-tile="(\d+)"/g)].every(t=>colors[+t[1]]===+c));
+  assert.deepEqual([...rows[7][2].matchAll(/data-tile="(\d+)"/g)].map(t=>+t[1]),[9,9,9,11,11,11,10,10,10]);
+  assert.deepEqual(copies.map((_,i)=>[...markup.matchAll(new RegExp('data-tile="'+i+'"','g'))].length),copies);
   assert.match(markup,edition?/classic14/:/public14/);
  }
+ assert.match(html,/\.inventory-grid\{display:grid;grid-template-columns:repeat\(9,minmax\(0,1fr\)\)/);
 });
