@@ -178,3 +178,29 @@ test('tile inventory shows every physical tile in its color row, with edition-sp
  }
  assert.match(html,/\.inventory-grid\{display:grid;grid-template-columns:repeat\(9,minmax\(0,1fr\)\)/);
 });
+
+test('center status is a flat sibling of the 3D plane, projected using an invisible anchor without negative stacking layers',()=>{
+ assert.match(html,/<div id="center-anchor" aria-hidden="true"><\/div><\/div><div id="center">/);
+ assert.match(html,/let cy=\$\('center-anchor'\)\.offsetHeight\/2\+5;let cw=\$\('center-anchor'\)\.offsetWidth\/2\+6/);
+ assert.match(html,/#table #center\{position:absolute;[^}]*transform:none;transform-style:flat/);
+ assert.doesNotMatch(html,/#center::before|#center::after/);
+ const ctx=vm.createContext({});
+ vm.runInContext(html.slice(html.indexOf('function fitCenterPanel('),html.indexOf('function sizeCenterPanel(')),ctx);
+ assert.deepEqual(JSON.parse(JSON.stringify(vm.runInContext('fitCenterPanel({left:300,top:240,width:172,height:48},{left:10,top:80})',ctx))),{x:290,y:160,w:172,h:48});
+});
+test('role reference keeps the return and score tabs outside the only scroll region and permits swipes starting on tiles',()=>{
+ assert.match(html,/class="role-tabs"[^\n]*<div class="reference-scroll"><div class="role-sheets">/);
+ assert.match(html,/\.panel\[data-view="roles"\] \.role-tabs\{position:static;flex:none\}/);
+ assert.match(html,/\.reference-scroll\{[^}]*min-height:0;[^}]*overflow-y:auto/);
+ assert.match(html,/\.reference-scroll \.tile,\.reference-scroll \.tile img\{touch-action:pan-y/);
+ assert.match(html,/\.introtitle\{position:relative;[^}]*width:min\(94%,460px\)/);
+});
+test('offline listing includes a single-player CPU card and a real cover image',()=>{
+ const catalog=readFileSync(new URL('../games/index.html',import.meta.url),'utf8');
+ const favorites=readFileSync(new URL('../games/favorites.js',import.meta.url),'utf8');
+ assert.match(catalog,/href="bodojan\/" data-player-min="1" data-player-max="1"[^>]*data-game-card/);
+ assert.match(catalog,/<span id="gameCount">10<\/span>/);
+ assert.match(catalog,/src="bodojan\/cover\.webp"/);
+ assert.match(favorites,/'bodojan':/);
+ assert.equal(readFileSync(new URL('../games/bodojan/cover.webp',import.meta.url)).subarray(8,12).toString(),'WEBP');
+});

@@ -81,7 +81,7 @@
       </a>
     </section>
 
-    <div class="games-list-heading"><h2>遊べるゲーム</h2><p id="gameCountStatus" role="status" aria-live="polite"><span id="gameCount">9</span>本</p></div>
+    <div class="games-list-heading"><h2>遊べるゲーム</h2><p id="gameCountStatus" role="status" aria-live="polite"><span id="gameCount">10</span>本</p></div>
     <section class="compact-game-grid" aria-label="ゲーム一覧">
       <a class="compact-game-card" href="nise-transfer-student/" data-player-min="3" data-player-max="10" data-categories="推理 正体隠匿" data-game-card>
         <div class="compact-game-art game-card-art-nise">
@@ -176,6 +176,14 @@
         <div class="compact-game-body"><h2>サボタージュ</h2><div class="compact-tags"><span>4〜10人</span><span>正体隠匿</span></div></div>
       </a>
 
+      <a class="compact-game-card" href="bodojan/" data-player-min="1" data-player-max="1" data-categories="戦略 1人 麻雀" data-game-card>
+        <div class="compact-game-art" style="background:radial-gradient(ellipse at 50% 45%,#284b43,#102120);display:grid;place-items:center">
+          <img src="bodojan/cover.webp" alt="" style="width:95%;height:100%;max-width:320px;object-fit:contain" />
+          <span class="game-feel">CPU対戦</span>
+        </div>
+        <div class="compact-game-body"><h2>ブラックリスト雀</h2><div class="compact-tags"><span>1人・CPU対戦</span><span>戦略</span></div></div>
+      </a>
+
       <p class="favorites-empty" id="favoritesEmpty" hidden>お気に入りはまだないよ。<br>ゲームの右上にある☆で登録できるよ。</p>
     </section>
 
@@ -189,6 +197,6 @@
   <script src="../settings.js"></script>
   <script src="../resume.js?v=20261019-exit1"></script>
   <script>document.getElementById("openSavedGames").addEventListener("click",()=>window.HoukagoResume?.manage?.());</script>
-  <script src="favorites.js?v=20261016-browser1"></script>
+  <script src="favorites.js?v=20261219-bodojan"></script>
 </body>
 </html>
