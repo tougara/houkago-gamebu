@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {webcrypto} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {BODO_ID,createBodojan,bodojanAction,bodojanView,advanceBodojan,deck,evaluate,waits,sortHand,isFuriten,ronWin} from '../worker/src/bodojan-engine.js';
+import {BODO_ID,createBodojan,bodojanAction,bodojanView,advanceBodojan,deck,evaluate,waits,sortHand,isFuriten,ronWin,endRoundPlan} from '../worker/src/bodojan-engine.js';
 import {OnlineRoom} from '../worker/src/index.js';
 if(!globalThis.crypto)globalThis.crypto=webcrypto;
 const fixture=(n=4)=>createBodojan(Array.from({length:n},(_,i)=>({id:'p'+i,name:'人'+i})),'p0',1000);
@@ -106,7 +106,7 @@ test('full timed games reach exhaustion and finish without deadlock, preserve ti
    assert.equal(tiles.length,79);assert.equal(g.players.reduce((sum,p)=>sum+p.score,0)+g.pot,n*1000);
    step(g);
   }
-  assert.equal(g.moves,n);assert.equal(g.serial,n);
+  assert.ok(g.moves===n||g.moves===n-1&&g.result.finishReason==='tenpai-stop');assert.ok(g.serial>=n);assert.equal(g.pot,0);assert.equal(g.players.reduce((sum,p)=>sum+p.score,0),n*1000);
  }
 });
 class Stub{
@@ -229,6 +229,13 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  assert.ok(local.run('ronWin(S.players[0],11,S.furiten)'));
  assert.doesNotMatch(local.get('hint').textContent,/フリテン/);
 
+ // Local CPU draw settlement also uses the real legal waits, not riichi or furiten.
+ for(const [moves,scores,pot,expected] of [[0,[1000,1000,1000,990],10,''],[3,[1050,1000,1000,940],10,'tenpai-stop']]){
+  local.run(`epoch++;closePop();S={n:4,length:1,limit:15,moves:${moves},honba:2,dealer:0,turn:3,serial:1,phase:'turn',pot:${pot},wall:[],players:${JSON.stringify(scores)}.map((score,i)=>({name:'人'+i,avatar:i,score,h:i===0?[0,0,0,1,1,1,2,2]:[0,1,2,3,4,5,6,7],d:i===0?[{t:2}]:[],reach:false,furitenPassed:true}))};settle([],null,null)`);
+  assert.equal(local.run('S.moves'),moves);assert.equal(local.run('S.honba'),3);assert.equal(local.run('roundResult.finishReason'),expected);assert.equal(local.run('S.finished'),!!expected);assert.deepEqual([...local.run('roundResult.tenpai')],[0]);
+  local.fireTimer(1200);assert.match(local.get('panel').innerHTML,/テンパイ：人0/);
+  if(expected){assert.equal(local.run('S.pot'),0);assert.equal(local.run('S.players[0].score'),1060);assert.match(local.get('panel').innerHTML,/テンパイやめ/)}else {assert.equal(local.run('S.pot'),10);assert.match(local.get('panel').innerHTML,/親テンパイ・連荘/)}
+ }
  // CPU multi-ron: preserve the existing hand reveal pause, play each role, then the original combined result.
  local.run(`epoch++;modal='';S={n:4,turn:0,phase:'result',players:Array.from({length:4},(_,i)=>({name:'人'+i,avatar:i,h:i===1?roleExamples[13].slice(1):i===2?roleExamples[10].slice(1):[2,3,4,5,6,7,8,9],d:[],score:1000}))};roundResult={wins:[{i:1,r:evaluate(roleExamples[13])},{i:2,r:evaluate(roleExamples[10])}],from:0,t:0,word:'ダブロン！'};revealWinHands()`);
  assert.equal(local.run('winHandsRevealed'),true);assert.equal(local.run('modal'),'');
@@ -313,6 +320,17 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  for(let i=0;i<4;i++){const b=browsers[i];b.send(g,i===0?5900:8000);assert.equal(b.run('S.phase'),'result');assert.equal(b.run('roundResult.wins[0].i'),(2-i+4)%4);
   if(i===0){assert.equal(b.run('modal'),'role-cutin');assert.match(b.get('panel').innerHTML,/完全支配<\/strong>/);b.fireTimer(2000)}
   assert.equal(b.run('modal'),'result');assert.match(b.get('panel').innerHTML,/ツモ！/);assert.ok(b.get('panel').innerHTML.includes(i===1?'独壇場</div>':'完全支配</div>'));assert.equal(b.run('winHandsRevealed'),true);const backs=['backs-own','backs-left','backs-top','backs-right'][(2-i+4)%4];assert.ok(b.get(backs).classSet.has('opened'));assert.equal((b.get(backs).innerHTML.match(/openface/g)||[]).length,9)}
+ // Final draw metadata is seat-rotated for each client; only own hand is sent.
+ const drawn=drawFixture({moves:3,dealer:2,scores:[1000,990,1000,1000],pot:10,tenpai:[2,3]});
+ drawn.stamp=g.stamp+1;drawn.serial=g.serial+1;
+ assert.equal(drawn.result.finishReason,'tenpai-stop');assert.deepEqual(drawn.result.finalPot,{i:0,amount:10});
+ for(let i=0;i<4;i++){const b=browsers[i];b.send(drawn,2000);
+  assert.deepEqual([...b.run('roundResult.tenpai')],[2,3].map(j=>(j-i+4)%4));
+  assert.equal(b.run('roundResult.finalPot.i'),(4-i)%4);
+  assert.match(b.get('panel').innerHTML,/オーラス・親テンパイやめ/);
+  assert.match(b.get('panel').innerHTML,/残り供託 10点/);
+ }
+
 });
 
 test('honba is authoritative in online views, preserves completed round and resets after a nondealer win',()=>{
@@ -388,5 +406,63 @@ test('without furiten, a matching discard color and previously declined or timed
   step(g);assert.equal(g.turn,2);g.players[2].h=[0,1,2,3,4,5,6,7,10];
   assert.ok(act(g,2,'discard',{index:8,reach:false}));step(g);assert.equal(g.phase,'ron');
   assert.ok(bodojanView(g,'p1').myRon);assert.ok(act(g,1,'ron',{accept:true}));assert.equal(g.phase,'result');
+ }
+});
+
+
+function drawFixture({n=4,length=1,moves=0,honba=0,dealer=0,scores=Array(n).fill(1000),pot=0,tenpai=[]}={}){
+ const g=fixture(n);act(g,0,'settings',{settings:{length,multi:true,limit:15,furiten:true}});act(g,0,'begin');step(g);
+ Object.assign(g,{moves,honba,dealer,turn:dealer,pot,wall:[]});
+ for(let i=0;i<n;i++)Object.assign(g.players[i],{score:scores[i],h:tenpai.includes(i)?waiting.slice():[0,1,2,3,4,5,6,7],reach:false,first:false,initial:false,drawn:false,furitenPassed:true,d:[{t:2,riichi:false}]});
+ g.players[dealer].h.push(8);
+ assert.ok(act(g,dealer,'discard',{index:8,reach:false}));assert.equal(g.phase,'result');
+ return g;
+}
+test('real exhausted-wall draws repeat only on dealer tenpai, even without riichi or while furiten',()=>{
+ for(const n of [2,3,4]){
+  for(const tenpai of [[1],[0,1]]){
+   const g=drawFixture({n,dealer:0,honba:2,tenpai});
+   const repeat=tenpai.includes(0);
+   assert.equal(g.moves,repeat?0:1);assert.equal(g.dealer,repeat?0:n-1);assert.equal(g.honba,3);assert.equal(g.finished,false);
+   assert.deepEqual(g.result.tenpai,tenpai);assert.equal(g.result.repeat,repeat);
+   const v=bodojanView(g,'p1');assert.deepEqual(v.result.tenpai,tenpai);assert.equal(v.players.filter(p=>p.hand).length,1);
+   assert.ok(act(g,0,'next',{},g.resultReadyAt));assert.equal(g.phase,'opening');assert.equal(g.roundHonba,3);
+  }
+ }
+});
+test('last hand uses win/tenpai stop, preserves repeats if dealer is behind, and settles unclaimed deposits',()=>{
+ const top=drawFixture({moves:3,dealer:1,tenpai:[1],scores:[1000,1100,1000,880],pot:20});
+ assert.equal(top.finished,true);assert.equal(top.moves,3);assert.equal(top.result.finishReason,'tenpai-stop');
+ assert.deepEqual(top.result.finalPot,{i:1,amount:20});assert.equal(top.players[1].score,1120);assert.equal(top.pot,0);
+ assert.ok(act(top,0,'next',{},top.resultReadyAt));assert.equal(top.phase,'end');
+ const behind=drawFixture({moves:3,dealer:1,tenpai:[1],scores:[1100,900,1000,980],pot:20});
+ assert.equal(behind.finished,false);assert.equal(behind.moves,3);assert.equal(behind.pot,20);
+ const noTen=drawFixture({moves:3,dealer:1,tenpai:[0],scores:[1100,900,1000,980],pot:20});
+ assert.equal(noTen.finished,true);assert.equal(noTen.result.finishReason,'scheduled');assert.equal(noTen.players[0].score,1120);
+ const tie=drawFixture({moves:3,dealer:2,tenpai:[2,3],scores:[1000,990,1000,1000],pot:10});
+ assert.deepEqual(tie.result.finalPot,{i:0,amount:10});assert.equal(tie.players.reduce((s,p)=>s+p.score,0),4000);
+ for(const [dScore,otherScore,finished] of [[1050,1000,true],[400,1600,false]]){
+  const g=fixture();act(g,0,'begin');step(g);g.turn=g.dealer=1;g.moves=3;g.initialDealer=true;
+  g.players[1].score=dScore;g.players[2].score=otherScore;g.players[1].h=Array(9).fill(0);
+  assert.ok(act(g,1,'tsumo'));assert.equal(g.finished,finished);assert.equal(g.moves,3);assert.equal(g.result.finishReason,finished?'win-stop':'');
+ }
+});
+test('CPU and Worker round planning agree for every seat, match length, draw, multi-ron and finish reason',()=>{
+ const html=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8');
+ const context={module:{exports:{}}};vm.createContext(context);vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],context);
+ const cpu=context.module.exports.endRoundPlan;
+ for(const n of [2,3,4])for(const length of [0,1,2])for(let moves=0;moves<Math.max(1,n*length);moves++)for(let dealer=0;dealer<n;dealer++){
+  const child=(dealer+n-1)%n;
+  for(const scores of [Array(n).fill(1000),Array.from({length:n},(_,i)=>i===dealer?900:1050),Array.from({length:n},(_,i)=>i===child?0:1000)]){
+   for(const [wins,tenpai] of [[[],[]],[[],[dealer]],[[],[child]],[[dealer],[]],[[child],[]],[[child,dealer],[]]]){
+    const state={n,length,moves,dealer,honba:2,scores,pot:wins.length?0:10};
+    const plan=endRoundPlan(state,wins,tenpai);
+    assert.deepEqual(JSON.parse(JSON.stringify(cpu(state,wins,tenpai))),plan);
+    if(scores.some(s=>s<=0))assert.equal(plan.finishReason,'bust');
+    else if(length===0)assert.equal(plan.finishReason,'single');
+    if(plan.finished&&state.pot)assert.equal(plan.finalPot.amount,state.pot);
+    if(!plan.finished)assert.equal(plan.finalPot,null);
+   }
+  }
  }
 });

@@ -44,7 +44,24 @@ function ronWin(p,t,furiten=true){
 }
 
 export const BODO_ID='bodojan', BODO_MAX=4;
-export {NAMES,roles,deck,evaluate,waits,sortHand,isFuriten,ronWin};
+// Shared CPU/server round progression. Scores are after ordinary win payments.
+function endRoundPlan({n,length,moves,honba,dealer,scores,pot},winnerSeats,tenpai=[]){
+ const draw=winnerSeats.length===0;
+ const repeat=winnerSeats.includes(dealer)||(draw&&tenpai.includes(dealer));
+ const last=length>0&&moves>=n*length-1;
+ const top=Math.max(...scores);
+ const nextMoves=moves+(repeat?0:1);
+ const finishReason=scores.some(s=>s<=0)?'bust':length===0?'single':last&&repeat&&scores[dealer]===top?(draw?'tenpai-stop':'win-stop'):nextMoves>=n*length?'scheduled':'';
+ // Final unclaimed riichi deposits go to the leader. Ties use the initial
+ // dealer and normal counterclockwise turn order only for this award.
+ let finalPot=null;
+ if(finishReason&&pot>0){
+  const first=(dealer+moves)%n;
+  for(let k=0;k<n;k++){const i=(first-k+n)%n;if(scores[i]===top){finalPot={i,amount:pot};break}}
+ }
+ return {repeat,dealer:repeat?dealer:(dealer+n-1)%n,moves:nextMoves,honba:repeat||draw?(honba??0)+1:0,finished:!!finishReason,finishReason,finalPot};
+}
+export {NAMES,roles,deck,evaluate,waits,sortHand,isFuriten,ronWin,endRoundPlan};
 const SETUP_DEFAULT={length:1,multi:true,limit:15,furiten:false};
 // Rooms started under v0.36 keep their original rule for the rest of the match.
 const furitenEnabled=g=>g.settings.furiten??(g.phase!=='setup');
@@ -77,10 +94,12 @@ function settle(g,wins,from,t,now){
  g.roundMoves=g.moves;g.roundHonba=g.honba??0;
  for(const w of wins){const p=g.players[w.i];if(from===null){for(let j=0;j<n;j++)if(j!==w.i)g.players[j].score-=w.r.score/(n-1)}else g.players[from].score-=w.r.score;p.score+=w.r.score}
  if(wins.length){g.players[wins[0].i].score+=g.pot;g.pot=0}
- const repeat=wins.some(w=>w.i===g.dealer);g.honba=repeat||!wins.length?(g.honba??0)+1:0;
- if(!repeat){g.dealer=nextSeat(g.dealer,1,n);g.moves++}
- g.finished=g.players.some(p=>p.score<=0)||g.settings.length===0||g.moves>=n*g.settings.length;
- g.result={wins:wins.map(w=>({i:w.i,r:w.r,hand:g.players[w.i].h.slice()})),from,t,before,word:!wins.length?'流局':from===null?'ツモ！':wins.length===3?'トリプルロン！':wins.length===2?'ダブロン！':'ロン！'};
+ const tenpai=wins.length?[]:g.players.flatMap((p,i)=>waits(p.h).length?[i]:[]);
+ const plan=endRoundPlan({n,length:g.settings.length,moves:g.moves,honba:g.honba,dealer:g.dealer,scores:g.players.map(p=>p.score),pot:g.pot},wins.map(w=>w.i),tenpai);
+ const {repeat,finishReason,finalPot}=plan;
+ g.dealer=plan.dealer;g.moves=plan.moves;g.honba=plan.honba;g.finished=plan.finished;
+ if(finalPot){g.players[finalPot.i].score+=finalPot.amount;g.pot=0}
+ g.result={wins:wins.map(w=>({i:w.i,r:w.r,hand:g.players[w.i].h.slice()})),from,t,before,tenpai,repeat,finishReason,finalPot,word:!wins.length?'流局':from===null?'ツモ！':wins.length===3?'トリプルロン！':wins.length===2?'ダブロン！':'ロン！'};
  g.ron=null;stage(g,'result',now);
  // Do not let even the host jump over the shared win reveal.
  g.resultReadyAt=now+(!wins.length?1200:(wins.some(w=>w.r.score===600)?3100:2500)+(from===null?0:1000)+2400)+1000;
@@ -155,5 +174,5 @@ export function bodojanView(g,id,now=Date.now()){
  return {phase:g.phase,stamp:g.stamp,phaseStart:g.phaseStart,serverNow:now,deadline:g.phase==='opening'||g.phase==='draw'?g.deadline:null,
   settings:{...g.settings,furiten:furitenEnabled(g)},dealer:g.dealer,turn:g.turn,moves:g.moves,honba:g.honba??0,roundHonba:g.roundHonba??0,roundMoves:g.roundMoves,serial:g.serial,pot:g.pot,wallCount:g.wall.length,initialDealer:g.initialDealer,finished:g.finished,last:g.last?{...g.last}:null,
   players:g.players.map((q,j)=>({id:q.id,name:q.name,avatar:q.avatar,score:q.score,count:q.h.length,d:q.d.map(x=>({...x})),reach:q.reach,drawn:q.drawn, ...(j===i?{hand:q.h.slice(),first:!!q.first,initial:!!q.initial}:won.has(j)?{hand:won.get(j).slice()}: {})})),
-  myReserve:p.reserve,myFuritenPassed:furitenEnabled(g)&&!!p.furitenPassed,myClock:clock,myWin:mine?ownWin(g,i):null,myRon:offer?offer.r:null,result:g.result?{wins:g.result.wins.map(({i,r})=>({i,r})),from:g.result.from,t:g.result.t,before:g.result.before.slice(),word:g.result.word}:null,resultReadyAt:g.resultReadyAt||null};
+  myReserve:p.reserve,myFuritenPassed:furitenEnabled(g)&&!!p.furitenPassed,myClock:clock,myWin:mine?ownWin(g,i):null,myRon:offer?offer.r:null,result:g.result?{wins:g.result.wins.map(({i,r})=>({i,r})),from:g.result.from,t:g.result.t,before:g.result.before.slice(),word:g.result.word,tenpai:g.result.tenpai?.slice(),repeat:g.result.repeat,finishReason:g.result.finishReason,finalPot:g.result.finalPot?{...g.result.finalPot}:null}:null,resultReadyAt:g.resultReadyAt||null};
 }
