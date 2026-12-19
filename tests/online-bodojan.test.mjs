@@ -56,7 +56,7 @@ test('server validates riichi, waits, timeouts, reserve deductions and stale act
 });
 test('simultaneous ron responses are private until resolved; multi-ron and head bump use seat order not response order',()=>{
  for(const multi of [true,false]){
-  const g=fixture(4);act(g,0,'settings',{settings:{length:1,multi,limit:5}});act(g,0,'begin');step(g);g.turn=0;g.dealer=0;
+  const g=fixture(4);act(g,0,'settings',{settings:{length:1,multi,limit:5,furiten:true}});act(g,0,'begin');step(g);g.turn=0;g.dealer=0;
   g.players[0].h=[3,3,3,4,4,4,5,5,2];
   for(let i of [2,3]){g.players[i].h=waiting.slice();g.players[i].reach=true;g.players[i].reserve=i===2?0:20000}
   // p1 has a winning shape but previously discarded the same tile: furiten.
@@ -82,7 +82,7 @@ test('simultaneous ron responses are private until resolved; multi-ron and head 
  }
 });
 test('ron deadlines are independent; skipping and timeouts continue safely',()=>{
- const g=fixture(3);act(g,0,'settings',{settings:{length:1,multi:true,limit:5}});act(g,0,'begin');step(g);g.turn=0;
+ const g=fixture(3);act(g,0,'settings',{settings:{length:1,multi:true,limit:5,furiten:true}});act(g,0,'begin');step(g);g.turn=0;
  g.players[0].h=[3,3,3,4,4,4,5,5,2];for(let i of [1,2]){g.players[i].h=waiting.slice();g.players[i].reach=true;g.players[i].reserve=i===1?0:20000}
  act(g,0,'discard',{index:8,reach:false});step(g);const first=g.deadline;step(g);assert.equal(g.phase,'ron');assert.ok(g.deadline>first);assert.equal(g.ron.offers.find(o=>o.i===1).answer,false);assert.equal(g.players[1].furitenPassed,true);
  assert.equal(act(g,2,'ron',{accept:false},first+500),true);assert.equal(g.phase,'draw');step(g);assert.equal(g.turn,2);assert.equal(g.players[2].h.length,9);assert.equal(g.players[2].reserve,19500);assert.equal(g.players[2].furitenPassed,true);
@@ -169,6 +169,13 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  const g=fixture(4),browsers=g.players.map(p=>browser(p.id));
  // Offline CPU: all live phases allow color inspection, never a discard selection.
  const local=browser('p0',false),allTiles=Array.from({length:15},(_,i)=>i);
+ assert.match(local.get('panel').innerHTML,/id="furiten"[^>]*><option value="0" selected>なし/);
+ for(const [id,value] of Object.entries({count:'4',limit:'15',length:'1',multi:'1',furiten:'1'}))local.get(id).value=value;
+ local.run('start()');assert.equal(local.run('S.furiten'),true);
+ local.run('S=null;home()');assert.match(local.get('panel').innerHTML,/value="1" selected>あり/);
+ local.get('furiten').value='0';local.run('start()');assert.equal(local.run('S.furiten'),false);
+ local.run('S=null;home()');
+
  local.inspection([9,10,6,14],allTiles);
  local.run("S={turn:1,phase:'turn',players:[{h:[9,10,6,14]}]};choose(0)");
  assert.deepEqual(local.matches(),[9,10,11]);
@@ -213,10 +220,15 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  const direct=browser('p0',false,'?roleTest=1&edition=classic&role=13');
  assert.equal(direct.run('modal'),'role-cutin');assert.match(direct.get('panel').innerHTML,/相棒<\/strong>/);
  // CPU local skip should set private furiten for the rest of the hand.
- local.run(`S={n:3,length:1,moves:0,dealer:0,serial:1,phase:'ron',limit:15,pot:0,turn:1,wall:[5],players:Array.from({length:3},(_,i)=>({name:'人'+i,avatar:i,h:[0,0,0,1,1,1,9,10],d:[],score:1000,reach:i===0}))};pending={from:1,t:11,eligible:[{i:0,r:evaluate(S.players[0].h.concat(11))}]};resolveRon(false)`);
+ local.run(`S={n:3,length:1,moves:0,dealer:0,serial:1,phase:'ron',limit:15,furiten:true,pot:0,turn:1,wall:[5],players:Array.from({length:3},(_,i)=>({name:'人'+i,avatar:i,h:[0,0,0,1,1,1,9,10],d:[],score:1000,reach:i===0}))};pending={from:1,t:11,eligible:[{i:0,r:evaluate(S.players[0].h.concat(11))}]};resolveRon(false)`);
  assert.equal(local.run('S.players[0].furitenPassed'),true);
  assert.equal(local.run('ronWin(S.players[0],11)'),null);
  assert.match(local.get('hint').textContent,/フリテン/);
+ local.run(`S.furiten=false;S.players[0].furitenPassed=false;S.players[0].d=[{t:9}];S.phase='ron';S.turn=1;pending={from:1,t:11,eligible:[{i:0,r:evaluate(S.players[0].h.concat(11))}]};resolveRon(false)`);
+ assert.equal(local.run('S.players[0].furitenPassed'),false);
+ assert.ok(local.run('ronWin(S.players[0],11,S.furiten)'));
+ assert.doesNotMatch(local.get('hint').textContent,/フリテン/);
+
  // CPU multi-ron: preserve the existing hand reveal pause, play each role, then the original combined result.
  local.run(`epoch++;modal='';S={n:4,turn:0,phase:'result',players:Array.from({length:4},(_,i)=>({name:'人'+i,avatar:i,h:i===1?roleExamples[13].slice(1):i===2?roleExamples[10].slice(1):[2,3,4,5,6,7,8,9],d:[],score:1000}))};roundResult={wins:[{i:1,r:evaluate(roleExamples[13])},{i:2,r:evaluate(roleExamples[10])}],from:0,t:0,word:'ダブロン！'};revealWinHands()`);
  assert.equal(local.run('winHandsRevealed'),true);assert.equal(local.run('modal'),'');
@@ -235,6 +247,11 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  }
 
  for(let i=0;i<4;i++){const b=browsers[i];b.send(g);assert.ok(b.get('panel').innerHTML.includes('ブラックリスト雀</span> オンライン'));assert.equal(b.get('panel').dataset.view,'online-setup')}
+ assert.match(browsers[0].get('panel').innerHTML,/id="bodo-furiten"><option value="0" selected>なし/);
+ assert.match(browsers[1].get('panel').innerHTML,/select disabled onchange="bodoSettings\(\)" id="bodo-furiten"/);
+ assert.ok(act(g,0,'settings',{settings:{length:1,multi:true,limit:15,furiten:true}}));
+ for(const b of browsers){b.send(g);assert.match(b.get('panel').innerHTML,/value="1" selected>あり/)}
+
  // Selecting the hidden edition is local and changes no game commands.
  browsers[1].tapTitle();assert.equal(browsers[1].run('gameTitle()'),'ブラックリスト雀');
  browsers[1].tapTitle();
@@ -252,7 +269,7 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  act(g,0,'begin');g.turn=g.dealer=2;
  // Give the owner an ordinary non-winning hand so the simulated double tap can discard.
  g.players[2].h=[0,1,2,3,4,5,6,7,8];for(let i of [0,1,3])g.players[i].h=[0,0,1,1,2,2,9,10];
- for(let i=0;i<4;i++){const b=browsers[i];b.send(g);assert.equal(b.run('S.phase'),'dealing');assert.equal(b.run('S.turn'),(2-i+4)%4);assert.deepEqual([...b.run('S.players[0].h')],g.players[i].h);assert.equal((b.get('handrow').innerHTML.match(/deal-hidden/g)||[]).length,g.players[i].h.length);assert.equal(b.sent().length,0)}
+ for(let i=0;i<4;i++){const b=browsers[i];b.send(g);assert.equal(b.run('S.phase'),'dealing');assert.equal(b.run('S.furiten'),true);assert.equal(b.run('S.turn'),(2-i+4)%4);assert.deepEqual([...b.run('S.players[0].h')],g.players[i].h);assert.equal((b.get('handrow').innerHTML.match(/deal-hidden/g)||[]).length,g.players[i].h.length);assert.equal(b.sent().length,0)}
  step(g);
  for(let i=0;i<4;i++){const b=browsers[i];b.send(g);assert.equal(b.run('S.phase'),'turn');assert.deepEqual([...b.run('S.players[0].h')],g.players[i].h);assert.equal(b.run('!!clockRun'),i===2);assert.equal(b.get('backs-left').innerHTML.includes('openface'),false)}
  // Both local editions use the same clickable candidate/detail surface.
@@ -323,13 +340,13 @@ test('same-color and multiple-wait furiten agree on CPU and server; non-winning 
  assert.ok(ronWin(p,11));assert.ok(ronWin(p,14));
  p.d=[{t:9}];assert.ok(isFuriten(p));assert.equal(ronWin(p,11),null);assert.equal(ronWin(p,14),null);
  p.d=[{t:0}];assert.equal(isFuriten(p),false);assert.ok(ronWin(p,11));
- const g=fixture(3);act(g,0,'begin');step(g);g.turn=0;
+ const g=fixture(3);act(g,0,'settings',{settings:{length:1,multi:true,limit:15,furiten:true}});act(g,0,'begin');step(g);g.turn=0;
  g.players[0].h=[0,1,2,3,4,5,6,7,11];g.players[1].h=h.slice();g.players[1].reach=true;g.players[1].d=[{t:9}];
  assert.ok(act(g,0,'discard',{index:8,reach:false}));assert.equal(g.phase,'draw');assert.equal(g.ron,null);
 });
 test('after a declined or timed-out ron, the next ron is forbidden, tsumo remains legal and the next hand clears furiten',()=>{
  for(const timeout of [false,true]){
-  const g=fixture(3);act(g,0,'settings',{settings:{length:2,multi:true,limit:5}});act(g,0,'begin');step(g);
+  const g=fixture(3);act(g,0,'settings',{settings:{length:2,multi:true,limit:5,furiten:true}});act(g,0,'begin');step(g);
   g.turn=g.dealer=0;g.players[0].h=[0,1,2,3,4,5,6,7,11];
   g.players[1].h=[0,0,0,1,1,1,9,10];g.players[1].reach=true;g.players[1].d=[];
   assert.ok(act(g,0,'discard',{index:8,reach:false}));step(g);assert.equal(g.phase,'ron');
@@ -342,5 +359,34 @@ test('after a declined or timed-out ron, the next ron is forbidden, tsumo remain
   step(g);assert.equal(g.turn,1);g.players[1].h=[0,0,0,1,1,1,9,10,11];
   assert.ok(bodojanView(g,'p1').myWin);assert.ok(act(g,1,'tsumo'));assert.equal(g.phase,'result');
   assert.ok(act(g,0,'next',{},g.resultReadyAt));assert.ok(g.players.every(q=>!q.furitenPassed));assert.equal(bodojanView(g,'p1').myFuritenPassed,false);
+ }
+});
+
+test('furiten defaults off, host elects shared rule before play; legacy active rooms preserve their old rules',()=>{
+ const g=fixture(3);
+ assert.equal(g.settings.furiten,false);
+ assert.equal(act(g,1,'settings',{settings:{length:1,multi:true,limit:15,furiten:true}}),false);
+ assert.equal(act(g,0,'settings',{settings:{length:1,multi:true,limit:15,furiten:'true'}}),false);
+ assert.ok(act(g,0,'settings',{settings:{length:1,multi:true,limit:15,furiten:true}}));
+ assert.ok(g.players.every(p=>bodojanView(g,p.id).settings.furiten===true));
+ assert.ok(act(g,0,'settings',{settings:{length:2,multi:true,limit:15}}));
+ assert.equal(g.settings.furiten,true);
+ assert.ok(act(g,0,'settings',{settings:{length:2,multi:true,limit:15,furiten:false}}));
+ assert.ok(g.players.every(p=>bodojanView(g,p.id).settings.furiten===false));
+ assert.ok(act(g,0,'begin'));step(g);
+ assert.equal(act(g,0,'settings',{settings:{length:1,multi:true,limit:15,furiten:true}}),false);
+ delete g.settings.furiten;assert.equal(bodojanView(g,'p0').settings.furiten,true);
+});
+test('without furiten, a matching discard color and previously declined or timed-out ron do not prevent another ron',()=>{
+ for(const timeout of [false,true]){
+  const g=fixture(3);act(g,0,'settings',{settings:{length:1,multi:true,limit:5}});act(g,0,'begin');step(g);
+  assert.equal(g.settings.furiten,false);g.turn=g.dealer=0;g.players[0].h=[0,1,2,3,4,5,6,7,11];
+  g.players[1].h=[0,0,0,1,1,1,9,10];g.players[1].reach=true;g.players[1].d=[{t:9}];
+  assert.ok(act(g,0,'discard',{index:8,reach:false}));step(g);assert.equal(g.phase,'ron');
+  if(timeout)step(g);else assert.ok(act(g,1,'ron',{accept:false}));
+  assert.equal(g.phase,'draw');assert.equal(bodojanView(g,'p1').myFuritenPassed,false);
+  step(g);assert.equal(g.turn,2);g.players[2].h=[0,1,2,3,4,5,6,7,10];
+  assert.ok(act(g,2,'discard',{index:8,reach:false}));step(g);assert.equal(g.phase,'ron');
+  assert.ok(bodojanView(g,'p1').myRon);assert.ok(act(g,1,'ron',{accept:true}));assert.equal(g.phase,'result');
  }
 });

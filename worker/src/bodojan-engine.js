@@ -37,20 +37,22 @@ function isFuriten(p,winning=waits(p.h.length===9&&p.reach?p.h.slice(0,8):p.h)){
  const colors=new Set(winning.map(w=>TYPES[w.t].c));
  return p.d.some(d=>colors.has(TYPES[d.t].c));
 }
-function ronWin(p,t){
- if(!p.reach||p.furitenPassed||p.h.length!==8)return null;
+function ronWin(p,t,furiten=true){
+ if(!p.reach||p.h.length!==8||(furiten&&p.furitenPassed))return null;
  const winning=waits(p.h),actual=winning.find(w=>w.t===t);
- return actual&&!isFuriten(p,winning)?evaluate(p.h.concat(t)):null;
+ return actual&&(!furiten||!isFuriten(p,winning))?evaluate(p.h.concat(t)):null;
 }
 
 export const BODO_ID='bodojan', BODO_MAX=4;
 export {NAMES,roles,deck,evaluate,waits,sortHand,isFuriten,ronWin};
-const SETUP_DEFAULT={length:1,multi:true,limit:15};
+const SETUP_DEFAULT={length:1,multi:true,limit:15,furiten:false};
+// Rooms started under v0.36 keep their original rule for the rest of the match.
+const furitenEnabled=g=>g.settings.furiten??(g.phase!=='setup');
 const RESERVE=20000, OPENING=3300;
 const player=(g,id)=>g.players.find(p=>p.id===id);
 const randomIndex=n=>{const a=new Uint32Array(1);const max=2**32-2**32%n;do{crypto.getRandomValues(a)}while(a[0]>=max);return a[0]%n};
 function secureShuffle(a){for(let i=a.length-1;i>0;i--){let j=randomIndex(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
-function validSettings(s){return !!s&&[0,1,2].includes(s.length)&&typeof s.multi==='boolean'&&[5,10,15].includes(s.limit)}
+function validSettings(s){return !!s&&[0,1,2].includes(s.length)&&typeof s.multi==='boolean'&&[5,10,15].includes(s.limit)&&(s.furiten===undefined||typeof s.furiten==='boolean')}
 export function createBodojan(members,hostId,now=Date.now()){
  if(members.length<2||members.length>BODO_MAX)throw Error('2〜4人専用');
  return {hostId,phase:'setup',stamp:0,phaseStart:now,deadline:null,players:members.map((m,i)=>({id:m.id,name:m.name,avatar:i,score:1000,h:[],d:[],reach:false,reserve:RESERVE})),settings:{...SETUP_DEFAULT},dealer:0,turn:0,moves:0,honba:0,roundHonba:0,roundMoves:0,serial:0,pot:0,wall:[],last:null,initialDealer:false,result:null,finished:false,ron:null};
@@ -101,7 +103,7 @@ function drop(g,idx,reach,now){
  if(reach){p.score-=10;g.pot+=10;p.reach=true}
  p.d.push({t,riichi:reach});g.last={i,t,riichi:reach};
  const offers=[];
- for(let j=1;j<n;j++){const k=nextSeat(i,j,n),q=g.players[k];const r=ronWin(q,t);if(r)offers.push({i:k,r,answer:null,deadline:null})}
+ for(let j=1;j<n;j++){const k=nextSeat(i,j,n),q=g.players[k];const r=ronWin(q,t,furitenEnabled(g));if(r)offers.push({i:k,r,answer:null,deadline:null})}
  if(offers.length){g.ron={from:i,t,offers};stage(g,'resolve',now,reach?1800:350)}
  else skipToDraw(g,i,now,reach?1800:650);
  return true;
@@ -115,7 +117,7 @@ export function advanceBodojan(g,now=Date.now()){
  if(g.phase==='turn'){return drop(g,8,false,now)}
  if(g.phase==='resolve'){stage(g,'ron',now);for(const o of g.ron.offers)o.deadline=now+g.settings.limit*1000+g.players[o.i].reserve;updateRonDeadline(g);return true}
  if(g.phase==='ron'){
-  for(const o of g.ron.offers)if(o.answer===null&&now>=o.deadline){o.answer=false;g.players[o.i].furitenPassed=true;charge(g,g.players[o.i],o.deadline)}
+  for(const o of g.ron.offers)if(o.answer===null&&now>=o.deadline){o.answer=false;if(furitenEnabled(g))g.players[o.i].furitenPassed=true;charge(g,g.players[o.i],o.deadline)}
   if(g.ron.offers.every(o=>o.answer!==null))finishRon(g,now);else updateRonDeadline(g);
   return true;
  }
@@ -127,8 +129,8 @@ export function bodojanAction(g,id,data,now=Date.now(),allConnected=true){
  if(data.stamp!==g.stamp)return false;
  if(g.phase==='setup'){
   if(data.action==='avatar'&&Number.isInteger(data.avatar)&&data.avatar>=0&&data.avatar<NAMES.length&&!g.players.some(q=>q.id!==id&&q.avatar===data.avatar)){p.avatar=data.avatar;return true}
-  if(data.action==='settings'&&id===g.hostId&&validSettings(data.settings)){g.settings={length:data.settings.length,multi:data.settings.multi,limit:data.settings.limit};return true}
-  if(data.action==='begin'&&id===g.hostId&&allConnected){g.dealer=randomIndex(g.players.length);opening(g,now);return true}
+  if(data.action==='settings'&&id===g.hostId&&validSettings(data.settings)){g.settings={length:data.settings.length,multi:data.settings.multi,limit:data.settings.limit,furiten:data.settings.furiten??g.settings.furiten??false};return true}
+  if(data.action==='begin'&&id===g.hostId&&allConnected){g.settings.furiten=furitenEnabled(g);g.dealer=randomIndex(g.players.length);opening(g,now);return true}
   return false;
  }
  if(g.deadline!==null&&now>=g.deadline)return false;
@@ -138,7 +140,7 @@ export function bodojanAction(g,id,data,now=Date.now(),allConnected=true){
  }
  if(g.phase==='ron'&&data.action==='ron'&&typeof data.accept==='boolean'){
   const o=g.ron.offers.find(o=>g.players[o.i].id===id&&o.answer===null);if(!o||now>=o.deadline)return false;
-  o.answer=data.accept;if(!data.accept)p.furitenPassed=true;charge(g,p,now);
+  o.answer=data.accept;if(furitenEnabled(g)&&!data.accept)p.furitenPassed=true;charge(g,p,now);
   if(g.ron.offers.every(o=>o.answer!==null))finishRon(g,now);else updateRonDeadline(g);return true;
  }
  if(g.phase==='result'&&data.action==='next'&&id===g.hostId&&now>=g.resultReadyAt){if(g.finished)stage(g,'end',now);else opening(g,now);return true}
@@ -151,7 +153,7 @@ export function bodojanView(g,id,now=Date.now()){
  const mine=g.phase==='turn'&&g.turn===i,won=new Map((g.result?.wins||[]).map(w=>[w.i,w.hand]));
  const clock=mine?{start:g.phaseStart,deadline:g.deadline,reserve:p.reserve}:offer?{start:g.phaseStart,deadline:offer.deadline,reserve:p.reserve}:null;
  return {phase:g.phase,stamp:g.stamp,phaseStart:g.phaseStart,serverNow:now,deadline:g.phase==='opening'||g.phase==='draw'?g.deadline:null,
-  settings:{...g.settings},dealer:g.dealer,turn:g.turn,moves:g.moves,honba:g.honba??0,roundHonba:g.roundHonba??0,roundMoves:g.roundMoves,serial:g.serial,pot:g.pot,wallCount:g.wall.length,initialDealer:g.initialDealer,finished:g.finished,last:g.last?{...g.last}:null,
+  settings:{...g.settings,furiten:furitenEnabled(g)},dealer:g.dealer,turn:g.turn,moves:g.moves,honba:g.honba??0,roundHonba:g.roundHonba??0,roundMoves:g.roundMoves,serial:g.serial,pot:g.pot,wallCount:g.wall.length,initialDealer:g.initialDealer,finished:g.finished,last:g.last?{...g.last}:null,
   players:g.players.map((q,j)=>({id:q.id,name:q.name,avatar:q.avatar,score:q.score,count:q.h.length,d:q.d.map(x=>({...x})),reach:q.reach,drawn:q.drawn, ...(j===i?{hand:q.h.slice(),first:!!q.first,initial:!!q.initial}:won.has(j)?{hand:won.get(j).slice()}: {})})),
-  myReserve:p.reserve,myFuritenPassed:!!p.furitenPassed,myClock:clock,myWin:mine?ownWin(g,i):null,myRon:offer?offer.r:null,result:g.result?{wins:g.result.wins.map(({i,r})=>({i,r})),from:g.result.from,t:g.result.t,before:g.result.before.slice(),word:g.result.word}:null,resultReadyAt:g.resultReadyAt||null};
+  myReserve:p.reserve,myFuritenPassed:furitenEnabled(g)&&!!p.furitenPassed,myClock:clock,myWin:mine?ownWin(g,i):null,myRon:offer?offer.r:null,result:g.result?{wins:g.result.wins.map(({i,r})=>({i,r})),from:g.result.from,t:g.result.t,before:g.result.before.slice(),word:g.result.word}:null,resultReadyAt:g.resultReadyAt||null};
 }

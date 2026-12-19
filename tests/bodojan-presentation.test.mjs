@@ -131,9 +131,9 @@ test('color furiten blocks all winning waits, allows changing waits, and never c
  assert.ok(waits(h).some(w=>w.t===11));assert.ok(waits(h).some(w=>w.t===14));
  assert.ok(ronWin(p,11));assert.ok(ronWin(p,14));
  p.d=[{t:9}];assert.equal(isFuriten(p),true);
- assert.equal(ronWin(p,11),null);assert.equal(ronWin(p,14),null);
+ assert.equal(ronWin(p,11),null);assert.equal(ronWin(p,14),null);assert.ok(ronWin(p,11,false));assert.ok(ronWin(p,14,false));
  assert.ok(evaluate(h.concat(11)));
  p.h=[0,0,0,1,1,1,2,2];assert.equal(isFuriten(p),false);assert.ok(ronWin(p,2));
- p.furitenPassed=true;assert.equal(ronWin(p,2),null);assert.ok(evaluate(p.h.concat(2)));
+ p.furitenPassed=true;assert.equal(ronWin(p,2),null);assert.ok(ronWin(p,2,false));assert.ok(evaluate(p.h.concat(2)));
  assert.equal(ronWin({...p,reach:false,furitenPassed:false},2),null);
 });
