@@ -36,7 +36,19 @@ test('production loads the approved audio bridge, not the old oscillators, and a
  const html=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8');
  const online=readFileSync(new URL('../games/bodojan/online-mode.js',import.meta.url),'utf8');
  const adapter=readFileSync(new URL('../games/bodojan/game-audio.mjs',import.meta.url),'utf8');
- assert.match(html,/game-audio\.mjs\?v=49/);assert.match(html,/online-mode\.js\?v=49/);
+ assert.match(html,/game-audio\.mjs\?v=50/);assert.match(html,/online-mode\.js\?v=50/);
  assert.match(adapter,/sfx-v2\.mjs\?v=2/);assert.doesNotMatch(html,/function beep\(|createOscillator\(/);
  for(const id of ['button','select','draw','discard','deal','sort','stick','reveal','start','reach','ron','tsumo','role','role-high','draw-round','clock','clock-end','score','rank','victory'])assert.ok((html+online+adapter).includes("'"+id+"'"),id);
+});
+
+test('a guest can activate audio while disconnected and retry a pending mobile unlock',async()=>{
+ let time=0,connected=false,enabled=true,tries=0,updates=0;
+ const played=[],context={state:'suspended',currentTime:0};
+ const player={context,unlock(){tries++;if(tries===1)return new Promise(()=>{});context.state='running';return Promise.resolve()},play(id){played.push(id)},stop(){}};
+ const engine=new GameAudio({player,enabled:()=>connected&&enabled,unlockEnabled:()=>enabled,now:()=>time,onStateChange:()=>updates++});
+ engine.gesture();assert.equal(tries,1);assert.equal(engine.ready(),false);
+ time+=30;engine.gesture();await engine.unlocking;assert.equal(tries,2);assert.equal(engine.ready(),true);assert.equal(updates,1);
+ engine.play('start');assert.deepEqual(played,[]);
+ connected=true;engine.play('start');assert.deepEqual(played,['start']);
+ enabled=false;context.state='suspended';engine.gesture();assert.equal(tries,2);
 });

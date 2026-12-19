@@ -13,13 +13,14 @@ if(!session||!/^[A-Z2-9]{8}$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session
 }
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let room=null,g=null,socket=null,retry=0,retryTimer=null,leaving=false,busy=false,stamp=null,phase=null,serial=null;
-let autoSent='',avatarPicker=null,notice='',statusText='接続中',clockInterval=null,exitPrevious=null,lastPlayedDiscard=null,serverOffset=0;
+let autoSent='',avatarPicker=null,notice='',statusText='接続中',clockInterval=null,exitPrevious=null,lastPlayedDiscard=null,serverOffset=0,resync=false;
 const originalChoose=choose,originalTry=tryDiscard,originalReach=toggleReach,originalNext=nextRound,originalScore=showScoreResult,originalRoles=showRoles;
 document.body.classList.add('online-mode','online-offline');
 const status=document.createElement('span');status.className='online-status';status.id='online-status';status.textContent=statusText;status.title='ルーム '+session.code;
 document.querySelector('.header-brand').append(status);
 document.querySelector('header button[onclick="home()"]').textContent='退室';
 const connected=()=>socket?.readyState===WebSocket.OPEN;
+window.bodojanOnlineAudio=true;
 window.bodojanSEEnabled=()=>sound&&connected()&&!leaving;
 const isHost=()=>room?.hostId===session.id;
 function setStatus(value){statusText=value;status.textContent=value;status.title='ルーム '+session.code;document.body.classList.toggle('online-offline',value!=='オンライン')}
@@ -52,7 +53,7 @@ function setup(){
  const disable=host&&connected()?'':'disabled';
  const humans=g.players.filter(p=>!p.cpu).length;
  const seatOptions=Array.from({length:5-humans},(_,k)=>{const total=humans+k;return [total,total+'人対戦'+(k?'（CPU '+k+'人追加）':'（CPUなし）')]});
- pop('<div class="online-setup"><div class="online-head"><h2>'+gameTitleSpan()+' オンライン</h2><button onclick="home()">退室</button></div><div class="online-players">'+playerCards+'</div><div class="settings"><label class="online-seats">対戦人数<select '+disable+' onchange="bodoSettings()" id="bodo-seats">'+options(seatOptions,g.settings.seats??g.players.length)+'</select></label><label>対局<select '+disable+' onchange="bodoSettings()" id="bodo-length">'+options([[0,'1局勝負'],[1,'東風戦（親1周）'],[2,'半荘戦（親2周）']],g.settings.length)+'</select></label><label>同時ロン<select '+disable+' onchange="bodoSettings()" id="bodo-multi">'+options([[1,'全員ロン'],[0,'頭ハネ']],g.settings.multi?1:0)+'</select></label><label>持ち時間<select '+disable+' onchange="bodoSettings()" id="bodo-limit">'+options([[5,'5秒＋予備20秒'],[10,'10秒＋予備20秒'],[15,'15秒＋予備20秒']],g.settings.limit)+'</select></label><label>フリテン<select '+disable+' onchange="bodoSettings()" id="bodo-furiten">'+options([[0,'なし'],[1,'あり']],g.settings.furiten?1:0)+'</select></label></div><div class="home-actions"><button onclick="bodoOpenAvatar()">キャラ変更</button><button onclick="showRoles()">役一覧</button><button onclick="showRules()">ルール</button>'+(host?'<button class="gold" onclick="bodoBegin()" '+(all&&connected()?'':'disabled')+'>対局開始</button>':'<button disabled>ホスト待ち</button>')+'</div><p class="online-message" id="online-message">'+esc(notice||(all?'ルーム '+session.code+' / '+g.players.length+'人対戦（人間 '+humans+'人・CPU '+(g.players.length-humans)+'人）':'全員の接続を待っています'))+'</p></div>','online-setup');
+ pop('<div class="online-setup"><div class="online-head"><h2>'+gameTitleSpan()+' オンライン</h2><div class="online-head-actions">'+seButtonMarkup()+'<button onclick="home()">退室</button></div></div><div class="online-players">'+playerCards+'</div><div class="settings"><label class="online-seats">対戦人数<select '+disable+' onchange="bodoSettings()" id="bodo-seats">'+options(seatOptions,g.settings.seats??g.players.length)+'</select></label><label>対局<select '+disable+' onchange="bodoSettings()" id="bodo-length">'+options([[0,'1局勝負'],[1,'東風戦（親1周）'],[2,'半荘戦（親2周）']],g.settings.length)+'</select></label><label>同時ロン<select '+disable+' onchange="bodoSettings()" id="bodo-multi">'+options([[1,'全員ロン'],[0,'頭ハネ']],g.settings.multi?1:0)+'</select></label><label>持ち時間<select '+disable+' onchange="bodoSettings()" id="bodo-limit">'+options([[5,'5秒＋予備20秒'],[10,'10秒＋予備20秒'],[15,'15秒＋予備20秒']],g.settings.limit)+'</select></label><label>フリテン<select '+disable+' onchange="bodoSettings()" id="bodo-furiten">'+options([[0,'なし'],[1,'あり']],g.settings.furiten?1:0)+'</select></label></div><div class="home-actions"><button onclick="bodoOpenAvatar()">キャラ変更</button><button onclick="showRoles()">役一覧</button><button onclick="showRules()">ルール</button>'+(host?'<button class="gold" onclick="bodoBegin()" '+(all&&connected()?'':'disabled')+'>対局開始</button>':'<button disabled>ホスト待ち</button>')+'</div><p class="online-message" id="online-message">'+esc(notice||(all?'ルーム '+session.code+' / '+g.players.length+'人対戦（人間 '+humans+'人・CPU '+(g.players.length-humans)+'人）':'全員の接続を待っています'))+'</p></div>','online-setup');
 }
 window.bodoOpenAvatar=(i)=>{const target=i===undefined?g?.players.find(p=>p.id===session.id):g?.players[i];if(!target||(target.id!==session.id&&(!isHost()||!target.cpu)))return;avatarPicker=target.id;setup()};
 window.bodoCloseAvatar=()=>{avatarPicker=null;setup()};
@@ -69,19 +70,25 @@ function makeState(v){
  const result=r?{wins:r.wins.map(w=>({i:local(w.i),r:w.r,amount:w.amount})),from:r.from===null?null:local(r.from),t:r.t,before:order.map(i=>r.before[i]),word:r.word,roundDealer:Number.isInteger(r.roundDealer)?local(r.roundDealer):undefined,winPot:r.winPot,tenpai:r.tenpai?.map(local),repeat:r.repeat,finishReason:r.finishReason,finalPot:r.finalPot?{i:local(r.finalPot.i),amount:r.finalPot.amount}:null}:null;
  return {s,result,local};
 }
-function showOpening(v){
+function showOpening(v,liveFirst){
  epoch++;stopGameSE();introCuePlayed=false;stopLocalClock();clearRonBeam();resetWinHands();$('table').classList.remove('winhold');closePop();
  const elapsed=Math.max(0,v.serverNow-v.phaseStart);
- S.phase='dealing';S.dealStep=Math.min(9,Math.max(0,Math.floor((elapsed-160)/dealInterval)+1));
+ // Same sequence as CPU: first match start cue, deal, sort. Later rounds
+ // use the shared ready flash for their start cue. All times fit inside the
+ // existing server opening window; do not delay authoritative turns.
+ const first=v.serial===1,dealAt=first?800:160;
+ introCuePlayed=first;
+ if(first&&liveFirst&&elapsed<=600)playSE('start');
+ S.phase='dealing';S.dealStep=Math.min(9,Math.max(0,Math.floor((elapsed-dealAt)/dealInterval)+1));
  selected=-1;inspectedColor=-1;declare=false;reachSkipped=false;tsumoSkipped=false;pending=null;handOptions=[];render();
- if(S.dealStep<9)later(dealNext,Math.max(0,160+S.dealStep*dealInterval-elapsed));
- else later(sortOpeningHands,Math.max(0,160+8*dealInterval+210-elapsed));
+ if(S.dealStep<9)later(dealNext,Math.max(0,dealAt+S.dealStep*dealInterval-elapsed));
+ else later(sortOpeningHands,Math.max(0,dealAt+8*dealInterval+210-elapsed));
 }
-function presentResult(v){
+function presentResult(v,audible=true){
  epoch++;stopLocalClock();clearRonBeam();resetWinHands();$('table').classList.remove('winhold');closePop();selected=-1;inspectedColor=-1;declare=false;pending=null;handOptions=[];render();
  let {wins,from,word}=roundResult;
  const elapsed=Math.max(0,v.serverNow-v.phaseStart),cut=wins.some(w=>w.r.score===600)?3100:2500;
- if(!wins.length){if(elapsed>=1200)showWinResult();else{flash(word,null,false,elapsed<=700);later(showWinResult,1200-elapsed)}return}
+ if(!wins.length){if(elapsed>=1200)showWinResult();else{flash(word,null,false,audible&&elapsed<=700);later(showWinResult,1200-elapsed)}return}
  $('table').classList.add('winhold');
  if(from!==null)document.querySelectorAll('#plane .tile.last').forEach(el=>el.classList.add('win-tile'));
  const revealAt=cut+(from===null?0:1000),roleAt=revealAt+2400;
@@ -92,7 +99,7 @@ function presentResult(v){
   else later(showRoleCutins,roleAt-elapsed);
   return;
  }
- flash(word,wins[0].i,wins.some(w=>w.r.score===600),elapsed<=700);$('flash').classList.add('winfx');
+ flash(word,wins[0].i,wins.some(w=>w.r.score===600),audible&&elapsed<=700);$('flash').classList.add('winfx');
  later(()=>{$('flash').classList.remove('show','winfx');if(from===null){revealWinHands();return}playRonBeam(from,wins);later(()=>{clearRonBeam();revealWinHands()},1000)},Math.max(0,cut-elapsed));
 }
 function autoDecision(){
@@ -104,7 +111,8 @@ function autoDecision(){
 function receive(nextRoom){
  if(!nextRoom||nextRoom.code!==session.code)return;room=nextRoom;
  if(room.phase!=='bodojan'||!room.bodojan){goLobby();return}
- const next=room.bodojan,previous=g,changed=stamp!==next.stamp||phase!==next.phase||modal==='online-connect';
+ const next=room.bodojan,previous=g,restoring=resync||!previous,changed=resync||stamp!==next.stamp||phase!==next.phase||modal==='online-connect';
+ resync=false;
  g=next;serverOffset=next.serverNow-Date.now();busy=false;notice='';setStatus('オンライン');
  if(g.phase==='setup'){stamp=g.stamp;phase=g.phase;serial=g.serial;if(!isRoleModal()&&modal!=='online-exit')setup();return}
  // A duplicate welcome/broadcast or peer reconnect must not replay animations.
@@ -113,19 +121,27 @@ function receive(nextRoom){
  const mapped=makeState(g);
  // Derive audio only from a newly acknowledged public action. A repeated
  // broadcast, initial snapshot or stale reconnect must never replay old tiles.
- const fresh=!!previous&&previous.serial===g.serial&&previous.stamp!==g.stamp&&g.serverNow-g.phaseStart<=700;
+ const fresh=!restoring&&!!previous&&previous.serial===g.serial&&previous.stamp<g.stamp;
  const last=g.last,prior=last&&previous?.players[last.i]?.d.length;
- const newDiscard=fresh&&last&&g.players[last.i].d.length>prior;
- const newDraw=fresh&&g.phase==='turn'&&g.wallCount===previous.wallCount-1&&g.players[g.turn].drawn;
- if(previous?.myClock&&previous.stamp!==g.stamp&&g.phaseStart>=previous.myClock.deadline&&g.serverNow-previous.myClock.deadline<=700)clockCue(clockKey(previous),{expired:true});
+ const newDiscard=fresh&&last&&g.players[last.i].d.length===prior+1&&g.players.reduce((n,p,i)=>n+p.d.length-previous.players[i].d.length,0)===1;
+ const newDraw=fresh&&g.phase==='turn'&&previous.phase!=='opening'&&g.wallCount===previous.wallCount-1&&g.players[g.turn].drawn;
+ if(!restoring&&previous?.myClock&&previous.stamp!==g.stamp&&g.phaseStart>=previous.myClock.deadline&&g.serverNow-previous.myClock.deadline<=700)clockCue(clockKey(previous),{expired:true});
  const newRound=serial!==g.serial;
  // The inspection is local UI state. Keep it on other players' updates, but clear it
  // when our own discard is acknowledged (including a timeout) or a new round starts.
  if(newRound||mapped.s.players[0].d.length>(S?.players[0].d.length??0))inspectedColor=-1;
  mapped.s.roundMoves=Number.isInteger(g.roundMoves)?g.roundMoves:(g.phase==='result'||g.phase==='end')?(!newRound?S?.roundMoves:undefined):g.moves; S=mapped.s;roundResult=mapped.result;stamp=g.stamp;phase=g.phase;serial=g.serial;
- if(g.phase==='opening'){showOpening(g);return}
- if(g.phase==='result'){if(newDiscard)playSE('discard');presentResult(g);return}
- if(g.phase==='end'){epoch++;stopLocalClock();closePop();originalNext();return}
+ if(g.phase==='opening'){showOpening(g,!restoring&&previous?.phase==='setup');return}
+ if(g.phase==='result'){
+  // The last discard may transition directly to an exhausted-wall result.
+  // Preserve the same declaration/impact order even without a resolve stage.
+  if(newDiscard&&last.riichi)playSE('reach');
+  if(newDiscard)playSE('discard');
+  presentResult(g,!restoring);
+  if(newDiscard&&last.riichi)later(()=>playSE('stick'),700);
+  return
+ }
+ if(g.phase==='end'){epoch++;stopLocalClock();closePop();if(restoring)finalSERef=S;originalNext();return}
  if(modal==='role-detail'&&(S.phase==='ron'||S.phase==='turn'&&S.turn===0))closePop();
  if(changed){epoch++;stopLocalClock();if(!isRoleModal()&&modal!=='online-exit')closePop();if(newRound||previous?.phase==='opening'){$('flash').classList.remove('show','startfx');clearRonBeam();resetWinHands();$('table').classList.remove('winhold')}
   selected=-1;declare=false;reachSkipped=false;tsumoSkipped=false;pending=null;handOptions=[];autoSent='';
@@ -133,8 +149,12 @@ function receive(nextRoom){
  if(S.phase==='turn'&&S.turn===0&&!S.players[0].reach)handOptions=choices(S.players[0].h);
  if(S.phase==='ron')pending={from:mapped.local(g.last.i),t:g.last.t,eligible:[{i:0,r:g.myRon}]};
  else pending=null;
- render();syncClock();if(newDiscard)playSE('discard');if(newDraw)playSE('draw');
- if(g.last&&g.last.riichi){const key=g.serial+':'+g.last.i+':'+g.players[g.last.i].d.length;if(lastPlayedDiscard!==key){lastPlayedDiscard=key;flash('リーチ！',mapped.local(g.last.i),false,!!newDiscard)}}
+ render();syncClock();
+ // CPU declares riichi before its discard impact; match that order on every
+ // participant's screen, and never re-announce on a duplicate snapshot.
+ if(g.last&&g.last.riichi){const key=g.serial+':'+g.last.i+':'+g.players[g.last.i].d.length;if(lastPlayedDiscard!==key){lastPlayedDiscard=key;if(newDiscard)flash('リーチ！',mapped.local(g.last.i))}}
+ if(newDiscard)playSE('discard');
+ if(newDraw)playSE('draw');
  autoDecision();
 }
 function connect(){
@@ -146,7 +166,7 @@ function connect(){
   else if(msg.type==='left')goLobby(true);
   else if(msg.type==='error'){busy=false;autoSent='';message(msg.error||'操作できなかったよ');if(g?.phase==='setup'&&!isRoleModal()&&modal!=='online-exit')setup()}
  };
- ws.onclose=e=>{if(socket!==ws||leaving)return;socket=null;busy=false;stopGameSE();stopLocalClock();
+ ws.onclose=e=>{if(socket!==ws||leaving)return;socket=null;busy=false;resync=true;epoch++;stopGameSE();stopLocalClock();
   if([4000,4002,4003].includes(e.code)){goLobby(true);return}
   if(e.code===4001){setStatus('別の端末で接続中');pop('<h2>接続が切り替わりました</h2><p>同じ参加情報が別の画面で使用されています。</p><button class="gold" onclick="bodoReconnect()">この画面で再接続</button><button onclick="bodoLocalLobby()">ロビーへ</button>','online-connect');return}
   setStatus('再接続中');notice='再接続を待っています';retry=Math.min(retry+1,5);retryTimer=setTimeout(connect,Math.min(1500*2**(retry-1),12000));if(g?.phase==='setup'&&!isRoleModal()&&modal!=='online-exit')setup();
@@ -179,6 +199,6 @@ toggleReach=()=>{if(!busy&&connected())originalReach()};
 toggleAuto=()=>{autoWin=!autoWin;if(S)render();autoDecision()};
 showScoreResult=()=>{originalScore();const b=$('scorenext');if(b&&!isHost()){b.textContent='ホストの進行待ち';b.onclick=()=>{b.disabled=true;b.textContent='ホストの進行待ち'}}};
 nextRound=()=>{if(!g)return;if(g.phase==='end'){exitMenu();return}if(g.phase==='result'&&isHost()){if($('scorenext')?.disabled)return;send('next')}};
-pop('<h2>'+gameTitleSpan()+' オンライン</h2><p>対戦ルームに接続中…</p><button onclick="home()">退室</button>','online-connect');
+pop('<h2>'+gameTitleSpan()+' オンライン</h2><p>対戦ルームに接続中…</p>'+seButtonMarkup()+'<button onclick="home()">退室</button>','online-connect');
 connect();
 })();

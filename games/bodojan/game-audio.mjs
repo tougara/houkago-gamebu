@@ -3,19 +3,24 @@
 import {SEPlayer,DEAL_INTERVAL,SE_ITEMS} from './sfx-v2.mjs?v=2';
 
 export class GameAudio {
- constructor({player=new SEPlayer(),enabled=()=>true,visible=()=>true,now=()=>performance.now()}={}){
-  this.player=player;this.enabled=enabled;this.visible=visible;this.now=now;
+ constructor({player=new SEPlayer(),enabled=()=>true,unlockEnabled=enabled,visible=()=>true,now=()=>performance.now(),onStateChange=()=>{}}={}){
+  this.player=player;this.enabled=enabled;this.unlockEnabled=unlockEnabled;this.visible=visible;this.now=now;this.onStateChange=onStateChange;
   this.generation=0;this.unlocking=null;this.gestureAt=-Infinity;this.last=new Map();
  }
  allowed(){return this.enabled()&&this.visible()}
+ ready(){return this.player.context?.state==='running'}
  gesture(){
-  if(!this.allowed()||this.player.context?.state==='running')return;
+  // Audio activation is a local browser permission, not a network action.
+  // A tap during WebSocket connection/reconnection is still a valid gesture.
+  if(!this.unlockEnabled()||!this.visible()||this.ready())return;
   this.gestureAt=this.now();
-  if(!this.unlocking){
-   // Calling resume must occur in the actual pointer/keyboard event, not in a
-   // network callback. Failed unlocks are retried on the next gesture.
-   try{this.unlocking=Promise.resolve(this.player.unlock()).catch(()=>{}).finally(()=>{this.unlocking=null})}catch{}
-  }
+  // Safari can leave resume() pending until a later trusted touch-end. Retry
+  // on that gesture instead of letting the earlier pending promise block it.
+  try{
+   const pending=Promise.resolve(this.player.unlock()).catch(()=>{});
+   this.unlocking=pending;
+   pending.finally(()=>{if(this.unlocking===pending)this.unlocking=null;this.onStateChange()});
+  }catch{this.onStateChange()}
  }
  stop(){this.generation++;this.last.clear();try{this.player.stop()}catch{}}
  play(id,dealStep=null){
@@ -45,11 +50,13 @@ export class GameAudio {
 }
 
 if(typeof window!=='undefined'&&typeof document!=='undefined'){
- const game=new GameAudio({enabled:()=>window.bodojanSEEnabled?.()!==false,visible:()=>!document.hidden});
+ const changed=()=>window.refreshBodojanSEButtons?.();
+ const game=new GameAudio({enabled:()=>window.bodojanSEEnabled?.()!==false,unlockEnabled:()=>window.bodojanSEUnlockEnabled?.()!==false,visible:()=>!document.hidden,onStateChange:changed});
  window.BodojanSE=game;
  // No autoplay: leave the AudioContext suspended until a real gesture.
  for(const event of ['pointerdown','pointerup','keydown','click'])document.addEventListener(event,e=>{
-  if(e.isTrusted)game.gesture();
+  // SE's own click handler must decide whether this is activation or mute.
+  if(e.isTrusted&&!e.target?.closest?.('[data-se-toggle]')&&(event!=='pointerdown'||e.pointerType==='mouse'))game.gesture();
  },true);
  document.addEventListener('click',e=>{
   const b=e.target?.closest?.('button');
@@ -60,4 +67,5 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
  document.addEventListener('change',e=>{if(e.isTrusted&&e.target?.matches?.('select'))game.play('button')},true);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)game.stop()});
  window.addEventListener('pagehide',()=>game.stop());
+ changed();
 }
