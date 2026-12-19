@@ -30,8 +30,21 @@ function evaluate(hand,initial=false){if(hand.length!==9)return null;let key=han
   best=rank<0?null:{i:rank,name:roles[rank][0],score,groups};if(cache.size>80000)cache.clear();cache.set(key,best);
 }return initial&&best&&best.score<=300?{...best,i:7,name:roles[7][0],score:300}:best}
 function waits(h){if(h.length!==8)return [];let ct=Array(TYPES.length).fill(0);h.forEach(t=>ct[t]++);return TYPES.map((_,t)=>ct[t]<copies[t]?evaluate(h.concat(t)):null).map((r,t)=>r?{t,...r}:null).filter(Boolean)}
+// Furiten: any current winning colour in one's own discards blocks ALL ron waits.
+// List has its own colour; named roles still require the actual winning tile.
+function isFuriten(p,winning=waits(p.h.length===9&&p.reach?p.h.slice(0,8):p.h)){
+ if(p.furitenPassed)return true;
+ const colors=new Set(winning.map(w=>TYPES[w.t].c));
+ return p.d.some(d=>colors.has(TYPES[d.t].c));
+}
+function ronWin(p,t){
+ if(!p.reach||p.furitenPassed||p.h.length!==8)return null;
+ const winning=waits(p.h),actual=winning.find(w=>w.t===t);
+ return actual&&!isFuriten(p,winning)?evaluate(p.h.concat(t)):null;
+}
+
 export const BODO_ID='bodojan', BODO_MAX=4;
-export {NAMES,roles,deck,evaluate,waits,sortHand};
+export {NAMES,roles,deck,evaluate,waits,sortHand,isFuriten,ronWin};
 const SETUP_DEFAULT={length:1,multi:true,limit:15};
 const RESERVE=20000, OPENING=3300;
 const player=(g,id)=>g.players.find(p=>p.id===id);
@@ -45,7 +58,7 @@ export function createBodojan(members,hostId,now=Date.now()){
 function stage(g,phase,now,delay=null){g.phase=phase;g.stamp++;g.phaseStart=now;g.deadline=delay===null?null:now+delay}
 function opening(g,now){
  g.serial++;g.roundMoves=g.moves;g.roundHonba=g.honba??0;g.turn=g.dealer;g.wall=secureShuffle(deck());g.last=null;g.result=null;g.ron=null;g.initialDealer=true;
- for(const p of g.players){p.h=g.wall.splice(0,8);p.d=[];p.reach=false;p.first=true;p.initial=waits(p.h).length>0;p.drawn=false;p.reserve=RESERVE}
+ for(const p of g.players){p.h=g.wall.splice(0,8);p.d=[];p.reach=false;p.furitenPassed=false;p.first=true;p.initial=waits(p.h).length>0;p.drawn=false;p.reserve=RESERVE}
  g.players[g.dealer].h.push(g.wall.pop());g.players[g.dealer].drawn=true;
  stage(g,'opening',now,OPENING);
 }
@@ -88,7 +101,7 @@ function drop(g,idx,reach,now){
  if(reach){p.score-=10;g.pot+=10;p.reach=true}
  p.d.push({t,riichi:reach});g.last={i,t,riichi:reach};
  const offers=[];
- for(let j=1;j<n;j++){const k=nextSeat(i,j,n),q=g.players[k];if(q.reach&&!q.d.some(d=>d.t===t)){const r=evaluate(q.h.concat(t));if(r)offers.push({i:k,r,answer:null,deadline:null})}}
+ for(let j=1;j<n;j++){const k=nextSeat(i,j,n),q=g.players[k];const r=ronWin(q,t);if(r)offers.push({i:k,r,answer:null,deadline:null})}
  if(offers.length){g.ron={from:i,t,offers};stage(g,'resolve',now,reach?1800:350)}
  else skipToDraw(g,i,now,reach?1800:650);
  return true;
@@ -102,7 +115,7 @@ export function advanceBodojan(g,now=Date.now()){
  if(g.phase==='turn'){return drop(g,8,false,now)}
  if(g.phase==='resolve'){stage(g,'ron',now);for(const o of g.ron.offers)o.deadline=now+g.settings.limit*1000+g.players[o.i].reserve;updateRonDeadline(g);return true}
  if(g.phase==='ron'){
-  for(const o of g.ron.offers)if(o.answer===null&&now>=o.deadline){o.answer=false;charge(g,g.players[o.i],o.deadline)}
+  for(const o of g.ron.offers)if(o.answer===null&&now>=o.deadline){o.answer=false;g.players[o.i].furitenPassed=true;charge(g,g.players[o.i],o.deadline)}
   if(g.ron.offers.every(o=>o.answer!==null))finishRon(g,now);else updateRonDeadline(g);
   return true;
  }
@@ -125,7 +138,7 @@ export function bodojanAction(g,id,data,now=Date.now(),allConnected=true){
  }
  if(g.phase==='ron'&&data.action==='ron'&&typeof data.accept==='boolean'){
   const o=g.ron.offers.find(o=>g.players[o.i].id===id&&o.answer===null);if(!o||now>=o.deadline)return false;
-  o.answer=data.accept;charge(g,p,now);
+  o.answer=data.accept;if(!data.accept)p.furitenPassed=true;charge(g,p,now);
   if(g.ron.offers.every(o=>o.answer!==null))finishRon(g,now);else updateRonDeadline(g);return true;
  }
  if(g.phase==='result'&&data.action==='next'&&id===g.hostId&&now>=g.resultReadyAt){if(g.finished)stage(g,'end',now);else opening(g,now);return true}
@@ -140,5 +153,5 @@ export function bodojanView(g,id,now=Date.now()){
  return {phase:g.phase,stamp:g.stamp,phaseStart:g.phaseStart,serverNow:now,deadline:g.phase==='opening'||g.phase==='draw'?g.deadline:null,
   settings:{...g.settings},dealer:g.dealer,turn:g.turn,moves:g.moves,honba:g.honba??0,roundHonba:g.roundHonba??0,roundMoves:g.roundMoves,serial:g.serial,pot:g.pot,wallCount:g.wall.length,initialDealer:g.initialDealer,finished:g.finished,last:g.last?{...g.last}:null,
   players:g.players.map((q,j)=>({id:q.id,name:q.name,avatar:q.avatar,score:q.score,count:q.h.length,d:q.d.map(x=>({...x})),reach:q.reach,drawn:q.drawn, ...(j===i?{hand:q.h.slice(),first:!!q.first,initial:!!q.initial}:won.has(j)?{hand:won.get(j).slice()}: {})})),
-  myReserve:p.reserve,myClock:clock,myWin:mine?ownWin(g,i):null,myRon:offer?offer.r:null,result:g.result?{wins:g.result.wins.map(({i,r})=>({i,r})),from:g.result.from,t:g.result.t,before:g.result.before.slice(),word:g.result.word}:null,resultReadyAt:g.resultReadyAt||null};
+  myReserve:p.reserve,myFuritenPassed:!!p.furitenPassed,myClock:clock,myWin:mine?ownWin(g,i):null,myRon:offer?offer.r:null,result:g.result?{wins:g.result.wins.map(({i,r})=>({i,r})),from:g.result.from,t:g.result.t,before:g.result.before.slice(),word:g.result.word}:null,resultReadyAt:g.resultReadyAt||null};
 }

@@ -58,7 +58,7 @@ function makeState(v){
  let r=v.result;
  // Placeholder values only reserve slots. paintStandingHand renders CPU/opponent
  // backs without a face unless the server publicly reveals the winning hand.
- const players=order.map((i,j)=>{const p=v.players[i];return {name:j===0?'あなた':esc(p.name),avatar:p.avatar,score:p.score,h:p.hand?.slice()||Array(p.count).fill(0),d:p.d.map(x=>({...x})),reach:p.reach,drawn:p.drawn,first:!!p.first,initial:!!p.initial}});
+ const players=order.map((i,j)=>{const p=v.players[i];return {name:j===0?'あなた':esc(p.name),avatar:p.avatar,score:p.score,h:p.hand?.slice()||Array(p.count).fill(0),d:p.d.map(x=>({...x})),reach:p.reach,drawn:p.drawn,first:!!p.first,initial:!!p.initial,furitenPassed:j===0&&!!v.myFuritenPassed}});
  const s={n,length:v.settings.length,limit:v.settings.limit,multi:v.settings.multi,players,dealer:local(v.dealer),turn:local(v.turn),moves:v.moves,honba:v.honba??0,roundHonba:v.roundHonba??0,serial:v.serial,pot:v.pot,wall:Array(v.wallCount).fill(0),last:v.last?{...v.last,i:local(v.last.i)}:null,initialDealer:v.initialDealer,finished:v.finished,phase:v.phase==='opening'?'dealing':v.phase==='ron'?(v.myRon?'ron':'resolve'):v.phase};
  const result=r?{wins:r.wins.map(w=>({i:local(w.i),r:w.r})),from:r.from===null?null:local(r.from),t:r.t,before:order.map(i=>r.before[i]),word:r.word}:null;
  return {s,result,local};

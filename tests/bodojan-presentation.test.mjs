@@ -5,7 +5,7 @@ import vm from 'node:vm';
 const html=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8');
 const context=vm.createContext({module:{exports:{}}});
 vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],context);
-const {evaluate,waits,roleCandidates,rankPlacements,scoreTier,honbaAfter,deck,copies,roundProgress}=context.module.exports;
+const {evaluate,waits,roleCandidates,rankPlacements,scoreTier,honbaAfter,deck,copies,roundProgress,isFuriten,ronWin}=context.module.exports;
 const normal=x=>JSON.parse(JSON.stringify(x));
 test('role guidance matches the actual highest-scoring role, including wildcard and exhausted tiles',()=>{
  const h=[0,0,0,1,1,1,2,2];
@@ -123,4 +123,17 @@ test('honba increments on repeats and draws, resets on nondealer wins; result ke
  assert.deepEqual(normal(roundProgress(state)),{label:'東二局',honba:2,remaining:7,final:false});
  assert.equal(roundProgress({...state,phase:'result',moves:2,honba:0,roundMoves:1,roundHonba:2}).honba,2);
  assert.equal(roundProgress({...state,moves:4,honba:0}).label,'南一局');
+});
+
+test('color furiten blocks all winning waits, allows changing waits, and never changes tsumo evaluation',()=>{
+ const h=[0,0,0,1,1,1,9,10];
+ const p={h,reach:true,d:[]};
+ assert.ok(waits(h).some(w=>w.t===11));assert.ok(waits(h).some(w=>w.t===14));
+ assert.ok(ronWin(p,11));assert.ok(ronWin(p,14));
+ p.d=[{t:9}];assert.equal(isFuriten(p),true);
+ assert.equal(ronWin(p,11),null);assert.equal(ronWin(p,14),null);
+ assert.ok(evaluate(h.concat(11)));
+ p.h=[0,0,0,1,1,1,2,2];assert.equal(isFuriten(p),false);assert.ok(ronWin(p,2));
+ p.furitenPassed=true;assert.equal(ronWin(p,2),null);assert.ok(evaluate(p.h.concat(2)));
+ assert.equal(ronWin({...p,reach:false,furitenPassed:false},2),null);
 });

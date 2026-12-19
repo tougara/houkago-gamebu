@@ -93,3 +93,9 @@ test('portrait side windows follow the projected upper hand/river edge and leave
  portrait=false;style.clear();vm.runInContext('positionPortraitSeats()',ctx);
  assert.equal(style.size,0);
 });
+
+test('home buttons can wrap instead of clipping and riichi tiles face the opposite direction',()=>{
+ assert.match(html,/\.home-screen \.home-actions button\{white-space:normal;overflow-wrap:anywhere/);
+ assert.match(html,/\.home-screen \.home-actions button\.gold\{font-size:clamp\(10px,3\.9vw,19px\)/);
+ assert.match(html,/#plane \.tile\.riichi\{transform:rotate\(-90deg\)/);
+});
