@@ -18,7 +18,8 @@ function geometry(w,h){
   const narrow=w<=560;
   const left=narrow?clamp(w*.16,65,90):clamp(w*.165,94,225);
   const right=narrow?clamp(w*.21,85,119):clamp(w*.20,119,280);
-  return {width:game-left-right-(narrow?6:8),height:clamp(h*.28,76,170)};
+  const hud=h<=380?clamp(h*.10,27,38):clamp(h*.09,32,58);
+  return {width:game-left-right-(narrow?6:8),height:clamp(h*.26,72,170),paddingTop:Math.max(1,hud-7-4)};
  }
  const bottom=h<=500?125:clamp(w*.39,133,215);
  return {width:game,height:bottom-(h<=500?60:Math.max(66,bottom*.44))-4};
@@ -28,13 +29,14 @@ test('nine physical tiles and own panel fit narrow, landscape-phone, portrait, t
  for(const [w,h] of [[320,450],[360,640],[390,844],[412,800],[540,720],[768,1024],[640,245],[688,294],[800,360],[500,260],[1024,768],[1180,820],[1366,768],[1920,1080],[2732,2048]]){
   const g=geometry(w,h);
   row.clientWidth=Math.floor(g.width);row.clientHeight=Math.floor(g.height);
+  context.getComputedStyle=()=>({paddingLeft:'1px',paddingRight:'1px',paddingTop:String(g.paddingTop??1)+'px',paddingBottom:'4px'});
   context.innerWidth=w;context.innerHeight=h;
   context.window.visualViewport={width:w,height:h,scale:1};
   vm.runInContext('resizeGame()',context);
   const mine=vars.get('--fit-mine'),tw=vars.get('--fit-tile'),th=vars.get('--fit-tile-height');
   assert.ok(tw>0&&th>0,`${w}x${h}: tile has a physical size`);
   assert.ok(mine+tw*9+30<=row.clientWidth-2+.001,`${w}x${h}: nine tiles plus draw gap fit`);
-  assert.ok(th+8<=row.clientHeight-5+.001,`${w}x${h}: tile height plus lift fits`);
+  assert.ok(th+8<=row.clientHeight-(g.paddingTop??1)-4+.001,`${w}x${h}: tile height plus lift fits`);
   assert.ok(Math.abs(tw/th-.72)<.00001);
   assert.equal(rootVars.get('--viewport-height'),h+'px');
  }
@@ -138,4 +140,12 @@ test('role filters wrap without cropping, and central status has no duplicate pl
  assert.doesNotMatch(html,/\$\('cs-'\+key\)/);
  assert.match(html,/\.role-tabs\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)\}/);
  assert.match(html,/\.roles-head>button\{[^}]*white-space:nowrap/);
+});
+
+test('landscape reclaims the full HUD height except a 7px gap without moving controls into the hand',()=>{
+ const override=html.slice(html.indexOf('/* v0.43: use the space'),html.indexOf('</style></head>'));
+ assert.match(override,/--hud-slot:7px;grid-template-rows:calc\(var\(--seat-h\) \+ 2px\) minmax\(0,1fr\) var\(--hud-slot\)/);
+ assert.match(override,/#table-hud #decision\{pointer-events:auto;align-self:start/);
+ assert.match(override,/#table-hud #boardclock\{position:absolute;grid-column:3;grid-row:1/);
+ assert.match(override,/#handrow\{padding-top:max\(1px,calc\(var\(--hud-h\) - var\(--hud-slot\) - 4px\)\)/);
 });

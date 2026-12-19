@@ -5,7 +5,7 @@ import vm from 'node:vm';
 const html=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8');
 const context=vm.createContext({module:{exports:{}}});
 vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],context);
-const {evaluate,waits,roleCandidates,rankPlacements,scoreTier,honbaAfter,deck,copies,roundProgress,isFuriten,ronWin}=context.module.exports;
+const {evaluate,waits,roleCandidates,rankPlacements,scoreTier,roundOpeningScores,honbaAfter,deck,copies,roundProgress,isFuriten,ronWin}=context.module.exports;
 const normal=x=>JSON.parse(JSON.stringify(x));
 test('role guidance matches the actual highest-scoring role, including wildcard and exhausted tiles',()=>{
  const h=[0,0,0,1,1,1,2,2];
@@ -136,4 +136,24 @@ test('color furiten blocks all winning waits, allows changing waits, and never c
  p.h=[0,0,0,1,1,1,2,2];assert.equal(isFuriten(p),false);assert.ok(ronWin(p,2));
  p.furitenPassed=true;assert.equal(ronWin(p,2),null);assert.ok(ronWin(p,2,false));assert.ok(evaluate(p.h.concat(2)));
  assert.equal(ronWin({...p,reach:false,furitenPassed:false},2),null);
+});
+
+test('initial settlement starts with equal ranks even when riichi has changed the ledger; later rounds preserve actual opening positions',()=>{
+ for(const n of [2,3,4]){
+  for(const scoreVersion of [1,2]){
+   const initial=scoreVersion===2?25000:1000,cost=scoreVersion===2?1000:10;
+   const state={scoreVersion,players:Array.from({length:n},(_,i)=>({reach:i%2===1}))};
+   const before=state.players.map(p=>initial-(p.reach?cost:0));
+   const opening=roundOpeningScores(state,before);
+   assert.deepEqual(normal(opening),Array(n).fill(initial));
+   assert.ok(opening.every((_,i)=>scoreTier(opening,i)==='neutral'));
+   const after=before.map((v,i)=>v+(i===0?cost:i===1?-cost:0));
+   assert.equal(after.reduce((a,v,i)=>a+v-opening[i],0),after.reduce((a,v)=>a+v,0)-initial*n);
+   // Prior round balances, including deposits carried over, aren't reset.
+   const prior=before.map((v,i)=>v+(i===0?cost*2:i===1?-cost*3:0));
+   assert.deepEqual(normal(roundOpeningScores(state,prior)),Array.from({length:n},(_,i)=>initial+(i===0?cost*2:i===1?-cost*3:0)));
+  }
+ }
+ assert.match(html,/before=roundOpeningScores\(S,settlementBefore\)/);
+ assert.match(html,/scoreTier\(after,i\)/);
 });
