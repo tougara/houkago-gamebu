@@ -697,7 +697,7 @@ body[data-edition="blacklist"] .home-character #pickedName{font-size:clamp(14px,
 .role-test-actions{display:flex;justify-content:center;gap:6px}
 @media(orientation:portrait){.role-test-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-/* v0.38: fit the actual visible viewport; preserve the existing landscape layout.
+/* v0.39: fit the actual visible viewport; preserve the existing landscape layout.
    Explicit pixel sizing avoids unbounded intrinsic images on old iPad Safari. */
 html,body{width:100%;height:100%;overflow:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #game{height:var(--viewport-height,100vh);min-width:0;min-height:0;max-height:100%;padding-top:4px;padding-bottom:4px;padding-top:max(4px,env(safe-area-inset-top));padding-bottom:max(4px,env(safe-area-inset-bottom));padding-left:6px;padding-right:6px;padding-left:max(6px,env(safe-area-inset-left));padding-right:max(6px,env(safe-area-inset-right))}
@@ -796,7 +796,7 @@ html,body{width:100%;height:100%;overflow:hidden;-webkit-text-size-adjust:100%;t
  .tile .name,.role-example .name,.winpanel .resulttiles .tile .name{font-size:clamp(6px,1.5vw,11px);overflow:hidden}
 }
 
-/* v0.38: the match intro must fit its cards, not just the playing field. */
+/* v0.39: the match intro must fit its cards, not just the playing field. */
 #overlay.intro-overlay{grid-template-columns:minmax(0,1fr);overflow-x:hidden}
 .panel[data-view="intro"]{width:min(96vw,calc(100vw - 16px),940px);max-height:calc(var(--viewport-height,100vh) - 16px);overflow-x:hidden}
 .introgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -839,7 +839,7 @@ html,body{width:100%;height:100%;overflow:hidden;-webkit-text-size-adjust:100%;t
  .home-character button{min-height:25px}
  .home-screen .home-actions button{min-height:35px}
 }
-/* v0.38: shared optional furiten setting. */
+/* v0.39: shared optional furiten setting. */
 .home-screen .settings .furiten-setting{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}
 .online-setup .settings{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(orientation:portrait){.online-setup .settings{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -850,9 +850,9 @@ html,body{width:100%;height:100%;overflow:hidden;-webkit-text-size-adjust:100%;t
  .home-screen .settings .furiten-setting{gap:6px}
 }
 
-/* v0.38: a stable action strip at the front of the table.  Reserve its row
+/* v0.39: a stable action strip at the front of the table.  Reserve its row
    even when no action is offered, so timers never jump over discard rivers. */
-#game{--hud-h:clamp(29px,calc(var(--viewport-vh,1vh)*5.5),48px)}
+#game{width:100%;grid-template-columns:minmax(0,1fr);--hud-h:clamp(29px,calc(var(--viewport-vh,1vh)*5.5),48px)}
 @media(orientation:landscape){
  #game{grid-template-rows:calc(var(--seat-h) + 2px) minmax(0,1fr) var(--hud-h) clamp(76px,calc(var(--viewport-vh,1vh)*28),170px)}
 }
@@ -888,13 +888,13 @@ html,body{width:100%;height:100%;overflow:hidden;-webkit-text-size-adjust:100%;t
  #table-hud{position:absolute;left:var(--hud-left,6px);top:var(--hud-top,auto);bottom:calc(8px + clamp(76px,calc(var(--viewport-vh,1vh)*28),170px));width:var(--hud-full-width,calc(100% - 12px));transform:none;grid-template-columns:minmax(0,var(--hud-gutter,20%)) minmax(0,1fr) minmax(0,var(--hud-gutter,20%));gap:0;padding:0;pointer-events:none}
  #table-hud #boardclock{grid-column:3;justify-self:start;padding-left:3px}
  #table-hud #decision{grid-column:1;justify-self:end;max-width:100%;padding:0 3px}
- #table-hud #decision .decision-buttons{gap:3px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+ #table-hud #decision .decision-buttons{gap:3px;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
  #table-hud #decision .decision-buttons button{font-size:clamp(11px,2.45vw,18px);padding:1px 2px;gap:0}
  #table-hud #decision[data-mode="ron"] .decision-main,#table-hud #decision[data-mode="tsumo"] .decision-main{flex-direction:column}
- #table-hud #decision .decision-buttons .decision-skip{font-size:clamp(8px,1.65vw,13px);padding-inline:1px}
+ #table-hud #decision .decision-buttons .decision-skip{font-size:clamp(7px,calc((var(--hud-gutter,100px) - 18px)/9.8),13px);padding-inline:1px}
 }
 #flash.layout-test-flash{animation:none!important;opacity:1;transform:none}
-</style></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.38</small></b><span id="round">CPU試遊版</span></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="home()">設定／終了</button></div></header><main id="table"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><div id="center"><span class="cs" id="cs-top"></span><span class="cs" id="cs-left"></span><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div><span class="cs" id="cs-right"></span><span class="cs" id="cs-own"></span></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
+</style></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.39</small></b><span id="round">CPU試遊版</span></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="home()">設定／終了</button></div></header><main id="table"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><div id="center"><span class="cs" id="cs-top"></span><span class="cs" id="cs-left"></span><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div><span class="cs" id="cs-right"></span><span class="cs" id="cs-own"></span></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
 const COLORS=['#e34444','#36a7c5','#ef87b5','#9861cb','#d9b52c','#38a064','#3064ce','#ed9136','#8c2748','#969696'];
 const C=[0,1,2,3,4,5,6,6,6,7,7,7,8,8,9];
 const TYPES=NAMES.map((_,i)=>({n:i,c:C[i]}));
@@ -1036,7 +1036,7 @@ try{classicEdition=sessionStorage.getItem(EDITION_KEY)==='classic'}catch{}
 function gameTitle(){return classicEdition?'ボド雀':'ブラックリスト雀'}
 function displayName(i){return (classicEdition?NAMES:PUBLIC_NAMES)[i]??''}
 function displayRoleName(i){return (classicEdition?roles[i]?.[0]:PUBLIC_ROLES[i])??''}
-function gameDescription(){return classicEdition?'仲間の牌をそろえよう。全79枚・リスト1枚・CPU試遊版 v0.38':'巨大犯罪組織を舞台にした戦略型麻雀ゲーム。構成員を集めて役を完成させ、裏社会の頂点を目指せ！ 全79枚・リスト1枚・v0.38'}
+function gameDescription(){return classicEdition?'仲間の牌をそろえよう。全79枚・リスト1枚・CPU試遊版 v0.39':'巨大犯罪組織を舞台にした戦略型麻雀ゲーム。構成員を集めて役を完成させ、裏社会の頂点を目指せ！ 全79枚・リスト1枚・v0.39'}
 function gameTitleSpan(){return '<span data-game-title>'+gameTitle()+'</span>'}
 function characterSpan(i){return '<span data-character="'+i+'">'+displayName(i)+'</span>'}
 let furitenChoice=false;
@@ -1328,4 +1328,4 @@ refreshPresentation();
 const layoutMode=roleTestParams.get('layoutTest');
 if(roleTestMode){showRoleTestMenu();const requested=roleTestParams.get('role');if(requested!==null&&/^\d+$/.test(requested))playRoleTest(+requested)}else if(roleTestParams.get('online')!=='1'&&['clock','reach','ron','tsumo','flash'].includes(layoutMode))showLayoutPreview(layoutMode);else home();
 if(!roleTestMode&&typeof requestIdleCallback==='function')requestIdleCallback(()=>{if(!S)roleTargets()});
-</script><script src="../../online/config.js"></script><script src="online-mode.js?v=38"></script></body></html>
+</script><script src="../../online/config.js"></script><script src="online-mode.js?v=39"></script></body></html>
