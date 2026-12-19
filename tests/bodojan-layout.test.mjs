@@ -99,3 +99,28 @@ test('home buttons can wrap instead of clipping and riichi tiles face the opposi
  assert.match(html,/\.home-screen \.home-actions button\.gold\{font-size:clamp\(10px,3\.9vw,19px\)/);
  assert.match(html,/#plane \.tile\.riichi\{transform:rotate\(-90deg\)/);
 });
+
+test('table HUD tracks front edge without phase-dependent geometry and preserves short-screen gutters',()=>{
+ const fit=vm.runInContext('fitTableHud',context);
+ const samples=[
+  {table:{width:378,height:450,left:6,bottom:520},plane:{width:370,bottom:515},game:{left:0,top:0},height:35},
+  {table:{width:308,height:240,left:6,bottom:290},plane:{width:304,bottom:280},game:{left:0,top:0},height:34},
+  {table:{width:628,height:110,left:6,bottom:156},plane:{width:390,bottom:157},game:{left:0,top:0},height:29},
+  {table:{width:1012,height:512,left:6,bottom:615},plane:{width:642,bottom:612},game:{left:0,top:0},height:42},
+  {table:{width:378,height:580,left:6,bottom:650},plane:{width:370,bottom:584},game:{left:0,top:0},height:35}
+ ];
+ for(const {table,plane,game,height} of samples){
+  const f=fit(table,plane,game,height);
+  assert.ok(f.width<=table.width);
+  assert.ok(f.shift<=0);
+  assert.ok(table.bottom+f.shift+1>=Math.min(table.bottom,plane.bottom+9));
+  assert.ok(f.top+height<=table.bottom-game.top);
+  assert.ok(f.width+2*f.gutter<=table.width);
+  assert.deepEqual(f,fit(table,plane,game,height)); // no decision flag or clock state
+ }
+ assert.match(html,/<\/main><div id="table-hud"><div id="boardclock"/);
+ assert.match(html,/#table-hud #decision \.decision-buttons\{[^}]*grid-template-columns:minmax\(0,1\.55fr\) minmax\(0,1fr\)/);
+ assert.match(html,/#table-hud #decision \.decision-buttons \.decision-skip\{height:78%/);
+ assert.match(html,/#flash>span\{[^}]*white-space:nowrap/);
+ assert.match(html,/f\.style\.setProperty\('--flash-length',Math\.max\(2,Array\.from\(t\)\.length\)\)/);
+});

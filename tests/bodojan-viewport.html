@@ -29,9 +29,12 @@ iframe{position:absolute;inset:0;display:block;border:1px solid #8c9e95;box-sizi
 <option value="768,900">タブレット縦 768×900</option>
 </select></label>
 <button id="reset">最初から</button>
+<label>表示状態 <select id="layout-state">
+<option value="">通常対戦</option><option value="clock">カウントダウン</option><option value="reach">リーチ選択</option><option value="ron">ロン選択</option><option value="tsumo">ツモ選択</option><option value="flash">リーチ演出</option>
+</select></label>
 <span id="dimensions"></span>
 </header>
-<div id="holder"><div id="stage"><iframe id="preview" title="ボド雀の画面表示確認" src="../games/bodojan/?v=37"></iframe></div></div>
+<div id="holder"><div id="stage"><iframe id="preview" title="ボド雀の画面表示確認" src="../games/bodojan/?v=38"></iframe></div></div>
 <script>
 const select=document.getElementById('size'),frame=document.getElementById('preview'),holder=document.getElementById('holder'),stage=document.getElementById('stage');
 function previewFit(w,h,availableW,availableH){
@@ -47,7 +50,10 @@ function fit(){
  stage.style.width=f.width+'px';stage.style.height=f.height+'px';
  document.getElementById('dimensions').textContent=w+' × '+h+' CSS px';
 }
-select.addEventListener('change',fit);document.getElementById('reset').addEventListener('click',()=>{frame.src=frame.getAttribute('src')});
+select.addEventListener('change',fit);
+const state=document.getElementById('layout-state'),gameUrl='../games/bodojan/?v=38';
+function loadState(){frame.src=gameUrl+(state.value?'&layoutTest='+encodeURIComponent(state.value):'')}
+state.addEventListener('change',loadState);document.getElementById('reset').addEventListener('click',()=>{state.value='';loadState()});
 window.addEventListener('resize',fit);window.visualViewport?.addEventListener('resize',fit);
 if(window.ResizeObserver)new ResizeObserver(fit).observe(holder);
 fit();
