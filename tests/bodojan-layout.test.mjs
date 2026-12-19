@@ -204,3 +204,12 @@ test('offline listing includes a single-player CPU card and a real cover image',
  assert.match(favorites,/'bodojan':/);
  assert.equal(readFileSync(new URL('../games/bodojan/cover.webp',import.meta.url)).subarray(8,12).toString(),'WEBP');
 });
+
+test('compact home keeps the two play actions and four reference/settings links together, with advanced match fields separate',()=>{
+ const home=html.slice(html.indexOf('function home(){'),html.indexOf('const matchKeys='));
+ const main=home.slice(home.indexOf('id="homeScreen"'),home.indexOf('id="matchSettingsScreen"'));
+ for(const label of ['CPU対戦スタート','オンライン対戦','役一覧','ルール','牌・卓','音量設定','対局設定','使用キャラクター'])assert.ok(main.includes(label),label);
+ for(const key of ['count','length','multi','limit','furiten']){assert.ok(!main.includes('id="'+key+'"'));assert.ok(home.includes('id="'+key+'"'))}
+ assert.match(html,/\.compact-home\.hide,\.compact-sub\.hide\{display:none\}/);
+ assert.match(html,/\.audio-levels\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
+});

@@ -36,7 +36,7 @@ test('production loads the approved audio bridge, not the old oscillators, and a
  const html=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8');
  const online=readFileSync(new URL('../games/bodojan/online-mode.js',import.meta.url),'utf8');
  const adapter=readFileSync(new URL('../games/bodojan/game-audio.mjs',import.meta.url),'utf8');
- assert.match(html,/game-audio\.mjs\?v=50/);assert.match(html,/online-mode\.js\?v=50/);
+ assert.match(html,/game-audio\.mjs\?v=51/);assert.match(html,/online-mode\.js\?v=51/);
  assert.match(adapter,/sfx-v2\.mjs\?v=2/);assert.doesNotMatch(html,/function beep\(|createOscillator\(/);
  for(const id of ['button','select','draw','discard','deal','sort','stick','reveal','start','reach','ron','tsumo','role','role-high','draw-round','clock','clock-end','score','rank','victory'])assert.ok((html+online+adapter).includes("'"+id+"'"),id);
 });
@@ -51,4 +51,18 @@ test('a guest can activate audio while disconnected and retry a pending mobile u
  engine.play('start');assert.deepEqual(played,[]);
  connected=true;engine.play('start');assert.deepEqual(played,['start']);
  enabled=false;context.state='suspended';engine.gesture();assert.equal(tries,2);
+});
+
+test('audio mixer respects master, individual levels, and silent categories; previews do not require connection',()=>{
+ let connected=false,enabled=true;const hits=[],gains=[];
+ const context={state:'running',currentTime:0,createGain(){const node={gain:{value:1},connect(){},disconnect(){}};gains.push(node);return node},createBufferSource(){return{connect(){},disconnect(){},start(...args){hits.push(args)}}}};
+ const player={context,gain:{},active:new Set(),volume:0,setVolume(v){this.volume=v},buffer(){return{duration:.8}},play(id){hits.push(id)},stop(){}};
+ const engine=new GameAudio({player,enabled:()=>connected&&enabled,unlockEnabled:()=>enabled,now:()=>0});
+ engine.setLevels({master:35,tiles:25,scene:0,timer:80});
+ assert.equal(player.volume,.35);engine.play('discard');assert.equal(hits.length,0);
+ engine.play('discard',null,true);assert.equal(gains.at(-1).gain.value,.25);
+ connected=true;engine.play('ron');assert.equal(hits.length,1);
+ engine.play('clock');assert.equal(gains.at(-1).gain.value,.8);
+ engine.setLevels({master:0});engine.play('discard',null,true);assert.equal(hits.length,2);
+ enabled=false;engine.setLevels({master:55});engine.play('discard',null,true);assert.equal(hits.length,2);
 });
