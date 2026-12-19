@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#122422"><title>ブラックリスト雀・SE試聴</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#eef4ee;background:radial-gradient(ellipse at 50% 0,#314944,#111f21 65%);font:15px/1.5 system-ui,-apple-system,sans-serif;min-height:100vh}main{max-width:1000px;margin:auto;padding:24px 16px 40px}h1,h2,p{margin:0}h1{font-size:clamp(24px,5.6vw,38px);letter-spacing:.04em;color:#f2d89b}h2{font-size:18px;color:#f2d89b;margin-bottom:12px}header{display:flex;justify-content:space-between;align-items:start;gap:10px;margin-bottom:18px}a{color:#cfdfd7;text-underline-offset:4px;font-size:13px;white-space:nowrap}p{color:#b9cec5}.sub{font-size:13px;margin-top:5px}.controls{position:sticky;top:0;z-index:2;background:#182f2d;border:1px solid #6b8173;border-radius:12px;padding:12px;margin-bottom:22px;box-shadow:0 5px 18px #0003;display:grid;gap:12px}.control-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.volume{display:flex;gap:8px;align-items:center;flex:1;min-width:170px}.volume input{flex:1;min-width:60px;accent-color:#e4bd68}.volume output{min-width:37px;font-variant-numeric:tabular-nums}fieldset{display:flex;gap:4px;margin:0;padding:0;border:0;align-items:center}legend{float:left;margin-right:8px;font-size:13px;color:#b9cec5}button{font:inherit;border:1px solid #71887d;background:#243d39;color:#eef4ee;border-radius:8px;cursor:pointer;padding:9px 12px;touch-action:manipulation}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #ffdf8f;outline-offset:2px}button:active{transform:translateY(1px)}button[aria-pressed=true]{background:#e5c479;color:#271e0c;border-color:#f6dfa5;font-weight:750}.primary{background:linear-gradient(135deg,#edd18a,#bc8d38);border-color:#ffdea0;color:#271e0c;font-weight:750}.sequence{flex:1;text-align:left}#status{font-size:13px;min-height:1.5em;color:#dfe7da;overflow-wrap:anywhere}.group{margin:0 0 23px}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sound{display:grid;grid-template-columns:34px minmax(0,1fr);gap:9px;align-items:center;text-align:left;padding:11px;min-height:80px;position:relative;overflow:hidden}.play{width:34px;height:34px;border-radius:50%;background:#3a5047;display:grid;place-items:center;color:#ffdc83;font-size:14px}.sound strong{display:block;font-size:15px}.sound small{display:block;color:#b9cec5;font-size:11px;line-height:1.3;margin-top:3px}.sound.playing{border-color:#f5d791;background:#354c40;box-shadow:inset 0 0 0 1px #e4bd68}.sound.playing .play{background:#e4bd68;color:#18190e}.sound.playing::after{content:"";position:absolute;bottom:0;left:0;height:3px;background:#e4bd68;animation:progress var(--duration) linear;transform-origin:left;width:100%}@keyframes progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}footer{font-size:12px;color:#a2b7ad;border-top:1px solid #52695e;padding-top:12px}@media(max-width:650px){main{padding:17px 10px 28px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.sound{padding:8px;gap:6px;min-height:70px;grid-template-columns:28px minmax(0,1fr)}.play{width:28px;height:28px}.sound strong{font-size:14px}header{gap:6px}a{font-size:12px}.controls{gap:8px;padding:9px}.group{margin-bottom:18px}.control-row{gap:7px}}@media(max-width:360px){.sound strong{font-size:13px}.sound small{font-size:10px}.control-row button{font-size:13px;padding:8px}.volume{min-width:130px}}
+</style></head>
+<body><main><header><div><h1>ブラックリスト雀<br>SE 試聴</h1><p class="sub">ボド雀共通 · 基本SE 20種類</p></div><a href="../games/bodojan/">ゲームへ戻る</a></header>
+<div class="controls"><div class="control-row"><label class="volume" for="volume">音量 <input id="volume" type="range" min="0" max="100" value="55"><output id="volumeValue">55%</output></label><fieldset><legend>牌の質感</legend><button type="button" id="standard" aria-pressed="true">硬質</button><button type="button" id="soft" aria-pressed="false">柔らか</button></fieldset></div>
+<div class="control-row"><button id="sequence" class="primary sequence">▶ 対局の流れをまとめて試聴</button><button id="stop">停止</button></div><p id="status" role="status" aria-live="polite">聴きたい音をタップしてね。</p></div>
+<div id="groups"></div><footer>試聴用のオリジナル合成音。実際の対局にはまだ反映していません。「硬質／柔らか」は牌の操作音の質感を比較するための設定です。</footer>
+</main>
+<script type="module">
+import {SE_GROUPS,SE_ITEMS,SE_SEQUENCE,SEPlayer} from '../games/bodojan/sfx.mjs?v=1';
+const $=id=>document.getElementById(id),player=new SEPlayer(),cards=new Map();
+let variant='standard',generation=0,timers=[];
+const status=t=>$('status').textContent=t;
+const label=id=>SE_ITEMS.find(x=>x[0]===id)[1];
+function stop(update=true){generation++;player.stop();timers.forEach(clearTimeout);timers=[];cards.forEach(b=>b.classList.remove('playing'));if(update)status('停止しました。')}
+function highlight(id){cards.forEach(b=>b.classList.remove('playing'));const card=cards.get(id);if(card){void card.offsetWidth;card.classList.add('playing')}}
+async function listen(id){
+ stop(false);const token=generation;
+ try{await player.unlock();if(generation!==token)return;highlight(id);status('再生中：'+label(id));const src=player.play(id,variant);src.addEventListener('ended',()=>{if(generation===token){cards.get(id).classList.remove('playing');status('再生完了：'+label(id))}},{once:true})}
+ catch(e){if(generation===token)status('再生できません：'+e.message)}
+}
+for(const group of SE_GROUPS){
+ const section=document.createElement('section');section.className='group';const h=document.createElement('h2');h.textContent=group.name;section.append(h);const grid=document.createElement('div');grid.className='cards';
+ for(const [id,name,description,duration] of group.items){
+  const b=document.createElement('button');b.type='button';b.className='sound';b.dataset.sound=id;b.style.setProperty('--duration',duration+'s');b.setAttribute('aria-label',name+'を試聴');b.innerHTML='<span class="play" aria-hidden="true">▶</span><span><strong>'+name+'</strong><small>'+description+'</small></span>';b.addEventListener('click',()=>listen(id));cards.set(id,b);grid.append(b);
+ }
+ section.append(grid);$('groups').append(section);
+}
+$('volume').addEventListener('input',e=>{player.setVolume(+e.target.value/100);$('volumeValue').textContent=e.target.value+'%'});
+for(const id of ['standard','soft'])$(id).addEventListener('click',()=>{stop(false);variant=id;$('standard').setAttribute('aria-pressed',String(id==='standard'));$('soft').setAttribute('aria-pressed',String(id==='soft'));status('牌の質感：'+(id==='standard'?'硬質':'柔らか')+'。音をタップして確認できます。')});
+$('stop').addEventListener('click',()=>stop());
+$('sequence').addEventListener('click',async()=>{
+ stop(false);const token=generation;
+ try{await player.unlock();if(generation!==token)return;
+  // Pre-render all buffers before scheduling so the audio timing is exact on low-power phones.
+  for(const [id] of SE_SEQUENCE)player.buffer(id,variant);const start=player.context.currentTime+.05;
+  for(const [id,t] of SE_SEQUENCE){player.play(id,variant,start+t);timers.push(setTimeout(()=>{if(generation===token){highlight(id);status('連続試聴：'+label(id))}},(t+.05)*1000))}
+  const end=SE_SEQUENCE.at(-1),duration=SE_ITEMS.find(v=>v[0]===end[0])[3];
+  timers.push(setTimeout(()=>{if(generation===token){stop(false);status('連続試聴が完了しました。')}},(end[1]+duration+.1)*1000));
+ }catch(e){if(generation===token){stop(false);status('再生できません：'+e.message)}}
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop(false)});
+</script></body></html>
