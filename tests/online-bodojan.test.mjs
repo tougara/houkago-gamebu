@@ -192,6 +192,26 @@ test('Worker lobby, authentication boundaries, per-socket privacy, alarms, stop,
  await send(0,{type:'room-stop'});assert.equal(o.snapshot().phase,'lobby');assert.equal(st.alarmAt,o.room.expiresAt);assert.ok(o.room.members.every(m=>!m.ready));
  for(let i=0;i<4;i++)await send(i,{type:'ready',ready:true});await send(0,{type:'bodojan-start'});await o.removeMember(users[3].id);assert.equal(o.snapshot().phase,'lobby');assert.equal(o.room.members.length,3);
 });
+test('four CVs are accepted and CPU CVs exclude every human, including after a rematch',()=>{
+ const cvs=['ichika','kiho','yudai','momo'];
+ for(const first of cvs)for(const second of cvs){
+  const g=fresh(2);
+  assert.ok(act(g,0,'cv',{cv:first}));
+  assert.ok(act(g,1,'cv',{cv:second}));
+  assert.ok(act(g,0,'begin'));
+  function check(){
+   const bots=g.players.filter(p=>p.cpu).map(p=>p.cv);
+   assert.equal(new Set(bots).size,2);
+   assert.ok(bots.every(v=>cvs.includes(v)&&v!==first&&v!==second));
+   const view=bodojanView(g,'p0');
+   assert.equal(view.players[0].name,'人0');
+   assert.equal(view.players[0].cv,first);
+  }
+  check();
+  g.phase='end';g.finished=true;
+  assert.ok(act(g,0,'rematch'));check();
+ }
+});
 test('CPU and online definitions match exactly on deck and sampled roles',()=>{
  const html=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8');
  const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
@@ -213,23 +233,28 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
   function queryTiles(selector){return selector==='#plane .river .tile'?riverTiles:['.handtile','#handrow .handtile'].includes(selector)?handTiles:[]}
   class El{
    constructor(){this.innerHTML='';this.textContent='';this.dataset={};this.style={setProperty(){}};this.offsetWidth=20;this.clientWidth=0;this.classSet=new Set();this.classList={contains:x=>this.classSet.has(x),add:(...a)=>a.forEach(x=>this.classSet.add(x)),remove:(...a)=>a.forEach(x=>this.classSet.delete(x)),toggle:(x,y)=>y?this.classSet.add(x):this.classSet.delete(x)}}
-   querySelector(s){return s==='b'?new El():null}querySelectorAll(){return []}append(){}focus(){}addEventListener(){}setAttribute(){}removeAttribute(){}
+   querySelector(s){return s==='b'?new El():null}querySelectorAll(){return []}append(...children){for(const child of children)this.appendChild(child)}
+   appendChild(child){child.parentElement=this;if(child.id)nodes.set(child.id,child);if(child.id==='titleGate'){const button=new El();button.id='titleEnter';button.disabled=true;nodes.set(button.id,button)}return child}
+   insertBefore(child){child.parentElement=this;return child}
+   remove(){if(this.id)nodes.delete(this.id);if(this.id==='titleGate')nodes.delete('titleEnter');this.parentElement=null}focus(){}addEventListener(){}setAttribute(){}removeAttribute(){}
   }
-  const get=id=>{if(!nodes.has(id))nodes.set(id,new El());return nodes.get(id)};
+  const get=id=>{if(['titleGate','titleEnter'].includes(id))return nodes.get(id)||null;if(!nodes.has(id))nodes.set(id,new El());return nodes.get(id)};
   let socket=null;
   class Socket{static OPEN=1;constructor(){socket=this;this.readyState=1;this.sent=[]}send(x){this.sent.push(JSON.parse(x))}close(){}}
   const context={console,document:{getElementById:get,createElement:()=>new El(),body:Object.assign(new El(),{dataset:{}}),addEventListener(name,fn){listeners.set(name,fn)},querySelectorAll:queryTiles,querySelector:s=>s==='#plane .tile.last'?beamSource:s==='.header-brand'||s.startsWith('header button')?get(s):null},window:{addEventListener(){},HOUKAGO_ONLINE_API_URL:'https://example.com',BodojanBGM:{gesture(){},duck(){},setSettings(){}},BodojanSE:{playVoice:id=>audioLog.push(['voice',id]),play:(id,step,preview,voice)=>audioLog.push([id,step,voice]),stop(){},gesture(){audioReady=true},ready(){return audioReady}}},localStorage:{getItem(){return null}},sessionStorage:{getItem(k){return k==='houkago-online-session-v1'?JSON.stringify({code:'ABCD2345',id,token:'a'.repeat(64)}):storage.get(k)||null},setItem(k,v){storage.set(k,v)},removeItem(k){storage.delete(k)}},location:{search,replace(){}},URLSearchParams,WebSocket:Socket,matchMedia:()=>({matches:true}),setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},clearTimeout(){},setInterval:()=>1,clearInterval(){},innerWidth:688,innerHeight:294,confirm:()=>true};
   vm.createContext(context);vm.runInContext(cpu,context);if(isOnline)vm.runInContext(online,context);vm.runInContext('sound=false',context);
-  if(!search.includes('entryTest=1')){vm.runInContext("if(modal==='title-entry')enterTitle()",context);audioLog.length=0}
+  if(!search.includes('entryTest=1')){vm.runInContext("if($('titleGate'))enterTitle()",context);audioLog.length=0}
   const title=new El();title.closest=()=>title;
   return {audioLog,enableBeam(){beamSource=new El();beamSource.getBoundingClientRect=()=>({left:320,top:140,width:20,height:24})},disconnect(){socket.onclose({code:1006})},inspection(hand,river){handTiles=inspectionTiles(hand);riverTiles=inspectionTiles(river)},matches:()=>riverTiles.filter(el=>el.classSet.has('match-discard')).map(el=>+el.dataset.tile),inspected:()=>handTiles.filter(el=>el.classSet.has('inspect-color')).map(el=>+el.dataset.tile),tapTitle:()=>listeners.get('click')({target:title}),storage,get,run:expression=>vm.runInContext(expression,context),fireTimer(ms){const j=timers.findLastIndex(t=>t.ms===ms);assert.ok(j>=0,'missing timer '+ms);timers.splice(j,1)[0].fn()},send:(g,elapsed=g.phase==='result'?8000:0)=>socket.onmessage({data:JSON.stringify({type:'room',room:{code:'ABCD2345',phase:'bodojan',hostId:'p0',members:g.players.filter(p=>!p.cpu).map(p=>({id:p.id,name:p.name,connected:true})),bodojan:bodojanView(g,id,g.phaseStart+elapsed)}})}),sent:()=>socket.sent};
  }
  // The first-touch splash is one action, opens the actual home in place,
  // and only entry / edition switches request a title voice.
  const entry=browser('local',false,'?entryTest=1');
- assert.equal(entry.run('modal'),'title-entry');
- assert.match(entry.get('panel').innerHTML,/title-entry\.webp/);
- assert.equal((entry.get('panel').innerHTML.match(/<button /g)||[]).length,1);
+ assert.equal(entry.run('modal'),'home');
+ assert.match(entry.get('titleGate').innerHTML,/data-title-enter/);
+ assert.equal((entry.get('titleGate').innerHTML.match(/<button /g)||[]).length,1);
+ assert.equal(entry.get('game').inert,true);
+ assert.equal(entry.get('overlay').inert,true);
  assert.equal(entry.run('gameTitle()'),'ブラックリスト雀');
  assert.equal(entry.run('window.bodojanBGMState().entry'),true);
  entry.run('sound=true;enterTitle();enterTitle()');
@@ -267,7 +292,11 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  const audioLocal=browser('local',false);
  audioLocal.run('sound=true');
  for(const [id,value] of Object.entries({count:'4',limit:'15',length:'1',multi:'1',furiten:'0'}))audioLocal.get(id).value=value;
- audioLocal.run('start();S.dealer=0');assert.deepEqual(audioLocal.audioLog,[['start',null,null]]);
+ audioLocal.run("setCV('momo');start();S.dealer=0");assert.deepEqual(audioLocal.audioLog,[['start',null,null]]);
+ assert.equal(audioLocal.run('S.players[0].name'),'あなた');
+ assert.equal(audioLocal.run('S.players[0].cv'),'momo');
+ assert.equal(audioLocal.run('new Set(S.players.slice(1).map(p=>p.cv)).size'),3);
+ assert.ok(audioLocal.run("S.players.slice(1).every(p=>p.cv!=='momo')"));
  audioLocal.fireTimer(2300);assert.match(audioLocal.get('round-banner').innerHTML,/東一局.*0本場/);assert.equal(audioLocal.get('round-banner').classSet.has('hide'),false);
  assert.equal(audioLocal.audioLog.filter(x=>x[2]==='start').length,0);audioLocal.fireTimer(1150);assert.equal(audioLocal.get('round-banner').classSet.has('hide'),true);
  for(let j=1;j<9;j++)audioLocal.fireTimer(110);

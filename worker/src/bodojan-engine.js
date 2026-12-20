@@ -122,6 +122,7 @@ function resizeCpuSeats(g,seats){
  g.players=people.concat(bots);return true;
 }
 const BODO_CVS=['ichika','kiho','yudai','momo'];
+// Presentation-only: reserve all active human voices before assigning CPU voices.
 function assignCpuCVs(g){
  const humanVoices=new Set(g.players.filter(p=>!p.cpu).map(p=>p.cv||'ichika'));
  const voices=secureShuffle(BODO_CVS.filter(id=>!humanVoices.has(id)));
