@@ -26,7 +26,7 @@ let session=null,room=null,ws=null,retry=0,retryHandle=null,stopped=false,stageK
 let peeked=false,hold=false,selected=[],votePick='',lastStage='',countdownHandle=null,roleTab='basic',chatOpen=false;
 try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
 if(demoMode)session=demo.session;
-if(!demoMode&&(!session||!/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$/.test(session.code)||
+if(!demoMode&&(!session||!/^(?:[0-9]{4}|[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8})$/.test(session.code)||
  !/^[a-f0-9]{64}$/.test(session.token)||roomCode&&roomCode!==session.code||
  !/^https:\/\/[a-z0-9.-]+$/i.test(base))){
  location.replace('../'+(roomCode?'?room='+encodeURIComponent(roomCode):''));return;
@@ -599,3 +599,4 @@ if(demoMode){
 countdownHandle=setInterval(updateTimer,500);
 connect();
 })();
+

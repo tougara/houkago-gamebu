@@ -17,7 +17,7 @@ const base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
 const configured=/^https:\/\/[A-Za-z0-9.-]+$/.test(base)||/^http:\/\/localhost:\d+$/.test(base);
 let icon=icons[0],session=null,room=null,ws=null,retry=0,timer=null,leaving=false;
 const supplied=(new URLSearchParams(location.search).get('room')||'').toUpperCase();
-if(/^[A-Z2-9]{8}$/.test(supplied))$('code').value=supplied;
+if(/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(supplied))$('code').value=supplied;
 const preferred=new URLSearchParams(location.search).get('game');
 if(names[preferred])$('game').value=preferred;
 const onlineUI=window.HoukagoOnlineUI;
@@ -76,9 +76,9 @@ $('create').addEventListener('click',async()=>{
  catch(error){notice(error.message);busy(false)}
 });
 $('join').addEventListener('click',async()=>{
- const name=nameInput(),code=$('code').value.trim().toUpperCase();
+ const name=nameInput(),code=$('code').value.trim().normalize('NFKC').toUpperCase();
  if(!name||!configured)return;
- if(!/^[A-Z2-9]{8}$/.test(code)){notice('招待コードは8文字だよ');return}
+ if(!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(code)){notice('招待コードは数字4桁だよ');return}
  busy(true);notice('部屋を探しているよ…',true);
  try{enter(await post('/api/rooms/'+code+'/join',{name,icon}))}
  catch(error){notice(error.message);busy(false)}
@@ -243,7 +243,7 @@ $('leave').addEventListener('click',()=>{
 });
 try{
  const saved=JSON.parse(sessionStorage.getItem(STORE)||'null');
- if(saved&&/^[A-Z2-9]{8}$/.test(saved.code)&&/^[a-f0-9]{64}$/.test(saved.token)&&(!supplied||supplied===saved.code)){
+ if(saved&&/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(saved.code)&&/^[a-f0-9]{64}$/.test(saved.token)&&(!supplied||supplied===saved.code)){
   session=saved;$('nickname').value=saved.name||'';
   $('entry').hidden=true;$('room-panel').hidden=false;
   room={code:saved.code,gameId:'minna-wa-docchi',hostId:null,members:[],maxPlayers:10};

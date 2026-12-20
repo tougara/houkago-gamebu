@@ -8,7 +8,7 @@ let session=null,room=null,socket=null,retry=0,retryTimer=null,leaving=false,las
 try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
 // 試遊時だけ共通プレビューの仮セッションを使用。本物の保存データは変更しない。
 if(window.HoukagoOfflinePreview)session=window.HoukagoOfflinePreview.session;
-if(!window.HoukagoOfflinePreview&&(!session||!/^[A-Z2-9]{8}$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||
+if(!window.HoukagoOfflinePreview&&(!session||!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||
  (requested&&requested!==session.code)||!/^https:\/\/[a-z0-9.-]+$/i.test(base))){
  location.replace('../'+(requested?'?room='+encodeURIComponent(requested):''));return;
 }
@@ -175,3 +175,4 @@ $('back-games').addEventListener('click',e=>{
 window.addEventListener('pageshow',()=>{if(!socket&&!leaving)connect()});
 connect();
 })();
+

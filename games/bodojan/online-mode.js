@@ -31,7 +31,7 @@ const STORE='houkago-online-session-v1',base=String(window.HOUKAGO_ONLINE_API_UR
 let session;try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
 const requested=params.get('room')||'';
 const lobbyURL=code=>'../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan');
-if(!session||!/^[A-Z2-9]{8}$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||(requested&&session.code!==requested)||!/^https?:\/\/(?:[a-z0-9.-]+)(?::\d+)?$/i.test(base)){
+if(!session||!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||(requested&&session.code!==requested)||!/^https?:\/\/(?:[a-z0-9.-]+)(?::\d+)?$/i.test(base)){
  location.replace(lobbyURL(requested));return;
 }
 let room=null,g=null,socket=null,retry=0,retryTimer=null,leaving=false,busy=false,stamp=null,phase=null,serial=null;
@@ -45,7 +45,7 @@ const connected=()=>socket?.readyState===WebSocket.OPEN;
 window.bodojanOnlineAudio=true;
 window.bodojanSEEnabled=()=>sound&&connected()&&!leaving;
 const isHost=()=>room?.hostId===session.id;
-function setStatus(value){statusText=value;status.textContent=value;status.title='ルーム '+session.code;document.body.classList.toggle('online-offline',value!=='オンライン')}
+function setStatus(value){statusText=value;status.textContent=value;status.title='ルーム '+session.code;document.body.classList.toggle('online-offline',value!=='オンライン');window.syncBodojanBGM?.()}
 function message(text){notice=text||'';let el=$('online-message');if(el)el.textContent=notice;else if(notice){status.textContent=notice;status.title=notice}}
 function send(action,extra={},wait=true){
  if(!connected()||!g){message('再接続を待ってね');return false}

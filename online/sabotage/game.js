@@ -9,7 +9,7 @@ const q=new URLSearchParams(location.search),demo=q.get('testPlay')==='1';
 const STORE='houkago-online-session-v1';let session=null,room=null,ws=null,retry=0,closed=false,secretOpen=false,panel='',target='',wire=-1,lastPhase='',demoGame=null,demoSelf='',revealTimer=null;
 const demoPeople=[{id:'demo1',name:'あなた',icon:'🐱'},{id:'demo2',name:'ゆい',icon:'🐶'},{id:'demo3',name:'けん',icon:'🦊'},{id:'demo4',name:'みお',icon:'🐧'}];
 if(!demo){try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
- if(!session||!/^[A-Z2-9]{8}$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||!/^https:\/\/[a-z0-9.-]+$/i.test(base)||q.get('room')&&q.get('room')!==session.code){location.replace('../');}
+ if(!session||!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||!/^https:\/\/[a-z0-9.-]+$/i.test(base)||q.get('room')&&q.get('room')!==session.code){location.replace('../');}
 }else{
  demoGame=createSabotage(demoPeople);demoSelf='demo1';demoGame.currentId=demoSelf;session={id:demoSelf,code:'DEMO',token:''};
  room={phase:'sabotage',hostId:'demo1',members:demoPeople,sabotage:sabotageView(demoGame,demoSelf)};
@@ -219,3 +219,4 @@ $('back-lobby').addEventListener('click',e=>{e.preventDefault();
  send('leave');closed=true;setTimeout(()=>lobby(true),400);
 });
 if(demo){$('connection').textContent='試遊';render()}else connect();
+

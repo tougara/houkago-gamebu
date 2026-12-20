@@ -10,7 +10,7 @@ let session=null,room=null,ws=null,retry=0,retryTimer=null,leaving=false;
 let frame=0,simMs=0,motion=null,origin=0,renderKey='',submitting=false,fxTimer=null,fxKey='';
 try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
 if(window.HoukagoOfflinePreview)session=window.HoukagoOfflinePreview.session;
-if(!window.HoukagoOfflinePreview&&(!session||!/^[A-Z2-9]{8}$/.test(session.code)||
+if(!window.HoukagoOfflinePreview&&(!session||!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)||
  !/^[a-f0-9]{64}$/.test(session.token)||(requested&&requested!==session.code)||
  !/^https:\/\/[a-z0-9.-]+$/i.test(base))){location.replace('../'+(requested?'?room='+encodeURIComponent(requested):''));return}
 const esc=ui.escapeHTML,g=()=>room?.pita,host=()=>room?.hostId===session.id;

@@ -107,7 +107,7 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
  },true);
  document.addEventListener('click',e=>{
   const b=e.target?.closest?.('button');
-  if(!e.isTrusted||!b||b.disabled||b.matches('[data-se-toggle],[data-se-preview],.decision-main'))return;
+  if(!e.isTrusted||!b||b.disabled||b.matches('[data-se-toggle],[data-se-preview],[data-bgm-toggle],[data-bgm-preview],.decision-main'))return;
   game.play('button');
  },true);
  // Native dropdowns do not consistently bubble a button click.

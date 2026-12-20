@@ -11,7 +11,7 @@ if(demo){
  room={hostId:'demo-self',gameId:'shusse-race',phase:'rise',members:demoMembers.map(x=>({...x,connected:true})),rise:riseView(game)};
 }else{
  try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
- if(!session||!(/^[A-Z2-9]{8}$/.test(session.code))||!(/^[a-f0-9]{64}$/.test(session.token))||
+ if(!session||!(/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code))||!(/^[a-f0-9]{64}$/.test(session.token))||
     q.get('room')&&q.get('room')!==session.code||!/^https:\/\/[a-z0-9.-]+$/i.test(base))location.replace('../');
 }
 const me=()=>session?.id,host=()=>room?.hostId===me(),data=()=>room?.rise||null;
@@ -271,3 +271,4 @@ $('back').addEventListener('click',()=>{
 });
 if(demo){connection('試遊モード',true);render()}else connect();
 window.ShusseDebug=Object.freeze({get room(){return room},get game(){return game},get session(){return session}});
+

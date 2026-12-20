@@ -26,8 +26,8 @@
      <option value="bodojan">ブラックリスト雀（2〜4人）</option>
      <option value="shusse-race">副長を目指せ！（オンライン試作・2〜6人）</option>
     </select><button id="create" type="button" class="primary">部屋をつくる</button></div>
-   <div class="entry-part"><h2>友達の部屋に参加する</h2><label for="code">8文字の招待コード</label>
-    <input id="code" type="text" inputmode="text" enterkeyhint="done" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="例：AB7K92CD">
+   <div class="entry-part"><h2>友達の部屋に参加する</h2><label for="code">4桁の招待コード</label>
+    <input id="code" type="text" inputmode="numeric" enterkeyhint="done" maxlength="4" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="例：0123">
     <button id="join" type="button">部屋に参加する</button></div>
   </div>
   <p class="hint">「みんなはどっち？」「ニセ転校生を探せ！」「ことばのオオカミ」「ピタ止めチャレンジ」「感覚メーター」「教科書タワー」「リンクバースト！」「サボタージュ」「ブラックリスト雀」がオンライン対応！ リンクバースト！は2人でリアルタイム対戦できるよ。</p>
@@ -37,7 +37,7 @@
  </section>
  <section id="room-panel" class="panel" aria-label="オンラインルーム" hidden>
   <div class="room-head"><span id="connection" class="online-status">接続中…</span><span class="room-expiry">部屋の期限：作成から2時間</span></div>
-  <p class="room-caption">招待コード</p><div id="room-code" class="room-code">--------</div>
+  <p class="room-caption">招待コード</p><div id="room-code" class="room-code">----</div>
   <div class="room-commands"><button id="copy" type="button">招待URLをコピー</button><button id="share" type="button">友達に共有</button></div>
   <div class="room-game"><div><small>選択中のゲーム</small><strong id="game-name">みんなはどっち？</strong></div>
    <button id="change-game" type="button" hidden>変更</button></div>
@@ -55,5 +55,5 @@
 </main>
 <script src="../player-registry.js?v=20261024-sabtitle1"></script><script src="./config.js"></script>
 <script src="./shared-ui.js?v=20261018-shared2"></script>
-<script type="module" src="./lobby.js?v=20261218-blacklist1"></script>
+<script type="module" src="./lobby.js?v=20261220-code4"></script>
 </body></html>

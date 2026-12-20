@@ -18,15 +18,14 @@ const DEFAULT_CATEGORIES=CATEGORIES.filter(c=>!['恋バナ','ちょっとディ�
 const questionsFor=g=>g.mode==='battle'?BATTLE_QUESTIONS:SECRET_QUESTIONS;
 const categoriesFor=g=>g.mode==='battle'?BATTLE_CATEGORIES:CATEGORIES;
 const defaultCategoriesFor=mode=>mode==='battle'?[...BATTLE_CATEGORIES]:[...DEFAULT_CATEGORIES];
-const ALPHABET='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-const CODE=/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$/;
+const CODE=/^(?:[0-9]{4}|[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8})$/;
 const TOKEN=/^[a-f0-9]{64}$/;
 const GAMES=new Set(['minna-wa-docchi','kyokasho-tower','kankaku-meter','pitadome-challenge','link-burst','nise-transfer-student','gesture-battle','word-wolf','sabotage',RISE_ID,BODO_ID]);
 const ICONS=new Set(['🐶','🐱','🐰','🐼','🦊','🐸','🐧','🐯','🐨','🐵','🦁','🐹','🦍','🦄','👻']);
 const response=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json;charset=utf-8','cache-control':'no-store',...headers}});
 const err=(text,status=400)=>response({ok:false,error:text},status);
 const safeName=x=>typeof x==='string'?x.trim().replace(/[\u0000-\u001f\u007f<>]/g,'').slice(0,16):'';
-const randomCode=()=>{let a=new Uint8Array(8);crypto.getRandomValues(a);return [...a].map(b=>ALPHABET[b%ALPHABET.length]).join('')};
+const randomCode=()=>{const a=new Uint16Array(1);do{crypto.getRandomValues(a)}while(a[0]>=60000);return String(a[0]%10000).padStart(4,'0')};
 const randomToken=()=>{let a=new Uint8Array(32);crypto.getRandomValues(a);return [...a].map(b=>b.toString(16).padStart(2,'0')).join('')};
 async function digest(s){const v=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(v)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const cleanQuestion=x=>{
@@ -90,7 +89,7 @@ export default {
     const url=new URL(request.url),origin=request.headers.get('Origin');
     const allowed=[env.ALLOWED_ORIGIN,'http://localhost:8788','http://127.0.0.1:8788'].filter(Boolean);
     if(request.method==='GET'&&url.pathname==='/api/health')
-      return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage-rise-bodojan',version:17},200,allowed.includes(origin)?cors(origin):{});
+      return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage-rise-bodojan',version:18},200,allowed.includes(origin)?cors(origin):{});
     if(!allowed.includes(origin))return err('許可されていないアクセスです',403);
     const headers=cors(origin),reply=(data,status=200)=>response(data,status,headers);
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
@@ -98,7 +97,7 @@ export default {
       const body=await readBody(request),name=safeName(body?.name),gameId=body?.gameId||'minna-wa-docchi';
       if(!name||!GAMES.has(gameId))return reply({ok:false,error:'名前かゲームを確認してね'},400);
       if(!await admit(env,request,'create'))return reply({ok:false,error:'作成回数が多すぎます。時間をおいてね'},429);
-      for(let i=0;i<4;i++){
+      for(let i=0;i<12;i++){
         const code=randomCode(),obj=env.ROOMS.get(env.ROOMS.idFromName('room:'+code));
         const r=await obj.fetch(new Request('https://internal/create',{method:'POST',
           body:JSON.stringify({code,name,gameId,icon:ICONS.has(body.icon)?body.icon:'🎮'})}));
@@ -107,7 +106,7 @@ export default {
       }
       return reply({ok:false,error:'部屋を作成できませんでした'},503);
     }
-    const path=url.pathname.match(/^\/api\/rooms\/([A-Z2-9]{8})\/(join|ws|exit)$/);
+    const path=url.pathname.match(/^\/api\/rooms\/([0-9]{4}|[A-Z2-9]{8})\/(join|ws|exit)$/);
     if(!path||!CODE.test(path[1]))return reply({ok:false,error:'部屋が見つかりません'},404);
     const [,code,action]=path,obj=env.ROOMS.get(env.ROOMS.idFromName('room:'+code));
     if(action==='join'&&request.method==='POST'){

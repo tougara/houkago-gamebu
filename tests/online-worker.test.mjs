@@ -38,7 +38,7 @@ test('unapproved origin blocked; invitation code and token stay distinct',async(
  const created=await service.fetch(req('/api/rooms',{name:'A',icon:'🐯'}),env);
  assert.equal(created.status,201);
  const item=await created.json();
- assert.match(item.code,/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$/);
+ assert.match(item.code,/^[0-9]{4}$/);
  assert.match(item.token,/^[a-f0-9]{64}$/);
  assert.equal(item.room.members[0].icon,'🐯');
  assert.ok(!JSON.stringify(item.room).includes(item.token));
@@ -566,4 +566,22 @@ test('サボタージュの役職設定はホスト専用で人数変更時は�
  const newcomer=await (await st.fetch(req('/join',{name:'Newcomer'}))).json();
  assert.ok(newcomer.id);
  assert.deepEqual(st.obj.snapshot().sabotageSettings,{crew:3,impostor:2,jackal:false,extra:0},'5 players gets the default role pool');
+});
+
+
+test('numeric room codes preserve leading zeros and legacy invites remain valid',async()=>{
+ for(const code of ['0007','ABCD2345']){
+  const stub=env.ROOMS.get('room:'+code);
+  const created=await stub.fetch(req('/create',{code,name:'Host',gameId:'minna-wa-docchi',icon:'🐶'}));
+  assert.equal(created.status,201);
+  const host=await created.json();
+  const joined=await service.fetch(req('/api/rooms/'+code+'/join',{name:'Guest'}),env);
+  assert.equal(joined.status,201);
+  const guest=await joined.json();
+  assert.equal(guest.code,code);
+  assert.match(guest.token,/^[a-f0-9]{64}$/);
+  assert.equal((await service.fetch(req('/api/rooms/'+code+'/exit',{token:guest.token,mode:'leave'}),env)).status,200);
+  assert.equal((await service.fetch(req('/api/rooms/'+code+'/exit',{token:host.token,mode:'stop'}),env)).status,200);
+ }
+ assert.equal((await service.fetch(req('/api/rooms/123/join',{name:'Guest'}),env)).status,404);
 });

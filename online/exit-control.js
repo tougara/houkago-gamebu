@@ -18,7 +18,7 @@ if(isPreview){
  button.addEventListener('click',()=>location.assign('../preview/'));
  return;
 }
-if(!session||!/^[A-Z2-9]{8}$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)){
+if(!session||!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)){
  button.disabled=true;return;
 }
 let room=null,pending=false,dialog=null,target='../';
