@@ -1486,12 +1486,16 @@ body[data-edition="classic"] .inventory-group{background:#2b424c;border-color:#7
 .dora-track{display:block;height:100%}
 @media(orientation:portrait){
  #game>header .dora-hud{position:absolute;top:calc(100% + 3px);left:4px;z-index:5;max-width:calc((100% - var(--portrait-seat-w))/2 - 8px)}
+ #game>header .dora-hud.dora-header-fit{left:var(--dora-fit-x);top:50%;transform:translate(-50%,-50%);max-width:var(--dora-fit-w)}
  .dora-caption{min-width:0}
  .dora-character{overflow:hidden;text-overflow:ellipsis}
 }
 @media(orientation:landscape){
- #game>header .header-brand .online-status{order:1}
- #game>header .dora-hud{order:2}
+ body.online-mode #game>header>.header-brand{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:5px}
+ body.online-mode #game>header>.header-brand>b,body.online-mode #game>header>.header-brand>#round{grid-column:1/-1}
+ body.online-mode #game>header>.header-brand>.dora-hud{grid-column:1;grid-row:3}
+ body.online-mode #game>header>.header-brand>.online-status{grid-column:2;grid-row:3;align-self:center;justify-self:start}
+ body.online-mode #game>header>.header-brand>#dora-hud[hidden]+.online-status{grid-column:1/-1}
 }
 @media(orientation:landscape) and (max-height:260px){
  .dora-caption{gap:1px}
@@ -1519,7 +1523,7 @@ body[data-edition="classic"] .inventory-group{background:#2b424c;border-color:#7
 .dora-score-breakdown{color:#ffe1a2;font-size:clamp(10px,2vmin,15px);line-height:1.35}
 .dora-role-note{margin:0 0 6px;color:#ffe1a2;font-size:12px}
 @media(prefers-reduced-motion:reduce){#game .dora-tile .dora-rim,.dora-hud.dora-lock{animation:none!important}}
-</style></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.84</small></b><span id="round">CPU試遊版</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
+</style></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.85</small></b><span id="round">CPU試遊版</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
 const COLORS=['#e34444','#36a7c5','#ef87b5','#9861cb','#d9b52c','#38a064','#3064ce','#ed9136','#8c2748','#969696'];
 const C=[0,1,2,3,4,5,6,6,6,7,7,7,8,8,9];
 const TYPES=NAMES.map((_,i)=>({n:i,c:C[i]}));
@@ -1731,7 +1735,7 @@ try{classicEdition=sessionStorage.getItem(EDITION_KEY)==='classic'}catch{}
 function gameTitle(){return classicEdition?'ボド雀':'ブラックリスト雀'}
 function displayName(i){return (classicEdition?NAMES:PUBLIC_NAMES)[i]??''}
 function displayRoleName(i){return (classicEdition?roles[i]?.[0]:PUBLIC_ROLES[i])??''}
-function gameDescription(){return '全79枚 ・ 25,000点開始 ・ v0.84'}
+function gameDescription(){return '全79枚 ・ 25,000点開始 ・ v0.85'}
 function gameTitleSpan(){return '<span data-game-title>'+gameTitle()+'</span>'}
 function characterSpan(i){return '<span data-character="'+i+'">'+displayName(i)+'</span>'}
 let furitenChoice=false;
@@ -1747,7 +1751,7 @@ function rulesContent(){
  'リストは全79枚中1枚。不足牌の代用に使える（各役の成立条件に従う）。<span data-role-name="17">'+displayRoleName(17)+'</span>には固有の条件がある。',
  '牌を2回タップ、または上へスワイプで打牌。役候補をタップすると役詳細を確認できる。'
  ]],
- ['ドラ',['青・オレンジ・ワインレッドのサブ牌8種類から、毎局1種類を抽選する。左上に出た牌そのものがドラ。表示で山の牌は減らない。','上がり手のドラ1枚につき役の点数が10％増える。ドラだけでは上がれず、万能牌はドラとして数えない。本場・供託は割増の対象外。']],
+ ['ドラ',['青・オレンジ・ワインレッドのサブ牌8種類から、毎局1種類を抽選する。画面上部に出た牌そのものがドラ。表示で山の牌は減らない。','上がり手のドラ1枚につき役の点数が10％増える。ドラだけでは上がれず、万能牌はドラとして数えない。本場・供託は割増の対象外。']],
  ['得点・供託',legacy?[
  '進行中の旧対局：1,000点開始、リーチ10点、旧配点。'
  ]:[
@@ -2103,6 +2107,7 @@ function paintDora(){
  e.classList.remove('dora-lock','dora-spinning');
  e.innerHTML='<span class="dora-caption"><strong>ドラ</strong><span class="dora-character" data-character="'+t+'">'+displayName(t)+'</span></span><span class="dora-window">'+doraArt(t)+'</span>';
  e.setAttribute('aria-label',e.title);
+ positionPortraitDora();
 }
 function startDoraSlot(){
  if(!S?.doraPending||!DORA_TILES.includes(S.dora))return;
@@ -2253,6 +2258,23 @@ function guideRows(cols){return innerWidth>innerHeight?2:Math.max(2,...S.players
 function paintRivers(pos){let seats={top:pos[0],left:pos[1],right:pos[2],own:0},cols=riverColumns=riverCols(),rows=guideRows(cols);for(let [key,i] of Object.entries(seats)){let root=$('river-'+key),backs=$('backs-'+key);root.innerHTML='';if(i===null){root.style.display='none';if(backs){backs.innerHTML='';backs.classList.remove('opened');backs.style.display='none'}continue}root.style.display='';if(backs){backs.style.display='';paintStandingHand(backs,i)}let d=S.players[i].d;for(let off=0;off<rows*cols;off+=cols){let row=document.createElement('div');row.className='river-row';row.innerHTML=Array.from({length:cols},(_,k)=>{let j=off+k,x=d[j];if(x)return '<div class="river-cell '+(x.riichi?'reach-cell':'')+'">'+riverTile(x.t,(x.riichi?'riichi ':'')+(S.last?.i===i&&j===d.length-1?'last':''))+'</div>';let next=j===d.length&&S.turn===i&&S.phase==='turn',wide=next&&i===0&&declare;return '<div aria-hidden="true" class="river-cell river-guide '+(next?'next-guide ':'')+(wide?'reach-cell':'')+'"></div>'}).join('');root.append(row)}}sizeRivers();highlightDiscards()}
 /* A fixed nine-tile projection, including the ron gap and standing height.
    The same anchor is used on both sides; it cannot move during draw/discard. */
+function positionPortraitDora(){
+ const e=$('dora-hud');
+ if(!e||e.hidden||!matchMedia('(orientation: portrait)').matches)return;
+ e.classList.remove('dora-header-fit');
+ const dr=e.getBoundingClientRect();
+ const blocked=[...document.querySelectorAll('#left .info,#right .info,#top .info')].some(el=>{
+  const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&layoutRectGap(dr,r)<3;
+ });
+ if(!blocked)return;
+ const header=e.closest('header'),hr=header.getBoundingClientRect();
+ const start=header.querySelector('.header-brand').getBoundingClientRect().right+4;
+ const end=header.lastElementChild.getBoundingClientRect().left-4;
+ if(end-start<38)return;
+ e.style.setProperty('--dora-fit-x',((start+end)/2-hr.left)+'px');
+ e.style.setProperty('--dora-fit-w',(end-start)+'px');
+ e.classList.add('dora-header-fit');
+}
 function positionPortraitSeats(){
  if(!matchMedia('(orientation: portrait)').matches)return;
  const table=$('table'),probe=$('side-seat-probe'),tr=table.getBoundingClientRect();
@@ -2260,6 +2282,7 @@ function positionPortraitSeats(){
  if(!height||!probe)return;
  const y=Math.max(0,Math.floor(probe.getBoundingClientRect().top-tr.top-height-10));
  table.style.setProperty('--portrait-side-top',y+'px');
+ positionPortraitDora();
 }
 // The extra perspective allowance covers the raised river faces, which
 // project slightly farther outward than the lower, opened hand.
