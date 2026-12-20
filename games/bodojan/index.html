@@ -1429,7 +1429,7 @@ body[data-edition="classic"] .inventory-group{background:#2b424c;border-color:#7
  .multiple-winners .winrole{font-size:clamp(11px,min(7cqw,12cqh),25px)}
  .multiple-winners .winpoints{font-size:clamp(14px,min(10cqw,16cqh),31px)}
 }
-</style></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.73</small></b><span id="round">CPU試遊版</span></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="showRules()">ルール</button> <button onclick="openGameSettings()">設定／終了</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
+</style></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.74</small></b><span id="round">CPU試遊版</span></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="showRules()">ルール</button> <button onclick="openGameSettings()">設定／終了</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
 const COLORS=['#e34444','#36a7c5','#ef87b5','#9861cb','#d9b52c','#38a064','#3064ce','#ed9136','#8c2748','#969696'];
 const C=[0,1,2,3,4,5,6,6,6,7,7,7,8,8,9];
 const TYPES=NAMES.map((_,i)=>({n:i,c:C[i]}));
@@ -1623,7 +1623,7 @@ try{classicEdition=sessionStorage.getItem(EDITION_KEY)==='classic'}catch{}
 function gameTitle(){return classicEdition?'ボド雀':'ブラックリスト雀'}
 function displayName(i){return (classicEdition?NAMES:PUBLIC_NAMES)[i]??''}
 function displayRoleName(i){return (classicEdition?roles[i]?.[0]:PUBLIC_ROLES[i])??''}
-function gameDescription(){return '全79枚 ・ 25,000点開始 ・ v0.73'}
+function gameDescription(){return '全79枚 ・ 25,000点開始 ・ v0.74'}
 function gameTitleSpan(){return '<span data-game-title>'+gameTitle()+'</span>'}
 function characterSpan(i){return '<span data-character="'+i+'">'+displayName(i)+'</span>'}
 let furitenChoice=false;
@@ -2100,15 +2100,15 @@ function resizeGame(){
  if(root){const visual=window.visualViewport;const height=visual&&Math.abs(visual.scale-1)<.01?Math.min(innerHeight,visual.height):innerHeight;root.style.setProperty('--viewport-height',Math.max(1,Math.floor(height))+'px');root.style.setProperty('--viewport-vh',(Math.max(1,height)/100)+'px')}
  positionOwnSeat();sizeHandRow();sizeRivers();sizeTableHud();fitScoreLabels();
 }
-let riverColumns=0,riverLayoutKey='',winHandsRevealed=false;
+let riverColumns=0,winHandsRevealed=false;
 function winnerHand(i){if(!winHandsRevealed||!roundResult?.wins.some(w=>w.i===i))return null;let p=S.players[i];return p.h.concat(roundResult.from===null?[]:[roundResult.t])}
 function standTile(t=null,idx=0,ron=false,drawn=false){return '<i class="'+(ron?'ron-added':drawn?'drawn-slot':'')+dealHidden(idx)+'" data-deal-index="'+idx+'" style="--reveal-index:'+idx+'"><span class="back-cap"></span><span class="back-front"></span><span class="back-side"></span><span class="back-side other"></span><span class="back-rear'+(t===null?'':' revealed-face')+'">'+(t===null?'':tile(t,'openface'))+'</span></i>'}
 function paintStandingHand(backs,i,animate=false){let won=winnerHand(i),p=S.players[i],hand=won||p.h,ron=!!won&&roundResult.from!==null;backs.classList.remove('opened');let entries=hand.map((t,j)=>({t:won||i===0?t:null,idx:j,ron:ron&&j===hand.length-1,drawn:i===0&&!ron&&p.drawn&&j===hand.length-1}));if(i===0)entries.reverse();backs.innerHTML=entries.map(e=>standTile(e.t,e.idx,e.ron,e.drawn)).join('');if(won){if(animate)void backs.offsetWidth;backs.classList.add('opened')}}
 function revealWinHands(){if(!S||S.phase!=='result'||!roundResult?.wins.length)return;winHandsRevealed=true;$('table').classList.add('revealing');let pos=S.n===4?[2,1,3]:S.n===3?[1,null,2]:[1,null,null];for(let [j,key] of ['top','left','right','own'].entries()){let i=j===3?0:pos[j];if(i!==null&&winnerHand(i))paintStandingHand($('backs-'+key),i,true)}playSE('reveal');later(showRoleCutins,2400)}
 function resetWinHands(){winHandsRevealed=false;$('table').classList.remove('revealing');document.querySelectorAll('#plane .handbacks.opened').forEach(el=>el.classList.remove('opened'))}
-function riverCols(){if(!S)return 6;let max=Math.max(0,...S.players.map(p=>p.d.length));if(innerWidth>innerHeight){return S.n===2?Math.max(11,Math.ceil(max/3)):S.n===3?Math.max(9,Math.ceil(max/2)):Math.max(7,Math.ceil(max/2))}return S.n===2?Math.max(6,Math.ceil(max/3)):S.n===3?Math.max(6,Math.ceil(max/3)):6}
+function riverCols(){if(!S)return 6;let max=Math.max(0,...S.players.map(p=>p.d.length));if(innerWidth>innerHeight){const slots=Math.ceil((max+(S.wall.length>0?1:0))/2);return Math.max(S.n===2?11:S.n===3?9:7,slots)}return S.n===2?Math.max(6,Math.ceil(max/3)):S.n===3?Math.max(6,Math.ceil(max/3)):6}
 function guideRows(cols){return Math.max(2,...S.players.map(p=>Math.ceil((p.d.length+(S.wall.length>0?1:0))/cols)))}
-function paintRivers(pos,fit=riverSizing()){let seats={top:pos[0],left:pos[1],right:pos[2],own:0},baseCols=riverColumns=riverCols();riverLayoutKey=fit?.key||'';for(let [key,i] of Object.entries(seats)){let spec=fit&&(key==='left'||key==='right'?fit.side:fit.main),cols=spec?.cols??baseCols,rows=spec?.rows??guideRows(baseCols);let root=$('river-'+key),backs=$('backs-'+key);root.innerHTML='';if(i===null){root.style.display='none';if(backs){backs.innerHTML='';backs.classList.remove('opened');backs.style.display='none'}continue}root.style.display='';if(backs){backs.style.display='';paintStandingHand(backs,i)}let d=S.players[i].d;for(let off=0;off<rows*cols;off+=cols){let row=document.createElement('div');row.className='river-row';row.innerHTML=Array.from({length:cols},(_,k)=>{let j=off+k,x=d[j];if(x)return '<div class="river-cell '+(x.riichi?'reach-cell':'')+'">'+riverTile(x.t,(x.riichi?'riichi ':'')+(S.last?.i===i&&j===d.length-1?'last':''))+'</div>';let next=j===d.length&&S.turn===i&&S.phase==='turn',wide=next&&i===0&&declare;return '<div aria-hidden="true" class="river-cell river-guide '+(next?'next-guide ':'')+(wide?'reach-cell':'')+'"></div>'}).join('');root.append(row)}}sizeRivers();highlightDiscards()}
+function paintRivers(pos){let seats={top:pos[0],left:pos[1],right:pos[2],own:0},cols=riverColumns=riverCols(),rows=guideRows(cols);for(let [key,i] of Object.entries(seats)){let root=$('river-'+key),backs=$('backs-'+key);root.innerHTML='';if(i===null){root.style.display='none';if(backs){backs.innerHTML='';backs.classList.remove('opened');backs.style.display='none'}continue}root.style.display='';if(backs){backs.style.display='';paintStandingHand(backs,i)}let d=S.players[i].d;for(let off=0;off<rows*cols;off+=cols){let row=document.createElement('div');row.className='river-row';row.innerHTML=Array.from({length:cols},(_,k)=>{let j=off+k,x=d[j];if(x)return '<div class="river-cell '+(x.riichi?'reach-cell':'')+'">'+riverTile(x.t,(x.riichi?'riichi ':'')+(S.last?.i===i&&j===d.length-1?'last':''))+'</div>';let next=j===d.length&&S.turn===i&&S.phase==='turn',wide=next&&i===0&&declare;return '<div aria-hidden="true" class="river-cell river-guide '+(next?'next-guide ':'')+(wide?'reach-cell':'')+'"></div>'}).join('');root.append(row)}}sizeRivers();highlightDiscards()}
 /* A fixed nine-tile projection, including the ron gap and standing height.
    The same anchor is used on both sides; it cannot move during draw/discard. */
 function positionPortraitSeats(){
@@ -2143,72 +2143,9 @@ function sizeCenterPanel(){
  const probes=['lt','lb','rt','rb'].map(k=>$('edge-'+k)?.getBoundingClientRect?.());
  if(probes.every(Boolean)){const sl=fitCenterSlants(fit,...probes);center.style.setProperty('--center-slant-l',sl.l+'px');center.style.setProperty('--center-slant-r',sl.r+'px');center.style.setProperty('--center-inner-l',sl.il+'px');center.style.setProperty('--center-inner-r',sl.ir+'px')}
 }
-// Landscape has spare horizontal space but little height. Fit the top/bottom
-// and side rivers separately, reserving a complete late-round river (including
-// its next slot and one turned riichi tile) and the fully opened hands.
-function fitLandscapeRivers(w,h,cy,cw,stand,n,slots,baseRt){
- const gap=1,edge=Math.max(12,Math.min(26,h*.11),Math.min(h*.17,stand*1.42+4),stand*1.42+6);
- const topCy=cy+2,sideCw=cw+3,sideEdge=sideHandClearance(stand)+3;
- const spread=c=>c*.72+.28,space=(c,r,t)=>({cols:c,rows:r,w:spread(c)*t+(c-1)*gap,h:r*t+(r-1)*gap});
- let best=null;
- for(let mc=Math.max(4,Math.ceil(slots/3));mc<=slots;mc++){
-  const mr=Math.ceil(slots/mc);
-  const v=(h/2-topCy-edge-(mr-1)*gap)/mr;
-  const horizontal=(w*(n===2?.82:.66)-(mc-1)*gap)/spread(mc);
-  for(let sc=n===2?mc:Math.max(4,Math.ceil(slots/4));sc<=(n===2?mc:slots);sc++){
-   const sr=Math.ceil(slots/sc);
-   const sideLimit=n===2?Infinity:(h-16-(sc-1)*gap)/spread(sc);
-   const corners=n===2?Infinity:Math.min(
-    (w/2-sideEdge-8-(mc-1)*gap/2-(sr-1)*gap)/(spread(mc)/2+sr),
-    (w/2-sideEdge-sideCw-(sr-1)*gap)/sr);
-   const raw=Math.min(55,v,horizontal,sideLimit,corners);
-   if(raw<=0||best&&raw<=best.raw)continue;
-   const rt=Math.min(raw,baseRt*1.45);
-   const main=space(mc,mr,rt),side=space(sc,sr,rt);
-   best={raw,rt,main,side,cx:Math.max(sideCw,main.w/2+8),cy:topCy};
-  }
- }
- return best;
-}
-function riverSizing(){
- if(!S)return null;
- const plane=$('plane'),w=plane.clientWidth,h=plane.clientHeight;
- if(!w||!h)return null;
- const landscape=innerWidth>innerHeight,cols=riverCols(),rows=guideRows(cols),gap=1;
- const stand=Math.max(10,Math.min(42,(h*(landscape?.70:(h<145?.74:.82))-8)/6.48,w*(landscape?.045:.066)));
- const cy=$('center-anchor').offsetHeight/2+5,cw=$('center-anchor').offsetWidth/2+6;
- const edge=landscape?Math.max(12,Math.min(26,h*.11),Math.min(h*.17,stand*1.42+4)):Math.max(6,h*.045,Math.min(h*.12,stand+3));
- const v=(h/2-cy-edge-(rows-1)*gap)/(rows+(landscape?0:.5));
- const sideLimit=S.n===2?Infinity:(h-12-(cols-1)*gap)/(cols*.72+.28);
- const horizontal=(w*.54-(cols-1)*gap)/(cols*.72+.28);
- const sideEdge=sideHandClearance(stand),spread=cols*.72+.28;
- const corners=S.n===2?Infinity:Math.min((w/2-sideEdge-6-(cols-1)*gap/2-(rows-1)*gap)/(spread/2+rows),(w/2-sideEdge-cw-(rows-1)*gap)/rows);
- const rt=Math.max(5,Math.min(55,v,sideLimit,horizontal,corners)),rf=rt*.72;
- const rw=cols*rf+(rt-rf)+(cols-1)*gap,rh=rows*rt+(rows-1)*gap;
- const main={cols,rows,w:rw,h:rh};
- let fit={rt,main,side:main,cx:Math.max(cw,rw/2+6),cy};
- if(landscape){
-  const slots=Math.max(Math.ceil((79-8*S.n)/S.n)+1,...S.players.map(p=>p.d.length+1));
-  const wider=fitLandscapeRivers(w,h,cy,cw,stand,S.n,slots,rt);
-  if(wider&&wider.rt>rt*1.03)fit=wider;
- }
- return {...fit,stand,depth:Math.max(180,h*2.05),landscape,key:[landscape,fit.main.cols,fit.main.rows,fit.side.cols,fit.side.rows].join(':')};
-}
-function sizeRivers(){
- if(!S){sizeCenterPanel();return}
- const plane=$('plane');plane.dataset.count=S.n;
- const fit=riverSizing();if(!fit)return;
- if(fit.key!==riverLayoutKey){paintRivers(S.n===4?[2,1,3]:S.n===3?[1,null,2]:[1,null,null],fit);return}
- const {rt,main,side,cx,cy,stand,depth,landscape}=fit;
- for(const [k,v] of Object.entries({'--rt':rt,'--rf':rt*.72,'--rg':1,'--rw':main.w,'--rheight':main.h,'--cx':cx,'--cy':cy,'--depth':depth,'--stand-size':stand}))plane.style.setProperty(k,v+'px');
- // Only side rivers need a local override; clear it immediately on rotation.
- for(const key of ['left','right']){
-  const root=$('river-'+key);
-  root.style.setProperty('--rw',landscape?side.w+'px':'');
-  root.style.setProperty('--rheight',landscape?side.h+'px':'');
- }
- sizeCenterPanel();positionPortraitSeats();sizeTableHud();
-}
+function sizeRivers(){if(!S){sizeCenterPanel();return}let plane=$('plane');plane.dataset.count=S.n;let w=plane.clientWidth,h=plane.clientHeight;if(!w||!h)return;plane.style.setProperty('--stand-size',Math.max(10,Math.min(42,(h*(innerWidth>innerHeight?.70:(h<145?.74:.82))-8)/6.48,w*(innerWidth>innerHeight?.045:.066)))+'px');let cols=riverCols();if(cols!==riverColumns){paintRivers(S.n===4?[2,1,3]:S.n===3?[1,null,2]:[1,null,null]);return}let rows=guideRows(cols),gap=1;let landscape=innerWidth>innerHeight;// Keep two rows in landscape. Reclaim only the small unused clearance
+ // around the center and the outer hand, while retaining room for opened tiles.
+ let cy=$('center-anchor').offsetHeight/2+(landscape?3.5:5);let cw=$('center-anchor').offsetWidth/2+6;let stand=parseFloat(plane.style.getPropertyValue('--stand-size'));let edge=landscape?Math.max(12,Math.min(26,h*.11),Math.min(h*.17,stand*1.42+2.8)):Math.max(6,h*.045,Math.min(h*.12,stand+3));let v=(h/2-cy-edge-(rows-1)*gap)/(rows+(landscape?0:.5));let sideLimit=S.n===2?Infinity:(h-12-(cols-1)*gap)/(cols*.72+.28);let horizontal=(w*(landscape?(S.n===2?.82:.66):.54)-(cols-1)*gap)/(cols*.72+.28);let sideEdge=sideHandClearance(stand),spread=cols*.72+.28;let corners=S.n===2?Infinity:Math.min((w/2-sideEdge-6-(cols-1)*gap/2-(rows-1)*gap)/(spread/2+rows),(w/2-sideEdge-cw-(rows-1)*gap)/rows);let rt=Math.max(5,Math.min(55,v,sideLimit,horizontal,corners));let rf=rt*.72;let rw=cols*rf+(rt-rf)+(cols-1)*gap;let rh=rows*rt+(rows-1)*gap;let cx=Math.max(cw,rw/2+6);plane.style.setProperty('--rt',rt+'px');plane.style.setProperty('--rf',rf+'px');plane.style.setProperty('--rg',gap+'px');plane.style.setProperty('--rw',rw+'px');plane.style.setProperty('--rheight',rh+'px');plane.style.setProperty('--cx',cx+'px');plane.style.setProperty('--cy',cy+'px');plane.style.setProperty('--depth',Math.max(180,h*2.05)+'px');sizeCenterPanel();positionPortraitSeats();sizeTableHud()}
 function render(){window.syncBodojanBGM?.();if(!S)return;if(!openingStatus())hideRoundBanner();let rp=roundProgress(S);$('round').innerHTML='<span class="round-name">'+rp.label+'</span>'+(Number.isInteger(rp.honba)?'<span class="round-honba">'+rp.honba+'本場</span>':'')+'<span class="round-rest '+(rp.final?'final':'')+'">'+(rp.final&&rp.remaining>0?'オーラス・':'')+'残り'+rp.remaining+'局</span>';$('round').title='残り局数は現在の局を含みます（連荘分を除く）。精算後は次の局から数えます。';$('wall').textContent=visibleWallCount();$('pot').textContent='供託 '+formatPoints(S.pot);$('status').textContent=openingStatus()||(S.phase==='ron'?'ロンできます！':S.phase==='result'?'上がり・精算中':S.phase==='resolve'?'判定中':S.phase==='draw'?S.players[S.turn].name+' のツモ待ち':S.players[S.turn].name+' の手番');let pos=S.n===4?[2,1,3]:S.n===3?[1,null,2]:[1,null,null];['top','left','right'].forEach((id,j)=>{let i=pos[j],el=$(id);if(i===null){el.innerHTML='';return}let p=S.players[i];el.className='seat '+(j?'side ':'')+(i===S.turn?'active':'');el.innerHTML=seatInfo(p,i)});let p=S.players[0];paintRivers(pos);let active=S.phase==='turn'&&S.turn===0;let win=active?getWin(0):null;let canReach=active&&!p.reach&&p.score>=reachCost(S)&&handOptions.some(a=>a.length);$('actions').innerHTML='<div class="action-info"><span class="hint" id="hint">'+(openingStatus()||(needsTsumoDecision()?'ツモ／スキップを選択':needsReachDecision()?'リーチ／スキップを選択':S.phase==='ron'?'ロン／スキップを選択':declare?'リーチ：光っている牌を選択して打牌':autoTsumogiriPending()?'自動ツモ切り中…':p.reach?'リーチ中':active?'牌を選択して打牌':'相手の手番'))+'</span></div><div class="game-controls">'+'<button type="button" class="auto-win" aria-pressed="'+autoWin+'" onclick="toggleAuto()">自動和了 <b>'+(autoWin?'ON':'OFF')+'</b></button><button type="button" id="wait-button" class="wait-open" disabled>待ち牌</button></div><span id="clock" style="font-size:11px;min-width:20px">'+clockText+'</span>';paintDecision(canReach,win);showBoardClock();$('handrow').classList.toggle('locked',handLocked());$('handrow').classList.toggle('dealing',!!openingStatus());
  $('self-seat')?.remove();$('handrow').innerHTML='<div id="self-seat" class="mine seat">'+seatInfo(p,0)+'</div>'+p.h.map((t,i)=>tile(t,'handtile '+(i===8&&p.drawn?'drawn ':'')+(selected===i?'selected ':'')+(declare?(handOptions[i]?.length?'can ':'dim '):'')+dealHidden(i),'data-i="'+i+'"')).join('');document.querySelectorAll('.handtile').forEach(el=>{let y=0;el.onpointerdown=e=>{y=e.clientY;el.setPointerCapture?.(e.pointerId)};el.onpointerup=e=>{let i=+el.dataset.i;if(y-e.clientY>18){tryDiscard(i)}else choose(i)}});positionOwnSeat();sizeHandRow();fitScoreLabels();highlightDiscards();updateHint()}
 function toggleAuto(){autoWin=!autoWin;render();if(autoWin&&S.phase==='ron')resolveRon(true);else if(autoWin&&S.phase==='turn'&&S.turn===0&&getWin(0))settle([{i:0,r:getWin(0)}],null)}function toggleReach(){if(!S||S.turn!==0||S.phase!=='turn')return;declare=!declare;reachSkipped=!declare;selected=-1;render()}
@@ -2325,7 +2262,6 @@ function showLayoutPreview(mode,n=4){
   S.phase='result';roundResult={wins:[{i:other,r:{score:120},amount:2600}],from:0,t:2,before,word:'ロン！'};
  }
  if(mode==='river-open'){
-  // The preview deliberately reveals every hand to test all four clearances.
   for(const p of players)if(p.h.length<9)p.h.push(pool.shift());
   S.phase='result';roundResult={wins:players.map((p,i)=>({i,r:{score:120}})),from:null};winHandsRevealed=true;$('table').classList.add('revealing');
  }
