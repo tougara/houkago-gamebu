@@ -6,10 +6,11 @@ export const VOICE_IDS=Object.freeze(['start','reach','ron','tsumo','title-black
 // Fetch small, locally hosted recordings ahead of the first gesture. Decode
 // after the same trusted Web Audio activation used for the original effects.
 export class VoiceBank {
- constructor(fetcher=url=>fetch(url)){
+ constructor(fetcher=url=>fetch(url),cv="ichika"){
   this.bytes=new Map();this.decoded=new Map();this.failed=new Set();
   for(const id of VOICE_IDS){
-   const url=new URL('./voices/'+id+'.mp3?v=55',import.meta.url);
+   const names={"kiho":["対局開始きほ","リーチきほ","ロンきほ","ツモきほ","ブラックリスト雀きほ","ボド雀きほ","みんなに自慢しちゃおうきほ"],"yudai":["対局開始！ゆ","リーチゆ","ロンゆ","ツモゆ","ブラックリスト雀！ゆ","ボド雀ゆ","当然の結果だ…ゆ"]};
+   const url=new URL(names[cv]?'../../'+encodeURIComponent(names[cv][VOICE_IDS.indexOf(id)])+'.m4a':'./voices/'+id+'.mp3?v=55',import.meta.url);
    this.bytes.set(id,Promise.resolve().then(()=>fetcher(url)).then(r=>{if(!r.ok)throw Error('Voice unavailable');return r.arrayBuffer()}).catch(()=>{this.failed.add(id);return null}));
   }
  }
@@ -99,6 +100,9 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
  const changed=()=>window.refreshBodojanSEButtons?.();
  const game=new GameAudio({voices:new VoiceBank(),enabled:()=>window.bodojanSEEnabled?.()!==false,unlockEnabled:()=>window.bodojanSEUnlockEnabled?.()!==false,visible:()=>!document.hidden,onStateChange:changed});
  window.BodojanSE=game;
+ const banks=new Map([['ichika',game.voices]]);
+ game.setCV=cv=>{if(!['ichika','kiho','yudai'].includes(cv))cv='ichika';if(!banks.has(cv))banks.set(cv,new VoiceBank(undefined,cv));if(game.voices!==banks.get(cv)){game.stopVoice();game.voices=banks.get(cv)}if(game.ready())game.voices.warm(game.player.context)};
+ game.setCV(window.bodojanAudioSettings?.()?.cv);
  game.setLevels(window.bodojanAudioSettings?.());
  // No autoplay: leave the AudioContext suspended until a real gesture.
  for(const event of ['pointerdown','pointerup','keydown','click'])document.addEventListener(event,e=>{
