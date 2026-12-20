@@ -104,7 +104,7 @@ const RESERVE=20000, OPENING=4500, AUTO_TSUMOGIRI=850;
 const player=(g,id)=>g.players.find(p=>p.id===id);
 const randomIndex=n=>{const a=new Uint32Array(1);const max=2**32-2**32%n;do{crypto.getRandomValues(a)}while(a[0]>=max);return a[0]%n};
 function secureShuffle(a){for(let i=a.length-1;i>0;i--){let j=randomIndex(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
-function validSettings(s){return !!s&&[0,1,2].includes(s.length)&&typeof s.multi==='boolean'&&[5,10,15].includes(s.limit)&&(s.furiten===undefined||typeof s.furiten==='boolean')}
+function validSettings(s){return !!s&&[0,1,2].includes(s.length)&&typeof s.multi==='boolean'&&[5,10,15,30,60,300].includes(s.limit)&&(s.furiten===undefined||typeof s.furiten==='boolean')}
 export function createBodojan(members,hostId,now=Date.now()){
  if(members.length<2||members.length>BODO_MAX)throw Error('2〜4人専用');
  const g={hostId,scoreVersion:2,phase:'setup',stamp:0,phaseStart:now,deadline:null,players:members.map((m,i)=>({id:m.id,name:m.name,avatar:i,score:START_POINTS,h:[],d:[],reach:false,reserve:RESERVE})),settings:{...SETUP_DEFAULT,seats:BODO_MAX},dealer:0,turn:0,moves:0,honba:0,roundHonba:0,roundMoves:0,serial:0,pot:0,wall:[],last:null,initialDealer:false,result:null,finished:false,ron:null};
@@ -124,7 +124,7 @@ function resizeCpuSeats(g,seats){
 function stage(g,phase,now,delay=null){g.phase=phase;g.stamp++;g.phaseStart=now;g.deadline=delay===null?null:now+delay}
 function opening(g,now){
  g.serial++;g.roundMoves=g.moves;g.roundHonba=g.honba??0;g.turn=g.dealer;g.wall=secureShuffle(deck());g.last=null;g.result=null;g.ron=null;g.initialDealer=true;
- for(const p of g.players){p.h=g.wall.splice(0,8);p.d=[];p.reach=false;p.furitenPassed=false;p.first=true;p.initial=waits(p.h).length>0;p.drawn=false;p.reserve=RESERVE}
+ for(const p of g.players){p.h=g.wall.splice(0,8);p.d=[];p.reach=false;p.furitenPassed=false;p.first=true;p.initial=waits(p.h).length>0;p.drawn=false;p.reserve=g.settings.limit>=60?0:RESERVE}
  g.players[g.dealer].h.push(g.wall.pop());g.players[g.dealer].drawn=true;
  stage(g,'opening',now,OPENING);
 }
