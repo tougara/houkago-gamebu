@@ -9,6 +9,7 @@ export const RON_BEAM_ITEM=Object.freeze(['ron-beam','ロン・ビーム','鋭�
 export const TILE_IDS=['select','draw','discard','deal','sort','reveal'];
 // Five cues that already work for their intended use stay exactly the same.
 export const KEPT_IDS=['button','draw-round','clock-end','rank','victory'];
+const DORA_SLOT_ITEM=Object.freeze(['dora-slot','ドラ・スロット','軽い機械音、牌の停止音、小さなベル',.98]);
 const changed={
  select:['指先のごく軽いカチッ。操作確定より小さく',.11],
  draw:['牌の側面が触れる音。小さく乾いたコトッ',.15],
@@ -26,7 +27,7 @@ const changed={
  clock:['高すぎない短い一音。毎秒繰り返しても邪魔しにくい',.15],
  score:['得点移動の約900msに沿う細かな刻み音',.93],
 };
-export const SE_GROUPS=V1_GROUPS.map(g=>({...g,items:g.items.flatMap(([id,name,description,duration])=>[[id,name,...(changed[id]??[description,duration])],...(id==='ron'?[RON_BEAM_ITEM]:[])])}));
+export const SE_GROUPS=V1_GROUPS.map(g=>({...g,items:g.items.flatMap(([id,name,description,duration])=>[[id,name,...(changed[id]??[description,duration])],...(id==='ron'?[RON_BEAM_ITEM]:id==='start'?[DORA_SLOT_ITEM]:[])])}));
 export const SE_ITEMS=SE_GROUPS.flatMap(g=>g.items);
 export const V1_ITEMS=V1_GROUPS.flatMap(g=>g.items);
 const itemFor=(id,version=2)=>(version===1?V1_ITEMS:SE_ITEMS).find(x=>x[0]===id);
@@ -107,6 +108,7 @@ export function renderSE(id,variant='standard',rate=44100,version=2) {
   // Each tile tips over for 550ms, with a 22ms stagger in the existing game.
   noise(.10,.29,.11,{low:140,high:2400,attack:.035,decay:.09});
   for(let i=0;i<9;i++){const at=.38+i*.022;tile(at,.60+rand()*.12);if(i===8)tile(at+.018,.32,'edge')}break;
+ case 'dora-slot':for(const at of [.06,.13,.205,.29,.385,.50,.65])tile(at,.18,'edge');tile(.80,.40);tone(.815,1568,.155,.16,{attack:.004,decay:.042});tone(.819,2349,.10,.045,{attack:.004,decay:.028});break;
  case 'start':rush(0,.44,.18);thud(.13,.77);tone(.15,195,.40,.15,{attack:.01,decay:.13,sweep:95});shine(.18,.38,.37,.8);break;
  case 'reach':rush(0,.63,.13);noise(.08,.17,.55,{low:600,high:7300,attack:.001,decay:.025});thud(.095,.55);shine(.10,.82,.40,1.12);break;
  case 'ron':thud(0,1.15);noise(0,.19,.65,{low:850,high:5800,decay:.035});rush(.035,.52,.24);tone(.01,177,.57,.29,{attack:.004,decay:.15,sweep:-110});tone(.055,330,.4,.13,{attack:.01,decay:.083,sweep:-185});break;
@@ -130,7 +132,7 @@ export function renderSE(id,variant='standard',rate=44100,version=2) {
  }
  // Relative peak levels are intentional: touch/draw are quiet, discard clear,
  // warnings audible, important cut-ins strong. Keep headroom even in rapid playback.
- const target={select:.24,draw:.36,discard:.61,deal:.39,sort:.36,stick:.39,reveal:.50,start:.62,reach:.67,ron:.82,'ron-beam':.72,tsumo:.78,role:.56,'role-high':.76,clock:.36,score:.39}[id];
+ const target={select:.24,draw:.36,discard:.61,deal:.39,sort:.36,stick:.39,reveal:.50,start:.62,reach:.67,ron:.82,'ron-beam':.72,tsumo:.78,role:.56,'role-high':.76,clock:.36,score:.39,'dora-slot':.27}[id];
  let peak=0;for(const x of out)peak=Math.max(peak,Math.abs(x));
  for(let i=0;i<out.length;i++)out[i]=out[i]*target/Math.max(peak,1e-8)*Math.min(1,i/(rate*.0005),(out.length-1-i)/(rate*.008));
  out[0]=out[out.length-1]=0;

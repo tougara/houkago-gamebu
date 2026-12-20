@@ -101,15 +101,16 @@ function makeState(v){
  // Placeholder values only reserve slots. paintStandingHand renders CPU/opponent
  // backs without a face unless the server publicly reveals the winning hand.
  const players=order.map((i,j)=>{const p=v.players[i];return {name:String(p.name||(j===0?session.name:'')||displayName(p.avatar)),avatar:p.avatar,cpu:!!p.cpu,cv:j===0?cv:p.cpu?onlineCpuVoices.get(p.id):(p.cv||'ichika'),score:p.score,h:p.hand?.slice()||Array(p.count).fill(0),d:p.d.map(x=>({...x})),reach:p.reach,drawn:p.drawn,first:!!p.first,initial:!!p.initial,furitenPassed:j===0&&!!v.myFuritenPassed}});
- const s={n,scoreVersion:v.scoreVersion??1,length:v.settings.length,limit:v.settings.limit,multi:v.settings.multi,furiten:v.settings.furiten??true,players,dealer:local(v.dealer),turn:local(v.turn),moves:v.moves,honba:v.honba??0,roundHonba:v.roundHonba??0,serial:v.serial,pot:v.pot,wall:Array(v.wallCount).fill(0),last:v.last?{...v.last,i:local(v.last.i)}:null,initialDealer:v.initialDealer,finished:v.finished,phase:v.phase==='opening'?'dealing':v.phase==='ron'?(v.myRon?'ron':'resolve'):v.phase};
- const result=r?{wins:r.wins.map(w=>({i:local(w.i),r:w.r,amount:w.amount})),from:r.from===null?null:local(r.from),t:r.t,before:order.map(i=>r.before[i]),word:r.word,roundDealer:Number.isInteger(r.roundDealer)?local(r.roundDealer):undefined,winPot:r.winPot,tenpai:r.tenpai?.map(local),repeat:r.repeat,finishReason:r.finishReason,finalPot:r.finalPot?{i:local(r.finalPot.i),amount:r.finalPot.amount}:null}:null;
+ const s={n,scoreVersion:v.scoreVersion??1,length:v.settings.length,limit:v.settings.limit,multi:v.settings.multi,furiten:v.settings.furiten??true,players,dealer:local(v.dealer),turn:local(v.turn),moves:v.moves,honba:v.honba??0,roundHonba:v.roundHonba??0,serial:v.serial,dora:v.dora,pot:v.pot,wall:Array(v.wallCount).fill(0),last:v.last?{...v.last,i:local(v.last.i)}:null,initialDealer:v.initialDealer,finished:v.finished,phase:v.phase==='opening'?'dealing':v.phase==='ron'?(v.myRon?'ron':'resolve'):v.phase};
+ const result=r?{wins:r.wins.map(w=>({i:local(w.i),r:w.r,amount:w.amount,baseAmount:w.baseAmount,doraCount:w.doraCount,doraBonus:w.doraBonus})),from:r.from===null?null:local(r.from),t:r.t,before:order.map(i=>r.before[i]),word:r.word,roundDealer:Number.isInteger(r.roundDealer)?local(r.roundDealer):undefined,winPot:r.winPot,tenpai:r.tenpai?.map(local),repeat:r.repeat,finishReason:r.finishReason,finalPot:r.finalPot?{i:local(r.finalPot.i),amount:r.finalPot.amount}:null}:null;
  return {s,result,local};
 }
 function showOpening(v,liveOpening){
  epoch++;stopGameSE();hideRoundBanner();stopLocalClock();clearRonBeam();resetWinHands();$('table').classList.remove('winhold');$('flash').classList.remove('show','startfx');closePop();
  const elapsed=Math.max(0,v.serverNow-v.phaseStart),plan=openingSchedule((v.deadline??(v.phaseStart+3300))-v.phaseStart);
  if(v.serial===1){lastPlayedDiscard=null;autoSent=''}
- S.phase='dealing';S.dealStep=Math.min(9,Math.max(0,Math.floor((elapsed-plan.dealAt)/dealInterval)+1));
+ S.phase='dealing';S.doraPending=liveOpening&&elapsed<plan.dealAt;
+ if(!S.doraPending){const badge=$('dora-hud');if(badge){badge.dataset.dora='';badge.classList.remove('dora-lock')}}S.dealStep=Math.min(9,Math.max(0,Math.floor((elapsed-plan.dealAt)/dealInterval)+1));
  selected=-1;inspectedColor=-1;declare=false;reachSkipped=false;tsumoSkipped=false;pending=null;handOptions=[];render();
  if(elapsed<plan.dealAt)showRoundBanner(plan.dealAt,elapsed);
  // Late or reconnecting clients resume the server timeline, never replay a

@@ -7,9 +7,9 @@ const rms=a=>Math.sqrt(a.reduce((s,x)=>s+x*x,0)/a.length);
 const peak=a=>a.reduce((s,x)=>Math.max(s,Math.abs(x)),0);
 function brightness(a){let dif=0,energy=0;for(let i=1;i<a.length;i++){dif+=(a[i]-a[i-1])**2;energy+=a[i]**2}return Math.sqrt(dif/energy)}
 function energyEnd(a,rate,fraction=.95){let total=a.reduce((s,x)=>s+x*x,0)*fraction,sum=0,i=0;while(i<a.length&&sum<total)sum+=a[i++]**2;return i/rate}
-test('review preserves the 20 comparison cues, adds one v2-only cue and retains five exact v1 waveforms',()=>{
- assert.deepEqual(SE_ITEMS.filter(x=>x[0]!=='ron-beam').map(x=>x[0]),V1_ITEMS.map(x=>x[0]));assert.equal(KEPT_IDS.length,5);
- assert.equal(SE_ITEMS.length,21);
+test('review preserves the 20 comparison cues, adds the v2-only cues and retains five exact v1 waveforms',()=>{
+ assert.deepEqual(SE_ITEMS.filter(x=>!['ron-beam','dora-slot'].includes(x[0])).map(x=>x[0]),V1_ITEMS.map(x=>x[0]));assert.equal(KEPT_IDS.length,5);
+ assert.equal(SE_ITEMS.length,22);
  for(const [id] of V1_ITEMS)for(const material of ['standard','soft']){
   const a=renderSE(id,material,44100,1),b=renderSE(id,material,44100,2);
   assert.deepEqual(a,v1(id,material));if(KEPT_IDS.includes(id))assert.deepEqual(a,b,id);else assert.notDeepEqual(a,b,id);

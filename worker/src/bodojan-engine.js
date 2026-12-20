@@ -79,6 +79,24 @@ function winPayments({n,dealer,honba=0,scoreVersion},winner,score,from){
 }
 function winAmount(state,winner,score,from){return winPayments(state,winner,score,from).reduce((a,v)=>a+v,0)}
 
+// IDs of the eight sub-tiles. The chosen ID is a marker, not a tile drawn from the wall.
+const DORA_TILES=Object.freeze([6,7,8,9,10,11,12,13]);
+function doraCount(hand,dora,ronTile){
+ return DORA_TILES.includes(dora)?hand.reduce((n,t)=>n+(t===dora),Number(ronTile===dora)):0;
+}
+function doraPayout(state,winner,score,from,hand,ronTile){
+ const payments=winPayments(state,winner,score,from);
+ const baseAmount=payments.reduce((a,v)=>a+v,0);
+ const count=doraCount(hand,state.dora,from==null?null:ronTile);
+ if(count){
+  // Apply 10% per actual tile to the role payment, not honba or riichi deposits.
+  const rolePayments=winPayments({...state,honba:0},winner,score,from);
+  for(let i=0;i<payments.length;i++)payments[i]+=Math.round(rolePayments[i]*count/10);
+ }
+ const amount=payments.reduce((a,v)=>a+v,0);
+ return {payments,amount,baseAmount,doraCount:count,doraBonus:amount-baseAmount};
+}
+
 // Shared CPU/server round progression. Scores are after ordinary win payments.
 function endRoundPlan({n,length,moves,honba,dealer,scores,pot},winnerSeats,tenpai=[]){
  const draw=winnerSeats.length===0;
@@ -96,7 +114,7 @@ function endRoundPlan({n,length,moves,honba,dealer,scores,pot},winnerSeats,tenpa
  }
  return {repeat,dealer:repeat?dealer:(dealer+n-1)%n,moves:nextMoves,honba:repeat||draw?(honba??0)+1:0,finished:!!finishReason,finishReason,finalPot};
 }
-export {NAMES,roles,deck,evaluate,waits,sortHand,isFuriten,ronWin,endRoundPlan,winPayments,winAmount,POINT_TABLE,START_POINTS,RIICHI_POINTS,initialPoints,reachCost};
+export {NAMES,roles,deck,DORA_TILES,doraCount,doraPayout,evaluate,waits,sortHand,isFuriten,ronWin,endRoundPlan,winPayments,winAmount,POINT_TABLE,START_POINTS,RIICHI_POINTS,initialPoints,reachCost};
 const SETUP_DEFAULT={length:1,multi:true,limit:15,furiten:false};
 // Rooms started under v0.36 keep their original rule for the rest of the match.
 const furitenEnabled=g=>g.settings.furiten??(g.phase!=='setup');
@@ -130,7 +148,7 @@ function assignCpuCVs(g){
 }
 function stage(g,phase,now,delay=null){g.phase=phase;g.stamp++;g.phaseStart=now;g.deadline=delay===null?null:now+delay}
 function opening(g,now){
- g.serial++;g.roundMoves=g.moves;g.roundHonba=g.honba??0;g.turn=g.dealer;g.wall=secureShuffle(deck());g.last=null;g.result=null;g.ron=null;g.initialDealer=true;
+ g.serial++;g.roundMoves=g.moves;g.roundHonba=g.honba??0;g.turn=g.dealer;g.wall=secureShuffle(deck());g.dora=g.scoreVersion===2?DORA_TILES[randomIndex(DORA_TILES.length)]:null;g.last=null;g.result=null;g.ron=null;g.initialDealer=true;
  for(const p of g.players){p.h=g.wall.splice(0,8);p.d=[];p.reach=false;p.furitenPassed=false;p.first=true;p.initial=waits(p.h).length>0;p.drawn=false;p.reserve=g.settings.limit>=60?0:RESERVE}
  g.players[g.dealer].h.push(g.wall.pop());g.players[g.dealer].drawn=true;
  stage(g,'opening',now,OPENING);
@@ -149,14 +167,14 @@ function settle(g,wins,from,t,now){
  const before=g.players.map(p=>p.score),n=g.players.length;
  g.roundMoves=g.moves;g.roundHonba=g.honba??0;
  const roundDealer=g.dealer,winPot=wins.length?g.pot:0;
- wins=wins.map(w=>{const payments=winPayments({n,dealer:g.dealer,honba:g.honba,scoreVersion:g.scoreVersion},w.i,w.r.score,from),amount=payments.reduce((a,v)=>a+v,0);payments.forEach((v,i)=>g.players[i].score-=v);g.players[w.i].score+=amount;return {...w,amount}});
+ wins=wins.map(w=>{const {payments,...payout}=doraPayout({...g,n},w.i,w.r.score,from,g.players[w.i].h,t);payments.forEach((v,i)=>g.players[i].score-=v);g.players[w.i].score+=payout.amount;return {...w,...payout}});
  if(wins.length){g.players[wins[0].i].score+=g.pot;g.pot=0}
  const tenpai=wins.length?[]:g.players.flatMap((p,i)=>waits(p.h).length?[i]:[]);
  const plan=endRoundPlan({n,length:g.settings.length,moves:g.moves,honba:g.honba,dealer:g.dealer,scores:g.players.map(p=>p.score),pot:g.pot},wins.map(w=>w.i),tenpai);
  const {repeat,finishReason,finalPot}=plan;
  g.dealer=plan.dealer;g.moves=plan.moves;g.honba=plan.honba;g.finished=plan.finished;
  if(finalPot){g.players[finalPot.i].score+=finalPot.amount;g.pot=0}
- g.result={wins:wins.map(w=>({i:w.i,r:w.r,amount:w.amount,hand:g.players[w.i].h.slice()})),from,t,before,tenpai,repeat,finishReason,finalPot,roundDealer,winPot,word:!wins.length?'流局':from===null?'ツモ！':wins.length===3?'トリプルロン！':wins.length===2?'ダブロン！':'ロン！'};
+ g.result={wins:wins.map(w=>({i:w.i,r:w.r,amount:w.amount,baseAmount:w.baseAmount,doraCount:w.doraCount,doraBonus:w.doraBonus,hand:g.players[w.i].h.slice()})),from,t,before,tenpai,repeat,finishReason,finalPot,roundDealer,winPot,word:!wins.length?'流局':from===null?'ツモ！':wins.length===3?'トリプルロン！':wins.length===2?'ダブロン！':'ロン！'};
  g.ron=null;stage(g,'result',now);
  // Do not let even the host jump over the shared win reveal.
  g.resultReadyAt=now+(!wins.length?1200:(wins.some(w=>w.r.score===600)?3100:2500)+(from===null?0:1000)+2400)+1000;
@@ -261,7 +279,7 @@ export function bodojanView(g,id,now=Date.now()){
  const myWin=mine?ownWin(g,i):null;
  const clock=mine&&!autoTsumogiri(g,i)?{start:g.phaseStart,deadline:g.deadline,reserve:p.reserve}:offer?{start:g.phaseStart,deadline:offer.deadline,reserve:p.reserve}:null;
  return {rematchSupported:true,phase:g.phase,stamp:g.stamp,phaseStart:g.phaseStart,serverNow:now,deadline:g.phase==='opening'||g.phase==='draw'?g.deadline:null,
-  scoreVersion:g.scoreVersion??1,settings:{...g.settings,furiten:furitenEnabled(g)},dealer:g.dealer,turn:g.turn,moves:g.moves,honba:g.honba??0,roundHonba:g.roundHonba??0,roundMoves:g.roundMoves,serial:g.serial,pot:g.pot,wallCount:g.wall.length,initialDealer:g.initialDealer,finished:g.finished,last:g.last?{...g.last}:null,
+  scoreVersion:g.scoreVersion??1,settings:{...g.settings,furiten:furitenEnabled(g)},dealer:g.dealer,turn:g.turn,moves:g.moves,honba:g.honba??0,roundHonba:g.roundHonba??0,roundMoves:g.roundMoves,serial:g.serial,dora:g.dora??null,pot:g.pot,wallCount:g.wall.length,initialDealer:g.initialDealer,finished:g.finished,last:g.last?{...g.last}:null,
   players:g.players.map((q,j)=>({id:q.id,name:q.name,cpu:!!q.cpu,avatar:q.avatar,cv:q.cv||'ichika',score:q.score,count:q.h.length,d:q.d.map(x=>({...x})),reach:q.reach,drawn:q.drawn, ...(j===i?{hand:q.h.slice(),first:!!q.first,initial:!!q.initial}:won.has(j)?{hand:won.get(j).slice()}: {})})),
-  myReserve:p.reserve,myFuritenPassed:furitenEnabled(g)&&!!p.furitenPassed,myClock:clock,myWin,myRon:offer?offer.r:null,result:g.result?{wins:g.result.wins.map(({i,r,amount})=>({i,r,amount})),from:g.result.from,t:g.result.t,before:g.result.before.slice(),word:g.result.word,roundDealer:g.result.roundDealer,winPot:g.result.winPot,tenpai:g.result.tenpai?.slice(),repeat:g.result.repeat,finishReason:g.result.finishReason,finalPot:g.result.finalPot?{...g.result.finalPot}:null}:null,resultReadyAt:g.resultReadyAt||null};
+  myReserve:p.reserve,myFuritenPassed:furitenEnabled(g)&&!!p.furitenPassed,myClock:clock,myWin,myRon:offer?offer.r:null,result:g.result?{wins:g.result.wins.map(({i,r,amount,baseAmount,doraCount,doraBonus})=>({i,r,amount,baseAmount,doraCount,doraBonus})),from:g.result.from,t:g.result.t,before:g.result.before.slice(),word:g.result.word,roundDealer:g.result.roundDealer,winPot:g.result.winPot,tenpai:g.result.tenpai?.slice(),repeat:g.result.repeat,finishReason:g.result.finishReason,finalPot:g.result.finalPot?{...g.result.finalPot}:null}:null,resultReadyAt:g.resultReadyAt||null};
 }

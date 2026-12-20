@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {webcrypto} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {BODO_ID,createBodojan,bodojanAction,bodojanView,advanceBodojan,deck,evaluate,waits,sortHand,isFuriten,ronWin,endRoundPlan,winPayments,winAmount,POINT_TABLE,START_POINTS,RIICHI_POINTS} from '../worker/src/bodojan-engine.js';
+import {BODO_ID,createBodojan,bodojanAction,bodojanView,advanceBodojan,deck,evaluate,waits,sortHand,isFuriten,ronWin,endRoundPlan,winPayments,winAmount,DORA_TILES,doraCount,doraPayout,POINT_TABLE,START_POINTS,RIICHI_POINTS} from '../worker/src/bodojan-engine.js';
 import {OnlineRoom} from '../worker/src/index.js';
 if(!globalThis.crypto)globalThis.crypto=webcrypto;
 const fresh=(n=4)=>createBodojan(Array.from({length:n},(_,i)=>({id:'p'+i,name:'人'+i})),'p0',1000);
@@ -889,4 +889,55 @@ test('mixed lobby retains real membership and alarms advance CPU turns without a
  g.deadline=Date.now()-1;await o.alarm();assert.equal(g.phase,'turn');assert.equal(g.deadline-g.phaseStart,750);
  g.deadline=Date.now()-1;await o.alarm();assert.equal(g.players[2].h.length,8);assert.ok(g.players[2].d.length===1);assert.equal(st.alarmAt,g.deadline);
  for(const socket of st.sockets){const v=socket.messages.at(-1).room.bodojan;assert.equal(v.players.filter(p=>p.hand).length,1);assert.equal(v.players.filter(p=>p.cpu).length,2)}
+});
+
+test('each modern round publishes one common sub-tile dora without removing any tiles',()=>{
+ const g=fresh();
+ assert.equal(act(g,0,'begin',{dora:0}),true);
+ const id=g.dora;
+ assert.ok(DORA_TILES.includes(id));
+ const all=g.wall.concat(...g.players.map(p=>p.h));
+ assert.equal(all.length,79);assert.equal(all.filter(t=>t===id).length,3);
+ for(const p of g.players)assert.equal(bodojanView(g,p.id).dora,id);
+ step(g);
+ assert.equal(bodojanView(g,'p0',g.phaseStart+500).dora,id);
+ const persisted=JSON.parse(JSON.stringify(g));
+ assert.equal(bodojanView(persisted,'p1').dora,id);
+});
+
+test('dora payout includes the ron tile, excludes wildcards and honba, and matches CPU math',()=>{
+ const html=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8');
+ const ctx=vm.createContext({module:{exports:{}}});
+ vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],ctx);
+ for(const n of [2,3,4])for(const from of [null,0])for(const dora of [6,7,14,null]){
+  const s={n,scoreVersion:2,dealer:0,honba:2,dora},hand=[6,6,14,1,1,1,2,2,...(from===null?[6]:[])];
+  const result=doraPayout(s,1,180,from,hand,6);
+  const base=winPayments(s,1,180,from),role=winPayments({...s,honba:0},1,180,from);
+  const count=dora===6?3:0;
+  assert.deepEqual(result.payments,base.map((x,i)=>x+role[i]*count/10));
+  assert.equal(result.doraCount,count);
+  assert.equal(result.amount,result.baseAmount+result.doraBonus);
+  ctx.args=[s,1,180,from,hand,6];
+  assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(doraPayout(...args))',ctx)),result);
+ }
+ assert.equal(doraCount([6,6,14],6,null),2);
+});
+
+test('online double ron settles dora separately by winner, preserving the pot and total points',()=>{
+ const g=fresh();act(g,0,'begin');step(g);g.dora=6;g.turn=g.dealer=0;g.honba=1;
+ g.players[0].h=[3,3,3,4,4,4,5,5,6];
+ g.players[1].h=[1,1,1,2,2,2,6,6];
+ g.players[2].h=[4,4,4,5,5,5,7,8];
+ g.players[3].h=[0,0,0,1,1,1,7,8];
+ g.players[1].reach=g.players[3].reach=true;
+ g.players[1].score-=1000;g.pot=1000;
+ const score1=evaluate(g.players[1].h.concat(6)).score,score3=evaluate(g.players[3].h.concat(6)).score;
+ const expect1=doraPayout({...g,n:4},1,score1,0,g.players[1].h,6);
+ const expect3=doraPayout({...g,n:4},3,score3,0,g.players[3].h,6);
+ assert.equal(act(g,0,'discard',{index:8,reach:false}),true);
+ step(g);assert.equal(g.phase,'ron');
+ assert.equal(act(g,1,'ron',{accept:true}),true);assert.equal(act(g,3,'ron',{accept:true}),true);
+ const v=bodojanView(g,'p0');assert.equal(v.phase,'result');
+ assert.deepEqual(v.result.wins.map(w=>[w.i,w.doraCount,w.doraBonus,w.amount]),[[3,1,expect3.doraBonus,expect3.amount],[1,3,expect1.doraBonus,expect1.amount]]);
+ assert.equal(v.result.winPot,1000);assert.equal(g.players.reduce((a,p)=>a+p.score,g.pot),100000);
 });
