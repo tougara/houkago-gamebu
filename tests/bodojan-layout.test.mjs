@@ -191,8 +191,15 @@ test('center status is in a flat foreground layer outside the isolated 3D scene'
  vm.runInContext(html.slice(html.indexOf('function fitCenterPanel('),html.indexOf('function sizeCenterPanel(')),ctx);
  assert.deepEqual(JSON.parse(JSON.stringify(vm.runInContext('fitCenterPanel({left:300,top:240,width:172,height:48},{left:10,top:80})',ctx))),{x:290,y:160,w:172,h:48});
  const slants=vm.runInContext("fitCenterSlants({w:172,h:48},{left:40,top:10},{left:10,top:110},{left:150,top:10},{left:180,top:110})",ctx);
- assert.ok(Math.abs(slants.l-14.4)<1e-9&&Math.abs(slants.r-14.4)<1e-9);
- assert.ok(Math.abs(slants.il-(48-2.8)*.3)<1e-9);
+ assert.ok(Math.abs(slants.l-4.3)<1e-9&&Math.abs(slants.r-4.3)<1e-9);
+ assert.ok(Math.abs(slants.il-4.3*(48-2.8)/48)<1e-9);
+ // Gentle trapezoid, even in a very compressed landscape viewport or on a tablet.
+ for(const [w,h,slope] of [[100,34,.1],[132,29,.75],[172,52,.3],[80,28,1.4],[172,45,0]]){
+  const sl=vm.runInContext(`fitCenterSlants({w:${w},h:${h}},{left:100,top:0},{left:${100-100*slope},top:100},{left:200,top:0},{left:${200+100*slope},top:100})`,ctx);
+  assert.ok(sl.l>=0&&sl.r>=0&&sl.l+sl.r<=w*.05+1e-9);
+  assert.ok(Math.abs(sl.l-sl.r)<1e-9);
+  assert.ok(sl.l/h<=slope*.55+1e-9);
+ }
 });
 test('role reference keeps the return and score tabs outside the only scroll region and permits swipes starting on tiles',()=>{
  assert.match(html,/class="role-tabs"[^\n]*<div class="reference-scroll"><div class="role-sheets">/);
@@ -264,4 +271,23 @@ test('round banner is deliberately above the flat felt center, has a distinct la
  const preview=readFileSync(new URL('./bodojan-viewport.html',import.meta.url),'utf8');
  assert.match(preview,/<option value="round-banner">局名テロップ<\/option>/);
  assert.match(preview,/<option value="all-last">オーラス演出<\/option>/);
+});
+
+test('river tile thickness scales with the face and follows the viewer after every seat and riichi rotation',()=>{
+ assert.match(html,/--river-depth-step:clamp\(calc\(var\(--rt,18px\)\*\.09\),1\.35px,calc\(var\(--rt,18px\)\*\.11\)\)/);
+ for(const [seat,dx,dy,rx,ry] of [
+  ['own','0px','var(--river-depth-step)','calc(-1 * var(--river-depth-step))','0px'],
+  ['top','0px','calc(-1 * var(--river-depth-step))','var(--river-depth-step)','0px'],
+  ['left','var(--river-depth-step)','0px','0px','var(--river-depth-step)'],
+  ['right','calc(-1 * var(--river-depth-step))','0px','0px','calc(-1 * var(--river-depth-step))']
+ ]){
+  if(seat==='own')assert.ok(html.includes('--dx:'+dx+';--dy:'+dy+';--depth-shadow:'));
+  else assert.ok(html.includes('--dx:'+dx+';--dy:'+dy+'}'));
+  assert.ok(html.includes('#plane #river-'+seat+' .tile.riichi{--dx:'+rx+';--dy:'+ry+'}'));
+ }
+ assert.match(html,/#plane #river-top \.river-row\{position:relative;z-index:var\(--river-row-layer\)\}/);
+ for(const rt of [5,10,15,30,55]){
+  const thickness=Math.max(rt*.09,Math.min(1.35,rt*.11))*4.5;
+  assert.ok(thickness/rt>=.39&&thickness/rt<=.50);
+ }
 });

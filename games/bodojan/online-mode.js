@@ -36,7 +36,7 @@ if(!session||!/^[A-Z2-9]{8}$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session
 }
 let room=null,g=null,socket=null,retry=0,retryTimer=null,leaving=false,busy=false,stamp=null,phase=null,serial=null;
 let autoSent='',avatarPicker=null,notice='',statusText='接続中',clockInterval=null,exitPrevious=null,lastPlayedDiscard=null,serverOffset=0,resync=false;
-const originalChoose=choose,originalTry=tryDiscard,originalReach=toggleReach,originalNext=nextRound,originalScore=showScoreResult,originalRoles=showRoles;
+const originalChoose=choose,originalTry=tryDiscard,originalReach=toggleReach,originalNext=nextRound,originalScore=showScoreResult,originalRoles=showRoles,originalSkipTsumo=skipTsumo;
 document.body.classList.add('online-mode','online-offline');
 const status=document.createElement('span');status.className='online-status';status.id='online-status';status.textContent=statusText;status.title='ルーム '+session.code;
 document.querySelector('.header-brand').append(status);
@@ -229,6 +229,8 @@ tryDiscard=i=>{if(!busy&&connected())originalTry(i)};
 discard=(index,reach)=>{if(S?.phase==='turn'&&S.turn===0)send('discard',{index,reach:!!reach})};
 resolveRon=accept=>{if(S?.phase==='ron')send('ron',{accept:!!accept})};
 claimTsumo=()=>{if(needsTsumoDecision())send('tsumo')};
+// Explicitly declining a winning draw after riichi sends the drawn tile, not a local simulation.
+skipTsumo=()=>{if(needsTsumoDecision()&&S.players[0].reach){discard(8,false);return}originalSkipTsumo()};
 toggleReach=()=>{if(!busy&&connected())originalReach()};
 toggleAuto=()=>{autoWin=!autoWin;if(S)render();autoDecision()};
 showScoreResult=()=>{originalScore();const b=$('scorenext');if(b&&!isHost()){b.textContent='ホストの進行待ち';b.onclick=()=>{b.disabled=true;b.textContent='ホストの進行待ち'}}};

@@ -143,6 +143,37 @@ class Stub{
 }
 const req=(path,body)=>new Request('https://internal'+path,{method:'POST',body:JSON.stringify(body)});
 function sock(id){return {messages:[],deserializeAttachment:()=>({id}),send(x){this.messages.push(JSON.parse(x))},close(){}}}
+
+test('riichi nonwinning draw automatically discards only the new tile in 850 ms, with no clock or reserve charge',()=>{
+ for(const n of [2,3,4]){
+  const g=fixture(n);act(g,0,'begin');step(g);
+  const p=g.players[0],before=sortHand(waiting.slice());
+  Object.assign(p,{h:before.slice(),reach:true,first:false,initial:false,drawn:false,reserve:12345});
+  Object.assign(g,{turn:0,phase:'draw',phaseStart:1000,deadline:1350,initialDealer:false,wall:[4,8]});
+  for(const q of g.players.slice(1))Object.assign(q,{reach:false,h:[3,4,5,6,7,8,9,10]});
+  step(g);assert.equal(g.phase,'turn');assert.equal(g.deadline-g.phaseStart,850);
+  assert.deepEqual(p.h,before.concat(8));assert.equal(bodojanView(g,'p0').myClock,null);assert.equal(bodojanView(g,'p0').myWin,null);
+  assert.equal(act(g,0,'discard',{index:0,reach:false}),false);assert.equal(advanceBodojan(g,g.deadline-1),false);
+  const stamp=g.stamp;assert.equal(advanceBodojan(g,g.deadline+40000),true);
+  assert.deepEqual(p.h,before);assert.deepEqual(p.d.at(-1),{t:8,riichi:false});assert.equal(p.reserve,12345);
+  assert.equal(act(g,0,'discard',{index:8,reach:false,stamp}),false);
+  assert.equal(g.phase,'draw');assert.equal(g.turn,n-1);assert.equal(g.wall.length,1);
+ }
+});
+test('riichi winning draw preserves the choice and normal clock; manual skip discards only the winning draw',()=>{
+ for(const claim of [true,false]){
+  const g=fixture(2);act(g,0,'begin');step(g);
+  const p=g.players[0];Object.assign(p,{h:waiting.slice(),reach:true,first:false,initial:false,drawn:false,reserve:20000});
+  Object.assign(g,{turn:0,phase:'draw',phaseStart:1000,deadline:1350,initialDealer:false,wall:[4,2]});
+  g.players[1].reach=false;g.players[1].h=[3,4,5,6,7,8,9,10];
+  step(g);assert.ok(bodojanView(g,'p0').myWin);assert.ok(bodojanView(g,'p0').myClock);
+  assert.equal(g.deadline-g.phaseStart,35000);assert.equal(advanceBodojan(g,g.phaseStart+850),false);
+  assert.equal(act(g,0,'discard',{index:0,reach:false}),false);
+  if(claim){assert.ok(act(g,0,'tsumo'));assert.equal(g.phase,'result');assert.equal(g.result.wins[0].i,0)}
+  else{assert.ok(act(g,0,'discard',{index:8,reach:false}));assert.deepEqual(p.h,waiting);assert.deepEqual(p.d.at(-1),{t:2,riichi:false})}
+ }
+});
+
 test('Worker lobby, authentication boundaries, per-socket privacy, alarms, stop, join cap',async()=>{
  const st=new Stub(),o=st.room;
  const a=await (await o.fetch(req('/create',{code:'ABCD2345',name:'Host',gameId:BODO_ID}))).json();assert.equal(a.room.maxPlayers,4);
@@ -193,6 +224,26 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
   return {audioLog,disconnect(){socket.onclose({code:1006})},inspection(hand,river){handTiles=inspectionTiles(hand);riverTiles=inspectionTiles(river)},matches:()=>riverTiles.filter(el=>el.classSet.has('match-discard')).map(el=>+el.dataset.tile),inspected:()=>handTiles.filter(el=>el.classSet.has('inspect-color')).map(el=>+el.dataset.tile),tapTitle:()=>listeners.get('click')({target:title}),storage,get,run:expression=>vm.runInContext(expression,context),fireTimer(ms){const j=timers.findLastIndex(t=>t.ms===ms);assert.ok(j>=0,'missing timer '+ms);timers.splice(j,1)[0].fn()},send:(g,elapsed=g.phase==='result'?8000:0)=>socket.onmessage({data:JSON.stringify({type:'room',room:{code:'ABCD2345',phase:'bodojan',hostId:'p0',members:g.players.filter(p=>!p.cpu).map(p=>({id:p.id,name:p.name,connected:true})),bodojan:bodojanView(g,id,g.phaseStart+elapsed)}})}),sent:()=>socket.sent};
  }
  const g=fixture(4),browsers=g.players.map(p=>browser(p.id));
+ for(const edition of ['blacklist','classic']){
+  const local=browser('local',false,'?edition='+edition);
+  const setup=`epoch++;S={n:2,scoreVersion:2,length:1,limit:15,moves:0,honba:0,dealer:0,turn:0,serial:1,phase:'draw',pot:1000,wall:[4],players:[{name:'あなた',avatar:0,score:24000,h:[0,0,0,1,1,1,2,2,8],d:[],reach:true,first:false,initial:false,drawn:true},{name:'CPU 1',avatar:1,score:25000,h:[3,4,5,6,7,8,9,10],d:[],reach:false}]};reserveMs=20000;enterTurn()`;
+  local.run(setup);assert.ok(local.run('autoTsumogiriPending()'));assert.equal(local.run('!!clockRun'),false);
+  local.run('choose(0);choose(8);tryDiscard(8)');assert.equal(local.run('S.players[0].h.length'),9);
+  local.fireTimer(850);assert.deepEqual([...local.run('S.players[0].h')],waiting);assert.equal(local.run('S.players[0].d[0].t'),8);assert.equal(local.run('reserveMs'),20000);
+  local.run(setup.replace('2,2,8]','2,2,2]'));assert.ok(local.run('needsTsumoDecision()'));assert.ok(local.run('!!clockRun'));
+  local.run('skipTsumo()');assert.deepEqual([...local.run('S.players[0].h')],waiting);assert.equal(local.run('S.players[0].d[0].t'),2);
+  const g=fixture(2),online=browser('p0',true,'?online=1&room=ABCD2345&edition='+edition);act(g,0,'begin');step(g);
+  Object.assign(g.players[0],{h:waiting.slice(),reach:true,first:false,initial:false,drawn:false,reserve:20000});
+  Object.assign(g,{turn:0,phase:'draw',phaseStart:1000,deadline:1350,initialDealer:false,wall:[4,8]});
+  g.players[1].reach=false;g.players[1].h=[3,4,5,6,7,8,9,10];
+  online.send(g);step(g);online.send(g);assert.ok(online.run('autoTsumogiriPending()'));assert.equal(online.run('!!clockRun'),false);
+  online.run('choose(0);choose(8);tryDiscard(8)');assert.equal(online.sent().length,0);
+  step(g);online.send(g);assert.equal(online.run('S.players[0].h.length'),8);assert.equal(online.run('S.players[0].d.at(-1).t'),8);
+  Object.assign(g,{turn:0,phase:'draw',deadline:g.phaseStart+350,wall:[4,2]});step(g);online.send(g);
+  assert.ok(online.run('needsTsumoDecision()'));assert.ok(online.run('!!clockRun'));online.run('skipTsumo()');
+  assert.equal(online.sent().at(-1).action,'discard');assert.equal(online.sent().at(-1).index,8);
+ }
+
  // Audio routes use exactly the same local engine and confirmed online state.
  const audioLocal=browser('local',false);
  audioLocal.run('sound=true');

@@ -100,7 +100,7 @@ export {NAMES,roles,deck,evaluate,waits,sortHand,isFuriten,ronWin,endRoundPlan,w
 const SETUP_DEFAULT={length:1,multi:true,limit:15,furiten:false};
 // Rooms started under v0.36 keep their original rule for the rest of the match.
 const furitenEnabled=g=>g.settings.furiten??(g.phase!=='setup');
-const RESERVE=20000, OPENING=4500;
+const RESERVE=20000, OPENING=4500, AUTO_TSUMOGIRI=850;
 const player=(g,id)=>g.players.find(p=>p.id===id);
 const randomIndex=n=>{const a=new Uint32Array(1);const max=2**32-2**32%n;do{crypto.getRandomValues(a)}while(a[0]>=max);return a[0]%n};
 function secureShuffle(a){for(let i=a.length-1;i>0;i--){let j=randomIndex(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -129,7 +129,9 @@ function opening(g,now){
  stage(g,'opening',now,OPENING);
 }
 function ownWin(g,i){const p=g.players[i];if(p.h.length!==9)return null;const initial=g.initialDealer&&i===g.dealer;return initial||p.reach||(p.first&&p.initial)?evaluate(p.h,initial):null}
-function turn(g,now){const p=g.players[g.turn];stage(g,'turn',now,p.cpu?750:g.settings.limit*1000+p.reserve)}
+// An authoritative short turn after riichi, including when the human socket is offline.
+function autoTsumogiri(g,i){const p=g.players[i];return p.reach&&p.h.length===9&&!ownWin(g,i)}
+function turn(g,now){const p=g.players[g.turn];stage(g,'turn',now,p.cpu?750:autoTsumogiri(g,g.turn)?AUTO_TSUMOGIRI:g.settings.limit*1000+p.reserve)}
 function charge(g,p,now){p.reserve=Math.max(0,p.reserve-Math.max(0,now-g.phaseStart-g.settings.limit*1000))}
 function skipToDraw(g,from,now,delay=350){
  g.ron=null;
@@ -166,7 +168,7 @@ function drop(g,idx,reach,now){
  const n=g.players.length,i=g.turn,p=g.players[i];
  if(!Number.isInteger(idx)||idx<0||idx>=p.h.length||p.h.length!==9||typeof reach!=='boolean'||(p.reach&&idx!==8))return false;
  if(reach&&(p.reach||p.score<reachCost(g)||!waits(p.h.filter((_,j)=>j!==idx)).length))return false;
- charge(g,p,now);const t=p.h.splice(idx,1)[0];sortHand(p.h);p.drawn=false;p.first=false;g.initialDealer=false;
+ if(!autoTsumogiri(g,i))charge(g,p,now);const t=p.h.splice(idx,1)[0];sortHand(p.h);p.drawn=false;p.first=false;g.initialDealer=false;
  if(reach){p.score-=reachCost(g);g.pot+=reachCost(g);p.reach=true}
  p.d.push({t,riichi:reach});g.last={i,t,riichi:reach};
  const offers=[];
@@ -248,9 +250,10 @@ export function bodojanView(g,id,now=Date.now()){
  if(!g)return null;const i=g.players.findIndex(p=>p.id===id);if(i<0)return null;
  const p=g.players[i],offer=g.phase==='ron'?g.ron.offers.find(o=>o.i===i&&o.answer===null):null;
  const mine=g.phase==='turn'&&g.turn===i,won=new Map((g.result?.wins||[]).map(w=>[w.i,w.hand]));
- const clock=mine?{start:g.phaseStart,deadline:g.deadline,reserve:p.reserve}:offer?{start:g.phaseStart,deadline:offer.deadline,reserve:p.reserve}:null;
+ const myWin=mine?ownWin(g,i):null;
+ const clock=mine&&!autoTsumogiri(g,i)?{start:g.phaseStart,deadline:g.deadline,reserve:p.reserve}:offer?{start:g.phaseStart,deadline:offer.deadline,reserve:p.reserve}:null;
  return {rematchSupported:true,phase:g.phase,stamp:g.stamp,phaseStart:g.phaseStart,serverNow:now,deadline:g.phase==='opening'||g.phase==='draw'?g.deadline:null,
   scoreVersion:g.scoreVersion??1,settings:{...g.settings,furiten:furitenEnabled(g)},dealer:g.dealer,turn:g.turn,moves:g.moves,honba:g.honba??0,roundHonba:g.roundHonba??0,roundMoves:g.roundMoves,serial:g.serial,pot:g.pot,wallCount:g.wall.length,initialDealer:g.initialDealer,finished:g.finished,last:g.last?{...g.last}:null,
   players:g.players.map((q,j)=>({id:q.id,name:q.name,cpu:!!q.cpu,avatar:q.avatar,score:q.score,count:q.h.length,d:q.d.map(x=>({...x})),reach:q.reach,drawn:q.drawn, ...(j===i?{hand:q.h.slice(),first:!!q.first,initial:!!q.initial}:won.has(j)?{hand:won.get(j).slice()}: {})})),
-  myReserve:p.reserve,myFuritenPassed:furitenEnabled(g)&&!!p.furitenPassed,myClock:clock,myWin:mine?ownWin(g,i):null,myRon:offer?offer.r:null,result:g.result?{wins:g.result.wins.map(({i,r,amount})=>({i,r,amount})),from:g.result.from,t:g.result.t,before:g.result.before.slice(),word:g.result.word,roundDealer:g.result.roundDealer,winPot:g.result.winPot,tenpai:g.result.tenpai?.slice(),repeat:g.result.repeat,finishReason:g.result.finishReason,finalPot:g.result.finalPot?{...g.result.finalPot}:null}:null,resultReadyAt:g.resultReadyAt||null};
+  myReserve:p.reserve,myFuritenPassed:furitenEnabled(g)&&!!p.furitenPassed,myClock:clock,myWin,myRon:offer?offer.r:null,result:g.result?{wins:g.result.wins.map(({i,r,amount})=>({i,r,amount})),from:g.result.from,t:g.result.t,before:g.result.before.slice(),word:g.result.word,roundDealer:g.result.roundDealer,winPot:g.result.winPot,tenpai:g.result.tenpai?.slice(),repeat:g.result.repeat,finishReason:g.result.finishReason,finalPot:g.result.finalPot?{...g.result.finalPot}:null}:null,resultReadyAt:g.resultReadyAt||null};
 }
