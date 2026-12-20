@@ -1331,6 +1331,17 @@ body[data-edition="classic"] .inventory-group{background:#2b424c;border-color:#7
 .wait-detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(42px,1fr));gap:8px;margin:12px 0}
 #panel .wait-detail-grid .tile{width:clamp(32px,9vw,52px);height:auto;aspect-ratio:.72}
 #panel .wait-detail-grid .waitchip{font-size:11px}
+
+.online-lobby .online-self-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(76px,28%);gap:5px}
+.online-lobby .online-self-row .online-player{width:100%;min-width:0}
+.online-lobby .online-title{justify-content:center;text-align:center}
+.online-lobby .online-head{grid-template-columns:minmax(0,1fr)}
+.online-lobby .online-head-actions{width:100%;max-width:none}
+.online-lobby .online-players{grid-template-columns:repeat(3,minmax(0,1fr))}
+.online-lobby .online-players .online-player{min-width:0;overflow:hidden}
+.online-lobby .online-players .online-player .avatar{width:clamp(22px,7vw,40px)}
+.online-lobby .online-settings-card{border:1px solid #637f76;border-radius:8px;padding:6px;background:#253d3a}
+.online-lobby .online-settings-card>b{color:#ffe2a0;display:block;margin-bottom:4px}
 </style></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.63</small></b><span id="round">CPU試遊版</span></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="showRules()">ルール</button> <button onclick="openGameSettings()">設定／終了</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
 const COLORS=['#e34444','#36a7c5','#ef87b5','#9861cb','#d9b52c','#38a064','#3064ce','#ed9136','#8c2748','#969696'];
 const C=[0,1,2,3,4,5,6,6,6,7,7,7,8,8,9];
@@ -1615,7 +1626,7 @@ function decisionPoints(r){return winAmount(S,0,r.score,S.phase==='ron'?pending.
 window.bodojanSEEnabled=()=>sound;
 window.bodojanSEUnlockEnabled=()=>sound;
 let clockSEKey=null,clockSESeen=new Set(),scoreSERef=null,scoreRankSERef=null,finalSERef=null;
-function playSE(id,step=null,voice=['start','reach','ron','tsumo'].includes(id)?id:null){if(sound){if(voice&&audioPrefs.voice)window.BodojanBGM?.duck();window.BodojanSE?.play(id,step,false,voice)}}
+function playSE(id,step=null,voice=['start','reach','ron','tsumo'].includes(id)?id:null,eventCV=null){if(sound){if(voice&&audioPrefs.voice)window.BodojanBGM?.duck();window.BodojanSE?.play(id,step,false,voice,eventCV)}}
 function playTitleVoice(){if(sound){if(audioPrefs.voice)window.BodojanBGM?.duck(classicEdition?1000:1700);window.BodojanSE?.playVoice(classicEdition?'title-classic':'title-blacklist')}}
 function showTitleEntry(){
  // The entry always introduces Blacklist. Actual online links and test views
@@ -1658,7 +1669,7 @@ try{const saved=JSON.parse(localStorage.getItem('bodojan.audio')||'{}');for(cons
 window.bodojanAudioSettings=()=>({...audioPrefs,bgmEnabled,cv});
 window.bodojanBGMState=()=>({classic:classicEdition,phase:S?.phase??null,reach:!!S?.players?.some(p=>p.reach),connected:!document.body.classList.contains('online-offline'),entry:!!$('titleGate'),preview:roleTestMode||!!roleTestParams.get('layoutTest')});
 function saveAudioSettings(){try{localStorage.setItem('bodojan.audio',JSON.stringify({...audioPrefs,enabled:sound,bgmEnabled,cv}))}catch{}window.BodojanSE?.setLevels?.(audioPrefs);window.BodojanBGM?.setSettings(window.bodojanAudioSettings())}
-function setCV(value){if(!['ichika','kiho','yudai'].includes(value))return;cv=value;for(const id of ['homeCV','cvSelect'])if($(id))$(id).value=cv;saveAudioSettings();window.BodojanSE?.setCV?.(cv);window.BodojanSE?.gesture();}
+function setCV(value){if(!['ichika','kiho','yudai'].includes(value))return;cv=value;for(const id of ['homeCV','cvSelect','onlineCV'])if($(id))$(id).value=cv;saveAudioSettings();window.BodojanSE?.setCV?.(cv);window.BodojanSE?.gesture();window.bodoSyncCV?.();}
 function setAudioLevel(key,value){if(!(key in AUDIO_DEFAULTS))return;audioPrefs[key]=Math.max(0,Math.min(100,Math.round(Number(value)||0)));let out=$('audio-value-'+key);if(out)out.textContent=audioPrefs[key]+'%';saveAudioSettings()}
 function refreshAudioPreview(){document.querySelectorAll('[data-se-preview]').forEach(b=>b.disabled=!sound)}
 function toggleBGM(b){bgmEnabled=!bgmEnabled;b.textContent=bgmEnabled?'BGM ON':'BGM OFF';b.setAttribute('aria-pressed',String(bgmEnabled));saveAudioSettings();refreshAudioPreview();if(bgmEnabled)window.BodojanBGM?.gesture()}
@@ -1686,7 +1697,7 @@ function clockCue(key,c){
  clockSESeen.add(tick);playSE(tick==='end'?'clock-end':'clock');
 }
 function later(fn,ms){let e=epoch;setTimeout(()=>{if(e===epoch)fn()},ms)}
-function flash(t,i=null,special=false,audible=true){let f=$('flash');f.style.setProperty('--flash-length',Math.max(2,Array.from(t).length));f.innerHTML=(i!==null&&S?avatar(S.players[i].avatar):'')+'<span>'+t+'</span>';f.className=(special?'specialfx':t.includes('リーチ')?'reachfx':'');void f.offsetWidth;f.classList.add('show');if(audible){const cue=t.includes('ロン')?'ron':t.includes('ツモ')?'tsumo':t.includes('リーチ')?'reach':t.includes('流局')?'draw-round':'start';playSE(cue);if(cue==='reach')later(()=>playSE('stick'),700)}}
+function flash(t,i=null,special=false,audible=true){let f=$('flash');f.style.setProperty('--flash-length',Math.max(2,Array.from(t).length));f.innerHTML=(i!==null&&S?avatar(S.players[i].avatar):'')+'<span>'+t+'</span>';f.className=(special?'specialfx':t.includes('リーチ')?'reachfx':'');void f.offsetWidth;f.classList.add('show');if(audible){const cue=t.includes('ロン')?'ron':t.includes('ツモ')?'tsumo':t.includes('リーチ')?'reach':t.includes('流局')?'draw-round':'start';playSE(cue,null,['start','reach','ron','tsumo'].includes(cue)?cue:null,i!==null&&S?S.players[i]?.cv:null);if(cue==='reach')later(()=>playSE('stick'),700)}}
 function tile(t,cl='',attr='',river=false){let a=TYPES[t],name=displayName(a.n);return '<div class="tile '+cl+'" '+attr+' data-tile="'+t+'" style="--name-chars:'+name.length+';--c:'+COLORS[a.c]+'" title="'+name+'">'+(river?'<div class="river-face">':'')+'<div class="art"><img draggable="false" src="'+ART[a.n]+'" alt=""></div><span class="name">'+name+'</span>'+(river?'</div><i class="river-side front"></i><i class="river-side rear"></i><i class="river-side left"></i><i class="river-side right"></i>':'')+'</div>'}
 function riverTile(t,cl=''){return tile(t,cl,'',true)}
 
@@ -2098,4 +2109,4 @@ const layoutMode=roleTestParams.get('layoutTest');
 if(layoutMode&&roleTestParams.has('edition')){classicEdition=roleTestParams.get('edition')==='classic';refreshPresentation()}
 if(roleTestMode){showRoleTestMenu();const requested=roleTestParams.get('role');if(requested!==null&&/^\d+$/.test(requested))playRoleTest(+requested)}else if(roleTestParams.get('online')!=='1'&&['clock','reach','ron','tsumo','flash','score','dense','side-win','intro','final','round-banner','all-last'].includes(layoutMode))showLayoutPreview(layoutMode,+roleTestParams.get('players'));else if(roleTestParams.get('online')==='1'||layoutMode)home();else showTitleEntry();
 if(!roleTestMode&&typeof requestIdleCallback==='function')requestIdleCallback(()=>{if(!S)roleTargets()});
-</script><script src="../../online/config.js"></script><script src="online-mode.js?v=63"></script><script type="module" src="game-audio.mjs?v=56"></script><script type="module" src="bgm.mjs?v=63"></script></body></html>
+</script><script src="../../online/config.js"></script><script src="online-mode.js?v=57"></script><script type="module" src="game-audio.mjs?v=57"></script><script type="module" src="bgm.mjs?v=63"></script></body></html>
