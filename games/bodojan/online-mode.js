@@ -163,7 +163,7 @@ function receive(nextRoom){
   return
  }
  if(g.phase==='end'){epoch++;stopLocalClock();closePop();if(restoring)finalSERef=S;originalNext();return}
- if((modal==='role-detail'||isAudioModal())&&(S.phase==='ron'||S.phase==='turn'&&S.turn===0))closePop();
+ if((S.phase==='ron'&&(!previous?.myRon||restoring))||(S.phase==='turn'&&S.turn===0&&(restoring||previous?.phase!=='turn'||previous?.turn!==g.turn)))closeReferenceForDecision();
  if(changed){epoch++;stopLocalClock();if(!isRoleModal()&&!isAudioModal()&&modal!=='online-exit')closePop();if(newRound||previous?.phase==='opening'){hideRoundBanner();$('flash').classList.remove('show','startfx');clearRonBeam();resetWinHands();$('table').classList.remove('winhold')}
   selected=-1;declare=false;reachSkipped=false;tsumoSkipped=false;pending=null;handOptions=[];autoSent='';
  }
@@ -216,11 +216,15 @@ finalReplayState=()=>{
  if(!isHost())return {...base,label:'ホストの再戦待ち'};
  if(!connected())return {...base,label:'再接続待ち'};
  if(!g?.rematchSupported)return {...base,label:'サーバー更新待ち'};
- if(!room?.members.every(m=>m.connected))return {...base,label:'全員の接続待ち'};
+ const offline=(room?.members||[]).filter(m=>!m.connected);
+ if(offline.length){
+  const names=offline.map(m=>g.players.find(p=>p.id===m.id)?.name||m.name||'参加者');
+  return {...base,label:'全員の接続待ち',detail:'再接続を待っています：'+names.join('、')};
+ }
  if(busy)return {...base,label:'再戦準備中…'};
  return {...base,disabled:false,label:notice?'再戦を再試行':'もう一度対局'};
 };
-function refreshFinalActions(){if(modal!=='end')return;const b=$('final-rematch');if(!b)return;let a=finalReplayState();b.textContent=a.label;b.disabled=a.disabled;b.title=notice||a.label}
+function refreshFinalActions(){if(modal!=='end')return;const b=$('final-rematch');if(!b)return;let a=finalReplayState();b.textContent=a.label;b.disabled=a.disabled;b.title=notice||a.label;const note=$('final-rematch-note'),detail=a.detail||'';if(note&&note.textContent!==detail)note.textContent=detail}
 rematch=()=>{if(modal!=='end'||g?.phase!=='end'||finalReplayState().disabled)return;if(send('rematch'))refreshFinalActions()};
 
 showRoles=(...args)=>{originalRoles(...args)};
