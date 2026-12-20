@@ -187,7 +187,7 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
   const get=id=>{if(!nodes.has(id))nodes.set(id,new El());return nodes.get(id)};
   let socket=null;
   class Socket{static OPEN=1;constructor(){socket=this;this.readyState=1;this.sent=[]}send(x){this.sent.push(JSON.parse(x))}close(){}}
-  const context={console,document:{getElementById:get,createElement:()=>new El(),body:Object.assign(new El(),{dataset:{}}),addEventListener(name,fn){listeners.set(name,fn)},querySelectorAll:queryTiles,querySelector:s=>s==='.header-brand'||s.startsWith('header button')?get(s):null},window:{addEventListener(){},HOUKAGO_ONLINE_API_URL:'https://example.com',BodojanSE:{play:(id,step)=>audioLog.push([id,step]),stop(){},gesture(){audioReady=true},ready(){return audioReady}}},localStorage:{getItem(){return null}},sessionStorage:{getItem(k){return k==='houkago-online-session-v1'?JSON.stringify({code:'ABCD2345',id,token:'a'.repeat(64)}):storage.get(k)||null},setItem(k,v){storage.set(k,v)},removeItem(k){storage.delete(k)}},location:{search,replace(){}},URLSearchParams,WebSocket:Socket,matchMedia:()=>({matches:true}),setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},clearTimeout(){},setInterval:()=>1,clearInterval(){},innerWidth:688,innerHeight:294,confirm:()=>true};
+  const context={console,document:{getElementById:get,createElement:()=>new El(),body:Object.assign(new El(),{dataset:{}}),addEventListener(name,fn){listeners.set(name,fn)},querySelectorAll:queryTiles,querySelector:s=>s==='.header-brand'||s.startsWith('header button')?get(s):null},window:{addEventListener(){},HOUKAGO_ONLINE_API_URL:'https://example.com',BodojanSE:{play:(id,step,preview,voice)=>audioLog.push([id,step,voice]),stop(){},gesture(){audioReady=true},ready(){return audioReady}}},localStorage:{getItem(){return null}},sessionStorage:{getItem(k){return k==='houkago-online-session-v1'?JSON.stringify({code:'ABCD2345',id,token:'a'.repeat(64)}):storage.get(k)||null},setItem(k,v){storage.set(k,v)},removeItem(k){storage.delete(k)}},location:{search,replace(){}},URLSearchParams,WebSocket:Socket,matchMedia:()=>({matches:true}),setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},clearTimeout(){},setInterval:()=>1,clearInterval(){},innerWidth:688,innerHeight:294,confirm:()=>true};
   vm.createContext(context);vm.runInContext(cpu,context);if(isOnline)vm.runInContext(online,context);vm.runInContext('sound=false',context);
   const title=new El();title.closest=()=>title;
   return {audioLog,disconnect(){socket.onclose({code:1006})},inspection(hand,river){handTiles=inspectionTiles(hand);riverTiles=inspectionTiles(river)},matches:()=>riverTiles.filter(el=>el.classSet.has('match-discard')).map(el=>+el.dataset.tile),inspected:()=>handTiles.filter(el=>el.classSet.has('inspect-color')).map(el=>+el.dataset.tile),tapTitle:()=>listeners.get('click')({target:title}),storage,get,run:expression=>vm.runInContext(expression,context),fireTimer(ms){const j=timers.findLastIndex(t=>t.ms===ms);assert.ok(j>=0,'missing timer '+ms);timers.splice(j,1)[0].fn()},send:(g,elapsed=g.phase==='result'?8000:0)=>socket.onmessage({data:JSON.stringify({type:'room',room:{code:'ABCD2345',phase:'bodojan',hostId:'p0',members:g.players.filter(p=>!p.cpu).map(p=>({id:p.id,name:p.name,connected:true})),bodojan:bodojanView(g,id,g.phaseStart+elapsed)}})}),sent:()=>socket.sent};
@@ -197,17 +197,24 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  const audioLocal=browser('local',false);
  audioLocal.run('sound=true');
  for(const [id,value] of Object.entries({count:'4',limit:'15',length:'1',multi:'1',furiten:'0'}))audioLocal.get(id).value=value;
- audioLocal.run('start();S.dealer=0');assert.deepEqual(audioLocal.audioLog.map(x=>x[0]),['start']);
- audioLocal.fireTimer(2300);audioLocal.fireTimer(160);
+ audioLocal.run('start();S.dealer=0');assert.deepEqual(audioLocal.audioLog,[['start',null,null]]);
+ audioLocal.fireTimer(2300);assert.match(audioLocal.get('round-banner').innerHTML,/東一局.*0本場/);assert.equal(audioLocal.get('round-banner').classSet.has('hide'),false);
+ assert.equal(audioLocal.audioLog.filter(x=>x[2]==='start').length,0);audioLocal.fireTimer(1150);assert.equal(audioLocal.get('round-banner').classSet.has('hide'),true);
  for(let j=1;j<9;j++)audioLocal.fireTimer(110);
  assert.deepEqual(audioLocal.audioLog.filter(x=>x[0]==='deal').map(x=>x[1]),[0,1,2,3,4,5,6,7,8]);
- audioLocal.fireTimer(210);audioLocal.fireTimer(450);audioLocal.fireTimer(1400);
- assert.deepEqual(audioLocal.audioLog.map(x=>x[0]),['start',...Array(9).fill('deal'),'sort']);
+ audioLocal.fireTimer(210);assert.equal(audioLocal.audioLog.filter(x=>x[2]==='start').length,0);audioLocal.fireTimer(450);assert.equal(audioLocal.get('flash').innerHTML,'<span>対局開始</span>');assert.equal(audioLocal.audioLog.at(-1)[2],'start');audioLocal.fireTimer(1750);
+ assert.deepEqual(audioLocal.audioLog.map(x=>x[0]),['start',...Array(9).fill('deal'),'sort','start']);
  audioLocal.run('reachSkipped=true;tsumoSkipped=true;choose(0);choose(0)');
  assert.deepEqual(audioLocal.audioLog.slice(-2).map(x=>x[0]),['select','discard']);
  audioLocal.run("clockCue('test',{base:5});clockCue('test',{base:5});clockCue('test',{base:4});clockCue('test',{extra:true,reserve:5});clockCue('test',{expired:true});clockCue('test',{expired:true})");
  assert.deepEqual(audioLocal.audioLog.slice(-4).map(x=>x[0]),['clock','clock','clock','clock-end']);
  audioLocal.run("sound=false;playSE('ron')");assert.equal(audioLocal.audioLog.at(-1)[0],'clock-end');
+ assert.equal(audioLocal.run("roundBannerText({n:4,length:2,moves:7,honba:3,phase:'dealing'}).title"),'オーラス');
+ assert.equal(audioLocal.run("roundBannerText({n:4,length:2,moves:7,honba:3,phase:'dealing'}).detail"),'南四局 3本場');
+ assert.equal(audioLocal.run("roundBannerText({n:3,length:1,moves:2,honba:1,phase:'dealing'}).detail"),'東三局 1本場');
+ assert.equal(audioLocal.run("roundBannerText({n:2,length:0,moves:0,honba:0,phase:'dealing'}).title"),'一局勝負');
+ assert.equal(audioLocal.run('openingSchedule(4500).readyAt'),2690);
+ assert.ok(audioLocal.run('openingSchedule(3300).readyAt<3300'));
  const audioOnline=browser('p0'),guestAudio=browser('p1'),ag=fixture(2);
  const clients=[audioOnline,guestAudio];
  for(const b of clients){
@@ -218,13 +225,14 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
   b.run("toggleSE($('test-se'))");assert.equal(b.run('seButtonLabel()'),'SE ON');
   b.audioLog.length=0;
  }
- assert.ok(act(ag,0,'begin'));ag.turn=ag.dealer=0;
+ assert.ok(act(ag,0,'begin'));assert.equal(ag.deadline-ag.phaseStart,4500);ag.turn=ag.dealer=0;
  ag.players[0].h=waiting.concat(8);ag.players[1].h=[3,4,5,6,7,8,9,10];ag.players[1].reach=false;
  for(const b of clients){
-  b.send(ag);b.send(ag);b.fireTimer(800);for(let j=1;j<9;j++)b.fireTimer(110);
-  b.fireTimer(210);b.fireTimer(450);
+  b.send(ag);b.send(ag);assert.match(b.get('round-banner').innerHTML,/東一局.*0本場/);assert.equal(b.audioLog.length,0);b.fireTimer(1150);for(let j=1;j<9;j++)b.fireTimer(110);
+  b.fireTimer(210);assert.equal(b.audioLog.filter(x=>x[2]==='start').length,0);b.fireTimer(450);assert.equal(b.audioLog.at(-1)[2],'start');
  }
- step(ag);for(const b of clients){b.send(ag);assert.deepEqual(b.audioLog.map(x=>x[0]),['start',...Array(9).fill('deal'),'sort'])}
+ const lateOpening=browser('p0');lateOpening.run('sound=true');lateOpening.send(ag,2800);lateOpening.fireTimer(0);assert.equal(lateOpening.run('S.phase'),'ready');assert.deepEqual(lateOpening.audioLog,[]);
+ step(ag);for(const b of clients){b.send(ag);assert.deepEqual(b.audioLog.map(x=>x[0]),[...Array(9).fill('deal'),'sort','start'])}
  assert.ok(act(ag,0,'discard',{index:8,reach:true}));
  for(const b of clients){
   b.send(ag,b===guestAudio?1000:0);assert.deepEqual(b.audioLog.slice(-2).map(x=>x[0]),['reach','discard']);

@@ -180,15 +180,19 @@ test('tile inventory shows every physical tile in its color row, with edition-sp
 });
 
 test('center status is in a flat foreground layer outside the isolated 3D scene',()=>{
- assert.match(html,/<div id="center-anchor" aria-hidden="true"><\/div><\/div><\/div><div id="center">/);
+ assert.match(html,/<div id="center-anchor" aria-hidden="true"><\/div>(?:<i id="edge-[lr][tb]" class="plane-edge-probe" aria-hidden="true"><\/i>){4}<\/div><\/div><div id="center">/);
  assert.match(html,/let cy=\$\('center-anchor'\)\.offsetHeight\/2\+5;let cw=\$\('center-anchor'\)\.offsetWidth\/2\+6/);
  assert.match(html,/#table #center\{position:absolute;[^}]*transform:translateZ\(0\);transform-style:flat;isolation:isolate;z-index:4/);
  assert.match(html,/#table-scene\{position:absolute;inset:0;z-index:0;isolation:isolate;transform-style:flat;[^}]*transform:translateZ\(0\)/);
  assert.match(html,/<main id="table"><div id="table-scene"><div id="plane"/);
  assert.doesNotMatch(html,/#center::before|#center::after/);
+ assert.match(html,/clip-path:polygon\(var\(--center-slant-l,0px\) 0,calc\(100% - var\(--center-slant-r,0px\)\) 0,100% 100%,0 100%\)/);
  const ctx=vm.createContext({});
  vm.runInContext(html.slice(html.indexOf('function fitCenterPanel('),html.indexOf('function sizeCenterPanel(')),ctx);
  assert.deepEqual(JSON.parse(JSON.stringify(vm.runInContext('fitCenterPanel({left:300,top:240,width:172,height:48},{left:10,top:80})',ctx))),{x:290,y:160,w:172,h:48});
+ const slants=vm.runInContext("fitCenterSlants({w:172,h:48},{left:40,top:10},{left:10,top:110},{left:150,top:10},{left:180,top:110})",ctx);
+ assert.ok(Math.abs(slants.l-14.4)<1e-9&&Math.abs(slants.r-14.4)<1e-9);
+ assert.ok(Math.abs(slants.il-(48-2.8)*.3)<1e-9);
 });
 test('role reference keeps the return and score tabs outside the only scroll region and permits swipes starting on tiles',()=>{
  assert.match(html,/class="role-tabs"[^\n]*<div class="reference-scroll"><div class="role-sheets">/);
@@ -250,4 +254,14 @@ test('final replay and exit share one responsive footer row, with replay emphasi
  assert.match(html,/<button id="final-rematch" class="gold" onclick="rematch\(\)"/);
  assert.match(html,/<button id="final-home" onclick="returnHome\(\)"/);
  assert.match(html,/finalActions\(150\+placements.length\*620\)/);
+});
+
+
+test('round banner is deliberately above the flat felt center, has a distinct last-round treatment, and can be previewed',()=>{
+ assert.match(html,/#round-banner\{position:absolute;z-index:9;left:50%;top:var\(--round-banner-y,50%\)/);
+ assert.match(html,/#round-banner\[data-final="true"\]::before/);
+ assert.match(html,/showRoundBanner\(\);later\(dealNext,ROUND_BANNER_MS\)/);
+ const preview=readFileSync(new URL('./bodojan-viewport.html',import.meta.url),'utf8');
+ assert.match(preview,/<option value="round-banner">局名テロップ<\/option>/);
+ assert.match(preview,/<option value="all-last">オーラス演出<\/option>/);
 });

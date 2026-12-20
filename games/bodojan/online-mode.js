@@ -64,7 +64,7 @@ function syncClock(){
  const key=clockKey(g);const tick=()=>{if(!S||!g?.myClock||!connected()){stopLocalClock();return}let c=clockParts();clockText=c.base+'秒';showBoardClock();clockCue(key,c)};tick();clockInterval=setInterval(tick,100);
 }
 function setup(){
- if(!g||g.phase!=='setup')return;S=null;inspectedColor=-1;const host=isHost();
+ if(!g||g.phase!=='setup')return;hideRoundBanner();S=null;inspectedColor=-1;const host=isHost();
 
  if(avatarPicker!==null){
   const target=g.players.find(p=>p.id===avatarPicker);
@@ -88,20 +88,18 @@ function makeState(v){
  const result=r?{wins:r.wins.map(w=>({i:local(w.i),r:w.r,amount:w.amount})),from:r.from===null?null:local(r.from),t:r.t,before:order.map(i=>r.before[i]),word:r.word,roundDealer:Number.isInteger(r.roundDealer)?local(r.roundDealer):undefined,winPot:r.winPot,tenpai:r.tenpai?.map(local),repeat:r.repeat,finishReason:r.finishReason,finalPot:r.finalPot?{i:local(r.finalPot.i),amount:r.finalPot.amount}:null}:null;
  return {s,result,local};
 }
-function showOpening(v,liveFirst){
- epoch++;stopGameSE();introCuePlayed=false;stopLocalClock();clearRonBeam();resetWinHands();$('table').classList.remove('winhold');closePop();
- const elapsed=Math.max(0,v.serverNow-v.phaseStart);
- // Same sequence as CPU: first match start cue, deal, sort. Later rounds
- // use the shared ready flash for their start cue. All times fit inside the
- // existing server opening window; do not delay authoritative turns.
- const first=v.serial===1,dealAt=first?800:160;
- if(first){lastPlayedDiscard=null;autoSent=''}
- introCuePlayed=first;
- if(first&&liveFirst&&elapsed<=600)playSE('start');
- S.phase='dealing';S.dealStep=Math.min(9,Math.max(0,Math.floor((elapsed-dealAt)/dealInterval)+1));
+function showOpening(v,liveOpening){
+ epoch++;stopGameSE();hideRoundBanner();stopLocalClock();clearRonBeam();resetWinHands();$('table').classList.remove('winhold');$('flash').classList.remove('show','startfx');closePop();
+ const elapsed=Math.max(0,v.serverNow-v.phaseStart),plan=openingSchedule((v.deadline??(v.phaseStart+3300))-v.phaseStart);
+ if(v.serial===1){lastPlayedDiscard=null;autoSent=''}
+ S.phase='dealing';S.dealStep=Math.min(9,Math.max(0,Math.floor((elapsed-plan.dealAt)/dealInterval)+1));
  selected=-1;inspectedColor=-1;declare=false;reachSkipped=false;tsumoSkipped=false;pending=null;handOptions=[];render();
- if(S.dealStep<9)later(dealNext,Math.max(0,dealAt+S.dealStep*dealInterval-elapsed));
- else later(sortOpeningHands,Math.max(0,dealAt+8*dealInterval+210-elapsed));
+ if(elapsed<plan.dealAt)showRoundBanner(plan.dealAt,elapsed);
+ // Late or reconnecting clients resume the server timeline, never replay a
+ // past start voice or delay the authoritative clock.
+ if(S.dealStep<9)later(dealNext,Math.max(0,plan.dealAt+S.dealStep*dealInterval-elapsed));
+ else if(elapsed<plan.sortAt)later(sortOpeningHands,plan.sortAt-elapsed);
+ else sortOpeningHands({readyDelay:Math.max(0,plan.readyAt-elapsed),audible:liveOpening&&elapsed<plan.readyAt,animate:liveOpening&&elapsed<plan.readyAt,readyRemaining:Math.max(0,plan.duration-Math.max(elapsed,plan.readyAt))});
 }
 function presentResult(v,audible=true){
  epoch++;stopLocalClock();clearRonBeam();resetWinHands();$('table').classList.remove('winhold');closePop();selected=-1;inspectedColor=-1;declare=false;pending=null;handOptions=[];render();
@@ -152,7 +150,7 @@ function receive(nextRoom){
  // when our own discard is acknowledged (including a timeout) or a new round starts.
  if(newRound||mapped.s.players[0].d.length>(S?.players[0].d.length??0))inspectedColor=-1;
  mapped.s.roundMoves=Number.isInteger(g.roundMoves)?g.roundMoves:(g.phase==='result'||g.phase==='end')?(!newRound?S?.roundMoves:undefined):g.moves; S=mapped.s;roundResult=mapped.result;stamp=g.stamp;phase=g.phase;serial=g.serial;
- if(g.phase==='opening'){showOpening(g,!restoring&&(previous?.phase==='setup'||replay));return}
+ if(g.phase==='opening'){showOpening(g,!restoring);return}
  if(g.phase==='result'){
   // The last discard may transition directly to an exhausted-wall result.
   // Preserve the same declaration/impact order even without a resolve stage.
@@ -164,7 +162,7 @@ function receive(nextRoom){
  }
  if(g.phase==='end'){epoch++;stopLocalClock();closePop();if(restoring)finalSERef=S;originalNext();return}
  if((modal==='role-detail'||isAudioModal())&&(S.phase==='ron'||S.phase==='turn'&&S.turn===0))closePop();
- if(changed){epoch++;stopLocalClock();if(!isRoleModal()&&!isAudioModal()&&modal!=='online-exit')closePop();if(newRound||previous?.phase==='opening'){$('flash').classList.remove('show','startfx');clearRonBeam();resetWinHands();$('table').classList.remove('winhold')}
+ if(changed){epoch++;stopLocalClock();if(!isRoleModal()&&!isAudioModal()&&modal!=='online-exit')closePop();if(newRound||previous?.phase==='opening'){hideRoundBanner();$('flash').classList.remove('show','startfx');clearRonBeam();resetWinHands();$('table').classList.remove('winhold')}
   selected=-1;declare=false;reachSkipped=false;tsumoSkipped=false;pending=null;handOptions=[];autoSent='';
  }
  if(S.phase==='turn'&&S.turn===0&&!S.players[0].reach)handOptions=choices(S.players[0].h);

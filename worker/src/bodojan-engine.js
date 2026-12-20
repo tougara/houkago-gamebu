@@ -100,7 +100,7 @@ export {NAMES,roles,deck,evaluate,waits,sortHand,isFuriten,ronWin,endRoundPlan,w
 const SETUP_DEFAULT={length:1,multi:true,limit:15,furiten:false};
 // Rooms started under v0.36 keep their original rule for the rest of the match.
 const furitenEnabled=g=>g.settings.furiten??(g.phase!=='setup');
-const RESERVE=20000, OPENING=3300;
+const RESERVE=20000, OPENING=4500;
 const player=(g,id)=>g.players.find(p=>p.id===id);
 const randomIndex=n=>{const a=new Uint32Array(1);const max=2**32-2**32%n;do{crypto.getRandomValues(a)}while(a[0]>=max);return a[0]%n};
 function secureShuffle(a){for(let i=a.length-1;i>0;i--){let j=randomIndex(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
