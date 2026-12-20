@@ -75,25 +75,33 @@ test('viewport preview scales the entire simulated screen, including its border,
  assert.equal(fit(390,720,1000,900).scale,1);
 });
 
-test('portrait side windows follow the projected upper hand/river edge and leave clearance',()=>{
+test('portrait side windows use one fixed nine-tile projection, independent of hand and river',()=>{
  const style=new Map();
- const nodes={table:{getBoundingClientRect:()=>({top:50}),style:{setProperty(k,v){style.set(k,parseFloat(v))}}}};
- for(const side of ['left','right']){
-  nodes[side]={firstElementChild:{},offsetHeight:45};
-  nodes['backs-'+side]={getBoundingClientRect:()=>({top:250})};
-  nodes['river-'+side]={getBoundingClientRect:()=>({top:240})};
- }
+ const nodes={table:{getBoundingClientRect:()=>({top:50}),style:{setProperty(k,v){style.set(k,parseFloat(v))}}},'side-seat-probe':{getBoundingClientRect:()=>({top:240})}};
+ for(const side of ['left','right'])nodes[side]={offsetHeight:45};
  let portrait=true;
  const ctx=vm.createContext({matchMedia:()=>({matches:portrait}),$:id=>nodes[id]});
- vm.runInContext(html.slice(html.indexOf('function positionPortraitSeats('),html.indexOf('function sizeRivers(')),ctx);
+ vm.runInContext(html.slice(html.indexOf('function positionPortraitSeats('),html.indexOf('function fitCenterPanel(')),ctx);
  vm.runInContext('positionPortraitSeats()',ctx);
- assert.equal(style.get('--portrait-left-top'),135);
- assert.equal(style.get('--portrait-right-top'),135);
- nodes['backs-left'].getBoundingClientRect=()=>({top:160});
+ assert.equal(style.get('--portrait-side-top'),135);
+ for(const side of ['left','right']){
+  nodes['backs-'+side]={getBoundingClientRect:()=>({top:160})};
+  nodes['river-'+side]={getBoundingClientRect:()=>({top:100})};
+ }
  vm.runInContext('positionPortraitSeats()',ctx);
- assert.equal(style.get('--portrait-left-top'),55);
+ assert.equal(style.get('--portrait-side-top'),135);
+ nodes['side-seat-probe'].getBoundingClientRect=()=>({top:180});
+ vm.runInContext('positionPortraitSeats()',ctx);
+ assert.equal(style.get('--portrait-side-top'),75);
  portrait=false;style.clear();vm.runInContext('positionPortraitSeats()',ctx);
  assert.equal(style.size,0);
+ assert.doesNotMatch(html,/#backs-left:has\(i:nth-child\(9\)\)/);
+ assert.match(html,/#plane #backs-left\{left:var\(--side-rail-inset\);top:50%\}/);
+ assert.match(html,/#plane #backs-right\{left:calc\(100% - var\(--side-rail-inset\)\);top:50%\}/);
+ assert.match(html,/let sideEdge=sideHandClearance\(stand\)/);
+ for(const stand of [10,15,25,42]){
+  assert.ok(vm.runInContext('sideHandClearance('+stand+')',ctx)>=3+stand+8);
+ }
 });
 
 test('home buttons can wrap instead of clipping and riichi tiles face the opposite direction',()=>{

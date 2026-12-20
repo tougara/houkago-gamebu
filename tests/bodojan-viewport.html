@@ -36,12 +36,12 @@ iframe{position:absolute;inset:0;display:block;border:1px solid #8c9e95;box-sizi
 <button id="reset">最初から</button>
 <label>表示状態 <select id="layout-state">
 <option value="">通常対戦</option><option value="clock">カウントダウン</option><option value="reach">リーチ選択</option><option value="ron">ロン選択</option><option value="tsumo">ツモ選択</option><option value="flash">リーチ演出</option><option value="score">初局の得点移動</option>
-<option value="dense">終盤・河最大</option><option value="online-lobby">オンライン待機画面</option><option value="final">終局・最終順位</option><option value="intro">勝負演出</option><option value="round-banner">局名テロップ</option><option value="all-last">オーラス演出</option></select></label>
+<option value="dense">終盤・河最大</option><option value="side-win">左右家の倒牌・河最大</option><option value="online-lobby">オンライン待機画面</option><option value="final">終局・最終順位</option><option value="intro">勝負演出</option><option value="round-banner">局名テロップ</option><option value="all-last">オーラス演出</option></select></label>
 <label>人数 <select id="players"><option>2</option><option>3</option><option selected>4</option></select></label>
 <label>版 <select id="edition"><option value="blacklist">ブラックリスト雀</option><option value="classic">ボド雀</option></select></label>
 <span id="dimensions"></span>
 </header>
-<div id="holder"><div id="stage"><iframe id="preview" title="ボド雀の画面表示確認" src="../games/bodojan/?v=59"></iframe></div></div>
+<div id="holder"><div id="stage"><iframe id="preview" title="ボド雀の画面表示確認" src="../games/bodojan/?v=60"></iframe></div></div>
 <script>
 const select=document.getElementById('size'),frame=document.getElementById('preview'),holder=document.getElementById('holder'),stage=document.getElementById('stage');
 function previewFit(w,h,availableW,availableH){
@@ -58,7 +58,7 @@ function fit(){
  document.getElementById('dimensions').textContent=w+' × '+h+' CSS px';
 }
 select.addEventListener('change',fit);
-const state=document.getElementById('layout-state'),gameUrl='../games/bodojan/?v=59';
+const state=document.getElementById('layout-state'),gameUrl='../games/bodojan/?v=60';
 const players=document.getElementById('players'),edition=document.getElementById('edition');
 function loadState(){frame.src=gameUrl+(state.value?'&layoutTest='+encodeURIComponent(state.value)+'&players='+players.value+'&edition='+edition.value:'')}
 players.addEventListener('change',loadState);edition.addEventListener('change',loadState);
