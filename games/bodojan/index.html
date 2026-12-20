@@ -1303,7 +1303,23 @@ body[data-edition="classic"] .inventory-group{background:#2b424c;border-color:#7
  #plane #backs-left,#plane #backs-right{top:46%}
 }
 
-</style></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.62</small></b><span id="round">CPU試遊版</span></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="showRules()">ルール</button> <button onclick="openGameSettings()">設定／終了</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
+
+/* First-touch title: one action, the supplied full cast, no cropped artwork. */
+#overlay[data-view="title-entry"]{display:grid;place-items:center;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 35%,#492e30 0%,#24191c 48%,#100e10 100%);overflow:hidden}
+#overlay #panel[data-view="title-entry"]{display:block;width:min(100%,960px);height:100%;max-width:100%;max-height:100%;min-height:0;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:transparent;overflow:hidden;text-align:center}
+.title-entry{display:grid;height:100%;min-height:0;min-width:0;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"title" "art" "start";align-items:center;justify-items:center;gap:clamp(8px,2vmin,22px);padding:clamp(6px,2vmin,18px)}
+.title-entry h1{grid-area:title;color:#f1d18b;font-size:clamp(24px,6.6vw,52px);font-weight:900;line-height:1.13;letter-spacing:.025em;text-shadow:0 2px 8px #000b;margin:0;white-space:nowrap}
+.title-entry-art{grid-area:art;display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:0;min-width:0;overflow:hidden}
+.title-entry-art img{display:block;width:100%;height:100%;object-fit:contain;object-position:center;user-select:none;-webkit-user-drag:none;filter:drop-shadow(0 9px 17px #0008)}
+#panel .title-entry button{grid-area:start;width:min(100%,370px);min-height:48px;height:clamp(48px,8dvh,68px);margin:0;padding:6px 16px;white-space:nowrap;color:#20150f;border:1px solid #ffe8a6;border-radius:10px;background:linear-gradient(180deg,#f4d89b 0%,#c48b3f 100%);box-shadow:0 4px 16px #0008;font-size:clamp(16px,4vw,24px);font-weight:900}
+#panel .title-entry button:focus-visible{outline:2px solid #fff5c6;outline-offset:4px}
+@media(orientation:landscape) and (min-width:600px){
+ .title-entry{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-rows:1fr auto 1fr;grid-template-areas:"art title" "art start" "art .";gap:clamp(10px,3vw,32px);padding:clamp(4px,2vmin,16px)}
+ .title-entry h1{align-self:end;font-size:clamp(23px,4.0vw,48px)}
+ #panel .title-entry button{align-self:start;font-size:clamp(16px,2.2vw,23px)}
+}
+@media(max-height:420px) and (orientation:portrait){.title-entry{gap:4px;padding:2px}.title-entry h1{font-size:22px}}
+</style></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.63</small></b><span id="round">CPU試遊版</span></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="showRules()">ルール</button> <button onclick="openGameSettings()">設定／終了</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
 const COLORS=['#e34444','#36a7c5','#ef87b5','#9861cb','#d9b52c','#38a064','#3064ce','#ed9136','#8c2748','#969696'];
 const C=[0,1,2,3,4,5,6,6,6,7,7,7,8,8,9];
 const TYPES=NAMES.map((_,i)=>({n:i,c:C[i]}));
@@ -1497,7 +1513,7 @@ try{classicEdition=sessionStorage.getItem(EDITION_KEY)==='classic'}catch{}
 function gameTitle(){return classicEdition?'ボド雀':'ブラックリスト雀'}
 function displayName(i){return (classicEdition?NAMES:PUBLIC_NAMES)[i]??''}
 function displayRoleName(i){return (classicEdition?roles[i]?.[0]:PUBLIC_ROLES[i])??''}
-function gameDescription(){return '全79枚 ・ 25,000点開始 ・ v0.62'}
+function gameDescription(){return '全79枚 ・ 25,000点開始 ・ v0.63'}
 function gameTitleSpan(){return '<span data-game-title>'+gameTitle()+'</span>'}
 function characterSpan(i){return '<span data-character="'+i+'">'+displayName(i)+'</span>'}
 let furitenChoice=false;
@@ -1556,11 +1572,7 @@ document.addEventListener('click',e=>{
  if(!title){lastTitleTap=null;return}
  const now=Date.now();
  if(lastTitleTap?.title===title&&now-lastTitleTap.time<=450){lastTitleTap=null;togglePresentation();if(modal==='home'||modal==='online-setup')playTitleVoice()}
- else{
-  const tap=lastTitleTap={title,time:now};
-  // Wait for a possible secret-edition double tap, so only the actual title speaks.
-  if(modal==='home'||modal==='online-setup')setTimeout(()=>{if(lastTitleTap===tap&&title.isConnected&&(modal==='home'||modal==='online-setup')){lastTitleTap=null;playTitleVoice()}},450);
- }
+ else lastTitleTap={title,time:now}; // A single tap is silent; only a completed edition switch speaks.
 });
 function avatar(n,extra=''){return '<span class="avatar '+extra+'" style="--ac:'+COLORS[C[n]]+'"><img src="'+ART[n]+'" data-character-alt="'+n+'" alt="'+displayName(n)+'"></span>'}
 let cpuAvatarChoices=[],avatarTarget=0;
@@ -1592,7 +1604,32 @@ window.bodojanSEEnabled=()=>sound;
 window.bodojanSEUnlockEnabled=()=>sound;
 let clockSEKey=null,clockSESeen=new Set(),scoreSERef=null,scoreRankSERef=null,finalSERef=null;
 function playSE(id,step=null,voice=['start','reach','ron','tsumo'].includes(id)?id:null){if(sound){if(voice&&audioPrefs.voice)window.BodojanBGM?.duck();window.BodojanSE?.play(id,step,false,voice)}}
-function playTitleVoice(){if(sound){if(audioPrefs.voice)window.BodojanBGM?.duck();window.BodojanSE?.playVoice(classicEdition?'title-classic':'title-blacklist')}}
+function playTitleVoice(){if(sound){if(audioPrefs.voice)window.BodojanBGM?.duck(classicEdition?1000:1700);window.BodojanSE?.playVoice(classicEdition?'title-classic':'title-blacklist')}}
+function showTitleEntry(){
+ // The entry always introduces Blacklist. Actual online links and test views
+ // bypass it, preserving the edition and not blocking network recovery.
+ classicEdition=false;lastTitleTap=null;try{sessionStorage.removeItem(EDITION_KEY)}catch{}refreshPresentation();
+ $('game').inert=true;$('game').setAttribute('aria-hidden','true');
+ pop('<section class="title-entry" aria-label="ブラックリスト雀 タイトル"><h1>ブラックリスト雀</h1><div class="title-entry-art"><img src="title-entry.webp" alt="ブラックリスト雀のキャラクター集合イラスト" width="1387" height="1536" fetchpriority="high"></div><button type="button" id="titleEnter" data-title-enter onclick="enterTitle()" disabled>読み込み中…</button></section>','title-entry');
+ syncTitleEntryReady();
+ // Audio module failure must never permanently lock a player out.
+ setTimeout(()=>syncTitleEntryReady(true),10000);
+}
+function syncTitleEntryReady(fallback=false){const b=$('titleEnter');if(b&&(fallback||window.BodojanSE&&window.BodojanBGM)){b.disabled=false;b.textContent='タップしてスタート'}}
+window.syncBodojanTitleEntryReady=syncTitleEntryReady;
+function enterTitle(){
+ if(modal!=='title-entry')return;
+ const button=$('titleEnter');if(!button||button.disabled)return;
+ button.disabled=true;lastTitleTap=null;
+ $('game').inert=false;$('game').removeAttribute('aria-hidden');
+ // Stay in the same document: the trusted start gesture unlocks both engines,
+ // and home() renders before the voice so its reset cannot cancel the voice.
+ home();
+ window.BodojanSE?.gesture();
+ playTitleVoice();
+ window.BodojanBGM?.gesture();
+}
+
 function playFinalVictory(){playSE('victory',null,rankPlacements(S.players).some(x=>x.p===S.players[0]&&x.rank===1)?'first-place':null)}
 function stopGameSE(){window.BodojanSE?.stop()}
 function seButtonLabel(){return !sound?'SE OFF':window.bodojanOnlineAudio&&window.BodojanSE?.ready?.()!==true?'SE 有効化':'SE ON'}
@@ -1604,7 +1641,7 @@ const AUDIO_ROWS=[['master','全体の音量','discard'],['bgm','BGM','bgm'],['t
 let audioPrefs={...AUDIO_DEFAULTS},audioDraft=null,audioReturn='home',bgmEnabled=true;
 try{const saved=JSON.parse(localStorage.getItem('bodojan.audio')||'{}');for(const k of Object.keys(AUDIO_DEFAULTS)){if(Number.isFinite(saved[k]))audioPrefs[k]=Math.max(0,Math.min(100,Math.round(saved[k])))}if(typeof saved.enabled==='boolean')sound=saved.enabled;if(typeof saved.bgmEnabled==='boolean')bgmEnabled=saved.bgmEnabled}catch{}
 window.bodojanAudioSettings=()=>({...audioPrefs,bgmEnabled});
-window.bodojanBGMState=()=>({classic:classicEdition,phase:S?.phase??null,reach:!!S?.players?.some(p=>p.reach),connected:!document.body.classList.contains('online-offline'),preview:roleTestMode||!!roleTestParams.get('layoutTest')});
+window.bodojanBGMState=()=>({classic:classicEdition,phase:S?.phase??null,reach:!!S?.players?.some(p=>p.reach),connected:!document.body.classList.contains('online-offline'),entry:modal==='title-entry',preview:roleTestMode||!!roleTestParams.get('layoutTest')});
 function saveAudioSettings(){try{localStorage.setItem('bodojan.audio',JSON.stringify({...audioPrefs,enabled:sound,bgmEnabled}))}catch{}window.BodojanSE?.setLevels?.(audioPrefs);window.BodojanBGM?.setSettings(window.bodojanAudioSettings())}
 function setAudioLevel(key,value){if(!(key in AUDIO_DEFAULTS))return;audioPrefs[key]=Math.max(0,Math.min(100,Math.round(Number(value)||0)));let out=$('audio-value-'+key);if(out)out.textContent=audioPrefs[key]+'%';saveAudioSettings()}
 function refreshAudioPreview(){document.querySelectorAll('[data-se-preview]').forEach(b=>b.disabled=!sound)}
@@ -1781,7 +1818,7 @@ function pickTheme(k,v){changeTheme(k,v);document.querySelectorAll('.theme-chip[
 function openThemes(){if(modal!=='home')return;homeDraft=captureHomeDraft();pop('<div class="theme-head"><h2>牌・卓デザイン</h2><button class="gold" onclick="closeThemes()">戻る</button></div><div class="theme-layout"><div class="theme-controls">'+Object.entries({tileColor:'牌の裏面色',tilePattern:'牌の裏面柄',boardColor:'卓の色',boardPattern:'卓の柄'}).map(([k,n])=>'<fieldset class="theme-group"><legend>'+n+'</legend><div class="theme-chips" style="--options:'+themeOptions[k].length+'">'+themeOptions[k].map(([v,t])=>'<button type="button" class="theme-chip" data-key="'+k+'" data-value="'+v+'" aria-pressed="'+(theme[k]===v)+'" onclick="pickTheme(this.dataset.key,this.dataset.value)"><i class="swatch" aria-hidden="true"></i>'+t+'</button>').join('')+'</div></fieldset>').join('')+'</div><div class="theme-preview"><h3>プレビュー</h3><div class="role-example">'+[0,1,2,3,4,5,6,9,12].map(t=>'<span class="example-cell">'+tile(t)+'</span>').join('')+'</div><div class="theme-back-demo" aria-label="牌の裏面プレビュー"><i></i><i></i><i></i></div><p>表面は白固定。牌の色・柄は裏面のみ変更。</p></div></div>','themes');$('panel').scrollTop=0}
 function closeThemes(){let d=homeDraft;homeDraft=null;home();restoreHomeDraft(d)}
 applyTheme();
-function returnHome(){const completed=S?.phase==='end';S=null;home();if(completed)playTitleVoice()}
+function returnHome(){S=null;home()}
 // Use the same fresh-match path for CPU start and replay; preferences live outside S.
 function startLocalMatch(settings,roster){
  const n=roster.length;
@@ -2042,6 +2079,6 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal==='role-detai
 refreshPresentation();
 const layoutMode=roleTestParams.get('layoutTest');
 if(layoutMode&&roleTestParams.has('edition')){classicEdition=roleTestParams.get('edition')==='classic';refreshPresentation()}
-if(roleTestMode){showRoleTestMenu();const requested=roleTestParams.get('role');if(requested!==null&&/^\d+$/.test(requested))playRoleTest(+requested)}else if(roleTestParams.get('online')!=='1'&&['clock','reach','ron','tsumo','flash','score','dense','side-win','intro','final','round-banner','all-last'].includes(layoutMode))showLayoutPreview(layoutMode,+roleTestParams.get('players'));else home();
+if(roleTestMode){showRoleTestMenu();const requested=roleTestParams.get('role');if(requested!==null&&/^\d+$/.test(requested))playRoleTest(+requested)}else if(roleTestParams.get('online')!=='1'&&['clock','reach','ron','tsumo','flash','score','dense','side-win','intro','final','round-banner','all-last'].includes(layoutMode))showLayoutPreview(layoutMode,+roleTestParams.get('players'));else if(roleTestParams.get('online')==='1'||layoutMode)home();else showTitleEntry();
 if(!roleTestMode&&typeof requestIdleCallback==='function')requestIdleCallback(()=>{if(!S)roleTargets()});
-</script><script src="../../online/config.js"></script><script src="online-mode.js?v=62"></script><script type="module" src="game-audio.mjs?v=62"></script><script type="module" src="bgm.mjs?v=62"></script></body></html>
+</script><script src="../../online/config.js"></script><script src="online-mode.js?v=63"></script><script type="module" src="game-audio.mjs?v=63"></script><script type="module" src="bgm.mjs?v=63"></script></body></html>

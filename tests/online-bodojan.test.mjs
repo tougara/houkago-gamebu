@@ -212,17 +212,36 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
   function inspectionTiles(ids){return ids.map(t=>Object.assign(new El(),{dataset:{tile:String(t)}}))}
   function queryTiles(selector){return selector==='#plane .river .tile'?riverTiles:['.handtile','#handrow .handtile'].includes(selector)?handTiles:[]}
   class El{
-   constructor(){this.innerHTML='';this.textContent='';this.dataset={};this.style={setProperty(){}};this.offsetWidth=20;this.clientWidth=0;this.classSet=new Set();this.classList={add:(...a)=>a.forEach(x=>this.classSet.add(x)),remove:(...a)=>a.forEach(x=>this.classSet.delete(x)),toggle:(x,y)=>y?this.classSet.add(x):this.classSet.delete(x)}}
-   querySelector(s){return s==='b'?new El():null}querySelectorAll(){return []}append(){}focus(){}addEventListener(){}setAttribute(){}
+   constructor(){this.innerHTML='';this.textContent='';this.dataset={};this.style={setProperty(){}};this.offsetWidth=20;this.clientWidth=0;this.classSet=new Set();this.classList={contains:x=>this.classSet.has(x),add:(...a)=>a.forEach(x=>this.classSet.add(x)),remove:(...a)=>a.forEach(x=>this.classSet.delete(x)),toggle:(x,y)=>y?this.classSet.add(x):this.classSet.delete(x)}}
+   querySelector(s){return s==='b'?new El():null}querySelectorAll(){return []}append(){}focus(){}addEventListener(){}setAttribute(){}removeAttribute(){}
   }
   const get=id=>{if(!nodes.has(id))nodes.set(id,new El());return nodes.get(id)};
   let socket=null;
   class Socket{static OPEN=1;constructor(){socket=this;this.readyState=1;this.sent=[]}send(x){this.sent.push(JSON.parse(x))}close(){}}
-  const context={console,document:{getElementById:get,createElement:()=>new El(),body:Object.assign(new El(),{dataset:{}}),addEventListener(name,fn){listeners.set(name,fn)},querySelectorAll:queryTiles,querySelector:s=>s==='#plane .tile.last'?beamSource:s==='.header-brand'||s.startsWith('header button')?get(s):null},window:{addEventListener(){},HOUKAGO_ONLINE_API_URL:'https://example.com',BodojanSE:{play:(id,step,preview,voice)=>audioLog.push([id,step,voice]),stop(){},gesture(){audioReady=true},ready(){return audioReady}}},localStorage:{getItem(){return null}},sessionStorage:{getItem(k){return k==='houkago-online-session-v1'?JSON.stringify({code:'ABCD2345',id,token:'a'.repeat(64)}):storage.get(k)||null},setItem(k,v){storage.set(k,v)},removeItem(k){storage.delete(k)}},location:{search,replace(){}},URLSearchParams,WebSocket:Socket,matchMedia:()=>({matches:true}),setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},clearTimeout(){},setInterval:()=>1,clearInterval(){},innerWidth:688,innerHeight:294,confirm:()=>true};
+  const context={console,document:{getElementById:get,createElement:()=>new El(),body:Object.assign(new El(),{dataset:{}}),addEventListener(name,fn){listeners.set(name,fn)},querySelectorAll:queryTiles,querySelector:s=>s==='#plane .tile.last'?beamSource:s==='.header-brand'||s.startsWith('header button')?get(s):null},window:{addEventListener(){},HOUKAGO_ONLINE_API_URL:'https://example.com',BodojanBGM:{gesture(){},duck(){},setSettings(){}},BodojanSE:{playVoice:id=>audioLog.push(['voice',id]),play:(id,step,preview,voice)=>audioLog.push([id,step,voice]),stop(){},gesture(){audioReady=true},ready(){return audioReady}}},localStorage:{getItem(){return null}},sessionStorage:{getItem(k){return k==='houkago-online-session-v1'?JSON.stringify({code:'ABCD2345',id,token:'a'.repeat(64)}):storage.get(k)||null},setItem(k,v){storage.set(k,v)},removeItem(k){storage.delete(k)}},location:{search,replace(){}},URLSearchParams,WebSocket:Socket,matchMedia:()=>({matches:true}),setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},clearTimeout(){},setInterval:()=>1,clearInterval(){},innerWidth:688,innerHeight:294,confirm:()=>true};
   vm.createContext(context);vm.runInContext(cpu,context);if(isOnline)vm.runInContext(online,context);vm.runInContext('sound=false',context);
+  if(!search.includes('entryTest=1')){vm.runInContext("if(modal==='title-entry')enterTitle()",context);audioLog.length=0}
   const title=new El();title.closest=()=>title;
   return {audioLog,enableBeam(){beamSource=new El();beamSource.getBoundingClientRect=()=>({left:320,top:140,width:20,height:24})},disconnect(){socket.onclose({code:1006})},inspection(hand,river){handTiles=inspectionTiles(hand);riverTiles=inspectionTiles(river)},matches:()=>riverTiles.filter(el=>el.classSet.has('match-discard')).map(el=>+el.dataset.tile),inspected:()=>handTiles.filter(el=>el.classSet.has('inspect-color')).map(el=>+el.dataset.tile),tapTitle:()=>listeners.get('click')({target:title}),storage,get,run:expression=>vm.runInContext(expression,context),fireTimer(ms){const j=timers.findLastIndex(t=>t.ms===ms);assert.ok(j>=0,'missing timer '+ms);timers.splice(j,1)[0].fn()},send:(g,elapsed=g.phase==='result'?8000:0)=>socket.onmessage({data:JSON.stringify({type:'room',room:{code:'ABCD2345',phase:'bodojan',hostId:'p0',members:g.players.filter(p=>!p.cpu).map(p=>({id:p.id,name:p.name,connected:true})),bodojan:bodojanView(g,id,g.phaseStart+elapsed)}})}),sent:()=>socket.sent};
  }
+ // The first-touch splash is one action, opens the actual home in place,
+ // and only entry / edition switches request a title voice.
+ const entry=browser('local',false,'?entryTest=1');
+ assert.equal(entry.run('modal'),'title-entry');
+ assert.match(entry.get('panel').innerHTML,/title-entry\.webp/);
+ assert.equal((entry.get('panel').innerHTML.match(/<button /g)||[]).length,1);
+ assert.equal(entry.run('gameTitle()'),'ブラックリスト雀');
+ assert.equal(entry.run('window.bodojanBGMState().entry'),true);
+ entry.run('sound=true;enterTitle();enterTitle()');
+ assert.equal(entry.run('modal'),'home');
+ assert.equal(entry.run('window.bodojanBGMState().entry'),false);
+ const titleVoices=()=>entry.audioLog.filter(x=>x[0]==='voice').map(x=>x[1]);
+ assert.deepEqual(titleVoices(),['title-blacklist']);
+ entry.tapTitle();assert.deepEqual(titleVoices(),['title-blacklist']);
+ entry.tapTitle();assert.equal(entry.run('gameTitle()'),'ボド雀');
+ entry.tapTitle();entry.tapTitle();assert.equal(entry.run('gameTitle()'),'ブラックリスト雀');
+ assert.deepEqual(titleVoices(),['title-blacklist','title-classic','title-blacklist']);
+ entry.run('returnHome()');assert.deepEqual(titleVoices(),['title-blacklist','title-classic','title-blacklist']);
  const g=fixture(4),browsers=g.players.map(p=>browser(p.id));
  for(const edition of ['blacklist','classic']){
   const local=browser('local',false,'?edition='+edition);

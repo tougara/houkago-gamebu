@@ -33,11 +33,12 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
  const context=window.AudioContext||window.webkitAudioContext;
  const music=new Music({media:new Audio(),contextFactory:context?()=>new context():null,visible:()=>!document.hidden});
  window.BodojanBGM=music;
- const sync=()=>music.setTrack(selectTrack(window.bodojanBGMState?.()));
+ const sync=()=>{const state=window.bodojanBGMState?.();if(state?.entry)music.media.preload='auto';else music.media.preload='none';music.setTrack(selectTrack(state))};
  window.syncBodojanBGM=sync;
  music.setSettings(window.bodojanAudioSettings?.());sync();
- for(const event of ['pointerup','click','keydown'])document.addEventListener(event,e=>{if(e.isTrusted){sync();music.gesture()}},true);
+ for(const event of ['pointerup','click','keydown'])document.addEventListener(event,e=>{if(e.isTrusted&&!window.bodojanBGMState?.()?.entry){sync();music.gesture()}},true);
  document.addEventListener('visibilitychange',()=>{sync();music.sync()});
  window.addEventListener('pagehide',()=>music.media.pause());
  window.addEventListener('pageshow',()=>{sync();music.sync()});
+ window.syncBodojanTitleEntryReady?.();
 }

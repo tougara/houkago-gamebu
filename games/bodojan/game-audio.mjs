@@ -49,8 +49,8 @@ export class GameAudio {
  stop(){this.generation++;this.last.clear();this.stopVoice();try{this.player.stop()}catch{}}
  playVoice(id,preview=false){
   if(!VOICE_IDS.includes(id)||!this.voices||this.voices.failed?.has(id)||!this.allowed(preview)||!this.levels.master||!this.levels.voice)return false;
-  const at=this.now();this.stopVoice();const token=this.voiceToken,generation=this.generation;
-  const valid=()=>token===this.voiceToken&&generation===this.generation&&this.allowed(preview)&&this.levels.master&&this.levels.voice&&this.ready()&&this.now()-at<=500;
+  const at=this.now(),maxAge=id.startsWith('title-')?3000:500;this.stopVoice();const token=this.voiceToken,generation=this.generation;
+  const valid=()=>token===this.voiceToken&&generation===this.generation&&this.allowed(preview)&&this.levels.master&&this.levels.voice&&this.ready()&&this.now()-at<=maxAge;
   const run=async()=>{
    if(!valid())return;
    try{
@@ -107,12 +107,12 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
  },true);
  document.addEventListener('click',e=>{
   const b=e.target?.closest?.('button');
-  if(!e.isTrusted||!b||b.disabled||b.matches('[data-se-toggle],[data-se-preview],[data-bgm-toggle],[data-bgm-preview],.decision-main'))return;
+  if(!e.isTrusted||!b||b.disabled||b.matches('[data-se-toggle],[data-se-preview],[data-bgm-toggle],[data-bgm-preview],[data-title-enter],.decision-main'))return;
   game.play('button');
  },true);
  // Native dropdowns do not consistently bubble a button click.
  document.addEventListener('change',e=>{if(e.isTrusted&&e.target?.matches?.('select'))game.play('button')},true);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)game.stop()});
  window.addEventListener('pagehide',()=>game.stop());
- changed();
+ changed();window.syncBodojanTitleEntryReady?.();
 }
