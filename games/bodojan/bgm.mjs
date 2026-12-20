@@ -1,5 +1,5 @@
 // A single, local, independently mutable music player for both game modes.
-export const TRACKS=Object.freeze({'title-classic':'title-classic.mp3','title-blacklist':'title-blacklist.mp3',match:'match.mp3',reach:'reach.mp3'});
+export const TRACKS=Object.freeze({'title-classic':'title-blacklist.mp3','title-blacklist':'title-classic.mp3',match:'match.mp3',reach:'reach.mp3'});
 export function selectTrack({classic=false,phase=null,reach=false,connected=true,preview=false}={}){
  if(preview||!connected)return null;
  if(phase===null||phase==='setup')return classic?'title-classic':'title-blacklist';
