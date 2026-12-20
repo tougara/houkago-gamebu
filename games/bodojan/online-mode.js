@@ -3,7 +3,30 @@
 (()=>{
 'use strict';
 const params=new URLSearchParams(location.search);
-if(params.get('online')!=='1')return;
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Render the same lobby for real rooms and the local layout-only preview.
+function renderOnlineLobby(g,room,session,isConnected,notice=''){
+ const host=room.hostId===session.id,all=room.members.every(m=>m.connected);
+ const playerCards=g.players.map((p,i)=>{let member=room.members.find(m=>m.id===p.id),editable=p.id===session.id||host&&p.cpu;return '<'+(editable?'button type="button" onclick="bodoOpenAvatar('+i+')" aria-label="'+(p.cpu?esc(p.name):'自分')+'のキャラ変更"':'div')+' class="online-player'+(editable?' avatar-editable':'')+'">'+avatar(p.avatar)+'<div style="min-width:0;display:grid;text-align:left"><strong>'+esc(p.name)+(p.id===session.id?'（自分）':'')+'</strong><small>'+characterSpan(p.avatar)+(p.id===room.hostId?' / ホスト':'')+(p.cpu?' / CPU':member?.connected?'':' / 接続待ち')+'</small>'+(editable?'<small class="avatar-change-label">変更</small>':'')+'</div></'+(editable?'button':'div')+'>'}).join('');
+ const options=(values,current)=>values.map(([v,label])=>'<option value="'+v+'" '+(String(v)===String(current)?'selected':'')+'>'+label+'</option>').join('');
+ const disable=host&&isConnected?'':'disabled';
+ const humans=g.players.filter(p=>!p.cpu).length;
+ const seatOptions=Array.from({length:5-humans},(_,k)=>{const total=humans+k;return [total,total+'人対戦'+(k?'（CPU '+k+'人追加）':'（CPUなし）')]});
+ pop('<div class="online-setup online-lobby"><div class="online-head"><h2 class="online-title">'+gameTitleSpan()+'<small>オンライン</small></h2><div class="online-head-actions">'+seButtonMarkup()+'<button onclick="openAudioSettings(&quot;online-setup&quot;)">音量</button><button onclick="home()">退室</button></div></div><div class="online-players">'+playerCards+'</div><div class="settings"><label class="online-seats">対戦人数<select '+disable+' onchange="bodoSettings()" id="bodo-seats">'+options(seatOptions,g.settings.seats??g.players.length)+'</select></label><label>対局<select '+disable+' onchange="bodoSettings()" id="bodo-length">'+options([[0,'1局勝負'],[1,'東風戦（親1周）'],[2,'半荘戦（親2周）']],g.settings.length)+'</select></label><label>同時ロン<select '+disable+' onchange="bodoSettings()" id="bodo-multi">'+options([[1,'全員ロン'],[0,'頭ハネ']],g.settings.multi?1:0)+'</select></label><label>持ち時間<select '+disable+' onchange="bodoSettings()" id="bodo-limit">'+options([[5,'5秒＋予備20秒'],[10,'10秒＋予備20秒'],[15,'15秒＋予備20秒']],g.settings.limit)+'</select></label><label>フリテン<select '+disable+' onchange="bodoSettings()" id="bodo-furiten">'+options([[0,'なし'],[1,'あり']],g.settings.furiten?1:0)+'</select></label></div><div class="home-actions"><button onclick="bodoOpenAvatar()">キャラ変更</button><button onclick="showRoles()">役一覧</button><button onclick="showRules()">ルール</button>'+(host?'<button class="gold" onclick="bodoBegin()" '+(all&&isConnected?'':'disabled')+'>対局開始</button>':'<button disabled>ホスト待ち</button>')+'</div><p class="online-message" id="online-message">'+esc(notice||(all?'ルーム '+session.code+' / '+g.players.length+'人対戦（人間 '+humans+'人・CPU '+(g.players.length-humans)+'人）':'全員の接続を待っています'))+'</p></div>','online-setup');
+}
+if(params.get('online')!=='1'){
+ if(params.get('layoutTest')==='online-lobby'){
+  const n=[2,3,4].includes(+params.get('players'))?+params.get('players'):4;
+  const players=Array.from({length:n},(_,i)=>({id:'preview'+i,name:['プレイヤー1','プレイヤー2','プレイヤー3','プレイヤー4'][i],avatar:[0,1,11,3][i],cpu:false}));
+  const viewer={id:'preview0',code:'PREVIEW2'};
+  window.bodojanOnlineAudio=true;
+  renderOnlineLobby({players,settings:{seats:n,length:1,multi:true,limit:15,furiten:false}},{hostId:viewer.id,members:players.map(p=>({id:p.id,connected:true}))},viewer,true);
+  // Visual fixture only: don't let sample controls enter a real room or mutate a game.
+  document.querySelector('.online-lobby')?.setAttribute('inert','');
+ }
+ return;
+}
+
 const STORE='houkago-online-session-v1',base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
 let session;try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
 const requested=params.get('room')||'';
@@ -11,7 +34,6 @@ const lobbyURL=code=>'../../online/'+(code?'?room='+encodeURIComponent(code):'?g
 if(!session||!/^[A-Z2-9]{8}$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||(requested&&session.code!==requested)||!/^https?:\/\/(?:[a-z0-9.-]+)(?::\d+)?$/i.test(base)){
  location.replace(lobbyURL(requested));return;
 }
-const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let room=null,g=null,socket=null,retry=0,retryTimer=null,leaving=false,busy=false,stamp=null,phase=null,serial=null;
 let autoSent='',avatarPicker=null,notice='',statusText='接続中',clockInterval=null,exitPrevious=null,lastPlayedDiscard=null,serverOffset=0,resync=false;
 const originalChoose=choose,originalTry=tryDiscard,originalReach=toggleReach,originalNext=nextRound,originalScore=showScoreResult,originalRoles=showRoles;
@@ -42,18 +64,14 @@ function syncClock(){
  const key=clockKey(g);const tick=()=>{if(!S||!g?.myClock||!connected()){stopLocalClock();return}let c=clockParts();clockText=c.base+'秒';showBoardClock();clockCue(key,c)};tick();clockInterval=setInterval(tick,100);
 }
 function setup(){
- if(!g||g.phase!=='setup')return;S=null;inspectedColor=-1;const me=g.players.find(p=>p.id===session.id),host=isHost(),all=room.members.every(m=>m.connected);
- const playerCards=g.players.map((p,i)=>{let member=room.members.find(m=>m.id===p.id),editable=p.id===session.id||host&&p.cpu;return '<'+(editable?'button type="button" onclick="bodoOpenAvatar('+i+')" aria-label="'+(p.cpu?esc(p.name):'自分')+'のキャラ変更"':'div')+' class="online-player'+(editable?' avatar-editable':'')+'">'+avatar(p.avatar)+'<div style="min-width:0;display:grid;text-align:left"><strong>'+esc(p.name)+(p.id===session.id?'（自分）':'')+'</strong><small>'+characterSpan(p.avatar)+(p.id===room.hostId?' / ホスト':'')+(p.cpu?' / CPU':member?.connected?'':' / 接続待ち')+'</small>'+(editable?'<small class="avatar-change-label">変更</small>':'')+'</div></'+(editable?'button':'div')+'>'}).join('');
+ if(!g||g.phase!=='setup')return;S=null;inspectedColor=-1;const host=isHost();
+
  if(avatarPicker!==null){
   const target=g.players.find(p=>p.id===avatarPicker);
   if(!target||(target.id!==session.id&&(!host||!target.cpu))){avatarPicker=null;setup();return}
   pop('<div class="online-setup"><div class="online-head"><h2>'+ (target.cpu?esc(target.name):'使用')+'キャラクターを変更</h2><button onclick="bodoCloseAvatar()">戻る</button></div><div class="avatarpicker">'+NAMES.map((name,i)=>{let used=g.players.find(p=>p.id!==target.id&&p.avatar===i);return '<button '+(used&&!used.cpu?'disabled':'')+' class="'+(i===target.avatar?'chosen':'')+'" onclick="bodoAvatar('+i+')">'+avatar(i)+characterSpan(i)+(used&&used.cpu?'<small>'+esc(used.name)+'</small>':'')+'</button>'}).join('')+'</div><p class="online-message" id="online-message">'+esc(notice||'他の人のキャラは選べません。CPUのキャラを選ぶと、そのCPUは未使用キャラに変わります。')+'</p></div>','online-setup');return;
  }
- const options=(values,current)=>values.map(([v,label])=>'<option value="'+v+'" '+(String(v)===String(current)?'selected':'')+'>'+label+'</option>').join('');
- const disable=host&&connected()?'':'disabled';
- const humans=g.players.filter(p=>!p.cpu).length;
- const seatOptions=Array.from({length:5-humans},(_,k)=>{const total=humans+k;return [total,total+'人対戦'+(k?'（CPU '+k+'人追加）':'（CPUなし）')]});
- pop('<div class="online-setup"><div class="online-head"><h2>'+gameTitleSpan()+' オンライン</h2><div class="online-head-actions">'+seButtonMarkup()+'<button onclick="openAudioSettings(&quot;online-setup&quot;)">音量</button><button onclick="home()">退室</button></div></div><div class="online-players">'+playerCards+'</div><div class="settings"><label class="online-seats">対戦人数<select '+disable+' onchange="bodoSettings()" id="bodo-seats">'+options(seatOptions,g.settings.seats??g.players.length)+'</select></label><label>対局<select '+disable+' onchange="bodoSettings()" id="bodo-length">'+options([[0,'1局勝負'],[1,'東風戦（親1周）'],[2,'半荘戦（親2周）']],g.settings.length)+'</select></label><label>同時ロン<select '+disable+' onchange="bodoSettings()" id="bodo-multi">'+options([[1,'全員ロン'],[0,'頭ハネ']],g.settings.multi?1:0)+'</select></label><label>持ち時間<select '+disable+' onchange="bodoSettings()" id="bodo-limit">'+options([[5,'5秒＋予備20秒'],[10,'10秒＋予備20秒'],[15,'15秒＋予備20秒']],g.settings.limit)+'</select></label><label>フリテン<select '+disable+' onchange="bodoSettings()" id="bodo-furiten">'+options([[0,'なし'],[1,'あり']],g.settings.furiten?1:0)+'</select></label></div><div class="home-actions"><button onclick="bodoOpenAvatar()">キャラ変更</button><button onclick="showRoles()">役一覧</button><button onclick="showRules()">ルール</button>'+(host?'<button class="gold" onclick="bodoBegin()" '+(all&&connected()?'':'disabled')+'>対局開始</button>':'<button disabled>ホスト待ち</button>')+'</div><p class="online-message" id="online-message">'+esc(notice||(all?'ルーム '+session.code+' / '+g.players.length+'人対戦（人間 '+humans+'人・CPU '+(g.players.length-humans)+'人）':'全員の接続を待っています'))+'</p></div>','online-setup');
+ renderOnlineLobby(g,room,session,connected(),notice);
 }
 window.bodoOpenAvatar=(i)=>{const target=i===undefined?g?.players.find(p=>p.id===session.id):g?.players[i];if(!target||(target.id!==session.id&&(!isHost()||!target.cpu)))return;avatarPicker=target.id;setup()};
 window.bodoCloseAvatar=()=>{avatarPicker=null;setup()};

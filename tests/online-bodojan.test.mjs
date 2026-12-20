@@ -329,7 +329,7 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
   assert.equal(b.run('roles.map((r,i)=>roleDescription(i,r)).some(s=>s.includes("undefined"))'),false);
  }
 
- for(let i=0;i<4;i++){const b=browsers[i];b.send(g);assert.ok(b.get('panel').innerHTML.includes('ブラックリスト雀</span> オンライン'));assert.equal(b.get('panel').dataset.view,'online-setup')}
+ for(let i=0;i<4;i++){const b=browsers[i];b.send(g);assert.ok(b.get('panel').innerHTML.includes('ブラックリスト雀</span><small>オンライン</small>'));assert.equal(b.get('panel').dataset.view,'online-setup')}
  assert.match(browsers[0].get('panel').innerHTML,/id="bodo-furiten"><option value="0" selected>なし/);
  assert.match(browsers[1].get('panel').innerHTML,/select disabled onchange="bodoSettings\(\)" id="bodo-furiten"/);
  assert.ok(act(g,0,'settings',{settings:{length:1,multi:true,limit:15,furiten:true}}));

@@ -222,3 +222,25 @@ test('SE and auto-win have fixed grid slots rather than label-dependent wrapping
  assert.match(html,/#actions \.game-controls button\{width:100%;min-width:0;[^}]*justify-self:stretch/);
  assert.match(html,/\.audio-switch \[data-se-toggle\],\.online-head-actions \[data-se-toggle\]\{width:6.5em;flex:0 0 6.5em/);
 });
+
+test('online lobby has a dedicated non-wrapping title with a separate online label and fixed action grid',()=>{
+ const online=readFileSync(new URL('../games/bodojan/online-mode.js',import.meta.url),'utf8');
+ assert.match(online,/function renderOnlineLobby\(g,room,session,isConnected,notice/);
+ assert.match(online,/<h2 class="online-title">'\+gameTitleSpan\(\)\+'<small>オンライン<\/small><\/h2>/);
+ assert.match(online,/renderOnlineLobby\(g,room,session,connected\(\),notice\)/);
+ assert.match(html,/\.online-lobby \.online-title\{[^}]*white-space:nowrap/);
+ assert.match(html,/\.online-lobby \.online-head-actions\{display:grid;grid-template-columns:minmax\(0,1.65fr\) repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(html,/\.online-lobby \.online-head\{grid-template-columns:minmax\(0,1fr\);gap:5px\}/);
+ assert.match(html,/\.panel\[data-view="online-setup"\]\.online-lobby-panel\{[^}]*--viewport-height/);
+});
+
+test('end rankings budget card and hero dimensions against the visible viewport, independent of score transfer',()=>{
+ const css=html.slice(html.indexOf('/* v0.53: independent lobby header'));
+ assert.match(css,/\.panel\[data-view="end"\]\{[^}]*max-height:calc\(var\(--viewport-height,100vh\) - 16px\)/);
+ assert.match(css,/\.panel\[data-view="end"\] \.rankbar\{display:grid;grid-template-columns:auto auto minmax\(0,1fr\) auto auto/);
+ assert.match(css,/\.panel\[data-view="end"\] \.final-placements\{grid-template-columns:minmax\(0,1fr\)\}/);
+ assert.match(css,/\.panel\[data-view="end"\] #final-home\{justify-self:center/);
+ const preview=readFileSync(new URL('./bodojan-viewport.html',import.meta.url),'utf8');
+ assert.match(preview,/<option value="online-lobby">オンライン待機画面<\/option>/);
+ assert.match(preview,/<option value="final">終局・最終順位<\/option>/);
+});
