@@ -48,14 +48,15 @@ export class GameAudio {
  }
  stopVoice(){this.voiceToken++;const old=this.voiceSource;this.voiceSource=null;this.voiceGain=null;if(old)try{old.stop()}catch{}}
  stop(){this.generation++;this.last.clear();this.stopVoice();try{this.player.stop()}catch{}}
- playVoice(id,preview=false){
-  if(!VOICE_IDS.includes(id)||!this.voices||this.voices.failed?.has(id)||!this.allowed(preview)||!this.levels.master||!this.levels.voice)return false;
+ playVoice(id,preview=false,cv=null){
+  const bank=cv?this.getCVBank?.(cv)||this.voices:this.voices;
+  if(!VOICE_IDS.includes(id)||!bank||bank.failed?.has(id)||!this.allowed(preview)||!this.levels.master||!this.levels.voice)return false;
   const at=this.now(),maxAge=id.startsWith('title-')?3000:500;this.stopVoice();const token=this.voiceToken,generation=this.generation;
   const valid=()=>token===this.voiceToken&&generation===this.generation&&this.allowed(preview)&&this.levels.master&&this.levels.voice&&this.ready()&&this.now()-at<=maxAge;
   const run=async()=>{
    if(!valid())return;
    try{
-    const p=this.player,buffer=await this.voices.load(id,p.context);if(!buffer||!valid())return;
+    const p=this.player,buffer=await bank.load(id,p.context);if(!buffer||!valid())return;
     const source=p.context.createBufferSource(),gain=p.context.createGain();
     source.buffer=buffer;gain.gain.value=this.levels.voice/100;source.connect(gain);gain.connect(p.gain);
     this.voiceSource=source;this.voiceGain=gain;
@@ -67,14 +68,14 @@ export class GameAudio {
   if(this.unlocking&&at-this.gestureAt<350){this.unlocking.then(run);return true}
   return false;
  }
- play(id,dealStep=null,preview=false,voice=null){
+ play(id,dealStep=null,preview=false,voice=null,cv=null){
   if(!this.allowed(preview)||!SE_ITEMS.some(x=>x[0]===id))return;
   if(id==='deal'&&(!Number.isInteger(dealStep)||dealStep<0||dealStep>8))return;
   const at=this.now(),generation=this.generation;
   const minGap=id==='select'?55:id==='button'?65:0;
   if(minGap&&at-(this.last.get(id)??-Infinity)<minGap)return;
   this.last.set(id,at);
-  const voiced=voice?this.playVoice(voice,preview):false;
+  const voiced=voice?this.playVoice(voice,preview,cv):false;
   const run=()=>{
    if(generation!==this.generation||!this.allowed(preview)||this.now()-at>250||this.player.context?.state!=='running')return;
    try{
@@ -101,6 +102,7 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
  const game=new GameAudio({voices:new VoiceBank(),enabled:()=>window.bodojanSEEnabled?.()!==false,unlockEnabled:()=>window.bodojanSEUnlockEnabled?.()!==false,visible:()=>!document.hidden,onStateChange:changed});
  window.BodojanSE=game;
  const banks=new Map([['ichika',game.voices]]);
+ game.getCVBank=cv=>{if(!['ichika','kiho','yudai'].includes(cv))cv='ichika';if(!banks.has(cv))banks.set(cv,new VoiceBank(undefined,cv));return banks.get(cv)};
  game.setCV=cv=>{if(!['ichika','kiho','yudai'].includes(cv))cv='ichika';if(!banks.has(cv))banks.set(cv,new VoiceBank(undefined,cv));if(game.voices!==banks.get(cv)){game.stopVoice();game.voices=banks.get(cv)}if(game.ready())game.voices.warm(game.player.context)};
  game.setCV(window.bodojanAudioSettings?.()?.cv);
  game.setLevels(window.bodojanAudioSettings?.());
