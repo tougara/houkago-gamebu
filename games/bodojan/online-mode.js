@@ -95,6 +95,7 @@ function showOpening(v,liveFirst){
  // use the shared ready flash for their start cue. All times fit inside the
  // existing server opening window; do not delay authoritative turns.
  const first=v.serial===1,dealAt=first?800:160;
+ if(first){lastPlayedDiscard=null;autoSent=''}
  introCuePlayed=first;
  if(first&&liveFirst&&elapsed<=600)playSE('start');
  S.phase='dealing';S.dealStep=Math.min(9,Math.max(0,Math.floor((elapsed-dealAt)/dealInterval)+1));
@@ -134,7 +135,7 @@ function receive(nextRoom){
  g=next;serverOffset=next.serverNow-Date.now();busy=false;notice='';setStatus('オンライン');
  if(g.phase==='setup'){stamp=g.stamp;phase=g.phase;serial=g.serial;if(!isRoleModal()&&!isAudioModal()&&modal!=='online-exit')setup();return}
  // A duplicate welcome/broadcast or peer reconnect must not replay animations.
- if(!changed&&g.phase!=='ron'){syncClock();return}
+ if(!changed&&g.phase!=='ron'){if(g.phase==='end')refreshFinalActions();syncClock();return}
  if(!changed&&g.phase==='ron'&&!!previous?.myRon===!!g.myRon){syncClock();return}
  const mapped=makeState(g);
  // Derive audio only from a newly acknowledged public action. A repeated
@@ -144,12 +145,14 @@ function receive(nextRoom){
  const newDiscard=fresh&&last&&g.players[last.i].d.length===prior+1&&g.players.reduce((n,p,i)=>n+p.d.length-previous.players[i].d.length,0)===1;
  const newDraw=fresh&&g.phase==='turn'&&previous.phase!=='opening'&&g.wallCount===previous.wallCount-1&&g.players[g.turn].drawn;
  if(!restoring&&previous?.myClock&&previous.stamp!==g.stamp&&g.phaseStart>=previous.myClock.deadline&&g.serverNow-previous.myClock.deadline<=700)clockCue(clockKey(previous),{expired:true});
- const newRound=serial!==g.serial;
+ const replay=previous?.phase==='end'&&g.phase==='opening';
+ const newRound=serial!==g.serial||replay;
+ if(replay){lastPlayedDiscard=null;autoSent=''}
  // The inspection is local UI state. Keep it on other players' updates, but clear it
  // when our own discard is acknowledged (including a timeout) or a new round starts.
  if(newRound||mapped.s.players[0].d.length>(S?.players[0].d.length??0))inspectedColor=-1;
  mapped.s.roundMoves=Number.isInteger(g.roundMoves)?g.roundMoves:(g.phase==='result'||g.phase==='end')?(!newRound?S?.roundMoves:undefined):g.moves; S=mapped.s;roundResult=mapped.result;stamp=g.stamp;phase=g.phase;serial=g.serial;
- if(g.phase==='opening'){showOpening(g,!restoring&&previous?.phase==='setup');return}
+ if(g.phase==='opening'){showOpening(g,!restoring&&(previous?.phase==='setup'||replay));return}
  if(g.phase==='result'){
   // The last discard may transition directly to an exhausted-wall result.
   // Preserve the same declaration/impact order even without a resolve stage.
@@ -182,12 +185,12 @@ function connect(){
  ws.onmessage=e=>{if(socket!==ws)return;let msg;try{msg=JSON.parse(e.data)}catch{return}
   if(msg.type==='welcome'||msg.type==='room')receive(msg.room);
   else if(msg.type==='left')goLobby(true);
-  else if(msg.type==='error'){busy=false;autoSent='';message(msg.error||'操作できなかったよ');if(g?.phase==='setup'&&!isRoleModal()&&!isAudioModal()&&modal!=='online-exit')setup()}
+  else if(msg.type==='error'){busy=false;autoSent='';message(msg.error||'操作できなかったよ');if(g?.phase==='end')refreshFinalActions();if(g?.phase==='setup'&&!isRoleModal()&&!isAudioModal()&&modal!=='online-exit')setup()}
  };
  ws.onclose=e=>{if(socket!==ws||leaving)return;socket=null;busy=false;resync=true;epoch++;stopGameSE();stopLocalClock();
   if([4000,4002,4003].includes(e.code)){goLobby(true);return}
   if(e.code===4001){setStatus('別の端末で接続中');pop('<h2>接続が切り替わりました</h2><p>同じ参加情報が別の画面で使用されています。</p><button class="gold" onclick="bodoReconnect()">この画面で再接続</button><button onclick="bodoLocalLobby()">ロビーへ</button>','online-connect');return}
-  setStatus('再接続中');notice='再接続を待っています';retry=Math.min(retry+1,5);retryTimer=setTimeout(connect,Math.min(1500*2**(retry-1),12000));if(g?.phase==='setup'&&!isRoleModal()&&!isAudioModal()&&modal!=='online-exit')setup();
+  setStatus('再接続中');notice='再接続を待っています';if(g?.phase==='end')refreshFinalActions();retry=Math.min(retry+1,5);retryTimer=setTimeout(connect,Math.min(1500*2**(retry-1),12000));if(g?.phase==='setup'&&!isRoleModal()&&!isAudioModal()&&modal!=='online-exit')setup();
  };
  ws.onerror=()=>{};
 }
@@ -207,6 +210,19 @@ home=exitMenu;
 openGameSettings=exitMenu;
 window.bodoCloseAudio=()=>{if(g?.phase==='setup')setup();else if(g?.phase==='result'||g?.phase==='end')window.bodoCancelExit();else closePop()};
 returnHome=()=>{if(g?.phase==='setup'){avatarPicker=null;setup()}else exitMenu()};
+// The host starts a new match for the whole existing room; others stay in the result view.
+finalReplayState=()=>{
+ const base={disabled:true,exitLabel:'終了／退室'};
+ if(!isHost())return {...base,label:'ホストの再戦待ち'};
+ if(!connected())return {...base,label:'再接続待ち'};
+ if(!g?.rematchSupported)return {...base,label:'サーバー更新待ち'};
+ if(!room?.members.every(m=>m.connected))return {...base,label:'全員の接続待ち'};
+ if(busy)return {...base,label:'再戦準備中…'};
+ return {...base,disabled:false,label:notice?'再戦を再試行':'もう一度対局'};
+};
+function refreshFinalActions(){if(modal!=='end')return;const b=$('final-rematch');if(!b)return;let a=finalReplayState();b.textContent=a.label;b.disabled=a.disabled;b.title=notice||a.label}
+rematch=()=>{if(modal!=='end'||g?.phase!=='end'||finalReplayState().disabled)return;if(send('rematch'))refreshFinalActions()};
+
 showRoles=(...args)=>{originalRoles(...args)};
 enterTurn=()=>{}; // a local opening animation must NEVER start an offline turn
 getWin=i=>i===0&&g?.phase==='turn'&&S?.turn===0?g.myWin:null;

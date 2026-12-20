@@ -97,6 +97,31 @@ test('tsumo score, initial dealer, repeat and final result; no hidden hand from 
  const v=bodojanView(g,'p1');assert.deepEqual(v.players[0].hand,Array(9).fill(0));assert.equal(v.players[2].hand,undefined);
  assert.equal(act(g,0,'next',{},g.resultReadyAt),true);assert.equal(g.phase,'end');
 });
+test('host rematch starts a fresh match in the same room and preserves roster and configured rules',()=>{
+ for(const humans of [2,3,4]){
+  const g=fresh(humans);
+  assert.ok(act(g,0,'settings',{settings:{seats:4,length:0,multi:false,limit:5,furiten:true}}));
+  assert.ok(act(g,0,'avatar',{avatar:14}));
+  const roster=g.players.map(({id,name,avatar,cpu})=>({id,name,avatar,cpu})),settings={...g.settings};
+  assert.ok(act(g,0,'begin'));step(g);g.turn=g.dealer=0;g.players[0].h=Array(9).fill(0);g.initialDealer=true;
+  const duringStamp=g.stamp;assert.equal(act(g,0,'rematch'),false);
+  assert.ok(act(g,0,'tsumo'));assert.equal(g.finished,true);
+  assert.equal(act(g,0,'rematch'),false);
+  assert.ok(act(g,0,'next',{},g.resultReadyAt+1));assert.equal(g.phase,'end');
+  const endStamp=g.stamp;
+  assert.equal(act(g,1,'rematch'),false);assert.equal(act(g,0,'rematch',{},g.phaseStart+1,false),false);
+  assert.equal(act(g,0,'rematch',{stamp:duringStamp}),false);
+  assert.ok(act(g,0,'rematch'));assert.equal(g.phase,'opening');assert.equal(g.stamp,endStamp+1);
+  assert.equal(g.finished,false);assert.equal(g.serial,1);assert.equal(g.moves,0);assert.equal(g.honba,0);assert.equal(g.pot,0);assert.equal(g.result,null);assert.equal(g.resultReadyAt,null);
+  assert.deepEqual(g.players.map(({id,name,avatar,cpu})=>({id,name,avatar,cpu})),roster);
+  assert.deepEqual(g.settings,settings);assert.ok(g.players.every(p=>p.score===START_POINTS&&p.reserve===20000&&p.d.length===0&&!p.reach&&!p.furitenPassed));
+  assert.deepEqual(g.wall.concat(...g.players.map(p=>p.h)).sort((a,b)=>a-b),deck().sort((a,b)=>a-b));
+  assert.equal(act(g,0,'rematch',{stamp:endStamp}),false);
+  for(let i=0;i<humans;i++){let v=bodojanView(g,'p'+i);assert.equal(v.rematchSupported,true);assert.equal(v.players.filter(p=>p.hand).length,1)}
+  step(g);assert.equal(g.phase,'turn');
+ }
+});
+
 test('full timed games reach exhaustion and finish without deadlock, preserve tile and score totals',()=>{
  for(let n of [2,3,4]){
   const g=fixture(n);act(g,0,'settings',{settings:{length:1,multi:true,limit:5}});act(g,0,'begin');
@@ -226,6 +251,30 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  guestAudio.send(ag,8500);assert.equal(guestAudio.audioLog.length,beforeRestore);
  const lateResult=browser('p0');lateResult.run('sound=true');lateResult.send(ag,8500);assert.deepEqual(lateResult.audioLog,[]);
 
+ // Replay both UI paths: same CPU choices/settings, and online only the host sends
+ // one authenticated action; guests transition on the authoritative opening.
+ const cpuReplay=browser('local',false);
+ for(const [id,value] of Object.entries({count:'3',limit:'5',length:'0',multi:'0',furiten:'1'}))cpuReplay.get(id).value=value;
+ cpuReplay.run('start();S.phase="end";S.finished=true;modal="end";S.players[0].score=35000;S.players[1].score=15000;S.pot=1000;S.honba=3;S.moves=3;S.serial=5;roundResult={finishReason:"single"};nextRound()');
+ const cpuRoster=JSON.stringify(cpuReplay.run('S.players.map(p=>[p.name,p.avatar])'));
+ assert.match(cpuReplay.get('panel').innerHTML,/id="final-rematch"[^>]*>もう一度対局/);
+ cpuReplay.run('rematch();rematch()');
+ assert.equal(cpuReplay.run('S.phase'),'intro');
+ assert.equal(JSON.stringify(cpuReplay.run('S.players.map(p=>[p.name,p.avatar])')),cpuRoster);
+ assert.equal(JSON.stringify(cpuReplay.run('[S.n,S.limit,S.length,S.multi,S.furiten,S.moves,S.honba,S.pot,S.serial,S.finished,roundResult]')),JSON.stringify([3,5,0,false,true,0,0,0,0,false,null]));
+ assert.ok(cpuReplay.run('S.players.every(p=>p.score===25000&&!p.h.length&&!p.d.length&&!p.reach)'));
+ cpuReplay.fireTimer(2300);assert.equal(cpuReplay.run('S.serial'),1);assert.equal(cpuReplay.run('S.phase'),'dealing');
+ const rg=fresh(2),rh=browser('p0'),rguest=browser('p1');
+ assert.ok(act(rg,0,'settings',{settings:{seats:4,length:0,multi:true,limit:10,furiten:true}}));
+ assert.ok(act(rg,0,'begin'));step(rg);rg.turn=rg.dealer=0;rg.players[0].h=Array(9).fill(0);rg.initialDealer=true;
+ assert.ok(act(rg,0,'tsumo'));assert.ok(act(rg,0,'next',{},rg.resultReadyAt+1));
+ for(const b of [rh,rguest])b.send(rg);
+ assert.match(rh.get('panel').innerHTML,/id="final-rematch"[^>]*>もう一度対局/);
+ assert.match(rguest.get('panel').innerHTML,/id="final-rematch"[^>]*disabled>ホストの再戦待ち/);
+ rguest.run('rematch()');assert.equal(rguest.sent().length,0);
+ rh.run('rematch();rematch()');assert.equal(rh.sent().length,1);assert.equal(rh.sent()[0].action,'rematch');
+ assert.ok(bodojanAction(rg,'p0',rh.sent()[0],rg.phaseStart+1,true));
+ for(const b of [rh,rguest]){b.send(rg);assert.equal(b.run('S.phase'),'dealing');assert.equal(b.run('S.serial'),1);assert.ok(b.run('S.players.every(p=>p.score===25000)'));assert.equal(b.run('modal'),'')}
  // Offline CPU: all live phases allow color inspection, never a discard selection.
  const local=browser('p0',false),allTiles=Array.from({length:15},(_,i)=>i);
  assert.match(local.get('panel').innerHTML,/id="furiten"[^>]*><option value="0" selected>なし/);

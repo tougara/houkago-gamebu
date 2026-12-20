@@ -223,6 +223,13 @@ export function bodojanAction(g,id,data,now=Date.now(),allConnected=true){
   if(data.action==='begin'&&id===g.hostId&&allConnected){g.settings.furiten=furitenEnabled(g);g.dealer=randomIndex(g.players.length);opening(g,now);return true}
   return false;
  }
+ // Replay is a new match in the existing room, not a continuation of its scores.
+ // Keep the stamp monotonic so delayed messages from the previous match cannot apply.
+ if(g.phase==='end'&&data.action==='rematch'&&g.finished&&id===g.hostId&&allConnected){
+  Object.assign(g,{scoreVersion:2,dealer:randomIndex(g.players.length),moves:0,honba:0,roundHonba:0,roundMoves:0,serial:0,pot:0,finished:false,resultReadyAt:null});
+  for(const q of g.players)q.score=START_POINTS;
+  opening(g,now);return true;
+ }
  if(g.deadline!==null&&now>=g.deadline)return false;
  if(g.phase==='turn'&&g.players[g.turn].id===id){
   if(data.action==='discard')return drop(g,data.index,data.reach,now);
@@ -242,7 +249,7 @@ export function bodojanView(g,id,now=Date.now()){
  const p=g.players[i],offer=g.phase==='ron'?g.ron.offers.find(o=>o.i===i&&o.answer===null):null;
  const mine=g.phase==='turn'&&g.turn===i,won=new Map((g.result?.wins||[]).map(w=>[w.i,w.hand]));
  const clock=mine?{start:g.phaseStart,deadline:g.deadline,reserve:p.reserve}:offer?{start:g.phaseStart,deadline:offer.deadline,reserve:p.reserve}:null;
- return {phase:g.phase,stamp:g.stamp,phaseStart:g.phaseStart,serverNow:now,deadline:g.phase==='opening'||g.phase==='draw'?g.deadline:null,
+ return {rematchSupported:true,phase:g.phase,stamp:g.stamp,phaseStart:g.phaseStart,serverNow:now,deadline:g.phase==='opening'||g.phase==='draw'?g.deadline:null,
   scoreVersion:g.scoreVersion??1,settings:{...g.settings,furiten:furitenEnabled(g)},dealer:g.dealer,turn:g.turn,moves:g.moves,honba:g.honba??0,roundHonba:g.roundHonba??0,roundMoves:g.roundMoves,serial:g.serial,pot:g.pot,wallCount:g.wall.length,initialDealer:g.initialDealer,finished:g.finished,last:g.last?{...g.last}:null,
   players:g.players.map((q,j)=>({id:q.id,name:q.name,cpu:!!q.cpu,avatar:q.avatar,score:q.score,count:q.h.length,d:q.d.map(x=>({...x})),reach:q.reach,drawn:q.drawn, ...(j===i?{hand:q.h.slice(),first:!!q.first,initial:!!q.initial}:won.has(j)?{hand:won.get(j).slice()}: {})})),
   myReserve:p.reserve,myFuritenPassed:furitenEnabled(g)&&!!p.furitenPassed,myClock:clock,myWin:mine?ownWin(g,i):null,myRon:offer?offer.r:null,result:g.result?{wins:g.result.wins.map(({i,r,amount})=>({i,r,amount})),from:g.result.from,t:g.result.t,before:g.result.before.slice(),word:g.result.word,roundDealer:g.result.roundDealer,winPot:g.result.winPot,tenpai:g.result.tenpai?.slice(),repeat:g.result.repeat,finishReason:g.result.finishReason,finalPot:g.result.finalPot?{...g.result.finalPot}:null}:null,resultReadyAt:g.resultReadyAt||null};

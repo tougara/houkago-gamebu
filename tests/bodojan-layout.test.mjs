@@ -244,3 +244,10 @@ test('end rankings budget card and hero dimensions against the visible viewport,
  assert.match(preview,/<option value="online-lobby">オンライン待機画面<\/option>/);
  assert.match(preview,/<option value="final">終局・最終順位<\/option>/);
 });
+
+test('final replay and exit share one responsive footer row, with replay emphasized',()=>{
+ assert.match(html,/\.panel\[data-view="end"\] \.final-actions\{display:grid;grid-template-columns:minmax\(0,1.4fr\) minmax\(0,1fr\)/);
+ assert.match(html,/<button id="final-rematch" class="gold" onclick="rematch\(\)"/);
+ assert.match(html,/<button id="final-home" onclick="returnHome\(\)"/);
+ assert.match(html,/finalActions\(150\+placements.length\*620\)/);
+});
