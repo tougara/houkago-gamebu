@@ -100,7 +100,7 @@ test('portrait side windows use one fixed nine-tile projection, independent of h
  assert.match(html,/#plane #backs-right\{left:calc\(100% - var\(--side-rail-inset\)\);top:50%\}/);
  assert.match(html,/let sideEdge=sideHandClearance\(stand\)/);
  for(const stand of [10,15,25,42]){
-  assert.ok(vm.runInContext('sideHandClearance('+stand+')',ctx)>=3+stand+8);
+  assert.ok(vm.runInContext('sideHandClearance('+stand+')',ctx)>=3+stand+8+Math.min(9,stand*.35)-1e-9);
  }
 });
 
