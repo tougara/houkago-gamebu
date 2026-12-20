@@ -121,6 +121,12 @@ function resizeCpuSeats(g,seats){
  }
  g.players=people.concat(bots);return true;
 }
+const BODO_CVS=['ichika','kiho','yudai','momo'];
+function assignCpuCVs(g){
+ const humanVoices=new Set(g.players.filter(p=>!p.cpu).map(p=>p.cv||'ichika'));
+ const voices=secureShuffle(BODO_CVS.filter(id=>!humanVoices.has(id)));
+ g.players.filter(p=>p.cpu).forEach((p,i)=>{p.cv=voices[i]});
+}
 function stage(g,phase,now,delay=null){g.phase=phase;g.stamp++;g.phaseStart=now;g.deadline=delay===null?null:now+delay}
 function opening(g,now){
  g.serial++;g.roundMoves=g.moves;g.roundHonba=g.honba??0;g.turn=g.dealer;g.wall=secureShuffle(deck());g.last=null;g.result=null;g.ron=null;g.initialDealer=true;
@@ -208,7 +214,7 @@ export function bodojanAction(g,id,data,now=Date.now(),allConnected=true){
  const p=player(g,id);if(!p||p.cpu)return false;
  if(data.stamp!==g.stamp)return false;
  if(g.phase==='setup'){
-  if(data.action==='cv'&&['ichika','kiho','yudai'].includes(data.cv)){p.cv=data.cv;return true}
+  if(data.action==='cv'&&BODO_CVS.includes(data.cv)){p.cv=data.cv;return true}
   if(data.action==='avatar'||data.action==='cpu-avatar'){
    const target=data.action==='avatar'?p:(id===g.hostId?player(g,data.cpuId):null);
    if(!target||(data.action==='cpu-avatar'&&!target.cpu)||!Number.isInteger(data.avatar)||data.avatar<0||data.avatar>=NAMES.length)return false;
@@ -223,7 +229,7 @@ export function bodojanAction(g,id,data,now=Date.now(),allConnected=true){
    if(!resizeCpuSeats(g,seats))return false;
    g.settings={length:data.settings.length,multi:data.settings.multi,limit:data.settings.limit,furiten:data.settings.furiten??g.settings.furiten??false,seats};return true;
   }
-  if(data.action==='begin'&&id===g.hostId&&allConnected){g.settings.furiten=furitenEnabled(g);g.dealer=randomIndex(g.players.length);opening(g,now);return true}
+  if(data.action==='begin'&&id===g.hostId&&allConnected){g.settings.furiten=furitenEnabled(g);g.dealer=randomIndex(g.players.length);assignCpuCVs(g);opening(g,now);return true}
   return false;
  }
  // Replay is a new match in the existing room, not a continuation of its scores.
@@ -231,7 +237,7 @@ export function bodojanAction(g,id,data,now=Date.now(),allConnected=true){
  if(g.phase==='end'&&data.action==='rematch'&&g.finished&&id===g.hostId&&allConnected){
   Object.assign(g,{scoreVersion:2,dealer:randomIndex(g.players.length),moves:0,honba:0,roundHonba:0,roundMoves:0,serial:0,pot:0,finished:false,resultReadyAt:null});
   for(const q of g.players)q.score=START_POINTS;
-  opening(g,now);return true;
+  assignCpuCVs(g);opening(g,now);return true;
  }
  if(g.deadline!==null&&now>=g.deadline)return false;
  if(g.phase==='turn'&&g.players[g.turn].id===id){

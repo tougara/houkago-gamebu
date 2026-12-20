@@ -13,7 +13,7 @@ function renderOnlineLobby(g,room,session,isConnected,notice=''){
  const disable=host&&isConnected?'':'disabled';
  const humans=g.players.filter(p=>!p.cpu).length;
  const seatOptions=Array.from({length:5-humans},(_,k)=>{const total=humans+k;return [total,total+'人対戦'+(k?'（CPU '+k+'人追加）':'（CPUなし）')]});
- pop('<div class="online-setup online-lobby"><div class="online-head"><h2 class="online-title">'+gameTitleSpan()+'<small>オンライン</small></h2><div class="online-head-actions">'+seButtonMarkup()+'<button onclick="openAudioSettings(&quot;online-setup&quot;)">音量</button><button onclick="home()">退室</button></div></div><div class="online-self-row">'+(cards[selfIndex]||'')+'<label class="compact-cv"><span>CV</span><select id="onlineCV" onchange="setCV(this.value)">'+options([['ichika','いちか'],['kiho','きほ'],['yudai','雄大']],window.bodojanAudioSettings?.()?.cv||'ichika')+'</select></label></div><div class="online-players">'+playerCards+'</div><div class="online-settings-card"><b>対局設定</b><div class="settings"><label class="online-seats">対戦人数<select '+disable+' onchange="bodoSettings()" id="bodo-seats">'+options(seatOptions,g.settings.seats??g.players.length)+'</select></label><label>対局<select '+disable+' onchange="bodoSettings()" id="bodo-length">'+options([[0,'1局勝負'],[1,'東風戦（親1周）'],[2,'半荘戦（親2周）']],g.settings.length)+'</select></label><label>同時ロン<select '+disable+' onchange="bodoSettings()" id="bodo-multi">'+options([[1,'全員ロン'],[0,'頭ハネ']],g.settings.multi?1:0)+'</select></label><label>持ち時間<select '+disable+' onchange="bodoSettings()" id="bodo-limit">'+options([[5,'5秒＋予備20秒'],[10,'10秒＋予備20秒'],[15,'15秒＋予備20秒'],[30,'30秒＋予備20秒'],[60,'60秒＋予備0秒'],[300,'300秒＋予備0秒']],g.settings.limit)+'</select></label><label>フリテン<select '+disable+' onchange="bodoSettings()" id="bodo-furiten">'+options([[0,'なし'],[1,'あり']],g.settings.furiten?1:0)+'</select></label></div></div><div class="home-actions"><button onclick="showRoles()">役一覧</button><button onclick="showRules()">ルール</button>'+(host?'<button class="gold" onclick="bodoBegin()" '+(all&&isConnected?'':'disabled')+'>対局開始</button>':'<button disabled>ホスト待ち</button>')+'</div><p class="online-message" id="online-message">'+esc(notice||(all?'ルーム '+session.code+' / '+g.players.length+'人対戦（人間 '+humans+'人・CPU '+(g.players.length-humans)+'人）':'全員の接続を待っています'))+'</p></div>','online-setup');
+ pop('<div class="online-setup online-lobby"><div class="online-head"><h2 class="online-title">'+gameTitleSpan()+'<small>オンライン</small></h2><div class="online-head-actions">'+seButtonMarkup()+'<button onclick="openAudioSettings(&quot;online-setup&quot;)">音量</button><button onclick="home()">退室</button></div></div><div class="online-self-row">'+(cards[selfIndex]||'')+'<label class="compact-cv"><span>CV</span><select id="onlineCV" onchange="setCV(this.value)">'+options(CV_CHOICES,window.bodojanAudioSettings?.()?.cv||'ichika')+'</select></label></div><div class="online-players">'+playerCards+'</div><div class="online-settings-card"><b>対局設定</b><div class="settings"><label class="online-seats">対戦人数<select '+disable+' onchange="bodoSettings()" id="bodo-seats">'+options(seatOptions,g.settings.seats??g.players.length)+'</select></label><label>対局<select '+disable+' onchange="bodoSettings()" id="bodo-length">'+options([[0,'1局勝負'],[1,'東風戦（親1周）'],[2,'半荘戦（親2周）']],g.settings.length)+'</select></label><label>同時ロン<select '+disable+' onchange="bodoSettings()" id="bodo-multi">'+options([[1,'全員ロン'],[0,'頭ハネ']],g.settings.multi?1:0)+'</select></label><label>持ち時間<select '+disable+' onchange="bodoSettings()" id="bodo-limit">'+options([[5,'5秒＋予備20秒'],[10,'10秒＋予備20秒'],[15,'15秒＋予備20秒'],[30,'30秒＋予備20秒'],[60,'60秒＋予備0秒'],[300,'300秒＋予備0秒']],g.settings.limit)+'</select></label><label>フリテン<select '+disable+' onchange="bodoSettings()" id="bodo-furiten">'+options([[0,'なし'],[1,'あり']],g.settings.furiten?1:0)+'</select></label></div></div><div class="home-actions"><button onclick="showRoles()">役一覧</button><button onclick="showRules()">ルール</button>'+(host?'<button class="gold" onclick="bodoBegin()" '+(all&&isConnected?'':'disabled')+'>対局開始</button>':'<button disabled>ホスト待ち</button>')+'</div><p class="online-message" id="online-message">'+esc(notice||(all?'ルーム '+session.code+' / '+g.players.length+'人対戦（人間 '+humans+'人・CPU '+(g.players.length-humans)+'人）':'全員の接続を待っています'))+'</p></div>','online-setup');
 }
 if(params.get('online')!=='1'){
  if(params.get('layoutTest')==='online-lobby'){
@@ -80,12 +80,27 @@ window.bodoAvatar=i=>{const target=g?.players.find(p=>p.id===avatarPicker);if(!t
 window.bodoSettings=()=>{send('settings',{settings:{seats:+$('bodo-seats').value,length:+$('bodo-length').value,multi:$('bodo-multi').value==='1',limit:+$('bodo-limit').value,furiten:$('bodo-furiten').value==='1'}})};
 window.bodoSyncCV=()=>{if(g?.phase==='setup'){const value=window.bodojanAudioSettings?.()?.cv||'ichika';if(g.players.find(p=>p.id===session.id)?.cv!==value)send('cv',{cv:value},false)}};
 window.bodoBegin=()=>send('begin');
+// Keep a stable, distinct CPU CV locally even before a server deployment or after a reconnect.
+let onlineCpuVoices=new Map(),onlineVoiceOwn=null;
+function resolveOnlineCpuVoices(v){
+ if(onlineVoiceOwn!==cv){onlineCpuVoices.clear();onlineVoiceOwn=cv}
+ const used=new Set([cv]);
+ for(const p of v.players.filter(p=>p.cpu)){
+  let voice=onlineCpuVoices.get(p.id);
+  if(!CV_IDS.includes(voice)||used.has(voice)){
+   voice=CV_IDS.includes(p.cv)&&!used.has(p.cv)?p.cv:shuffle(CV_IDS.filter(id=>!used.has(id)))[0];
+   onlineCpuVoices.set(p.id,voice);
+  }
+  used.add(voice);
+ }
+}
 function makeState(v){
+ resolveOnlineCpuVoices(v);
  const n=v.players.length,me=v.players.findIndex(p=>p.id===session.id),local=i=>(i-me+n)%n,order=Array.from({length:n},(_,j)=>(j+me)%n);
  let r=v.result;
  // Placeholder values only reserve slots. paintStandingHand renders CPU/opponent
  // backs without a face unless the server publicly reveals the winning hand.
- const players=order.map((i,j)=>{const p=v.players[i];return {name:String(p.name||(j===0?session.name:'')||displayName(p.avatar)),avatar:p.avatar,cv:j===0?(window.bodojanAudioSettings?.()?.cv||'ichika'):(p.cv||'ichika'),score:p.score,h:p.hand?.slice()||Array(p.count).fill(0),d:p.d.map(x=>({...x})),reach:p.reach,drawn:p.drawn,first:!!p.first,initial:!!p.initial,furitenPassed:j===0&&!!v.myFuritenPassed}});
+ const players=order.map((i,j)=>{const p=v.players[i];return {name:String(p.name||(j===0?session.name:'')||displayName(p.avatar)),avatar:p.avatar,cpu:!!p.cpu,cv:j===0?cv:p.cpu?onlineCpuVoices.get(p.id):(p.cv||'ichika'),score:p.score,h:p.hand?.slice()||Array(p.count).fill(0),d:p.d.map(x=>({...x})),reach:p.reach,drawn:p.drawn,first:!!p.first,initial:!!p.initial,furitenPassed:j===0&&!!v.myFuritenPassed}});
  const s={n,scoreVersion:v.scoreVersion??1,length:v.settings.length,limit:v.settings.limit,multi:v.settings.multi,furiten:v.settings.furiten??true,players,dealer:local(v.dealer),turn:local(v.turn),moves:v.moves,honba:v.honba??0,roundHonba:v.roundHonba??0,serial:v.serial,pot:v.pot,wall:Array(v.wallCount).fill(0),last:v.last?{...v.last,i:local(v.last.i)}:null,initialDealer:v.initialDealer,finished:v.finished,phase:v.phase==='opening'?'dealing':v.phase==='ron'?(v.myRon?'ron':'resolve'):v.phase};
  const result=r?{wins:r.wins.map(w=>({i:local(w.i),r:w.r,amount:w.amount})),from:r.from===null?null:local(r.from),t:r.t,before:order.map(i=>r.before[i]),word:r.word,roundDealer:Number.isInteger(r.roundDealer)?local(r.roundDealer):undefined,winPot:r.winPot,tenpai:r.tenpai?.map(local),repeat:r.repeat,finishReason:r.finishReason,finalPot:r.finalPot?{i:local(r.finalPot.i),amount:r.finalPot.amount}:null}:null;
  return {s,result,local};
@@ -137,6 +152,7 @@ function receive(nextRoom){
  // A duplicate welcome/broadcast or peer reconnect must not replay animations.
  if(!changed&&g.phase!=='ron'){if(g.phase==='end')refreshFinalActions();syncClock();return}
  if(!changed&&g.phase==='ron'&&!!previous?.myRon===!!g.myRon){syncClock();return}
+ if(previous?.phase==='end'&&g.phase==='opening')onlineCpuVoices.clear();
  const mapped=makeState(g);
  // Derive audio only from a newly acknowledged public action. A repeated
  // broadcast, initial snapshot or stale reconnect must never replay old tiles.
@@ -156,7 +172,7 @@ function receive(nextRoom){
  if(g.phase==='result'){
   // The last discard may transition directly to an exhausted-wall result.
   // Preserve the same declaration/impact order even without a resolve stage.
-  if(newDiscard&&last.riichi)playSE('reach',null,'reach',g.players[last.i].id===session.id?window.bodojanAudioSettings?.()?.cv:g.players[last.i].cv||'ichika');
+  if(newDiscard&&last.riichi)playSE('reach',null,'reach',eventPlayerCV(mapped.local(last.i)));
   if(newDiscard)playSE('discard');
   presentResult(g,!restoring);
   if(newDiscard&&last.riichi)later(()=>playSE('stick'),700);

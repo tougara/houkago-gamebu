@@ -2,7 +2,7 @@
 // a game state or delay a move. The same renderer is used in both editions.
 import {SEPlayer,DEAL_INTERVAL,SE_ITEMS} from './sfx-v2.mjs?v=3';
 
-export const VOICE_IDS=Object.freeze(['start','reach','ron','tsumo','title-blacklist','title-classic','first-place']);
+export const VOICE_IDS=Object.freeze(['start','reach','ron','tsumo','title-blacklist','title-classic','first-place','first-place-high']);
 // Fetch small, locally hosted recordings ahead of the first gesture. Decode
 // after the same trusted Web Audio activation used for the original effects.
 export class VoiceBank {
@@ -10,7 +10,8 @@ export class VoiceBank {
   this.bytes=new Map();this.decoded=new Map();this.failed=new Set();
   for(const id of VOICE_IDS){
    const names={"kiho":["対局開始きほ","リーチきほ","ロンきほ","ツモきほ","ブラックリスト雀きほ","ボド雀きほ","みんなに自慢しちゃおうきほ"],"yudai":["対局開始！ゆ","リーチゆ","ロンゆ","ツモゆ","ブラックリスト雀！ゆ","ボド雀ゆ","当然の結果だ…ゆ"]};
-   const url=new URL(names[cv]?'../../'+encodeURIComponent(names[cv][VOICE_IDS.indexOf(id)])+'.m4a':'./voices/'+id+'.mp3?v=55',import.meta.url);
+   if(id==='first-place-high'&&cv!=='momo')continue;
+   const url=new URL(cv==='momo'?'./voices/momo/'+id+'.m4a':names[cv]?'../../'+encodeURIComponent(names[cv][VOICE_IDS.indexOf(id)])+'.m4a':'./voices/'+id+'.mp3?v=55',import.meta.url);
    this.bytes.set(id,Promise.resolve().then(()=>fetcher(url)).then(r=>{if(!r.ok)throw Error('Voice unavailable');return r.arrayBuffer()}).catch(()=>{this.failed.add(id);return null}));
   }
  }
@@ -36,14 +37,14 @@ export class GameAudio {
   // Audio activation is a local browser permission, not a network action.
   // A tap during WebSocket connection/reconnection is still a valid gesture.
   if(!this.unlockEnabled()||!this.visible())return;
-  if(this.ready()){this.voices?.warm(this.player.context);return}
+  if(this.ready()){this.warmCVs?.();this.voices?.warm(this.player.context);return}
   this.gestureAt=this.now();
   // Safari can leave resume() pending until a later trusted touch-end. Retry
   // on that gesture instead of letting the earlier pending promise block it.
   try{
    const pending=Promise.resolve(this.player.unlock()).catch(()=>{});
    this.unlocking=pending;
-   pending.finally(()=>{if(this.unlocking===pending)this.unlocking=null;if(this.ready())this.voices?.warm(this.player.context);this.onStateChange()});
+   pending.finally(()=>{if(this.unlocking===pending)this.unlocking=null;if(this.ready()){this.warmCVs?.();this.voices?.warm(this.player.context)}this.onStateChange()});
   }catch{this.onStateChange()}
  }
  stopVoice(){this.voiceToken++;const old=this.voiceSource;this.voiceSource=null;this.voiceGain=null;if(old)try{old.stop()}catch{}}
@@ -102,8 +103,11 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
  const game=new GameAudio({voices:new VoiceBank(),enabled:()=>window.bodojanSEEnabled?.()!==false,unlockEnabled:()=>window.bodojanSEUnlockEnabled?.()!==false,visible:()=>!document.hidden,onStateChange:changed});
  window.BodojanSE=game;
  const banks=new Map([['ichika',game.voices]]);
- game.getCVBank=cv=>{if(!['ichika','kiho','yudai'].includes(cv))cv='ichika';if(!banks.has(cv))banks.set(cv,new VoiceBank(undefined,cv));return banks.get(cv)};
- game.setCV=cv=>{if(!['ichika','kiho','yudai'].includes(cv))cv='ichika';if(!banks.has(cv))banks.set(cv,new VoiceBank(undefined,cv));if(game.voices!==banks.get(cv)){game.stopVoice();game.voices=banks.get(cv)}if(game.ready())game.voices.warm(game.player.context)};
+ game.getCVBank=cv=>{if(!['ichika','kiho','yudai','momo'].includes(cv))cv='ichika';if(!banks.has(cv))banks.set(cv,new VoiceBank(undefined,cv));return banks.get(cv)};
+ game.setCV=cv=>{if(!['ichika','kiho','yudai','momo'].includes(cv))cv='ichika';if(!banks.has(cv))banks.set(cv,new VoiceBank(undefined,cv));if(game.voices!==banks.get(cv)){game.stopVoice();game.voices=banks.get(cv)}if(game.ready())game.voices.warm(game.player.context)};
+ for(const cv of ['ichika','kiho','yudai','momo'])game.getCVBank(cv);
+ let warmed=false;
+ game.warmCVs=()=>{if(!warmed&&game.ready()){warmed=true;for(const bank of banks.values())bank.warm(game.player.context)}};
  game.setCV(window.bodojanAudioSettings?.()?.cv);
  game.setLevels(window.bodojanAudioSettings?.());
  // No autoplay: leave the AudioContext suspended until a real gesture.
