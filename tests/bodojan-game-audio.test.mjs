@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {GameAudio} from '../games/bodojan/game-audio.mjs';
+import {GameAudio,VoiceBank,VOICE_IDS} from '../games/bodojan/game-audio.mjs';
 function fixture(){
  let time=0,enabled=true,visible=true;
  const played=[],active=new Set();
@@ -36,7 +36,7 @@ test('production loads the approved audio bridge, not the old oscillators, and a
  const html=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8');
  const online=readFileSync(new URL('../games/bodojan/online-mode.js',import.meta.url),'utf8');
  const adapter=readFileSync(new URL('../games/bodojan/game-audio.mjs',import.meta.url),'utf8');
- assert.match(html,/game-audio\.mjs\?v=54/);assert.match(html,/online-mode\.js\?v=54/);
+ assert.match(html,/game-audio\.mjs\?v=55/);assert.match(html,/online-mode\.js\?v=55/);
  assert.match(adapter,/sfx-v2\.mjs\?v=2/);assert.doesNotMatch(html,/function beep\(|createOscillator\(/);
  for(const id of ['button','select','draw','discard','deal','sort','stick','reveal','start','reach','ron','tsumo','role','role-high','draw-round','clock','clock-end','score','rank','victory'])assert.ok((html+online+adapter).includes("'"+id+"'"),id);
 });
@@ -65,4 +65,45 @@ test('audio mixer respects master, individual levels, and silent categories; pre
  engine.play('clock');assert.equal(gains.at(-1).gain.value,.8);
  engine.setLevels({master:0});engine.play('discard',null,true);assert.equal(hits.length,2);
  enabled=false;engine.setLevels({master:55});engine.play('discard',null,true);assert.equal(hits.length,2);
+});
+
+
+test('all seven local voice files are small, valid MP3 files; bank caches decoding and tolerates missing files',async()=>{
+ const requested=[],decoded=[];
+ const bank=new VoiceBank(async url=>{requested.push(url.pathname);return {ok:!url.pathname.includes('title-classic'),arrayBuffer:async()=>new ArrayBuffer(12)}});
+ const context={decodeAudioData:async a=>{decoded.push(a);return {duration:1}}};
+ const results=await Promise.all(VOICE_IDS.map(id=>bank.load(id,context)));
+ assert.equal(requested.length,7);assert.equal(decoded.length,6);assert.equal(results[5],null);assert.ok(bank.failed.has('title-classic'));
+ await bank.load('ron',context);assert.equal(decoded.length,6);
+ for(const id of VOICE_IDS){
+  const bytes=readFileSync(new URL('../games/bodojan/voices/'+id+'.mp3',import.meta.url));
+  assert.ok(bytes.length>1000&&bytes.length<25000,id);assert.equal(bytes.subarray(0,3).toString(),'ID3');
+ }
+});
+
+test('voice uses independent gain, ducks only the matching effect and interrupts stale calls',async()=>{
+ let now=0,enabled=true,visible=true;
+ const hits=[],gains=[],stopped=[],pending=new Map();
+ const context={state:'running',currentTime:3,createGain(){const g={gain:{value:1},connect(){},disconnect(){}};gains.push(g);return g},createBufferSource(){return{connect(){},disconnect(){},start(){hits.push(this.buffer.id)},stop(){stopped.push(this.buffer.id);this.onended?.()}}}};
+ const player={context,gain:{},active:new Set(),setVolume(){},buffer:id=>({id:'effect-'+id,duration:.9}),play(id){hits.push('effect-'+id)},stop(){}};
+ const voices={load:id=>new Promise(resolve=>pending.set(id,()=>resolve({id,duration:1}))),failed:new Set()};
+ const engine=new GameAudio({player,voices,enabled:()=>enabled,visible:()=>visible,now:()=>now});
+ engine.setLevels({voice:65,scene:80});engine.play('reach',null,false,'reach');
+ assert.deepEqual(hits,['effect-reach']);assert.ok(Math.abs(gains.at(-1).gain.value-.32)<1e-9);
+ engine.play('ron',null,false,'ron');pending.get('reach')();await Promise.resolve();assert.ok(!hits.includes('reach'));
+ pending.get('ron')();await Promise.resolve();assert.equal(hits.at(-1),'ron');assert.equal(gains.at(-1).gain.value,.65);
+ engine.setLevels({voice:25});assert.equal(gains.at(-1).gain.value,.25);
+ engine.playVoice('tsumo');assert.deepEqual(stopped,['ron']);now+=600;pending.get('tsumo')();await Promise.resolve();assert.ok(!hits.includes('tsumo'));
+ engine.playVoice('start');visible=false;engine.stop();pending.get('start')();await Promise.resolve();assert.ok(!hits.includes('start'));
+ visible=true;engine.setLevels({voice:0});assert.equal(engine.playVoice('start'),false);engine.play('reach',null,false,'reach');assert.equal(gains.at(-1).gain.value,.8);
+ engine.setLevels({voice:100});enabled=false;assert.equal(engine.playVoice('ron'),false);
+});
+
+test('game connects declaration voices, edition title, local first place, and the dedicated volume setting',()=>{
+ const html=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8');
+ assert.match(html,/function playSE\(id,step=null,voice=\['start','reach','ron','tsumo'\]\.includes\(id\)\?id:null\)/);
+ assert.match(html,/playVoice\(classicEdition\?'title-classic':'title-blacklist'\)/);
+ assert.match(html,/x\.p===S\.players\[0\]&&x\.rank===1\)\?'first-place':null/);
+ assert.match(html,/\['voice','ボイス','voice'\]/);
+ assert.match(html,/id==='voice'\)window\.BodojanSE\?\.playVoice\('start',true\)/);
 });

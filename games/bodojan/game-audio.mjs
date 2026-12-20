@@ -1,41 +1,83 @@
-// Game-only adapter for the approved v2 audition sounds. No sound can change
+// Game-only adapter for the approved v2 effects and supplied voices. No sound can change
 // a game state or delay a move. The same renderer is used in both editions.
 import {SEPlayer,DEAL_INTERVAL,SE_ITEMS} from './sfx-v2.mjs?v=2';
 
+export const VOICE_IDS=Object.freeze(['start','reach','ron','tsumo','title-blacklist','title-classic','first-place']);
+// Fetch small, locally hosted recordings ahead of the first gesture. Decode
+// after the same trusted Web Audio activation used for the original effects.
+export class VoiceBank {
+ constructor(fetcher=url=>fetch(url)){
+  this.bytes=new Map();this.decoded=new Map();this.failed=new Set();
+  for(const id of VOICE_IDS){
+   const url=new URL('./voices/'+id+'.mp3?v=55',import.meta.url);
+   this.bytes.set(id,Promise.resolve().then(()=>fetcher(url)).then(r=>{if(!r.ok)throw Error('Voice unavailable');return r.arrayBuffer()}).catch(()=>{this.failed.add(id);return null}));
+  }
+ }
+ load(id,context){
+  if(!this.bytes.has(id))return Promise.resolve(null);
+  if(!this.decoded.has(id))this.decoded.set(id,this.bytes.get(id).then(bytes=>bytes?context.decodeAudioData(bytes.slice(0)):null).catch(()=>{this.failed.add(id);return null}));
+  return this.decoded.get(id);
+ }
+ warm(context){for(const id of VOICE_IDS)this.load(id,context)}
+}
+
 export class GameAudio {
- constructor({player=new SEPlayer(),enabled=()=>true,unlockEnabled=enabled,visible=()=>true,now=()=>performance.now(),onStateChange=()=>{}}={}){
+ constructor({player=new SEPlayer(),enabled=()=>true,unlockEnabled=enabled,visible=()=>true,now=()=>performance.now(),onStateChange=()=>{},voices=null}={}){
   this.player=player;this.enabled=enabled;this.unlockEnabled=unlockEnabled;this.visible=visible;this.now=now;this.onStateChange=onStateChange;
-  this.levels={master:55,tiles:100,scene:100,timer:100};this.generation=0;this.unlocking=null;this.gestureAt=-Infinity;this.last=new Map();
+  this.voices=voices;this.voiceToken=0;this.voiceSource=null;this.voiceGain=null;
+  this.levels={master:55,tiles:100,scene:100,timer:100,voice:100};this.generation=0;this.unlocking=null;this.gestureAt=-Infinity;this.last=new Map();
  }
  allowed(preview=false){return (preview?this.unlockEnabled():this.enabled())&&this.visible()}
- setLevels(levels){for(const key of Object.keys(this.levels)){if(Number.isFinite(levels?.[key]))this.levels[key]=Math.max(0,Math.min(100,levels[key]))}this.player.setVolume?.(this.levels.master/100)}
+ setLevels(levels){for(const key of Object.keys(this.levels)){if(Number.isFinite(levels?.[key]))this.levels[key]=Math.max(0,Math.min(100,levels[key]))}this.player.setVolume?.(this.levels.master/100);if(this.voiceGain)this.voiceGain.gain.value=this.levels.voice/100;if(!this.levels.voice||!this.levels.master)this.stopVoice()}
  category(id){return id==='clock'||id==='clock-end'?'timer':['button','select','draw','discard','deal','sort','stick','reveal'].includes(id)?'tiles':'scene'}
  ready(){return this.player.context?.state==='running'}
  gesture(){
   // Audio activation is a local browser permission, not a network action.
   // A tap during WebSocket connection/reconnection is still a valid gesture.
-  if(!this.unlockEnabled()||!this.visible()||this.ready())return;
+  if(!this.unlockEnabled()||!this.visible())return;
+  if(this.ready()){this.voices?.warm(this.player.context);return}
   this.gestureAt=this.now();
   // Safari can leave resume() pending until a later trusted touch-end. Retry
   // on that gesture instead of letting the earlier pending promise block it.
   try{
    const pending=Promise.resolve(this.player.unlock()).catch(()=>{});
    this.unlocking=pending;
-   pending.finally(()=>{if(this.unlocking===pending)this.unlocking=null;this.onStateChange()});
+   pending.finally(()=>{if(this.unlocking===pending)this.unlocking=null;if(this.ready())this.voices?.warm(this.player.context);this.onStateChange()});
   }catch{this.onStateChange()}
  }
- stop(){this.generation++;this.last.clear();try{this.player.stop()}catch{}}
- play(id,dealStep=null,preview=false){
+ stopVoice(){this.voiceToken++;const old=this.voiceSource;this.voiceSource=null;this.voiceGain=null;if(old)try{old.stop()}catch{}}
+ stop(){this.generation++;this.last.clear();this.stopVoice();try{this.player.stop()}catch{}}
+ playVoice(id,preview=false){
+  if(!VOICE_IDS.includes(id)||!this.voices||this.voices.failed?.has(id)||!this.allowed(preview)||!this.levels.master||!this.levels.voice)return false;
+  const at=this.now();this.stopVoice();const token=this.voiceToken,generation=this.generation;
+  const valid=()=>token===this.voiceToken&&generation===this.generation&&this.allowed(preview)&&this.levels.master&&this.levels.voice&&this.ready()&&this.now()-at<=500;
+  const run=async()=>{
+   if(!valid())return;
+   try{
+    const p=this.player,buffer=await this.voices.load(id,p.context);if(!buffer||!valid())return;
+    const source=p.context.createBufferSource(),gain=p.context.createGain();
+    source.buffer=buffer;gain.gain.value=this.levels.voice/100;source.connect(gain);gain.connect(p.gain);
+    this.voiceSource=source;this.voiceGain=gain;
+    source.onended=()=>{if(this.voiceSource===source){this.voiceSource=null;this.voiceGain=null}source.disconnect();gain.disconnect()};
+    source.start(p.context.currentTime);
+   }catch{/* A failed recording has no effect on play. */}
+  };
+  if(this.ready()){void run();return true}
+  if(this.unlocking&&at-this.gestureAt<350){this.unlocking.then(run);return true}
+  return false;
+ }
+ play(id,dealStep=null,preview=false,voice=null){
   if(!this.allowed(preview)||!SE_ITEMS.some(x=>x[0]===id))return;
   if(id==='deal'&&(!Number.isInteger(dealStep)||dealStep<0||dealStep>8))return;
   const at=this.now(),generation=this.generation;
   const minGap=id==='select'?55:id==='button'?65:0;
   if(minGap&&at-(this.last.get(id)??-Infinity)<minGap)return;
   this.last.set(id,at);
+  const voiced=voice?this.playVoice(voice,preview):false;
   const run=()=>{
    if(generation!==this.generation||!this.allowed(preview)||this.now()-at>250||this.player.context?.state!=='running')return;
    try{
-    const level=this.levels[this.category(id)]/100;if(level===0||this.levels.master===0)return;
+    const level=this.levels[this.category(id)]/100*(voiced ? 0.40 : 1);if(level===0||this.levels.master===0)return;
     if(id!=='deal'&&level===1){this.player.play(id,'standard');return}
     // Play only the part of the nine-hit sample whose tile just appeared.
     // This follows actual animation steps, even with a slow device/reconnect.
@@ -55,7 +97,7 @@ export class GameAudio {
 
 if(typeof window!=='undefined'&&typeof document!=='undefined'){
  const changed=()=>window.refreshBodojanSEButtons?.();
- const game=new GameAudio({enabled:()=>window.bodojanSEEnabled?.()!==false,unlockEnabled:()=>window.bodojanSEUnlockEnabled?.()!==false,visible:()=>!document.hidden,onStateChange:changed});
+ const game=new GameAudio({voices:new VoiceBank(),enabled:()=>window.bodojanSEEnabled?.()!==false,unlockEnabled:()=>window.bodojanSEUnlockEnabled?.()!==false,visible:()=>!document.hidden,onStateChange:changed});
  window.BodojanSE=game;
  game.setLevels(window.bodojanAudioSettings?.());
  // No autoplay: leave the AudioContext suspended until a real gesture.
