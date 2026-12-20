@@ -41,7 +41,7 @@ const originalChoose=choose,originalTry=tryDiscard,originalReach=toggleReach,ori
 document.body.classList.add('online-mode','online-offline');
 const status=document.createElement('span');status.className='online-status';status.id='online-status';status.textContent=statusText;status.title='ルーム '+session.code;
 document.querySelector('.header-brand').append(status);
-document.querySelector('header button[onclick="openGameSettings()"]').textContent='設定／退室';
+document.querySelector('header button[onclick="openGameSettings()"]').textContent='設定';
 const connected=()=>socket?.readyState===WebSocket.OPEN;
 window.bodojanOnlineAudio=true;
 window.bodojanSEEnabled=()=>sound&&connected()&&!leaving;
@@ -214,8 +214,8 @@ function connect(){
 window.bodoReconnect=()=>{connect()};
 window.bodoLocalLobby=()=>goLobby();
 function exitMenu(){
- exitPrevious=modal;
- pop('<div class="online-exit"><h2>設定・退室</h2><button onclick="openAudioSettings(&quot;online-game&quot;)">音量設定</button>'+(isHost()?'<button class="gold" onclick="bodoExit(\'stop\')">対戦を終了してロビーへ</button>':'')+'<button class="red" onclick="bodoExit(\'leave\')">部屋から退室する</button><button onclick="bodoCancelExit()">対局に戻る</button><p id="online-message" role="status"></p></div>','online-exit');
+ if(!['rules','tile-inventory','audio','online-exit'].includes(modal))exitPrevious=modal;
+ pop('<div class="compact-sub game-settings online-exit"><div class="compact-subhead"><h2>設定</h2><button onclick="bodoCancelExit()">対局に戻る</button></div><div class="settings-reference"><button onclick="showRules()">ルール</button><button onclick="openAudioSettings(&quot;online-game&quot;)">音量設定</button></div>'+(isHost()?'<button class="gold" onclick="bodoExit(\'stop\')">対戦を終了してロビーへ</button>':'')+'<button class="red" onclick="bodoExit(\'leave\')">部屋から退室する</button><small>対局中も持ち時間は進みます。</small><p id="online-message" role="status"></p></div>','online-exit');
 }
 window.bodoCancelExit=()=>{if(leaving)return;closePop();if(g?.phase==='setup')setup();else if(g?.phase==='result'){if(exitPrevious==='score')showScoreResult();else showWinResult()}else if(g?.phase==='end')originalNext()};
 window.bodoExit=async mode=>{
@@ -225,7 +225,7 @@ window.bodoExit=async mode=>{
 };
 home=exitMenu;
 openGameSettings=exitMenu;
-window.bodoCloseAudio=()=>{if(g?.phase==='setup')setup();else if(g?.phase==='result'||g?.phase==='end')window.bodoCancelExit();else closePop()};
+window.bodoCloseAudio=()=>{if(g?.phase==='setup')setup();else exitMenu()};
 returnHome=()=>{if(g?.phase==='setup'){avatarPicker=null;setup()}else exitMenu()};
 // The host starts a new match for the whole existing room; others stay in the result view.
 finalReplayState=()=>{

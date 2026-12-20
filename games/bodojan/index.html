@@ -1455,13 +1455,13 @@ body[data-edition="classic"] .inventory-group{background:#2b424c;border-color:#7
  #plane #river-left,#plane #river-right{top:calc(54% - var(--river-lift))}
  #plane #backs-left,#plane #backs-right{top:50%}
  #plane #backs-top{left:47.5%}
- #game #table>.side{width:var(--side-seat-fit,var(--seat-w));max-width:var(--side-seat-fit,var(--seat-w))!important}
- #game header>#top{left:var(--top-seat-x,69%);top:var(--top-seat-y,32px);right:auto;transform:none;width:var(--top-seat-w,var(--seat-w));height:var(--top-seat-h,var(--seat-h));max-width:var(--top-seat-w,var(--seat-w))!important}
- #game header>#top .info{gap:3px;padding:2px 3px;overflow:hidden}
- #game header>#top .avatar{width:min(var(--seat-avatar-w),calc(var(--top-seat-h,var(--seat-h))*.65));height:min(var(--seat-avatar-h),calc(var(--top-seat-h,var(--seat-h))*.80))}
- #game header>#top .seattext>span:first-child{font-size:clamp(8px,calc(var(--top-seat-h,var(--seat-h))*.23),20px)}
- #game header>#top .info strong{font-size:clamp(10px,calc(var(--top-seat-h,var(--seat-h))*.31),25px)}
- #game header>#top .flag{font-size:clamp(7px,calc(var(--top-seat-h,var(--seat-h))*.17),16px);padding:0 2px}
+ #game #table>.side,#game header>#top{width:var(--opponent-seat-w,var(--seat-w));height:var(--opponent-seat-h,var(--seat-h));max-width:var(--opponent-seat-w,var(--seat-w))!important}
+ #game header>#top{left:var(--top-seat-x,69%);top:var(--top-seat-y,32px);right:auto;transform:none}
+ #game header>#top .info,#game #table>.side .info{overflow:hidden;padding:3px 4px;gap:4px}
+ #game header>#top .avatar,#game #table>.side .avatar{width:min(var(--seat-avatar-w),calc(var(--opponent-seat-w,var(--seat-w))*.38));height:min(var(--seat-avatar-h),calc(var(--opponent-seat-h,var(--seat-h))*.82))}
+ #handrow{--hand-draw-gap:clamp(3px,1.3vw,12px)}
+ #handrow .handtile[data-i="8"]{margin-left:var(--hand-draw-gap)}
+ #handrow.reserve-draw-slot::after{content:"";display:block;visibility:hidden;pointer-events:none;flex:0 0 var(--fit-tile);height:var(--fit-tile-height);margin-left:var(--hand-draw-gap)}
 }
 @media(orientation:landscape) and (max-width:560px){
  #game>header button{font-size:9px;padding:3px 3px}
@@ -1471,14 +1471,37 @@ body[data-edition="classic"] .inventory-group{background:#2b424c;border-color:#7
 
 /* Dora is a status cue, not an extra tile in the wall or a layout spacer. */
 .header-brand .dora-hud{
- display:inline-flex;align-items:center;align-self:flex-start;gap:3px;
- max-width:100%;width:max-content;padding:2px 4px;border:1px solid #9f7747;border-radius:5px;
- background:#171616;color:#ffe4a7;font-size:clamp(8px,1.45vmin,12px);line-height:1;white-space:nowrap;
+ display:inline-flex;align-items:center;align-self:flex-start;gap:4px;flex:none;
+ width:max-content;padding:3px 4px;border:1px solid #b99a61;border-radius:6px;
+ background:#142a27;color:#ffe4a7;line-height:1.1;white-space:nowrap;
 }
 .header-brand .dora-hud[hidden]{display:none}
-.dora-window{position:relative;display:block;width:clamp(12px,3.9vmin,21px);height:clamp(15px,4.7vmin,25px);overflow:hidden;background:#fffdf6;border-radius:2px}
-.dora-window img{display:block;width:100%;height:100%;object-fit:contain}
+.dora-caption{display:flex;flex-direction:column;gap:2px;font-size:clamp(8px,2.3vmin,13px)}
+.dora-caption strong{font-size:clamp(10px,3.3vmin,17px);color:#ffe0a0}
+.dora-character{font-weight:700;color:#f6f1df}
+.dora-spinning .dora-character{visibility:hidden}
+.dora-window{position:relative;display:block;flex:none;width:clamp(19px,7.7vmin,39px);height:clamp(24px,9vmin,46px);overflow:hidden;background:var(--tile-face);border:1px solid var(--tile-edge);border-radius:3px}
+.dora-art{display:grid;place-items:center;width:100%;height:100%;background:var(--c);overflow:hidden}
+.dora-art img{display:block;width:var(--art-width,100%);height:100%;object-fit:contain;min-width:0;min-height:0}
 .dora-track{display:block;height:100%}
+@media(orientation:portrait){
+ #game>header .dora-hud{position:absolute;top:calc(100% + 3px);left:4px;z-index:5;max-width:calc((100% - var(--portrait-seat-w))/2 - 8px)}
+ .dora-caption{min-width:0}
+ .dora-character{overflow:hidden;text-overflow:ellipsis}
+}
+@media(orientation:landscape){
+ #game>header .header-brand .online-status{order:1}
+ #game>header .dora-hud{order:2}
+}
+@media(orientation:landscape) and (max-height:260px){
+ .dora-caption{gap:1px}
+ .header-brand .dora-hud{padding:2px 3px}
+}
+.compact-play .online-play{background:linear-gradient(145deg,#b9f0e5,#48a5a6);border-color:#c7eee4;color:#123738;box-shadow:0 2px 4px #0003}
+.game-settings .settings-reference{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.game-settings .settings-reference button{min-height:40px;font-weight:700}
+.game-settings .compact-subhead h2{margin:0}
+.panel[data-view="online-exit"]:has(.game-settings){width:min(calc(100vw - 16px),620px)} 
 .dora-hud.dora-lock{animation:dora-confirm .42s ease-out both}
 @keyframes dora-confirm{0%{box-shadow:0 0 8px 2px #ffd77e}100%{box-shadow:none}}
 :is(.handtile,.openface,.dora-wait,.dora-result)>.dora-marker,.river-face>.dora-marker{
@@ -1496,7 +1519,7 @@ body[data-edition="classic"] .inventory-group{background:#2b424c;border-color:#7
 .dora-score-breakdown{color:#ffe1a2;font-size:clamp(10px,2vmin,15px);line-height:1.35}
 .dora-role-note{margin:0 0 6px;color:#ffe1a2;font-size:12px}
 @media(prefers-reduced-motion:reduce){#game .dora-tile .dora-rim,.dora-hud.dora-lock{animation:none!important}}
-</style></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.83</small></b><span id="round">CPU試遊版</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="showRules()">ルール</button> <button onclick="openGameSettings()">設定／終了</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
+</style></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.84</small></b><span id="round">CPU試遊版</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
 const COLORS=['#e34444','#36a7c5','#ef87b5','#9861cb','#d9b52c','#38a064','#3064ce','#ed9136','#8c2748','#969696'];
 const C=[0,1,2,3,4,5,6,6,6,7,7,7,8,8,9];
 const TYPES=NAMES.map((_,i)=>({n:i,c:C[i]}));
@@ -1708,7 +1731,7 @@ try{classicEdition=sessionStorage.getItem(EDITION_KEY)==='classic'}catch{}
 function gameTitle(){return classicEdition?'ボド雀':'ブラックリスト雀'}
 function displayName(i){return (classicEdition?NAMES:PUBLIC_NAMES)[i]??''}
 function displayRoleName(i){return (classicEdition?roles[i]?.[0]:PUBLIC_ROLES[i])??''}
-function gameDescription(){return '全79枚 ・ 25,000点開始 ・ v0.83'}
+function gameDescription(){return '全79枚 ・ 25,000点開始 ・ v0.84'}
 function gameTitleSpan(){return '<span data-game-title>'+gameTitle()+'</span>'}
 function characterSpan(i){return '<span data-character="'+i+'">'+displayName(i)+'</span>'}
 let furitenChoice=false;
@@ -1870,8 +1893,8 @@ function openAudioSettings(from='home'){
  audioReturn=from;audioDraft=from==='home'?captureHomeDraft():null;
  pop('<div class="audio-screen compact-sub"><div class="compact-subhead"><h2>音量設定</h2><button onclick="closeAudioSettings()">戻る</button></div><div class="audio-switches"><div class="audio-switch"><span>SE・声</span>'+seButtonMarkup()+'</div><div class="audio-switch"><span>BGM</span><button data-bgm-toggle aria-pressed="'+bgmEnabled+'" onclick="toggleBGM(this)">'+(bgmEnabled?'BGM ON':'BGM OFF')+'</button></div></div><div class="audio-switch"><label for="cvSelect">CV</label><select id="cvSelect" onchange="setCV(this.value)">'+CV_CHOICES.map(([v,n])=>'<option value="'+v+'" '+(cv===v?'selected':'')+'>'+n+'</option>').join('')+'</select></div><div class="audio-levels">'+AUDIO_ROWS.map(([key,label,preview])=>'<div class="audio-row '+(key==='bgm'?'bgm-row':'')+'"><label for="audio-'+key+'">'+label+'</label><output id="audio-value-'+key+'">'+audioPrefs[key]+'%</output><input id="audio-'+key+'" type="range" min="0" max="100" step="1" value="'+audioPrefs[key]+'" oninput="setAudioLevel(&quot;'+key+'&quot;,this.value)">'+(key==='bgm'?'':'<button type="button" data-se-preview aria-label="'+label+'を試聴" onclick="previewAudio(&quot;'+preview+'&quot;)">試聴</button>')+'</div>').join('')+'</div><div class="audio-footer"><small>'+(S?'対局中も持ち時間は進みます。':'この端末に自動保存されます。')+'</small><button onclick="resetAudioLevels()">初期値に戻す</button></div></div>','audio');refreshAudioPreview();$('panel').scrollTop=0
 }
-function closeAudioSettings(){if(modal!=='audio')return;const from=audioReturn,draft=audioDraft;audioDraft=null;if(from==='home'){returnHome();restoreHomeDraft(draft)}else if(from==='online-setup'||from==='online-game'){window.bodoCloseAudio?.(from)}else closePop()}
-function openGameSettings(){if(!S)return;pop('<div class="compact-sub game-settings"><div class="compact-subhead"><h2>対局メニュー</h2><button onclick="closePop()">戻る</button></div><button onclick="openAudioSettings(&quot;game&quot;)">音量設定</button><button class="red" onclick="home()">対局を終了する</button><small>対局中も持ち時間は進みます。</small></div>','game-settings')}
+function closeAudioSettings(){if(modal!=='audio')return;const from=audioReturn,draft=audioDraft;audioDraft=null;if(from==='home'){returnHome();restoreHomeDraft(draft)}else if(from==='online-setup'||from==='online-game'){window.bodoCloseAudio?.(from)}else if(from==='game'&&S)openGameSettings();else closePop()}
+function openGameSettings(){if(!S)return;pop('<div class="compact-sub game-settings"><div class="compact-subhead"><h2>設定</h2><button onclick="closePop()">対局に戻る</button></div><div class="settings-reference"><button onclick="showRules()">ルール</button><button onclick="openAudioSettings(&quot;game&quot;)">音量設定</button></div><button class="red" onclick="home()">対局を終了する</button><small>対局中も持ち時間は進みます。</small></div>','game-settings')}
 function isAudioModal(){return modal==='audio'||modal==='game-settings'}
 function toggleSE(button){
  // Guests may not have clicked anything since the lobby navigation. The
@@ -1894,7 +1917,7 @@ function tile(t,cl='',attr='',river=false){let a=TYPES[t],name=displayName(a.n),
 function riverTile(t,cl=''){return tile(t,cl,'',true)}
 
 function pop(html,type){endWaitHold();modal=type;$('overlay').dataset.view=type;$('panel').dataset.view=type;$('overlay').classList.toggle('role-cutin-overlay',type==='role-cutin');$('overlay').classList.toggle('intro-overlay',type==='intro');$('overlay').classList.toggle('home-overlay',type==='home');$('panel').innerHTML=html;$('panel').classList.toggle('online-lobby-panel',type==='online-setup'&&!!$('panel').querySelector('.online-lobby'));$('overlay').classList.remove('hide');window.syncBodojanBGM?.()}function closePop(){modal='';$('overlay').classList.add('hide');window.syncBodojanBGM?.()}
-function home(){if(S&&S.phase!=='end'&&!confirm('対局を終了して設定に戻る？'))return;epoch++;stopGameSE();hideRoundBanner();stopClock();reserveMs=20000;clearRonBeam();S=null;paintDora();pending=null;selected=-1;inspectedColor=-1;declare=false;clockText='';$('handrow').classList.remove('dealing');$('decision').classList.add('hide');$('decision').dataset.mode='';$('table').classList.remove('winhold');resetWinHands();showBoardClock();pop('<div id="homeScreen" class="compact-home"><div class="compact-title"><h1>'+gameTitleSpan()+'</h1><p data-game-description>'+gameDescription()+'</p></div><div class="compact-setup"><div class="compact-characters"><div class="compact-player-cv"><button type="button" id="pickedAvatar" class="compact-avatar" aria-label="自分のキャラ変更" onclick="openAvatarPicker()">'+avatar(avatarChoice)+'<span><small>使用キャラクター</small><strong id="pickedName" data-character="'+avatarChoice+'">'+displayName(avatarChoice)+'</strong></span><span id="changeAvatar">変更 ›</span></button><label class="compact-cv"><span>CV</span><select id="homeCV" aria-label="CV変更" onchange="setCV(this.value)">'+CV_CHOICES.map(([v,n])=>'<option value="'+v+'" '+(cv===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label></div><div id="cpuAvatars" class="cpu-avatars" aria-label="CPUキャラクター"></div></div><button class="compact-match" onclick="openMatchSettings()" aria-label="対局設定"><span class="compact-match-head"><b>対局設定</b><span>変更 ›</span></span><strong id="matchSummary"></strong><small id="matchDetails"></small></button></div><div class="compact-play"><button class="gold" onclick="start()">CPU対戦スタート</button><button onclick="location.href=&quot;../../online/?game=bodojan&quot;">オンライン対戦</button></div><div class="compact-links"><button onclick="showRoles()">役一覧</button><button onclick="showRules()">ルール</button><button onclick="openThemes()">牌・卓</button><button onclick="openAudioSettings()">音量設定</button></div></div><div id="matchSettingsScreen" class="compact-sub hide"><div class="compact-subhead"><h2>CPU対局設定</h2><button onclick="closeMatchSettings()">戻る</button></div><div class="settings match-fields"><label>人数<select id="count" onchange="renderLocalCpu();refreshHomeSummary()"><option value="4">4人（CPU3人）</option><option value="3">3人（CPU2人）</option><option value="2">2人（CPU1人）</option></select></label><label>対局<select id="length"><option value="0">1局勝負</option><option value="1" selected>東風戦（親1周）</option><option value="2">半荘戦（親2周）</option></select></label><label>同時ロン<select id="multi"><option value="1">全員ロン</option><option value="0">頭ハネ</option></select></label><label>持ち時間<select id="limit" aria-label="持ち時間"><option value="5">5秒 ＋ 予備20秒</option><option value="10">10秒 ＋ 予備20秒</option><option value="15" selected>15秒 ＋ 予備20秒</option><option value="30">30秒 ＋ 予備20秒</option><option value="60">60秒 ＋ 予備0秒</option><option value="300">300秒 ＋ 予備0秒</option></select></label><label class="furiten-setting">フリテン<select id="furiten" onchange="furitenChoice=!!+this.value"><option value="0" '+(furitenChoice?'':'selected')+'>なし</option><option value="1" '+(furitenChoice?'selected':'')+'>あり</option></select></label></div><button class="gold compact-done" onclick="closeMatchSettings()">設定を完了</button></div><div id="avatarScreen" class="avatar-screen hide"><div class="picker-head"><h2 id="avatarPickerTitle">使用キャラクターを選択</h2><button onclick="closeAvatarPicker()">戻る</button></div><div class="avatarpicker" id="localAvatarGrid"></div><p class="avatar-picker-note">CPUのキャラを選ぶと、そのCPUは未使用キャラに変わります。</p></div>','home');renderLocalCpu();refreshHomeSummary();$('panel').scrollTop=0}
+function home(){if(S&&S.phase!=='end'&&!confirm('対局を終了して設定に戻る？'))return;epoch++;stopGameSE();hideRoundBanner();stopClock();reserveMs=20000;clearRonBeam();S=null;paintDora();pending=null;selected=-1;inspectedColor=-1;declare=false;clockText='';$('handrow').classList.remove('dealing');$('decision').classList.add('hide');$('decision').dataset.mode='';$('table').classList.remove('winhold');resetWinHands();showBoardClock();pop('<div id="homeScreen" class="compact-home"><div class="compact-title"><h1>'+gameTitleSpan()+'</h1><p data-game-description>'+gameDescription()+'</p></div><div class="compact-setup"><div class="compact-characters"><div class="compact-player-cv"><button type="button" id="pickedAvatar" class="compact-avatar" aria-label="自分のキャラ変更" onclick="openAvatarPicker()">'+avatar(avatarChoice)+'<span><small>使用キャラクター</small><strong id="pickedName" data-character="'+avatarChoice+'">'+displayName(avatarChoice)+'</strong></span><span id="changeAvatar">変更 ›</span></button><label class="compact-cv"><span>CV</span><select id="homeCV" aria-label="CV変更" onchange="setCV(this.value)">'+CV_CHOICES.map(([v,n])=>'<option value="'+v+'" '+(cv===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label></div><div id="cpuAvatars" class="cpu-avatars" aria-label="CPUキャラクター"></div></div><button class="compact-match" onclick="openMatchSettings()" aria-label="対局設定"><span class="compact-match-head"><b>対局設定</b><span>変更 ›</span></span><strong id="matchSummary"></strong><small id="matchDetails"></small></button></div><div class="compact-play"><button class="gold" onclick="start()">CPU対戦スタート</button><button class="online-play" onclick="location.href=&quot;../../online/?game=bodojan&quot;">オンライン対戦</button></div><div class="compact-links"><button onclick="showRoles()">役一覧</button><button onclick="showRules()">ルール</button><button onclick="openThemes()">牌・卓</button><button onclick="openAudioSettings()">音量設定</button></div></div><div id="matchSettingsScreen" class="compact-sub hide"><div class="compact-subhead"><h2>CPU対局設定</h2><button onclick="closeMatchSettings()">戻る</button></div><div class="settings match-fields"><label>人数<select id="count" onchange="renderLocalCpu();refreshHomeSummary()"><option value="4">4人（CPU3人）</option><option value="3">3人（CPU2人）</option><option value="2">2人（CPU1人）</option></select></label><label>対局<select id="length"><option value="0">1局勝負</option><option value="1" selected>東風戦（親1周）</option><option value="2">半荘戦（親2周）</option></select></label><label>同時ロン<select id="multi"><option value="1">全員ロン</option><option value="0">頭ハネ</option></select></label><label>持ち時間<select id="limit" aria-label="持ち時間"><option value="5">5秒 ＋ 予備20秒</option><option value="10">10秒 ＋ 予備20秒</option><option value="15" selected>15秒 ＋ 予備20秒</option><option value="30">30秒 ＋ 予備20秒</option><option value="60">60秒 ＋ 予備0秒</option><option value="300">300秒 ＋ 予備0秒</option></select></label><label class="furiten-setting">フリテン<select id="furiten" onchange="furitenChoice=!!+this.value"><option value="0" '+(furitenChoice?'':'selected')+'>なし</option><option value="1" '+(furitenChoice?'selected':'')+'>あり</option></select></label></div><button class="gold compact-done" onclick="closeMatchSettings()">設定を完了</button></div><div id="avatarScreen" class="avatar-screen hide"><div class="picker-head"><h2 id="avatarPickerTitle">使用キャラクターを選択</h2><button onclick="closeAvatarPicker()">戻る</button></div><div class="avatarpicker" id="localAvatarGrid"></div><p class="avatar-picker-note">CPUのキャラを選ぶと、そのCPUは未使用キャラに変わります。</p></div>','home');renderLocalCpu();refreshHomeSummary();$('panel').scrollTop=0}
 const matchKeys=['count','length','multi','limit','furiten'];
 function captureHomeDraft(){return Object.fromEntries(matchKeys.map(k=>[k,$(k)?.value]).filter(([,v])=>v!==undefined))}
 function restoreHomeDraft(draft){if(draft)for(const [key,value] of Object.entries(draft)){const node=$(key);if(node)node.value=value}renderLocalCpu();refreshHomeSummary()}
@@ -1989,19 +2012,20 @@ function rolePayoutNote(score){
  return '<p class="role-payout">親ロン '+formatPoints(parent)+'点 ｜ 4人ツモ：子 '+formatPoints(childPay)+'／親 '+formatPoints(dealerPay)+'点・親和了 '+formatPoints(all)+'点オール</p>';
 }
 function roleSheet(i,detail=false){let r=roles[i];return '<article class="role-sheet"><div class="role-title"><b data-role-name="'+i+'">'+displayRoleName(i)+'</b><strong>'+rolePointText(r[1])+'点</strong></div><p data-role-description="'+i+'">'+roleDescription(i,r)+'</p>'+(detail?rolePayoutNote(r[1])+'<div class="role-detail-example-label">完成例</div>':'')+'<div class="role-example">'+roleExamples[i].map((t,k)=>'<span class="example-cell '+((i!==19&&i!==7&&(k===3||k===6))?'group-start ':'')+(freeRoleExamples.has(i)&&k>=6?'free-example':'')+'">'+tile(t)+'</span>').join('')+'</div>'+(freeRoleExamples.has(i)?'<div class="role-free-note">小さい3枚：自由1組'+(i===8?'（オレンジ以外）':'')+'</div>':'')+'</article>'}
-let helpDraft=null;
+let helpDraft=null,helpFromSettings=false;
 function rememberHelpHome(){
  if(modal==='home')helpDraft=captureHomeDraft();
+ if(modal!=='rules'&&modal!=='tile-inventory')helpFromSettings=modal==='game-settings'||modal==='online-exit';
 }
 function closeHelp(){
- if(S){helpDraft=null;closePop();return}
+ if(S){const settings=helpFromSettings;helpFromSettings=false;helpDraft=null;if(settings)openGameSettings();else closePop();return}
  const draft=helpDraft;helpDraft=null;returnHome();
  if(draft)for(const [k,v] of Object.entries(draft)){const el=$(k);if(el)el.value=v}
  if($("cpuAvatars")){renderLocalCpu();refreshHomeSummary()}
 }
 function canOpenHelp(){return !['result','end','intro','score','role-cutin','online-exit','online-connect'].includes(modal)}
 function showRules(){
- if(!canOpenHelp())return;rememberHelpHome();
+ if(!canOpenHelp()&&modal!=='online-exit')return;rememberHelpHome();
  pop('<div class="roles-head"><h2>ルール</h2><button onclick="closeHelp()">戻る</button></div><div class="reference-scroll"><button class="inventory-link" onclick="showTileInventory()">牌一覧・枚数を確認</button><div class="rules-sections">' +rulesContent()+'</div>'+(S?'<p class="detail-clock-note">対局・持ち時間は進行します。</p>':'')+'</div>','rules');$('panel').scrollTop=0;
 }
 function tileInventoryContent(){
@@ -2068,14 +2092,16 @@ function showRoundBanner(duration=ROUND_BANNER_MS,elapsed=0,preview=false){
  el.classList.add('hide');void el.offsetWidth;el.classList.remove('hide');
 }
 const DORA_SLOT_MS=800;
+function doraArt(t){const a=TYPES[t];return '<span class="dora-art" style="--c:'+COLORS[a.c]+';--art-width:'+(100*TILE_ART_WIDTHS[a.n]/218).toFixed(3)+'%"><img src="'+ART[a.n]+'" alt="" draggable="false"></span>'}
 function paintDora(){
  const e=$('dora-hud');if(!e)return;
  const t=S?.dora;
- if(!DORA_TILES.includes(t)||S.doraPending){e.hidden=true;e.dataset.dora='';e.classList.remove('dora-lock');return}
+ if(!DORA_TILES.includes(t)||S.doraPending){e.hidden=true;e.dataset.dora='';e.classList.remove('dora-lock','dora-spinning');return}
  e.hidden=false;
  if(e.dataset.dora===String(t))return;
  e.dataset.dora=t;e.title='今局のドラ：'+displayName(t);
- e.innerHTML='<span>ドラ</span><span class="dora-window"><img src="'+ART[t]+'" alt="" draggable="false"></span>';
+ e.classList.remove('dora-lock','dora-spinning');
+ e.innerHTML='<span class="dora-caption"><strong>ドラ</strong><span class="dora-character" data-character="'+t+'">'+displayName(t)+'</span></span><span class="dora-window">'+doraArt(t)+'</span>';
  e.setAttribute('aria-label',e.title);
 }
 function startDoraSlot(){
@@ -2087,13 +2113,14 @@ function startDoraSlot(){
  playSE('dora-slot');
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  if(!reduced&&typeof box.animate==='function'){
+  e.classList.add('dora-spinning');
   const track=document.createElement('span');track.className='dora-track';
   const deck=DORA_TILES.filter(x=>x!==t).concat(t);
-  for(const id of deck){const img=document.createElement('img');img.src=ART[id];img.alt='';track.append(img)}
+  track.innerHTML=deck.map(doraArt).join('');
   box.replaceChildren(track);
   track.animate(deck.map((_,i)=>({offset:[0,.085,.17,.26,.36,.48,.66,1][i],transform:'translateY(-'+(i*100)+'%)'})),{duration:DORA_SLOT_MS,fill:'forwards'});
  }
- later(()=>{if(S?.dora!==t||e.hidden)return;e.classList.add('dora-lock')},DORA_SLOT_MS);
+ later(()=>{if(S?.dora!==t||e.hidden)return;box.innerHTML=doraArt(t);e.classList.remove('dora-spinning');e.classList.add('dora-lock')},DORA_SLOT_MS);
 }
 function hideRoundBanner(){const el=$('round-banner');if(el)el.classList.add('hide')}
 function openingSchedule(duration=ONLINE_OPENING_MS){
@@ -2301,47 +2328,33 @@ function sizeLandscapeTopSeat(stand){
  if(!seat||!header||!table||innerWidth<=innerHeight||!seat.firstElementChild||!table.clientHeight)return;
  const tr=table.getBoundingClientRect(),hr=header.getBoundingClientRect(),menu=layoutBounds('#game>header>div:last-child');
  if(!menu)return;
- // Side windows still fit the outside gutters; this has no bearing on the
- // upper score window. Its position is calculated without any live tiles.
- const lh=layoutBounds('#backs-left i>span'),rh=layoutBounds('#backs-right i>span');
- game.style.removeProperty('--side-seat-fit');
- const sideIdeal=Math.max($('left').offsetWidth,$('right').offsetWidth);
- const sideW=Math.floor(Math.min(sideIdeal,lh?lh.left-tr.left-5:Infinity,rh?tr.right-rh.right-5:Infinity));
- if(sideW>0)game.style.setProperty('--side-seat-fit',Math.max(56,sideW)+'px');
  const key=[innerWidth,innerHeight,plane.clientWidth,plane.clientHeight,stand,S.n,tr.left,tr.top,tr.right,tr.bottom,hr.left,hr.top,menu.left,menu.bottom].join('|');
  if(key===landscapeTopSeatKey&&seat.style.getPropertyValue('--top-seat-x'))return;
- for(const k of ['--top-seat-w','--top-seat-h'])seat.style.removeProperty(k);
- const idealW=seat.offsetWidth,idealH=seat.offsetHeight;
- if(!idealW||!idealH)return;
- const topHand=projectedHandEnvelope('top',stand),rightHand=S.n>=3?projectedHandEnvelope('right',stand):null;
- const midX=(tr.left+tr.right)/2,sideY=tr.top+tr.height/2-idealH/2;
- // A static side-score envelope is enough: the card will never move even
- // if live side-hand lengths cause those scorecards to become narrower.
- const rightSeat=S.n>=3?{left:tr.right-sideIdeal-1,right:tr.right,top:sideY,bottom:sideY+idealH}:null;
- const obstacles=[topHand,rightHand,rightSeat,menu].filter(Boolean);
- const fits=(x,y,w,h)=>obstacles.every(o=>layoutRectGap({left:x,top:y,right:x+w,bottom:y+h},o)>=3);
- const sizes=[[1,.82],[.94,.82],[.88,.78],[.82,.76],[.76,.70],[.70,.66],[.64,.60],[.58,.58]];
+ // All three score windows use exactly the same dimensions, based on the
+ // maximum nine-tile rail footprint, not on the visible hand length.
+ game.style.removeProperty('--opponent-seat-w');game.style.removeProperty('--opponent-seat-h');
+ const side=$('right'),idealW=side.offsetWidth||seat.offsetWidth,idealH=side.offsetHeight||seat.offsetHeight;
+ const topHand=projectedHandEnvelope('top',stand),leftHand=S.n===4?projectedHandEnvelope('left',stand):null,rightHand=S.n>=3?projectedHandEnvelope('right',stand):null;
+ const width=Math.max(52,Math.floor(Math.min(idealW,leftHand?leftHand.left-tr.left-3:Infinity,rightHand?tr.right-rightHand.right-3:Infinity)));
+ const midX=(tr.left+tr.right)/2,sideY=tr.top+tr.height/2;
+ const fits=(x,y,w,h)=>{
+  const rightSeat=S.n>=3?{left:tr.right-w,right:tr.right,top:sideY-h/2,bottom:sideY+h/2}:null;
+  const card={left:x,top:y,right:x+w,bottom:y+h};
+  return [topHand,rightHand,rightSeat,menu].filter(Boolean).every(ob=>layoutRectGap(card,ob)>=3);
+ };
  let best=null;
- // First choice: same top row as the menu, just to its left. The window
- // may overhang the felt; a fixed location and hand clearance take priority.
- for(const [sw,sh] of sizes){
-  const w=Math.max(58,Math.floor(idealW*sw)),h=Math.max(27,Math.floor(idealH*sh)),y=Math.ceil(hr.top+1);
-  for(let x=Math.floor(menu.left-w-4);x>=midX+2;x-=2){if(fits(x,y,w,h)){best={x,y,w,h};break}}
+ for(const scale of [1,.94,.88,.82,.75,.68,.6]){
+  const w=Math.max(52,Math.floor(width*scale)),h=Math.max(27,Math.floor(idealH*scale)),y=Math.ceil(hr.top+1);
+  // Prefer the top row, immediately to the left of the two menu buttons.
+  for(let x=Math.floor(menu.left-w-4);x>=midX+2;x-=2)if(fits(x,y,w,h)){best={x,y,w,h};break}
+  // On unusually narrow screens, try another fixed top-right position
+  // before reducing the shared width/height of all opponent windows.
+  if(!best)for(let yy=y;yy+h<=tr.top+tr.height*.54&&!best;yy+=2)for(let x=Math.floor(tr.right-w-3);x>=midX+2;x-=2)if(fits(x,yy,w,h)){best={x,y:yy,w,h};break}
   if(best)break;
  }
- // Shorter/narrower landscape screens get a deterministic alternate slot.
- // Its search is also based only on static maximum footprints and viewport.
- if(!best){
-  for(const [sw,sh] of sizes){
-   const w=Math.max(54,Math.floor(idealW*sw)),h=Math.max(25,Math.floor(idealH*sh));
-   for(let y=Math.ceil(hr.top+1);y+h<=tr.top+tr.height*.57&&!best;y+=2){
-    for(let x=Math.floor(tr.right-w-3);x>=midX+2;x-=2){if(fits(x,y,w,h)){best={x,y,w,h};break}}
-   }
-   if(best)break;
-  }
- }
  if(!best)return;
- for(const [k,value] of [['--top-seat-x',best.x-hr.left],['--top-seat-y',best.y-hr.top],['--top-seat-w',best.w],['--top-seat-h',best.h]])seat.style.setProperty(k,value+'px');
+ game.style.setProperty('--opponent-seat-w',best.w+'px');game.style.setProperty('--opponent-seat-h',best.h+'px');
+ seat.style.setProperty('--top-seat-x',(best.x-hr.left)+'px');seat.style.setProperty('--top-seat-y',(best.y-hr.top)+'px');
  landscapeTopSeatKey=key;
 }
 // The landscape fit is calculated from a complete, hypothetical board, not
@@ -2400,7 +2413,7 @@ function sizeRivers(){if(!S){sizeCenterPanel();return}let plane=$('plane');plane
  }let v=(h/2-cy-edge-(rows-1)*gap)/(rows+(landscape?0:.5));let sideLimit=S.n===2?Infinity:(h-12-(cols-1)*gap)/(cols*.72+.28);let horizontal=(w*(landscape?(S.n===2?.82:.66):.54)-(cols-1)*gap)/(cols*.72+.28);let sideEdge=sideHandClearance(stand),spread=cols*.72+.28;let corners=S.n===2?Infinity:Math.min((w/2-sideEdge-6-(cols-1)*gap/2-(rows-1)*gap)/(spread/2+rows),(w/2-sideEdge-cw-(rows-1)*gap)/rows);let rt=Math.max(5,Math.min(55,v,sideLimit,horizontal,corners));const apply=size=>{let rf=size*.72,rw=cols*rf+(size-rf)+(cols-1)*gap,rh=rows*size+(rows-1)*gap,cx=Math.max(cw,rw/2+(landscape?13:6));plane.style.setProperty('--rt',size+'px');plane.style.setProperty('--rf',rf+'px');plane.style.setProperty('--rg',gap+'px');plane.style.setProperty('--rw',rw+'px');plane.style.setProperty('--rheight',rh+'px');plane.style.setProperty('--cx',cx+'px')};
  plane.style.setProperty('--cy',cy+'px');plane.style.setProperty('--depth',Math.max(180,h*2.05)+'px');apply(rt);sizeCenterPanel();if(landscape)sizeLandscapeTopSeat(stand);
  if(landscape)fitScoreLabels();positionPortraitSeats();sizeTableHud()}
-function render(){window.syncBodojanBGM?.();if(!S)return;paintDora();$('game').classList.toggle('dora-paused',S.phase==='result'||!!declare);if(!openingStatus())hideRoundBanner();let rp=roundProgress(S);$('round').innerHTML='<span class="round-name">'+rp.label+'</span>'+(Number.isInteger(rp.honba)?'<span class="round-honba">'+rp.honba+'本場</span>':'')+'<span class="round-rest '+(rp.final?'final':'')+'">'+(rp.final&&rp.remaining>0?'オーラス・':'')+'残り'+rp.remaining+'局</span>';$('round').title='残り局数は現在の局を含みます（連荘分を除く）。精算後は次の局から数えます。';$('wall').textContent=visibleWallCount();$('pot').textContent='供託 '+formatPoints(S.pot);$('status').textContent=openingStatus()||(S.phase==='ron'?'ロンできます！':S.phase==='result'?'上がり・精算中':S.phase==='resolve'?'判定中':S.phase==='draw'?S.players[S.turn].name+' のツモ待ち':S.players[S.turn].name+' の手番');let pos=S.n===4?[2,1,3]:S.n===3?[1,null,2]:[1,null,null];['top','left','right'].forEach((id,j)=>{let i=pos[j],el=$(id);if(i===null){el.innerHTML='';return}let p=S.players[i];el.className='seat '+(j?'side ':'')+(i===S.turn?'active':'');el.innerHTML=seatInfo(p,i)});let p=S.players[0];paintRivers(pos);let active=S.phase==='turn'&&S.turn===0;let win=active?getWin(0):null;let canReach=active&&!p.reach&&p.score>=reachCost(S)&&handOptions.some(a=>a.length);$('actions').innerHTML='<div class="action-info"><span class="hint" id="hint">'+(openingStatus()||(needsTsumoDecision()?'ツモ／スキップを選択':needsReachDecision()?'リーチ／スキップを選択':S.phase==='ron'?'ロン／スキップを選択':declare?'リーチ：光っている牌を選択して打牌':autoTsumogiriPending()?'自動ツモ切り中…':p.reach?'リーチ中':active?'牌を選択して打牌':'相手の手番'))+'</span></div><div class="game-controls">'+'<button type="button" class="auto-win" aria-pressed="'+autoWin+'" onclick="toggleAuto()">自動和了 <b>'+(autoWin?'ON':'OFF')+'</b></button><button type="button" id="wait-button" class="wait-open" disabled>待ち牌</button></div><span id="clock" style="font-size:11px;min-width:20px">'+clockText+'</span>';paintDecision(canReach,win);showBoardClock();$('handrow').classList.toggle('locked',handLocked());$('handrow').classList.toggle('dealing',!!openingStatus());$('handrow').style.setProperty('--dora-offset',-(Date.now()%4000)+'ms');
+function render(){window.syncBodojanBGM?.();if(!S)return;paintDora();$('game').classList.toggle('dora-paused',S.phase==='result'||!!declare);if(!openingStatus())hideRoundBanner();let rp=roundProgress(S);$('round').innerHTML='<span class="round-name">'+rp.label+'</span>'+(Number.isInteger(rp.honba)?'<span class="round-honba">'+rp.honba+'本場</span>':'')+'<span class="round-rest '+(rp.final?'final':'')+'">'+(rp.final&&rp.remaining>0?'オーラス・':'')+'残り'+rp.remaining+'局</span>';$('round').title='残り局数は現在の局を含みます（連荘分を除く）。精算後は次の局から数えます。';$('wall').textContent=visibleWallCount();$('pot').textContent='供託 '+formatPoints(S.pot);$('status').textContent=openingStatus()||(S.phase==='ron'?'ロンできます！':S.phase==='result'?'上がり・精算中':S.phase==='resolve'?'判定中':S.phase==='draw'?S.players[S.turn].name+' のツモ待ち':S.players[S.turn].name+' の手番');let pos=S.n===4?[2,1,3]:S.n===3?[1,null,2]:[1,null,null];['top','left','right'].forEach((id,j)=>{let i=pos[j],el=$(id);if(i===null){el.innerHTML='';return}let p=S.players[i];el.className='seat '+(j?'side ':'')+(i===S.turn?'active':'');el.innerHTML=seatInfo(p,i)});let p=S.players[0];paintRivers(pos);let active=S.phase==='turn'&&S.turn===0;let win=active?getWin(0):null;let canReach=active&&!p.reach&&p.score>=reachCost(S)&&handOptions.some(a=>a.length);$('actions').innerHTML='<div class="action-info"><span class="hint" id="hint">'+(openingStatus()||(needsTsumoDecision()?'ツモ／スキップを選択':needsReachDecision()?'リーチ／スキップを選択':S.phase==='ron'?'ロン／スキップを選択':declare?'リーチ：光っている牌を選択して打牌':autoTsumogiriPending()?'自動ツモ切り中…':p.reach?'リーチ中':active?'牌を選択して打牌':'相手の手番'))+'</span></div><div class="game-controls">'+'<button type="button" class="auto-win" aria-pressed="'+autoWin+'" onclick="toggleAuto()">自動和了 <b>'+(autoWin?'ON':'OFF')+'</b></button><button type="button" id="wait-button" class="wait-open" disabled>待ち牌</button></div><span id="clock" style="font-size:11px;min-width:20px">'+clockText+'</span>';paintDecision(canReach,win);showBoardClock();$('handrow').classList.toggle('reserve-draw-slot',p.h.length===8);$('handrow').classList.toggle('locked',handLocked());$('handrow').classList.toggle('dealing',!!openingStatus());$('handrow').style.setProperty('--dora-offset',-(Date.now()%4000)+'ms');
  $('self-seat')?.remove();$('handrow').innerHTML='<div id="self-seat" class="mine seat">'+seatInfo(p,0)+'</div>'+p.h.map((t,i)=>tile(t,'handtile '+(i===8&&p.drawn?'drawn ':'')+(selected===i?'selected ':'')+(declare?(handOptions[i]?.length?'can ':'dim '):'')+dealHidden(i),'data-i="'+i+'"')).join('');document.querySelectorAll('.handtile').forEach(el=>{let y=0;el.onpointerdown=e=>{y=e.clientY;el.setPointerCapture?.(e.pointerId)};el.onpointerup=e=>{let i=+el.dataset.i;if(y-e.clientY>18){tryDiscard(i)}else choose(i)}});positionOwnSeat();sizeHandRow();fitScoreLabels();highlightDiscards();updateHint()}
 function toggleAuto(){autoWin=!autoWin;render();if(autoWin&&S.phase==='ron')resolveRon(true);else if(autoWin&&S.phase==='turn'&&S.turn===0&&getWin(0))settle([{i:0,r:getWin(0)}],null)}function toggleReach(){if(!S||S.turn!==0||S.phase!=='turn')return;declare=!declare;reachSkipped=!declare;selected=-1;render()}
 function skipReach(){if(!S||S.turn!==0||S.phase!=='turn')return;reachSkipped=true;declare=false;render()}
@@ -2506,7 +2519,7 @@ function showLayoutPreview(mode,n=4){
  const riverLength=['dense','side-win','river-open'].includes(mode)?Math.floor(pool.length/n)-1:5;
  for(let j=0;j<riverLength;j++)for(const p of players)p.d.push({t:pool.splice(Math.floor(pool.length/2),1)[0],riichi:j===3});
  if(mode==='ron')players[other].d.push({t:ronTile,riichi:true});
- S={scoreVersion:2,n,limit:15,length:1,multi:true,furiten:false,players,dealer:0,turn:mode==='ron'||mode==='flash'?other:0,moves:0,honba:0,serial:1,pot:mode==='ron'?RIICHI_POINTS:0,phase:mode==='ron'?'ron':'turn',wall:pool,last:mode==='ron'?{i:other,t:ronTile}:null,initialDealer:false};
+ S={scoreVersion:2,n,limit:15,length:1,multi:true,furiten:false,players,dealer:0,dora:9,turn:mode==='ron'||mode==='flash'?other:0,moves:0,honba:0,serial:1,pot:mode==='ron'?RIICHI_POINTS:0,phase:mode==='ron'?'ron':'turn',wall:pool,last:mode==='ron'?{i:other,t:ronTile}:null,initialDealer:false};
  pending=mode==='ron'?{from:other,t:ronTile,eligible:[{i:0,r:evaluate(own.concat(ronTile))}]}:null;
  handOptions=mode==='ron'?[]:choices(own);clockRun=null;reserveMs=20000;clockText=mode==='flash'?'':'15秒';
  if(mode==='score'){
@@ -2545,4 +2558,4 @@ const layoutMode=roleTestParams.get('layoutTest');
 if(layoutMode&&roleTestParams.has('edition')){classicEdition=roleTestParams.get('edition')==='classic';refreshPresentation()}
 if(roleTestMode){showRoleTestMenu();const requested=roleTestParams.get('role');if(requested!==null&&/^\d+$/.test(requested))playRoleTest(+requested)}else if(roleTestParams.get('online')!=='1'&&['clock','reach','ron','tsumo','flash','score','dense','side-win','river-open','intro','final','round-banner','all-last','double-ron','triple-ron'].includes(layoutMode))showLayoutPreview(layoutMode,+roleTestParams.get('players'));else if(roleTestParams.get('online')==='1'||layoutMode)home();else showTitleEntry();
 if(!roleTestMode&&typeof requestIdleCallback==='function')requestIdleCallback(()=>{if(!S)roleTargets()});
-</script><script src="../../online/config.js"></script><script src="online-mode.js?v=81"></script><script type="module" src="game-audio.mjs?v=81"></script><script type="module" src="bgm.mjs?v=63"></script></body></html>
+</script><script src="../../online/config.js"></script><script src="online-mode.js?v=84"></script><script type="module" src="game-audio.mjs?v=81"></script><script type="module" src="bgm.mjs?v=63"></script></body></html>
