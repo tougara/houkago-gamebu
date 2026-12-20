@@ -208,6 +208,7 @@ export function bodojanAction(g,id,data,now=Date.now(),allConnected=true){
  const p=player(g,id);if(!p||p.cpu)return false;
  if(data.stamp!==g.stamp)return false;
  if(g.phase==='setup'){
+  if(data.action==='cv'&&['ichika','kiho','yudai'].includes(data.cv)){p.cv=data.cv;return true}
   if(data.action==='avatar'||data.action==='cpu-avatar'){
    const target=data.action==='avatar'?p:(id===g.hostId?player(g,data.cpuId):null);
    if(!target||(data.action==='cpu-avatar'&&!target.cpu)||!Number.isInteger(data.avatar)||data.avatar<0||data.avatar>=NAMES.length)return false;
@@ -254,6 +255,6 @@ export function bodojanView(g,id,now=Date.now()){
  const clock=mine&&!autoTsumogiri(g,i)?{start:g.phaseStart,deadline:g.deadline,reserve:p.reserve}:offer?{start:g.phaseStart,deadline:offer.deadline,reserve:p.reserve}:null;
  return {rematchSupported:true,phase:g.phase,stamp:g.stamp,phaseStart:g.phaseStart,serverNow:now,deadline:g.phase==='opening'||g.phase==='draw'?g.deadline:null,
   scoreVersion:g.scoreVersion??1,settings:{...g.settings,furiten:furitenEnabled(g)},dealer:g.dealer,turn:g.turn,moves:g.moves,honba:g.honba??0,roundHonba:g.roundHonba??0,roundMoves:g.roundMoves,serial:g.serial,pot:g.pot,wallCount:g.wall.length,initialDealer:g.initialDealer,finished:g.finished,last:g.last?{...g.last}:null,
-  players:g.players.map((q,j)=>({id:q.id,name:q.name,cpu:!!q.cpu,avatar:q.avatar,score:q.score,count:q.h.length,d:q.d.map(x=>({...x})),reach:q.reach,drawn:q.drawn, ...(j===i?{hand:q.h.slice(),first:!!q.first,initial:!!q.initial}:won.has(j)?{hand:won.get(j).slice()}: {})})),
+  players:g.players.map((q,j)=>({id:q.id,name:q.name,cpu:!!q.cpu,avatar:q.avatar,cv:q.cv||'ichika',score:q.score,count:q.h.length,d:q.d.map(x=>({...x})),reach:q.reach,drawn:q.drawn, ...(j===i?{hand:q.h.slice(),first:!!q.first,initial:!!q.initial}:won.has(j)?{hand:won.get(j).slice()}: {})})),
   myReserve:p.reserve,myFuritenPassed:furitenEnabled(g)&&!!p.furitenPassed,myClock:clock,myWin,myRon:offer?offer.r:null,result:g.result?{wins:g.result.wins.map(({i,r,amount})=>({i,r,amount})),from:g.result.from,t:g.result.t,before:g.result.before.slice(),word:g.result.word,roundDealer:g.result.roundDealer,winPot:g.result.winPot,tenpai:g.result.tenpai?.slice(),repeat:g.result.repeat,finishReason:g.result.finishReason,finalPot:g.result.finalPot?{...g.result.finalPot}:null}:null,resultReadyAt:g.resultReadyAt||null};
 }
