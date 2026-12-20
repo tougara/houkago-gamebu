@@ -15,6 +15,7 @@ test('no autoplay, gesture unlock, mute and visibility stop, rapid selection thr
  f.engine.gesture();f.engine.play('select');f.engine.play('select');assert.deepEqual(f.played,[['select','standard']]);
  f.advance(60);f.engine.play('select');assert.equal(f.played.length,2);
  f.engine.play('discard');assert.deepEqual(f.played.at(-1),['discard','standard']);
+ f.engine.play('ron-beam');assert.deepEqual(f.played.at(-1),['ron-beam','standard']);assert.equal(f.engine.category('ron-beam'),'scene');
  f.mute();f.engine.stop();f.engine.play('ron');assert.deepEqual(f.played.at(-1),['stop']);
  const g=fixture();g.engine.gesture();g.hide();g.engine.stop();g.engine.play('victory');assert.deepEqual(g.played,[['stop']]);
 });
@@ -32,13 +33,13 @@ test('pending unlock cannot replay stale or muted cues',async()=>{
  const g=fixture();g.player.unlock=()=>new Promise(resolve=>{finish=()=>{g.player.context.state='running';resolve()}});
  g.engine.gesture();g.engine.play('draw');g.advance(300);finish();await g.engine.unlocking;assert.deepEqual(g.played,[]);
 });
-test('production loads the approved audio bridge, not the old oscillators, and all 20 cues are routed',()=>{
+test('production loads the approved audio bridge, not the old oscillators, and all 21 cues are routed',()=>{
  const html=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8');
  const online=readFileSync(new URL('../games/bodojan/online-mode.js',import.meta.url),'utf8');
  const adapter=readFileSync(new URL('../games/bodojan/game-audio.mjs',import.meta.url),'utf8');
- assert.match(html,/game-audio\.mjs\?v=58/);assert.match(html,/online-mode\.js\?v=58/);
- assert.match(adapter,/sfx-v2\.mjs\?v=2/);assert.doesNotMatch(html,/function beep\(|createOscillator\(/);
- for(const id of ['button','select','draw','discard','deal','sort','stick','reveal','start','reach','ron','tsumo','role','role-high','draw-round','clock','clock-end','score','rank','victory'])assert.ok((html+online+adapter).includes("'"+id+"'"),id);
+ assert.match(html,/game-audio\.mjs\?v=59/);assert.match(html,/online-mode\.js\?v=59/);
+ assert.match(adapter,/sfx-v2\.mjs\?v=3/);assert.doesNotMatch(html,/function beep\(|createOscillator\(/);
+ for(const id of ['button','select','draw','discard','deal','sort','stick','reveal','start','reach','ron','ron-beam','tsumo','role','role-high','draw-round','clock','clock-end','score','rank','victory'])assert.ok((html+online+adapter).includes("'"+id+"'"),id);
 });
 
 test('a guest can activate audio while disconnected and retry a pending mobile unlock',async()=>{
@@ -61,7 +62,7 @@ test('audio mixer respects master, individual levels, and silent categories; pre
  engine.setLevels({master:35,tiles:25,scene:0,timer:80});
  assert.equal(player.volume,.35);engine.play('discard');assert.equal(hits.length,0);
  engine.play('discard',null,true);assert.equal(gains.at(-1).gain.value,.25);
- connected=true;engine.play('ron');assert.equal(hits.length,1);
+ connected=true;engine.play('ron');engine.play('ron-beam');assert.equal(hits.length,1);
  engine.play('clock');assert.equal(gains.at(-1).gain.value,.8);
  engine.setLevels({master:0});engine.play('discard',null,true);assert.equal(hits.length,2);
  enabled=false;engine.setLevels({master:55});engine.play('discard',null,true);assert.equal(hits.length,2);

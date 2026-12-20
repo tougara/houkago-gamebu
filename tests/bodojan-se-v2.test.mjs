@@ -1,15 +1,16 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {SE_ITEMS,V1_ITEMS,KEPT_IDS,TILE_IDS,DEAL_INTERVAL,previewSequence,renderSE,SEPlayer} from '../games/bodojan/sfx-v2.mjs';
+import {SE_ITEMS,V1_ITEMS,KEPT_IDS,TILE_IDS,DEAL_INTERVAL,RON_BEAM_IMPACT,previewSequence,renderSE,SEPlayer} from '../games/bodojan/sfx-v2.mjs';
 import {renderSE as v1} from '../games/bodojan/sfx.mjs';
 const rms=a=>Math.sqrt(a.reduce((s,x)=>s+x*x,0)/a.length);
 const peak=a=>a.reduce((s,x)=>Math.max(s,Math.abs(x)),0);
 function brightness(a){let dif=0,energy=0;for(let i=1;i<a.length;i++){dif+=(a[i]-a[i-1])**2;energy+=a[i]**2}return Math.sqrt(dif/energy)}
 function energyEnd(a,rate,fraction=.95){let total=a.reduce((s,x)=>s+x*x,0)*fraction,sum=0,i=0;while(i<a.length&&sum<total)sum+=a[i++]**2;return i/rate}
-test('review covers all 20 cues and preserves five exact v1 waveforms, including both materials',()=>{
- assert.deepEqual(SE_ITEMS.map(x=>x[0]),V1_ITEMS.map(x=>x[0]));assert.equal(KEPT_IDS.length,5);
- for(const [id] of SE_ITEMS)for(const material of ['standard','soft']){
+test('review preserves the 20 comparison cues, adds one v2-only cue and retains five exact v1 waveforms',()=>{
+ assert.deepEqual(SE_ITEMS.filter(x=>x[0]!=='ron-beam').map(x=>x[0]),V1_ITEMS.map(x=>x[0]));assert.equal(KEPT_IDS.length,5);
+ assert.equal(SE_ITEMS.length,21);
+ for(const [id] of V1_ITEMS)for(const material of ['standard','soft']){
   const a=renderSE(id,material,44100,1),b=renderSE(id,material,44100,2);
   assert.deepEqual(a,v1(id,material));if(KEPT_IDS.includes(id))assert.deepEqual(a,b,id);else assert.notDeepEqual(a,b,id);
  }
@@ -52,12 +53,14 @@ test('nine audible impacts are spaced by 110ms; sort and reveal fit existing ani
  assert.ok(energyEnd(rev,rate)<.75);
 });
 test('both win montages have nonoverlapping audio in either version and leave gameplay reveal/role pauses',()=>{
- for(const win of ['ron','tsumo']){
-  const items=previewSequence(win);assert.ok(items.some(([id])=>id===win));assert.ok(!items.some(([id])=>id===(win==='ron'?'tsumo':'ron')));
+ for(const win of ['ron','tsumo'])for(const version of [1,2]){
+  const items=previewSequence(win,version);assert.ok(items.some(([id])=>id===win));assert.ok(!items.some(([id])=>id===(win==='ron'?'tsumo':'ron')));
   const get=id=>items.find(x=>x[0]===id)[1];
   assert.equal(get('reveal')-get(win),win==='ron'?3.5:2.5);
   assert.ok(Math.abs(get('role-high')-get('reveal')-3.12)<1e-8);
-  for(const list of [SE_ITEMS,V1_ITEMS])for(let i=0;i<items.length-1;i++){
+  assert.equal(items.some(([id])=>id==='ron-beam'),win==='ron'&&version===2);
+  if(win==='ron'&&version===2){assert.equal(get('ron-beam')-get(win),2.5);assert.equal(get('reveal')-get('ron-beam'),1)}
+  const list=version===2?SE_ITEMS:V1_ITEMS;for(let i=0;i<items.length-1;i++){
    const [id,t]=items[i],duration=list.find(x=>x[0]===id)[3];
    assert.ok(t+duration<=items[i+1][1]+1e-8,id);
   }
@@ -70,4 +73,20 @@ test('buffer cache separates versions, preview preserves gesture/stop controls a
  const html=readFileSync(new URL('./bodojan-se.html',import.meta.url),'utf8');
  for(const id of ['version1','version2','compare','sequence','sequenceTsumo','stop'])assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(html,/await player.unlock\(\)/);assert.match(html,/player.stop\(\)/);assert.match(html,/visibilitychange/);
+});
+
+test('beam is a separate descending cue with stronger impact at the visual 180ms mark and a short tail',()=>{
+ assert.equal(RON_BEAM_IMPACT,.18);
+ assert.throws(()=>renderSE('ron-beam','standard',44100,1));
+ for(const rate of [16000,44100,48000,96000]){
+  const wave=renderSE('ron-beam','standard',rate);
+  const part=(a,b)=>wave.subarray(Math.floor(a*rate),Math.floor(b*rate));
+  const before=peak(part(0,.18)),impact=peak(part(.18,.30));
+  assert.ok(before>.2&&impact>before&&impact<.8);
+  assert.equal(wave.length,Math.ceil(.74*rate));
+  assert.ok(peak(part(.62,.74))<.02);
+ }
+ const html=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8');
+ assert.match(html,/animation-delay:180ms/);
+ assert.match(html,/e.className='strike';if\(audible\)playSE\('ron-beam'\)/);
 });

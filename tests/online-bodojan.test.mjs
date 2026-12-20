@@ -208,7 +208,7 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  const cpu=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n');
  function browser(id,isOnline=true,search=isOnline?'?online=1&room=ABCD2345':''){
   const nodes=new Map(),timers=[],listeners=new Map(),storage=new Map(),audioLog=[];
-  let riverTiles=[],handTiles=[],audioReady=false;
+  let riverTiles=[],handTiles=[],audioReady=false,beamSource=null;
   function inspectionTiles(ids){return ids.map(t=>Object.assign(new El(),{dataset:{tile:String(t)}}))}
   function queryTiles(selector){return selector==='#plane .river .tile'?riverTiles:['.handtile','#handrow .handtile'].includes(selector)?handTiles:[]}
   class El{
@@ -218,10 +218,10 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
   const get=id=>{if(!nodes.has(id))nodes.set(id,new El());return nodes.get(id)};
   let socket=null;
   class Socket{static OPEN=1;constructor(){socket=this;this.readyState=1;this.sent=[]}send(x){this.sent.push(JSON.parse(x))}close(){}}
-  const context={console,document:{getElementById:get,createElement:()=>new El(),body:Object.assign(new El(),{dataset:{}}),addEventListener(name,fn){listeners.set(name,fn)},querySelectorAll:queryTiles,querySelector:s=>s==='.header-brand'||s.startsWith('header button')?get(s):null},window:{addEventListener(){},HOUKAGO_ONLINE_API_URL:'https://example.com',BodojanSE:{play:(id,step,preview,voice)=>audioLog.push([id,step,voice]),stop(){},gesture(){audioReady=true},ready(){return audioReady}}},localStorage:{getItem(){return null}},sessionStorage:{getItem(k){return k==='houkago-online-session-v1'?JSON.stringify({code:'ABCD2345',id,token:'a'.repeat(64)}):storage.get(k)||null},setItem(k,v){storage.set(k,v)},removeItem(k){storage.delete(k)}},location:{search,replace(){}},URLSearchParams,WebSocket:Socket,matchMedia:()=>({matches:true}),setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},clearTimeout(){},setInterval:()=>1,clearInterval(){},innerWidth:688,innerHeight:294,confirm:()=>true};
+  const context={console,document:{getElementById:get,createElement:()=>new El(),body:Object.assign(new El(),{dataset:{}}),addEventListener(name,fn){listeners.set(name,fn)},querySelectorAll:queryTiles,querySelector:s=>s==='#plane .tile.last'?beamSource:s==='.header-brand'||s.startsWith('header button')?get(s):null},window:{addEventListener(){},HOUKAGO_ONLINE_API_URL:'https://example.com',BodojanSE:{play:(id,step,preview,voice)=>audioLog.push([id,step,voice]),stop(){},gesture(){audioReady=true},ready(){return audioReady}}},localStorage:{getItem(){return null}},sessionStorage:{getItem(k){return k==='houkago-online-session-v1'?JSON.stringify({code:'ABCD2345',id,token:'a'.repeat(64)}):storage.get(k)||null},setItem(k,v){storage.set(k,v)},removeItem(k){storage.delete(k)}},location:{search,replace(){}},URLSearchParams,WebSocket:Socket,matchMedia:()=>({matches:true}),setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},clearTimeout(){},setInterval:()=>1,clearInterval(){},innerWidth:688,innerHeight:294,confirm:()=>true};
   vm.createContext(context);vm.runInContext(cpu,context);if(isOnline)vm.runInContext(online,context);vm.runInContext('sound=false',context);
   const title=new El();title.closest=()=>title;
-  return {audioLog,disconnect(){socket.onclose({code:1006})},inspection(hand,river){handTiles=inspectionTiles(hand);riverTiles=inspectionTiles(river)},matches:()=>riverTiles.filter(el=>el.classSet.has('match-discard')).map(el=>+el.dataset.tile),inspected:()=>handTiles.filter(el=>el.classSet.has('inspect-color')).map(el=>+el.dataset.tile),tapTitle:()=>listeners.get('click')({target:title}),storage,get,run:expression=>vm.runInContext(expression,context),fireTimer(ms){const j=timers.findLastIndex(t=>t.ms===ms);assert.ok(j>=0,'missing timer '+ms);timers.splice(j,1)[0].fn()},send:(g,elapsed=g.phase==='result'?8000:0)=>socket.onmessage({data:JSON.stringify({type:'room',room:{code:'ABCD2345',phase:'bodojan',hostId:'p0',members:g.players.filter(p=>!p.cpu).map(p=>({id:p.id,name:p.name,connected:true})),bodojan:bodojanView(g,id,g.phaseStart+elapsed)}})}),sent:()=>socket.sent};
+  return {audioLog,enableBeam(){beamSource=new El();beamSource.getBoundingClientRect=()=>({left:320,top:140,width:20,height:24})},disconnect(){socket.onclose({code:1006})},inspection(hand,river){handTiles=inspectionTiles(hand);riverTiles=inspectionTiles(river)},matches:()=>riverTiles.filter(el=>el.classSet.has('match-discard')).map(el=>+el.dataset.tile),inspected:()=>handTiles.filter(el=>el.classSet.has('inspect-color')).map(el=>+el.dataset.tile),tapTitle:()=>listeners.get('click')({target:title}),storage,get,run:expression=>vm.runInContext(expression,context),fireTimer(ms){const j=timers.findLastIndex(t=>t.ms===ms);assert.ok(j>=0,'missing timer '+ms);timers.splice(j,1)[0].fn()},send:(g,elapsed=g.phase==='result'?8000:0)=>socket.onmessage({data:JSON.stringify({type:'room',room:{code:'ABCD2345',phase:'bodojan',hostId:'p0',members:g.players.filter(p=>!p.cpu).map(p=>({id:p.id,name:p.name,connected:true})),bodojan:bodojanView(g,id,g.phaseStart+elapsed)}})}),sent:()=>socket.sent};
  }
  const g=fixture(4),browsers=g.players.map(p=>browser(p.id));
  for(const edition of ['blacklist','classic']){
@@ -310,6 +310,39 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  guestAudio.send(ag,8500);assert.equal(guestAudio.audioLog.length,beforeRestore);
  const lateResult=browser('p0');lateResult.run('sound=true');lateResult.send(ag,8500);assert.deepEqual(lateResult.audioLog,[]);
 
+
+ // The beam has its own cue at the visual strike, never at the ron declaration.
+ // Test the actual shared renderer and a real authoritative multi-ron result.
+ for(const edition of ['blacklist','classic']){
+  const b=browser('local',false,'?edition='+edition);
+  b.enableBeam();b.run("sound=true;showLayoutPreview('ron',2)");
+  const cut=b.run('pending.eligible[0].r.score===600?3100:2500');
+  b.run('resolveRon(true)');assert.equal(b.audioLog.at(-1)[0],'ron');
+  assert.ok(!b.audioLog.some(x=>x[0]==='ron-beam'));
+  b.fireTimer(cut);assert.equal(b.get('ronbeam').className,'strike');
+  assert.deepEqual(b.audioLog.at(-1),['ron-beam',null,null]);
+  b.fireTimer(1000);assert.equal(b.audioLog.at(-1)[0],'reveal');
+ }
+ const beamGame=fixture(3);act(beamGame,0,'begin');step(beamGame);beamGame.turn=beamGame.dealer=0;
+ beamGame.players[0].h=[3,3,3,4,4,4,5,5,2];beamGame.players[0].drawn=true;
+ for(const p of beamGame.players.slice(1)){p.h=waiting.slice();p.reach=true;p.drawn=false}
+ const ronClients=[browser('p0'),browser('p1'),browser('p2')];
+ for(const b of ronClients){b.enableBeam();b.run('sound=true');b.send(beamGame)}
+ assert.ok(act(beamGame,0,'discard',{index:8,reach:false}));step(beamGame);assert.equal(beamGame.phase,'ron');
+ for(const b of ronClients)b.send(beamGame);
+ assert.ok(act(beamGame,1,'ron',{accept:true}));assert.ok(act(beamGame,2,'ron',{accept:true}));assert.equal(beamGame.phase,'result');
+ const cut=beamGame.result.wins.some(w=>w.r.score===600)?3100:2500;
+ for(const b of ronClients){
+  b.send(beamGame,0);b.send(beamGame,10);assert.equal(b.audioLog.filter(x=>x[0]==='ron').length,1);
+  assert.ok(!b.audioLog.some(x=>x[0]==='ron-beam'));
+  b.fireTimer(cut);assert.equal(b.get('ronbeam').className,'strike');
+  assert.equal(b.audioLog.filter(x=>x[0]==='ron-beam').length,1);
+  b.fireTimer(1000);assert.equal(b.audioLog.at(-1)[0],'reveal');
+ }
+ const restoreBeam=browser('p0');restoreBeam.enableBeam();restoreBeam.run('sound=true');
+ restoreBeam.send(beamGame,cut+250);restoreBeam.fireTimer(0);
+ assert.equal(restoreBeam.get('ronbeam').className,'strike');
+ assert.ok(!restoreBeam.audioLog.some(x=>x[0]==='ron-beam'));
  // Replay both UI paths: same CPU choices/settings, and online only the host sends
  // one authenticated action; guests transition on the authoritative opening.
  const cpuReplay=browser('local',false);

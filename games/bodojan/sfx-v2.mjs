@@ -4,6 +4,8 @@
 import {SE_GROUPS as V1_GROUPS,renderSE as renderV1,SEPlayer as PlayerV1} from './sfx.mjs?v=1';
 export const SE_VERSION=2;
 export const DEAL_INTERVAL=.110;
+export const RON_BEAM_IMPACT=.180; // Same onset as the visual beam-hit animation.
+export const RON_BEAM_ITEM=Object.freeze(['ron-beam','ロン・ビーム','鋭い落下音から、牌に当たる重い衝撃と短い余韻',.74]);
 export const TILE_IDS=['select','draw','discard','deal','sort','reveal'];
 // Five cues that already work for their intended use stay exactly the same.
 export const KEPT_IDS=['button','draw-round','clock-end','rank','victory'];
@@ -24,19 +26,19 @@ const changed={
  clock:['高すぎない短い一音。毎秒繰り返しても邪魔しにくい',.15],
  score:['得点移動の約900msに沿う細かな刻み音',.93],
 };
-export const SE_GROUPS=V1_GROUPS.map(g=>({...g,items:g.items.map(([id,name,description,duration])=>[id,name,...(changed[id]??[description,duration])])}));
+export const SE_GROUPS=V1_GROUPS.map(g=>({...g,items:g.items.flatMap(([id,name,description,duration])=>[[id,name,...(changed[id]??[description,duration])],...(id==='ron'?[RON_BEAM_ITEM]:[])])}));
 export const SE_ITEMS=SE_GROUPS.flatMap(g=>g.items);
 export const V1_ITEMS=V1_GROUPS.flatMap(g=>g.items);
 const itemFor=(id,version=2)=>(version===1?V1_ITEMS:SE_ITEMS).find(x=>x[0]===id);
 // Each row has both variants sharing the same onset timings. This is an audition
 // montage, not a full round. Only deal/sort/reveal and cue-to-cue intervals mirror gameplay.
-export function previewSequence(win='ron'){
+export function previewSequence(win='ron',version=2){
  if(win!=='ron'&&win!=='tsumo')throw new RangeError('Unknown win type');
  const revealAt=win==='ron'?11.50:10.50;
  return [
  ['start',0],['deal',1.30],['sort',2.60],['draw',3.30],['select',3.72],['discard',4.04],
  ['draw',4.65],['discard',5.05],['reach',5.70],['stick',6.62],['discard',7.13],
- ['clock',7.65],[win,8.00],['reveal',revealAt],['role-high',revealAt+3.12],
+ ['clock',7.65],[win,8.00],...(win==='ron'&&version===2?[['ron-beam',10.50]]:[]),['reveal',revealAt],['role-high',revealAt+3.12],
  ['score',revealAt+5.48],['rank',revealAt+6.70],['victory',revealAt+7.40],
  ];
 }
@@ -108,6 +110,18 @@ export function renderSE(id,variant='standard',rate=44100,version=2) {
  case 'start':rush(0,.44,.18);thud(.13,.77);tone(.15,195,.40,.15,{attack:.01,decay:.13,sweep:95});shine(.18,.38,.37,.8);break;
  case 'reach':rush(0,.63,.13);noise(.08,.17,.55,{low:600,high:7300,attack:.001,decay:.025});thud(.095,.55);shine(.10,.82,.40,1.12);break;
  case 'ron':thud(0,1.15);noise(0,.19,.65,{low:850,high:5800,decay:.035});rush(.035,.52,.24);tone(.01,177,.57,.29,{attack:.004,decay:.15,sweep:-110});tone(.055,330,.4,.13,{attack:.01,decay:.083,sweep:-185});break;
+ case 'ron-beam':{
+  // A falling flash: focus the energy into a short sweep, then strike the
+  // discarded tile at 180ms. No new voice; leave room for the hand reveal.
+  const hit=RON_BEAM_IMPACT;
+  rush(0,.95,hit);
+  layer(0,hit,t=>{const x=t/hit;return .30*Math.sin(Math.PI*x)**.65*Math.sin(TAU*(1530*t-3150*t*t))});
+  thud(hit,.92);
+  noise(hit,.24,.70,{low:200,high:6500,attack:.0008,decay:.042});
+  tone(hit+.007,340,.42,.27,{attack:.002,decay:.09,sweep:-330});
+  tone(hit+.015,680,.24,.11,{attack:.002,decay:.044,sweep:-850});
+  break;
+ }
  case 'tsumo':thud(0,.91);shine(.035,.98,.53,1.06);tone(.045,330,.45,.19,{attack:.005,decay:.12,sweep:110});tone(.14,520,.45,.12,{attack:.009,decay:.13,sweep:140});break;
  case 'role':rush(0,.35,.085);thud(.055,.40);shine(.065,.75,.35,.94);break;
  case 'role-high':rush(0,.64,.18);thud(.13,.9);shine(.15,1.02,.75,.84);tone(.14,196,.77,.17,{attack:.012,decay:.22});tone(.17,294,.68,.13,{attack:.009,decay:.17});shine(.35,.31,.56,1.18);break;
@@ -116,7 +130,7 @@ export function renderSE(id,variant='standard',rate=44100,version=2) {
  }
  // Relative peak levels are intentional: touch/draw are quiet, discard clear,
  // warnings audible, important cut-ins strong. Keep headroom even in rapid playback.
- const target={select:.24,draw:.36,discard:.61,deal:.39,sort:.36,stick:.39,reveal:.50,start:.62,reach:.67,ron:.82,tsumo:.78,role:.56,'role-high':.76,clock:.36,score:.39}[id];
+ const target={select:.24,draw:.36,discard:.61,deal:.39,sort:.36,stick:.39,reveal:.50,start:.62,reach:.67,ron:.82,'ron-beam':.72,tsumo:.78,role:.56,'role-high':.76,clock:.36,score:.39}[id];
  let peak=0;for(const x of out)peak=Math.max(peak,Math.abs(x));
  for(let i=0;i<out.length;i++)out[i]=out[i]*target/Math.max(peak,1e-8)*Math.min(1,i/(rate*.0005),(out.length-1-i)/(rate*.008));
  out[0]=out[out.length-1]=0;

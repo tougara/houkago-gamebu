@@ -1,6 +1,6 @@
 // Game-only adapter for the approved v2 effects and supplied voices. No sound can change
 // a game state or delay a move. The same renderer is used in both editions.
-import {SEPlayer,DEAL_INTERVAL,SE_ITEMS} from './sfx-v2.mjs?v=2';
+import {SEPlayer,DEAL_INTERVAL,SE_ITEMS} from './sfx-v2.mjs?v=3';
 
 export const VOICE_IDS=Object.freeze(['start','reach','ron','tsumo','title-blacklist','title-classic','first-place']);
 // Fetch small, locally hosted recordings ahead of the first gesture. Decode
