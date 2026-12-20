@@ -273,21 +273,30 @@ test('round banner is deliberately above the flat felt center, has a distinct la
  assert.match(preview,/<option value="all-last">オーラス演出<\/option>/);
 });
 
-test('river tile thickness scales with the face and follows the viewer after every seat and riichi rotation',()=>{
- assert.match(html,/--river-depth-step:clamp\(calc\(var\(--rt,18px\)\*\.09\),1\.35px,calc\(var\(--rt,18px\)\*\.11\)\)/);
- for(const [seat,dx,dy,rx,ry] of [
-  ['own','0px','var(--river-depth-step)','calc(-1 * var(--river-depth-step))','0px'],
-  ['top','0px','calc(-1 * var(--river-depth-step))','var(--river-depth-step)','0px'],
-  ['left','var(--river-depth-step)','0px','0px','var(--river-depth-step)'],
-  ['right','calc(-1 * var(--river-depth-step))','0px','0px','calc(-1 * var(--river-depth-step))']
- ]){
-  if(seat==='own')assert.ok(html.includes('--dx:'+dx+';--dy:'+dy+';--depth-shadow:'));
-  else assert.ok(html.includes('--dx:'+dx+';--dy:'+dy+'}'));
-  assert.ok(html.includes('#plane #river-'+seat+' .tile.riichi{--dx:'+rx+';--dy:'+ry+'}'));
- }
- assert.match(html,/#plane #river-top \.river-row\{position:relative;z-index:var\(--river-row-layer\)\}/);
- for(const rt of [5,10,15,30,55]){
-  const thickness=Math.max(rt*.09,Math.min(1.35,rt*.11))*4.5;
-  assert.ok(thickness/rt>=.39&&thickness/rt<=.50);
- }
+test('river volumes share the hand ivory material and perpendicular physical sides, independent of seat rotation',()=>{
+ assert.match(html,/--tile-side-light:#b7a88c;--tile-side-dark:#86785e/);
+ assert.match(html,/box-shadow:0 2px 0 var\(--tile-side-light,#b7a88c\),0 4px 0 var\(--tile-side-dark,#86785e\)/);
+ const css=html.slice(html.indexOf('/* v0.58: actual rectangular tile volumes'),html.indexOf('</style>'));
+ assert.match(css,/--river-depth:calc\(var\(--rt,18px\)\*\.43\)/);
+ assert.match(css,/#plane \.river,#plane \.river-row,#plane \.river-cell\{transform-style:preserve-3d\}/);
+ assert.match(css,/\.river-face\{[^}]*transform:translateZ\(var\(--river-depth\)\)/);
+ assert.match(css,/\.river-side\.front\{top:100%;transform:translateZ\(var\(--river-depth\)\) rotateX\(-90deg\)/);
+ assert.match(css,/\.river-side\.rear\{top:0;transform:rotateX\(90deg\)/);
+ assert.match(css,/\.river-side\.left\{left:0;transform:rotateY\(-90deg\)/);
+ assert.match(css,/\.river-side\.right\{left:100%;transform:translateZ\(var\(--river-depth\)\) rotateY\(90deg\)/);
+ assert.match(css,/\.tile\.riichi\{--river-angle:-90deg;transform:translate\(var\(--river-shift-x\),var\(--river-shift-y\)\) rotate\(var\(--river-angle\)\)/);
+ assert.doesNotMatch(html,/--river-depth-step|--depth-shadow|--river-row-layer|--river-layer/);
+ assert.match(css,/\.tile\.last \.river-face\{outline:1.5px solid/);
+ assert.match(css,/\.tile\.win-tile \.river-face\{outline:2px solid/);
+ assert.match(html,/source\.querySelector\('\.river-face'\)\|\|source/);
+ assert.match(html,/riverTile\(x\.t,/);
+ const ctx=vm.createContext({TYPES:[{n:'boss',c:0}],COLORS:['red'],ART:{boss:'tile.webp'},displayName:()=> 'ボス'});
+ vm.runInContext(html.slice(html.indexOf('function tile(t,'),html.indexOf('function pop(html,type)')),ctx);
+ const normal=vm.runInContext("tile(0,'handtile')",ctx), river=vm.runInContext("riverTile(0,'riichi last')",ctx);
+ assert.ok(!normal.includes('river-face')&&!normal.includes('river-side'));
+ assert.match(river,/class="tile riichi last"[^>]*data-tile="0"/);
+ assert.equal((river.match(/class="river-face"/g)||[]).length,1);
+ assert.equal((river.match(/class="river-side /g)||[]).length,4);
+ assert.match(river,/<div class="river-face"><div class="art">/);
+ for(const rt of [5,10,15,30,55])assert.ok(Math.abs(rt*.43/rt-.43)<1e-9);
 });
