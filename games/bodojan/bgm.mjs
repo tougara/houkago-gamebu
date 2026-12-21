@@ -9,7 +9,7 @@ export function selectTrack({classic=false,phase=null,reach=false,connected=true
 export class Music{
  constructor({media,contextFactory,root=new URL('./bgm/',import.meta.url),visible=()=>true}){
   this.media=media;this.contextFactory=contextFactory;this.root=root;this.visible=visible;
-  this.track=null;this.unlocked=false;this.enabled=true;this.master=55;this.level=40;this.media.loop=true;this.media.preload='none';this.pending=null;this.generation=0;
+  this.track=null;this.unlocked=false;this.enabled=true;this.master=55;this.level=60;this.media.loop=true;this.media.preload='none';this.pending=null;this.generation=0;
  }
  setSettings(p={}){if(Number.isFinite(p.master))this.master=p.master;if(Number.isFinite(p.bgm))this.level=p.bgm;if(typeof p.bgmEnabled==='boolean')this.enabled=p.bgmEnabled;this.volume();this.sync()}
  volume(){const value=Math.max(0,Math.min(1,this.master*this.level/10000))*(this.ducked?0.35:1);if(this.gain)this.gain.gain.value=value;else try{this.media.volume=value}catch{}}
