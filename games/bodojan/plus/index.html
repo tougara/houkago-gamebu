@@ -103,11 +103,14 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;fle
 .backs-left .back,.backs-right .back{height:7px}
 .hand .tile{height:39px}
 }
+.plus-audio-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:0 0 auto}.plus-audio-head h2{margin:0;text-align:left}.plus-audio-scroll{display:grid;align-content:start;gap:7px;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:2px}.plus-audio-switches{display:grid;grid-template-columns:1fr 1fr;gap:6px}.plus-audio-switches>div,.plus-audio-cv,.plus-audio-row{border:1px solid #58766d;border-radius:8px;background:#142e2a99;padding:7px;min-width:0;align-items:center;gap:6px}.plus-audio-switches>div{display:flex;justify-content:space-between}.plus-audio-cv{display:grid;grid-template-columns:auto minmax(0,1fr) auto}.plus-audio-cv select{min-width:0;width:100%}.plus-audio-cv button{font-size:20px;color:#ffdfa0;line-height:1}.plus-audio-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto auto;text-align:left}.plus-audio-row label{grid-column:1;grid-row:1;min-width:0;font-weight:700}.plus-audio-row output{grid-column:2;grid-row:1;color:#f4d593}.plus-audio-row input{grid-column:1/3;grid-row:2;min-width:0;width:100%;accent-color:#e8c46e}.plus-audio-row button{grid-column:3;grid-row:1/3;font-size:clamp(10px,2.6vmin,14px)}.plus-audio-footer{display:flex;justify-content:flex-end;flex:0 0 auto;border-top:1px solid #66857c80;padding-top:5px}.plus-audio-footer button{color:#ffe2a0}.plus-audio-head button,.plus-audio-switches button{padding:5px 8px;white-space:nowrap;font-size:clamp(11px,3vmin,14px)}#panel[data-view="plus-audio"],#dialog.plus-audio-dialog{display:flex;flex-direction:column;gap:7px;overflow:hidden;max-height:calc(100dvh - 18px)}#panel[data-view="plus-audio"] .plus-audio-scroll,#dialog.plus-audio-dialog .plus-audio-scroll{flex:1 1 auto;min-height:0}
+@media(orientation:landscape) and (max-height:380px){.plus-audio-row{padding:5px}.plus-audio-scroll{grid-template-columns:repeat(2,minmax(0,1fr))}.plus-audio-switches,.plus-audio-cv{grid-column:1/-1}.plus-audio-head h2{font-size:17px}.plus-audio-footer button{font-size:12px}}
+
 </style></head>
-<body><main id="app"><header><div><h1>ボド雀＋ <small>試作 v0.2</small></h1><div class="round">3キャラ・9枚制</div></div><nav><button id="help">遊び方</button></nav></header><section id="setup" class="screen"><h2>使う牌キャラクターを選ぼう</h2><p class="intro">好きな3人を選択。同じ色のキャラクターは一緒に選べません。それぞれ1〜7の牌になります。</p>
+<body><main id="app"><header><div><h1>ボド雀＋ <small>試作 v0.3</small></h1><div class="round">3キャラ・9枚制</div></div><nav><button id="audio-settings">音量</button><button id="help">遊び方</button></nav></header><section id="setup" class="screen"><h2>使う牌キャラクターを選ぼう</h2><p class="intro">好きな3人を選択。同じ色のキャラクターは一緒に選べません。それぞれ1〜7の牌になります。</p>
 <div id="slots" class="slots"></div><div class="choice-label"><strong id="choice-label">キャラクターを選ぶ</strong><button id="random">ランダム</button></div><div class="char-grid" id="chars"></div>
 <div class="intro">84枚・手牌8枚＋ツモ1枚・CPU3人・東風戦</div><button id="start" class="gold start">CPU対戦スタート</button><a class="link" href="../">従来のボド雀・ブラックリスト雀に戻る</a></section>
-</main><div id="overlay" class="overlay" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" id="dialog"></div></div><script>
+</main><div id="overlay" class="overlay" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" id="dialog"></div></div><script src="./audio.js?v=03"></script><script>
 const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
 const COLORS=['#e34444','#36a7c5','#ef87b5','#9861cb','#d9b52c','#38a064','#3064ce','#ed9136','#8c2748','#969696'];
 const C=[0,1,2,3,4,5,6,6,6,7,7,7,8,8,9];
@@ -133,8 +136,10 @@ $('slots').onclick=e=>{let b=e.target.closest('[data-slot]');if(b){activeSlot=Nu
 $('chars').onclick=e=>{let b=e.target.closest('[data-char]');if(!b||b.disabled)return;let n=Number(b.dataset.char);if(picks.some((p,i)=>i!==activeSlot&&C[p]===C[n]))return;picks[activeSlot]=n;activeSlot=(activeSlot+1)%3;savePicks();drawSetup()};
 $('random').onclick=()=>{let out=[];for(const n of shuffle([...Array(14).keys()]))if(!out.some(p=>C[p]===C[n])){out.push(n);if(out.length===3)break}picks=out;activeSlot=0;savePicks();drawSetup()};
 
-$('start').onclick=()=>{if(validPicks(picks)){savePicks();location.href='play.html?v=02'}};
+$('start').onclick=()=>{if(validPicks(picks)){savePicks();location.href='play.html?v=03'}};
+$('audio-settings').onclick=()=>{if(!window.PlusAudio)return;$('dialog').classList.add('plus-audio-dialog');$('dialog').innerHTML=PlusAudio.markup();$('overlay').hidden=false;PlusAudio.update()};
+function closePlusAudio(){$('overlay').hidden=true;$('dialog').classList.remove('plus-audio-dialog')}
 $('help').onclick=()=>{$('dialog').innerHTML='<h2 id="dialog-title">遊び方</h2><div class="rule-item"><strong>3枚組を3セット作る</strong><p>同じキャラクターの連続する数字3枚（順子）、または同じ数字3枚（刻子）が1セットです。1〜7、一〜七、①〜⑦は別の種類の牌です。</p></div><div class="rule-item"><strong>牌を1枚引き、1枚捨てる</strong><p>手牌8枚＋ツモ1枚。同じ牌2枚が手元にあれば、他家の捨て牌でポンできます。ポンした後はリーチできません。3セット完成でロン・ツモできます。</p></div><button class="gold" id="close-help">戻る</button>';$('overlay').hidden=false;$('close-help').onclick=()=>{$('overlay').hidden=true}};
 drawSetup();
 
-</script></body></html>
+</script><script type="module" src="../game-audio.mjs?v=87"></script><script type="module" src="../bgm.mjs?v=93"></script></body></html>
