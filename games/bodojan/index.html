@@ -1517,21 +1517,46 @@ body[data-edition="classic"] .inventory-group{background:#2b424c;border-color:#7
 .panel[data-view="online-exit"]:has(.game-settings){width:min(calc(100vw - 16px),620px)} 
 .dora-hud.dora-lock{animation:dora-confirm .42s ease-out both}
 @keyframes dora-confirm{0%{box-shadow:0 0 8px 2px #ffd77e}100%{box-shadow:none}}
-:is(.handtile,.openface,.dora-wait,.dora-result)>.dora-marker,.river-face>.dora-marker{
- position:absolute;z-index:4;top:1px;right:1px;pointer-events:none;white-space:nowrap;
- border-radius:2px;padding:1px;background:#44311b;color:#ffe6a7;font-size:clamp(6px,1.65vmin,10px);line-height:1;
-}
-#plane .river-face>.dora-marker{font-size:clamp(5px,1.12vmin,8px);padding:0 1px}
-.handtile.dora-tile .dora-rim,.dora-result.dora-tile .dora-rim{
- position:absolute;z-index:3;inset:1px;pointer-events:none;border-radius:inherit;border:1px solid #b8853d;
-}
-#handrow:not(.dealing) .handtile.dora-tile .dora-rim{animation:dora-breathe 4s ease-in-out infinite;animation-delay:var(--dora-offset,0ms)}
-#handrow:not(.dealing) .handtile.dora-tile.drawpulse .dora-rim,.dora-result.dora-tile .dora-rim{animation:dora-confirm .58s ease-out both}
-#game.dora-paused .handtile.dora-tile .dora-rim{animation:none}
-@keyframes dora-breathe{0%,20%,100%{box-shadow:none}10%{box-shadow:inset 0 0 6px 1px #ffd77e;border-color:#ffdfa2}}
+
+/* Dora: static inner gold accent and one short diagonal glint per 5 seconds.
+   Keep the discard/reach outline and 3D sides independent. */
+.dora-tile .dora-rim{position:absolute;z-index:3;inset:1px;pointer-events:none;border-radius:inherit;overflow:hidden;border:1px solid #f4ce75;box-shadow:inset 0 0 3px #f2c96b55;background:linear-gradient(135deg,#fff0ad88 0%,transparent 15%,transparent 85%,#eab95665 100%)}
+.dora-tile .dora-rim::after{content:"";position:absolute;inset:-20% -45%;pointer-events:none;background:linear-gradient(125deg,transparent 30%,#fce9a42b 42%,#fffbe5b8 50%,#f6ce6033 56%,transparent 68%);transform:translateX(-110%);opacity:0;animation:dora-glint 5s linear infinite;animation-delay:var(--dora-offset,0ms)}
+@keyframes dora-glint{0%{transform:translateX(-110%);opacity:0}2%{opacity:1}13%{transform:translateX(110%);opacity:1}15%,100%{transform:translateX(110%);opacity:0}}
+#handrow.dealing .dora-rim::after{animation:none}
 .dora-score-breakdown{color:#ffe1a2;font-size:clamp(10px,2vmin,15px);line-height:1.35}
 .dora-role-note{margin:0 0 6px;color:#ffe1a2;font-size:12px}
-@media(prefers-reduced-motion:reduce){#game .dora-tile .dora-rim,.dora-hud.dora-lock{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.dora-tile .dora-rim::after,.dora-hud.dora-lock{animation:none!important}}
+/* Beginner rules: separated sections, actual tile examples, fixed tabs. */
+.panel[data-view="rules"]{width:min(97vw,850px);gap:5px;text-align:left}
+.rules-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;flex:none;margin:0 0 3px}
+.rules-tabs button{min-width:0;min-height:34px;padding:5px 2px;font-size:clamp(12px,3.5vmin,16px);line-height:1.2;font-weight:750;white-space:nowrap;border-radius:7px}
+.rules-tabs button[aria-selected="true"]{background:linear-gradient(#f4d792,#bf9045);border-color:#f9dc8b;color:#282012}
+.rules-scroll{padding:1px 2px 7px}
+.rules-book{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;text-align:left;font-size:clamp(13px,3.65vmin,16px);line-height:1.65;overflow-wrap:anywhere}
+.rules-book .rule-wide{grid-column:1/-1}
+.rule-card{min-width:0;background:#142d2b;border:1px solid #536f65;border-radius:9px;padding:9px 11px}
+body[data-edition="classic"] .rule-card{background:#2b424c;border-color:#7e9699}
+.rule-card h3{display:flex;align-items:center;gap:7px;margin:0 0 5px;color:#ffe1a0;font-size:clamp(15px,4vmin,18px);line-height:1.3}
+.rule-card p{margin:5px 0;color:#edf2e9}
+.rule-card strong{color:#ffe3a6}
+.rule-card ul{padding-left:1.15em;margin:5px 0}
+.rule-card li+li{margin-top:5px}
+.rule-card .rule-note{font-size:.9em;color:#bad0c8}
+.rule-step{flex:none;display:grid;place-items:center;width:1.55em;height:1.55em;background:#edcf8b;border-radius:50%;color:#252820;font-size:.9em;font-weight:900}
+.rule-tiles{display:grid;grid-template-columns:repeat(var(--rule-n),minmax(0,1fr));gap:3px;max-width:calc(var(--rule-n)*43px);margin:7px auto;align-items:end}
+.rule-tiles.rule-groups{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-width:390px}
+.rule-tiles .rule-group{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
+.rules-book .rule-tile{width:100%;height:auto;aspect-ratio:0.65;min-width:0;padding:1px;border-radius:4px}
+.rules-book .rule-tile .art{height:74%;width:100%;flex:1 1 0;min-height:0}
+.rules-book .rule-tile .name{height:auto;line-height:1.1;font-size:min(11px,calc(88cqw / var(--name-chars,4)),2.7dvh);max-width:100%;overflow:hidden;white-space:nowrap}
+.rule-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.rule-pair>div{background:#ffffff08;border-radius:6px;padding:7px;text-align:center;min-width:0}
+.rule-equation{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;padding:7px;background:#ffffff09;border-radius:7px;color:#ffe1a0;font-weight:800}
+.rule-equation .rule-tiles{margin:0;flex:none;width:34px}
+.rule-card .inventory-link{margin:8px 0 0;min-height:36px}
+.rule-clock-note{flex:none;margin:0;font-size:11px;text-align:center;line-height:1.3;color:#c1d1c9}
+@media(orientation:portrait){.rules-book{grid-template-columns:minmax(0,1fr)}.rules-book .rule-card{padding:11px 12px}.rules-tabs button{min-height:40px}}
 
 /* Shared CV control: reserve space for the third kana and a touchable
    preview button without increasing the height of the home/lobby row. */
@@ -1542,7 +1567,7 @@ body[data-edition="classic"] .inventory-group{background:#2b424c;border-color:#7
 .cv-picker .cv-preview:active{background:#bfa66e;color:#18312d}
 .audio-switch .cv-picker{width:min(100%,200px)}
 @media(orientation:landscape) and (max-height:260px){.cv-picker .cv-preview{min-height:24px;min-width:26px;font-size:17px}}
-</style></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.87</small></b><span id="round">CPU試遊版</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
+</style></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.88</small></b><span id="round">CPU試遊版</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
 const COLORS=['#e34444','#36a7c5','#ef87b5','#9861cb','#d9b52c','#38a064','#3064ce','#ed9136','#8c2748','#969696'];
 const C=[0,1,2,3,4,5,6,6,6,7,7,7,8,8,9];
 const TYPES=NAMES.map((_,i)=>({n:i,c:C[i]}));
@@ -1754,46 +1779,48 @@ try{classicEdition=sessionStorage.getItem(EDITION_KEY)==='classic'}catch{}
 function gameTitle(){return classicEdition?'ボド雀':'ブラックリスト雀'}
 function displayName(i){return (classicEdition?NAMES:PUBLIC_NAMES)[i]??''}
 function displayRoleName(i){return (classicEdition?roles[i]?.[0]:PUBLIC_ROLES[i])??''}
-function gameDescription(){return '全79枚 ・ 25,000点開始 ・ v0.87'}
+function gameDescription(){return '全79枚 ・ 25,000点開始 ・ v0.88'}
 function gameTitleSpan(){return '<span data-game-title>'+gameTitle()+'</span>'}
 function characterSpan(i){return '<span data-character="'+i+'">'+displayName(i)+'</span>'}
 let furitenChoice=false;
 // CPU matches label the local player "あなた"; the online renderer uses room names.
 function escapePlayerName(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function localMatchName(){return 'あなた'}
-function rulesContent(){
- const legacy=S&&S.scoreVersion!==2;
- const sections=[
- ['遊び方',[
- '手牌8枚から1枚ツモり、9枚で役を完成させよう。和了しないときは1枚捨てる。',
- '役は全20種類。基本は同色3枚で1組。複数成立した場合は最高得点の1役を採用する。',
- 'リストは全79枚中1枚。不足牌の代用に使える（各役の成立条件に従う）。<span data-role-name="17">'+displayRoleName(17)+'</span>には固有の条件がある。',
- '牌を2回タップ、または上へスワイプで打牌。役候補をタップすると役詳細を確認できる。'
- ]],
- ['ドラ',['青・オレンジ・ワインレッドのサブ牌8種類から、毎局1種類を抽選する。画面上部に出た牌そのものがドラ。表示で山の牌は減らない。','上がり手のドラ1枚につき役の点数が10％増える。ドラだけでは上がれず、万能牌はドラとして数えない。本場・供託は割増の対象外。']],
- ['得点・供託',legacy?[
- '進行中の旧対局：1,000点開始、リーチ10点、旧配点。'
- ]:[
- '持ち点25,000点から開始。リーチ宣言で1,000点を供託し、和了者が受け取る。',
- '役一覧の点数は子のロン（基本点）。親の和了は約1.5倍。',
- '子のツモでは親が子のおよそ2倍を支払う。2・3人対戦のツモは4人分の総額を按分する。',
- '1本場につき和了点＋300点。4人ツモでは各＋100点。'
- ]],
- ['リーチ・フリテン',[
- 'リーチ後は手牌を固定し、和了できないツモ牌は自動で捨てる。ツモを見送った場合も自動ツモ切り。',
- 'フリテンなし：自分の捨て牌やロン見送りによる制限なし。',
- 'フリテンあり：待ち牌のいずれかと同色の牌が自分の河にある場合、全ての待ちでロン不可。待ちが変わり該当する捨て牌がなくなれば解消。',
- 'フリテンありでリーチ後にロンを見送る、または時間切れになると、その局はロン不可。ツモは可能。',
- ...(S?['現在の設定：フリテン'+(S.furiten?'あり':'なし')+'。']:[])
- ]],
- ['連荘・終局',[
- '親の和了、または流局時の親テンパイで連荘（リーチの有無を問わない）。',
- '流局・連荘で本場＋1、子の和了で0本場。ノーテン罰符なし。',
- 'オーラスで親が和了またはテンパイし、精算後トップ（同率含む）なら終局。0点以下でも終局。一局勝負は1局で終了。',
- '終局時の残り供託は首位（同点時は起家からの順）に加算。対局延長なし。'
- ]]
- ];
- return sections.map(([heading,items])=>'<section class="rules-section"><h3>'+heading+'</h3><ul>'+items.map(item=>'<li>'+item+'</li>').join('')+'</ul></section>').join('');
+
+const RULE_TABS=[['play','遊び方'],['roles','役・ドラ'],['reach','リーチ'],['points','得点・進行']];
+function ruleTiles(tiles,dora=false){
+ return '<div class="rule-tiles" style="--rule-n:'+tiles.length+'">'+tiles.map(t=>tile(t,'rule-tile'+(dora?' rule-dora':''))).join('')+'</div>';
+}
+function ruleGroups(groups){
+ return '<div class="rule-tiles rule-groups">'+groups.map(g=>'<div class="rule-group">'+g.map(t=>tile(t,'rule-tile')).join('')+'</div>').join('')+'</div>';
+}
+function ruleCard(title,body,wide=false){return '<section class="rule-card'+(wide?' rule-wide':'')+'"><h3>'+title+'</h3>'+body+'</section>'}
+function ruleStep(n,title,body){return ruleCard('<span class="rule-step">'+n+'</span>'+title,body)}
+function rulesContent(page='play'){
+ const legacy=S&&S.scoreVersion!==2,example=DORA_TILES.includes(S?.dora)?S.dora:9;
+ const start=legacy?'1,000':'25,000',reachCostText=legacy?'10':'1,000';
+ if(page==='play')return [
+  ruleCard('9枚で役を作ろう！','<p>自分の牌（はい）を集めて、決められた組み合わせ「役（やく）」を作るゲーム。役が完成したら上がって点数をもらえるよ。</p><p>基本は<strong>同じ色の牌3枚を1組</strong>にして、3組そろえること。</p>'+ruleGroups([[0,0,0],[1,1,1],[2,2,2]]),true),
+  ruleStep(1,'1枚引く（ツモ）','<p>最初は手牌8枚。自分の番になったら山から1枚引く。</p><div class="rule-equation">8枚 ＋ 1枚 ＝ 9枚</div>'+ruleTiles([0,0,0,1,1,1,2,2,2])),
+  ruleStep(2,'いらない牌を1枚捨てる','<p>上がれないときは、いらない牌を<strong>2回タップ</strong>。上へスワイプしても捨てられるよ。</p><p>手牌が8枚に戻り、次の人の番になる。</p><p class="rule-note">時間内に選んでね。時間切れになると自動で牌を捨てるよ。</p>'),
+  ruleStep(3,'あと1枚で完成ならリーチ','<p>「リーチ」が出たら宣言して、必要な牌を残そう！ ふつうはリーチしてから上がるよ。</p>'),
+  ruleStep(4,'そろったら上がり！','<div class="rule-pair"><div><strong>ツモ</strong><p>自分で引いて完成</p></div><div><strong>ロン</strong><p>ほかの人が捨てた牌で完成</p></div></div><p>対局が終わったとき、点数がいちばん多い人が勝ち。</p>')
+ ].join('');
+ if(page==='roles')return [
+  ruleCard('役（やく）の作り方','<p>役は全部で20種類。基本は同じ色3枚の組み合わせ。キャラクターが指定されている役や、9色を1枚ずつ集める役もあるよ。</p>'+ruleGroups([[3,3,3],[4,4,4],[5,5,5]])+'<p>複数の役ができたときは、いちばん点数が高い1役を使うよ。</p><p class="rule-note">対局中の「役候補」を押すと、必要な牌やあと何枚かを確認できるよ。</p>'),
+  ruleCard('足りない牌の代わりになるリスト','<div class="rule-equation">'+ruleTiles([0])+'＋'+ruleTiles([0])+'＋'+ruleTiles([W])+'＝ 1組</div><p>リストは全79枚のうち1枚だけ。足りない牌の代わりに使えるよ。</p><p class="rule-note"><span data-role-name="17">'+displayRoleName(17)+'</span>など、役ごとに特別な条件があるので役一覧を確認してね。</p><button class="inventory-link" onclick="showTileInventory()">牌一覧・枚数を確認</button>'),
+  ruleCard('ドラはボーナス牌','<div class="rule-equation">'+ruleTiles([example],true)+'<span>金色に光る牌＝ドラ</span></div><p>毎局、青・オレンジ・ワインレッドの8種類からドラが1種類決まる。画面の左上に出る牌と<strong>まったく同じ牌</strong>がドラだよ。表示しても山の枚数は減らない。</p><p>上がったとき、手の中のドラ1枚につき役の点数が10％アップ！</p><div class="rule-equation">1,600点 → ドラ1枚 → 1,760点</div><p class="rule-note">ドラだけでは上がれない。リストはドラにならず、本場・供託のボーナスは10％増えないよ。</p>',true)
+ ].join('');
+ if(page==='reach')return [
+  ruleCard('リーチは「あと1枚で完成！」','<p>9枚の手牌から、あと1枚で役が完成する8枚を残せるときに宣言できる。'+reachCostText+'点を卓に預けて（供託）、光っている牌から1枚捨てよう。</p>'+ruleTiles([0,0,0,1,1,1,2,2])+'<div class="rule-equation">あと '+ruleTiles([2])+' 1枚で完成！</div><p>リーチした後は8枚の手牌を変えられない。上がれないツモ牌や、ツモを見送った牌は自動で捨てられる。</p>'),
+  ruleCard('上がれる牌（待ち牌）','<p>「待ち牌」で何を引けば完成するか確認できるよ。</p><div class="rule-pair"><div><strong>ツモ</strong><p>自分で引いた牌で上がる</p></div><div><strong>ロン</strong><p>ほかの人の捨て牌で上がる</p></div></div><p><strong>自動和了 ON</strong>にすると、上がれるとき自動で上がるよ。</p><p>複数人が同時にロンできるときは、設定により全員ロン、または捨てた人の次の番に近い1人だけが上がる。</p><p class="rule-note">ロンにはリーチが必要。親の最初の9枚で完成、または最初の8枚ですでにあと1枚なら、最初のツモでリーチなしで上がれるよ。</p>'),
+  ruleCard('フリテン（ロンができない状態）','<p>対局設定で「あり」「なし」を選べるよ。'+(S?'<strong> 今は'+(S.furiten?'あり':'なし')+'。</strong>':'')+'</p><p><strong>なし：</strong>自分が捨てた牌やロンの見送りでロンは制限されない。</p><p><strong>あり：</strong>待ち牌と同じ色の牌を自分が捨てていたら、ほかの待ち牌でもロンできない。待ちが変わって同じ色がなくなれば解除される。</p><p>リーチ後にロンを見送ったり時間切れになったりすると、その局はロンできない。<strong>ツモなら上がれるよ。</strong></p>',true)
+ ].join('');
+ return [
+  ruleCard('点数をもらう','<p>持ち点は1人'+start+'点からスタート。</p>'+(legacy?'<p>この対局は旧配点で進行中。</p>':'<p><strong>ロン：</strong>その牌を捨てた人から点数をもらう。</p><p><strong>ツモ：</strong>ほかの全員から点数をもらう。</p><p>役一覧は子のロンの点数。親は上がると約1.5倍。子がツモすると親はほかの子の約2倍を払う。2・3人戦では4人戦のツモの合計額を分けて払う。</p>')+'<p>リーチで預けた'+reachCostText+'点は上がった人がもらうよ。</p>'),
+  ruleCard('親・子と局（きょく）','<p>1回の勝負を「局」というよ。親のマークがついている人が親、ほかの人が子。</p><p>親が上がるか、牌がなくなった時に親があと1枚で上がれる状態なら、もう一度同じ親で勝負する（連荘）。リーチしていなくても大丈夫。</p><p>誰も上がらず牌がなくなることを流局という。流局・連荘で本場が1増え、子が上がると0に戻る。</p>'+(!legacy?'<p>1本場ごとに上がり点＋300点。4人ツモでは1人＋100点。</p>':'')+'<p class="rule-note">流局で、あと1枚の状態になっていなくても罰点はないよ。</p>'),
+  ruleCard('いつゲームが終わる？','<ul><li>設定した局数が終わったとき。1局勝負は1局で終了。</li><li>誰かが0点以下になったとき。</li><li>最後の局で親が上がるか、あと1枚の状態で流局し、精算後に親が首位（同点を含む）のとき。</li></ul><p>最後に残ったリーチの預け点は首位へ。同点なら最初の親からの順番。延長戦はなし。</p>',true)
+ ].join('');
 }
 function refreshPresentation(){
  document.title=gameTitle()+' | 放課後ゲーム部';
@@ -1802,7 +1829,7 @@ function refreshPresentation(){
  document.querySelectorAll('[data-game-description]').forEach(e=>e.textContent=gameDescription());
  document.querySelectorAll('[data-character]').forEach(e=>e.textContent=displayName(+e.dataset.character));
  document.querySelectorAll('[data-character-alt]').forEach(e=>e.alt=displayName(+e.dataset.characterAlt));
- document.querySelectorAll('.tile[data-tile]').forEach(e=>{let n=displayName(+e.dataset.tile);e.title=n;e.style.setProperty('--name-chars',n.length);let l=e.querySelector('.name');if(l)l.textContent=n});
+ document.querySelectorAll('.tile[data-tile]').forEach(e=>{let n=displayName(+e.dataset.tile);e.title=n+(e.classList.contains('dora-tile')?'（ドラ）':'');e.style.setProperty('--name-chars',n.length);let l=e.querySelector('.name');if(l)l.textContent=n});
  document.querySelectorAll('[data-role-name]').forEach(e=>e.textContent=displayRoleName(+e.dataset.roleName));
  document.querySelectorAll('[data-role-description]').forEach(e=>e.textContent=roleDescription(+e.dataset.roleDescription,roles[+e.dataset.roleDescription]));
  const dora=$('dora-hud');if(dora&&!dora.hidden&&DORA_TILES.includes(S?.dora)){dora.title='今局のドラ：'+displayName(S.dora);dora.setAttribute('aria-label',dora.title)}
@@ -1981,7 +2008,7 @@ function later(fn,ms){let e=epoch;setTimeout(()=>{if(e===epoch)fn()},ms)}
 function flash(t,i=null,special=false,audible=true){let f=$('flash');f.style.setProperty('--flash-length',Math.max(2,Array.from(t).length));f.innerHTML=(i!==null&&S?avatar(S.players[i].avatar):'')+'<span>'+t+'</span>';f.className=(special?'specialfx':t.includes('リーチ')?'reachfx':'');void f.offsetWidth;f.classList.add('show');if(audible){const cue=t.includes('ロン')?'ron':t.includes('ツモ')?'tsumo':t.includes('リーチ')?'reach':t.includes('流局')?'draw-round':'start';playSE(cue,null,['start','reach','ron','tsumo'].includes(cue)?cue:null,eventPlayerCV(i));if(cue==='reach')later(()=>playSE('stick'),700)}}
 // Original WebP widths, all 220 pixels high; normalize scale without cropping or stretching.
 const TILE_ART_WIDTHS=[125,150,202,202,147,181,200,181,151,149,164,142,218,212,160];
-function tile(t,cl='',attr='',river=false){let a=TYPES[t],name=displayName(a.n),artWidth=(100*TILE_ART_WIDTHS[a.n]/218).toFixed(3)+'%',isDora=typeof S!=='undefined'&&t===S?.dora&&(river||/^(handtile|openface|dora-wait|dora-result)( |$)/.test(cl));return '<div class="tile '+cl+(isDora?' dora-tile':'')+'" '+attr+' data-tile="'+t+'" style="--art-width:'+artWidth+';--name-chars:'+name.length+';--c:'+COLORS[a.c]+'" title="'+name+'">'+(river?'<div class="river-face">':'')+'<div class="art"><img draggable="false" src="'+ART[a.n]+'" alt=""></div><span class="name">'+name+'</span>'+(isDora?'<i class="dora-rim" aria-hidden="true"></i><b class="dora-marker">ドラ</b>':'')+(river?'</div><i class="river-side front"></i><i class="river-side rear"></i><i class="river-side left"></i><i class="river-side right"></i>':'')+'</div>'}
+function tile(t,cl='',attr='',river=false){let a=TYPES[t],name=displayName(a.n),artWidth=(100*TILE_ART_WIDTHS[a.n]/218).toFixed(3)+'%',isDora=cl.split(' ').includes('rule-dora')||(typeof S!=='undefined'&&t===S?.dora&&(river||/^(handtile|openface|dora-wait|dora-result)( |$)/.test(cl)));return '<div class="tile '+cl+(isDora?' dora-tile':'')+'" '+attr+' data-tile="'+t+'" style="--art-width:'+artWidth+';--name-chars:'+name.length+';--c:'+COLORS[a.c]+'" title="'+name+(isDora?'（ドラ）':'')+'">'+(river?'<div class="river-face">':'')+'<div class="art"><img draggable="false" src="'+ART[a.n]+'" alt=""></div><span class="name">'+name+'</span>'+(isDora?'<i class="dora-rim" aria-hidden="true"></i>':'')+(river?'</div><i class="river-side front"></i><i class="river-side rear"></i><i class="river-side left"></i><i class="river-side right"></i>':'')+'</div>'}
 function riverTile(t,cl=''){return tile(t,cl,'',true)}
 
 function pop(html,type){const previous=modal;endWaitHold();modal=type;$('overlay').dataset.view=type;$('panel').dataset.view=type;$('overlay').classList.toggle('role-cutin-overlay',type==='role-cutin');$('overlay').classList.toggle('intro-overlay',type==='intro');$('overlay').classList.toggle('home-overlay',type==='home');$('panel').innerHTML=html;if(previous!==type&&['home','audio','online-setup'].includes(type)){cvPreviewIndex=0;refreshCVPreviewButtons()}$('panel').classList.toggle('online-lobby-panel',type==='online-setup'&&!!$('panel').querySelector('.online-lobby'));$('overlay').classList.remove('hide');window.syncBodojanBGM?.()}function closePop(){modal='';$('overlay').classList.add('hide');window.syncBodojanBGM?.()}
@@ -2092,9 +2119,16 @@ function closeHelp(){
  if($("cpuAvatars")){renderLocalCpu();refreshHomeSummary()}
 }
 function canOpenHelp(){return !['result','end','intro','score','role-cutin','online-exit','online-connect'].includes(modal)}
-function showRules(){
+function showRules(page='play'){
  if(!canOpenHelp()&&modal!=='online-exit')return;rememberHelpHome();
- pop('<div class="roles-head"><h2>ルール</h2><button onclick="closeHelp()">戻る</button></div><div class="reference-scroll"><button class="inventory-link" onclick="showTileInventory()">牌一覧・枚数を確認</button><div class="rules-sections">' +rulesContent()+'</div>'+(S?'<p class="detail-clock-note">対局・持ち時間は進行します。</p>':'')+'</div>','rules');$('panel').scrollTop=0;
+ if(!RULE_TABS.some(([id])=>id===page))page='play';
+ const panel=$('panel'),book=modal==='rules'?$('rules-content'):null;
+ if(book){
+  book.innerHTML=rulesContent(page);
+  panel.querySelectorAll('[data-rule-page]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.rulePage===page)));
+  panel.querySelector('.rules-scroll').scrollTop=0;return;
+ }
+ pop('<div class="roles-head"><h2>ルール</h2><button onclick="closeHelp()">戻る</button></div><div class="rules-tabs" role="tablist" aria-label="ルールの項目">'+RULE_TABS.map(([id,label])=>'<button type="button" role="tab" aria-controls="rules-content" data-rule-page="'+id+'" aria-selected="'+(id===page)+'" onclick="showRules(\''+id+'\')">'+label+'</button>').join('')+'</div><div class="reference-scroll rules-scroll"><div id="rules-content" class="rules-book" role="tabpanel">'+rulesContent(page)+'</div></div>'+(S?'<p class="rule-clock-note">対局・持ち時間は進行します。</p>':''),'rules');$('panel').scrollTop=0;
 }
 function tileInventoryContent(){
  const labels=['赤','水色','ピンク','紫','黄','緑','青','オレンジ','ワインレッド','リスト'];
@@ -2109,7 +2143,7 @@ function tileInventoryContent(){
 }
 function showTileInventory(){
  if(!canOpenHelp())return;
- pop('<div class="roles-head"><h2>牌一覧</h2><button onclick="showRules()">ルールへ</button></div><div class="reference-scroll">'+tileInventoryContent()+(S?'<p class="detail-clock-note">対局・持ち時間は進行します。</p>':'')+'</div>','tile-inventory');$('panel').scrollTop=0;
+ pop('<div class="roles-head"><h2>牌一覧</h2><button onclick="showRules(\'roles\')">ルールへ</button></div><div class="reference-scroll">'+tileInventoryContent()+(S?'<p class="detail-clock-note">対局・持ち時間は進行します。</p>':'')+'</div>','tile-inventory');$('panel').scrollTop=0;
 }
 function showRoles(points=rolePoint){
  if(!canOpenHelp())return;rememberHelpHome();rolePoint=points;let tabs=[...new Set(roles.map(r=>r[1]))],sheets=roles.map((r,i)=>r[1]!==points?'':roleSheet(i)).join('');
@@ -2508,7 +2542,7 @@ function sizeRivers(){if(!S){sizeCenterPanel();return}let plane=$('plane');plane
  }let v=(h/2-cy-edge-(rows-1)*gap)/(rows+(landscape?0:.5));let sideLimit=S.n===2?Infinity:(h-12-(cols-1)*gap)/(cols*.72+.28);let horizontal=(w*(landscape?(S.n===2?.82:.66):.54)-(cols-1)*gap)/(cols*.72+.28);let sideEdge=sideHandClearance(stand),spread=cols*.72+.28;let corners=S.n===2?Infinity:Math.min((w/2-sideEdge-6-(cols-1)*gap/2-(rows-1)*gap)/(spread/2+rows),(w/2-sideEdge-cw-(rows-1)*gap)/rows);let rt=Math.max(5,Math.min(55,v,sideLimit,horizontal,corners));const apply=size=>{let rf=size*.72,rw=cols*rf+(size-rf)+(cols-1)*gap,rh=rows*size+(rows-1)*gap,cx=Math.max(cw,rw/2+(landscape?13:6));plane.style.setProperty('--rt',size+'px');plane.style.setProperty('--rf',rf+'px');plane.style.setProperty('--rg',gap+'px');plane.style.setProperty('--rw',rw+'px');plane.style.setProperty('--rheight',rh+'px');plane.style.setProperty('--cx',cx+'px')};
  plane.style.setProperty('--cy',cy+'px');plane.style.setProperty('--depth',Math.max(180,h*2.05)+'px');apply(rt);sizeCenterPanel();if(landscape)sizeLandscapeTopSeat(stand);
  if(landscape)fitScoreLabels();positionPortraitSeats();sizeTableHud()}
-function render(){window.syncBodojanBGM?.();if(!S)return;paintDora();$('game').classList.toggle('dora-paused',S.phase==='result'||!!declare);if(!openingStatus())hideRoundBanner();let rp=roundProgress(S);$('round').innerHTML='<span class="round-name">'+rp.label+'</span>'+(Number.isInteger(rp.honba)?'<span class="round-honba">'+rp.honba+'本場</span>':'')+'<span class="round-rest '+(rp.final?'final':'')+'">'+(rp.final&&rp.remaining>0?'オーラス・':'')+'残り'+rp.remaining+'局</span>';$('round').title='残り局数は現在の局を含みます（連荘分を除く）。精算後は次の局から数えます。';$('wall').textContent=visibleWallCount();$('pot').textContent='供託 '+formatPoints(S.pot);$('status').textContent=openingStatus()||(S.phase==='ron'?'ロンできます！':S.phase==='result'?'上がり・精算中':S.phase==='resolve'?'判定中':S.phase==='draw'?S.players[S.turn].name+' のツモ待ち':S.players[S.turn].name+' の手番');let pos=S.n===4?[2,1,3]:S.n===3?[1,null,2]:[1,null,null];['top','left','right'].forEach((id,j)=>{let i=pos[j],el=$(id);if(i===null){el.innerHTML='';return}let p=S.players[i];el.className='seat '+(j?'side ':'')+(i===S.turn?'active':'');el.innerHTML=seatInfo(p,i)});let p=S.players[0];paintRivers(pos);let active=S.phase==='turn'&&S.turn===0;let win=active?getWin(0):null;let canReach=active&&!p.reach&&p.score>=reachCost(S)&&handOptions.some(a=>a.length);$('actions').innerHTML='<div class="action-info"><span class="hint" id="hint">'+(openingStatus()||(needsTsumoDecision()?'ツモ／スキップを選択':needsReachDecision()?'リーチ／スキップを選択':S.phase==='ron'?'ロン／スキップを選択':declare?'リーチ：光っている牌を選択して打牌':autoTsumogiriPending()?'自動ツモ切り中…':p.reach?'リーチ中':active?'牌を選択して打牌':'相手の手番'))+'</span></div><div class="game-controls">'+'<button type="button" class="auto-win" aria-pressed="'+autoWin+'" onclick="toggleAuto()">自動和了 <b>'+(autoWin?'ON':'OFF')+'</b></button><button type="button" id="wait-button" class="wait-open" disabled>待ち牌</button></div><span id="clock" style="font-size:11px;min-width:20px">'+clockText+'</span>';paintDecision(canReach,win);showBoardClock();$('handrow').classList.toggle('reserve-draw-slot',p.h.length===8);$('handrow').classList.toggle('locked',handLocked());$('handrow').classList.toggle('dealing',!!openingStatus());$('handrow').style.setProperty('--dora-offset',-(Date.now()%4000)+'ms');
+function render(){window.syncBodojanBGM?.();if(!S)return;paintDora();$('game').style.setProperty('--dora-offset',-(Date.now()%5000)+'ms');if(!openingStatus())hideRoundBanner();let rp=roundProgress(S);$('round').innerHTML='<span class="round-name">'+rp.label+'</span>'+(Number.isInteger(rp.honba)?'<span class="round-honba">'+rp.honba+'本場</span>':'')+'<span class="round-rest '+(rp.final?'final':'')+'">'+(rp.final&&rp.remaining>0?'オーラス・':'')+'残り'+rp.remaining+'局</span>';$('round').title='残り局数は現在の局を含みます（連荘分を除く）。精算後は次の局から数えます。';$('wall').textContent=visibleWallCount();$('pot').textContent='供託 '+formatPoints(S.pot);$('status').textContent=openingStatus()||(S.phase==='ron'?'ロンできます！':S.phase==='result'?'上がり・精算中':S.phase==='resolve'?'判定中':S.phase==='draw'?S.players[S.turn].name+' のツモ待ち':S.players[S.turn].name+' の手番');let pos=S.n===4?[2,1,3]:S.n===3?[1,null,2]:[1,null,null];['top','left','right'].forEach((id,j)=>{let i=pos[j],el=$(id);if(i===null){el.innerHTML='';return}let p=S.players[i];el.className='seat '+(j?'side ':'')+(i===S.turn?'active':'');el.innerHTML=seatInfo(p,i)});let p=S.players[0];paintRivers(pos);let active=S.phase==='turn'&&S.turn===0;let win=active?getWin(0):null;let canReach=active&&!p.reach&&p.score>=reachCost(S)&&handOptions.some(a=>a.length);$('actions').innerHTML='<div class="action-info"><span class="hint" id="hint">'+(openingStatus()||(needsTsumoDecision()?'ツモ／スキップを選択':needsReachDecision()?'リーチ／スキップを選択':S.phase==='ron'?'ロン／スキップを選択':declare?'リーチ：光っている牌を選択して打牌':autoTsumogiriPending()?'自動ツモ切り中…':p.reach?'リーチ中':active?'牌を選択して打牌':'相手の手番'))+'</span></div><div class="game-controls">'+'<button type="button" class="auto-win" aria-pressed="'+autoWin+'" onclick="toggleAuto()">自動和了 <b>'+(autoWin?'ON':'OFF')+'</b></button><button type="button" id="wait-button" class="wait-open" disabled>待ち牌</button></div><span id="clock" style="font-size:11px;min-width:20px">'+clockText+'</span>';paintDecision(canReach,win);showBoardClock();$('handrow').classList.toggle('reserve-draw-slot',p.h.length===8);$('handrow').classList.toggle('locked',handLocked());$('handrow').classList.toggle('dealing',!!openingStatus());
  $('self-seat')?.remove();$('handrow').innerHTML='<div id="self-seat" class="mine seat">'+seatInfo(p,0)+'</div>'+p.h.map((t,i)=>tile(t,'handtile '+(i===8&&p.drawn?'drawn ':'')+(selected===i?'selected ':'')+(declare?(handOptions[i]?.length?'can ':'dim '):'')+dealHidden(i),'data-i="'+i+'"')).join('');document.querySelectorAll('.handtile').forEach(el=>{let y=0;el.onpointerdown=e=>{y=e.clientY;el.setPointerCapture?.(e.pointerId)};el.onpointerup=e=>{let i=+el.dataset.i;if(y-e.clientY>18){tryDiscard(i)}else choose(i)}});positionOwnSeat();sizeHandRow();fitScoreLabels();highlightDiscards();updateHint()}
 function toggleAuto(){autoWin=!autoWin;render();if(autoWin&&S.phase==='ron')resolveRon(true);else if(autoWin&&S.phase==='turn'&&S.turn===0&&getWin(0))settle([{i:0,r:getWin(0)}],null)}function toggleReach(){if(!S||S.turn!==0||S.phase!=='turn')return;declare=!declare;reachSkipped=!declare;selected=-1;render()}
 function skipReach(){if(!S||S.turn!==0||S.phase!=='turn')return;reachSkipped=true;declare=false;render()}
@@ -2606,9 +2640,9 @@ function showLayoutPreview(mode,n=4){
  n=['double-ron','triple-ron'].includes(mode)?4:[2,3,4].includes(n)?n:4;const other=n-1;
  epoch++;stopClock();resetWinHands();clearRonBeam();closePop();selected=-1;inspectedColor=-1;declare=false;reachSkipped=mode==='clock'||mode==='flash';tsumoSkipped=false;
  const pool=deck(),take=t=>{pool.splice(pool.indexOf(t),1);return t};
- const own=[0,0,0,1,1,1,2,2].map(take);
+ const own=(mode==='dora'?[0,0,0,1,1,1,2,9]:[0,0,0,1,1,1,2,2]).map(take);
  if(mode!=='ron'&&mode!=='hand-fixed-8')own.push(take(mode==='tsumo'?2:3));
- const ronTile=mode==='ron'?take(2):null;
+ const ronTile=mode==='ron'?take(2):null,previewDora=mode==='dora'?take(9):null;
  const players=Array.from({length:n},(_,i)=>({name:i?'CPU '+i:localMatchName(13),avatar:[13,8,7,12][i],score:i===0?28600:START_POINTS,h:i?sortHand(pool.splice(0,8)):own,d:[],reach:mode==='ron'&&i===0,initial:false,drawn:i===0&&own.length===9}));
  if(mode==='hand-fixed-9')for(const p of players.slice(1)){p.h.push(pool.shift());p.drawn=true}
 
@@ -2616,6 +2650,7 @@ function showLayoutPreview(mode,n=4){
  const riverLength=['dense','side-win','river-open'].includes(mode)?Math.floor(pool.length/n)-1:5;
  for(let j=0;j<riverLength;j++)for(const p of players)p.d.push({t:pool.splice(Math.floor(pool.length/2),1)[0],riichi:j===3});
  if(mode==='ron')players[other].d.push({t:ronTile,riichi:true});
+ if(mode==='dora')players[0].d.push({t:previewDora,riichi:false});
  S={scoreVersion:2,n,limit:15,length:1,multi:true,furiten:false,players,dealer:0,dora:9,turn:mode==='ron'||mode==='flash'?other:0,moves:0,honba:0,serial:1,pot:mode==='ron'?RIICHI_POINTS:0,phase:mode==='ron'?'ron':'turn',wall:pool,last:mode==='ron'?{i:other,t:ronTile}:null,initialDealer:false};
  pending=mode==='ron'?{from:other,t:ronTile,eligible:[{i:0,r:evaluate(own.concat(ronTile))}]}:null;
  handOptions=mode==='ron'||mode.startsWith('hand-fixed-')?[]:choices(own);clockRun=null;reserveMs=20000;clockText=mode==='flash'?'':'15秒';
@@ -2653,6 +2688,6 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal==='role-detai
 refreshPresentation();
 const layoutMode=roleTestParams.get('layoutTest');
 if(layoutMode&&roleTestParams.has('edition')){classicEdition=roleTestParams.get('edition')==='classic';refreshPresentation()}
-if(roleTestMode){showRoleTestMenu();const requested=roleTestParams.get('role');if(requested!==null&&/^\d+$/.test(requested))playRoleTest(+requested)}else if(roleTestParams.get('online')!=='1'&&['clock','reach','ron','tsumo','flash','score','dense','side-win','river-open','intro','final','round-banner','all-last','double-ron','triple-ron','hand-fixed-8','hand-fixed-9'].includes(layoutMode))showLayoutPreview(layoutMode,+roleTestParams.get('players'));else if(roleTestParams.get('online')==='1'||layoutMode)home();else showTitleEntry();
+if(roleTestMode){showRoleTestMenu();const requested=roleTestParams.get('role');if(requested!==null&&/^\d+$/.test(requested))playRoleTest(+requested)}else if(roleTestParams.get('online')!=='1'&&['clock','reach','ron','tsumo','flash','score','dense','side-win','river-open','intro','final','round-banner','all-last','double-ron','triple-ron','hand-fixed-8','hand-fixed-9','dora'].includes(layoutMode))showLayoutPreview(layoutMode,+roleTestParams.get('players'));else if(roleTestParams.get('online')==='1'||layoutMode)home();else showTitleEntry();
 if(!roleTestMode&&typeof requestIdleCallback==='function')requestIdleCallback(()=>{if(!S)roleTargets()});
 </script><script src="../../online/config.js"></script><script src="online-mode.js?v=87"></script><script type="module" src="game-audio.mjs?v=87"></script><script type="module" src="bgm.mjs?v=63"></script></body></html>
