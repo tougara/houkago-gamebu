@@ -52,7 +52,7 @@ export class GameAudio {
  playVoice(id,preview=false,cv=null){
   const bank=cv?this.getCVBank?.(cv)||this.voices:this.voices;
   if(!VOICE_IDS.includes(id)||!bank||bank.failed?.has(id)||!this.allowed(preview)||!this.levels.master||!this.levels.voice)return false;
-  const at=this.now(),maxAge=id.startsWith('title-')?3000:500;this.stopVoice();const token=this.voiceToken,generation=this.generation;
+  const at=this.now(),maxAge=preview?5000:id.startsWith('title-')?3000:500;this.stopVoice();const token=this.voiceToken,generation=this.generation;
   const valid=()=>token===this.voiceToken&&generation===this.generation&&this.allowed(preview)&&this.levels.master&&this.levels.voice&&this.ready()&&this.now()-at<=maxAge;
   const run=async()=>{
    if(!valid())return;
@@ -117,7 +117,7 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
  },true);
  document.addEventListener('click',e=>{
   const b=e.target?.closest?.('button');
-  if(!e.isTrusted||!b||b.disabled||b.matches('[data-se-toggle],[data-se-preview],[data-bgm-toggle],[data-bgm-preview],[data-title-enter],.decision-main'))return;
+  if(!e.isTrusted||!b||b.disabled||b.matches('[data-se-toggle],[data-se-preview],[data-cv-preview],[data-bgm-toggle],[data-bgm-preview],[data-title-enter],.decision-main'))return;
   game.play('button');
  },true);
  // Native dropdowns do not consistently bubble a button click.
