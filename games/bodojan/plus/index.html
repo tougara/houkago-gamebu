@@ -47,9 +47,65 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;fle
 @media(orientation:portrait) and (max-height:520px){
 #app{padding:5px;gap:4px}.board{min-height:245px;gap:3px}.dora-box{min-height:30px;padding:2px 5px}.dora-box .tile{width:23px;height:29px}.dora-box .tile .num{font-size:15px}.dora-box small{font-size:11px}.play-bottom{gap:3px 6px}.hand .tile{height:53px}
 }
+
+/* Landscape: put score windows beside the top hand, not in separate grid rows. */
+@media(orientation:landscape) and (max-height:650px){
+#app:has(#match:not([hidden])){height:100dvh;min-height:100dvh;padding:4px 8px;gap:4px}
+#app:has(#match:not([hidden])) header{min-height:29px;align-items:flex-start}
+#app:has(#match:not([hidden])) h1{font-size:19px;white-space:nowrap}
+#app:has(#match:not([hidden])) header h1 small{font-size:9px}
+#app:has(#match:not([hidden])) .round{font-size:11px;line-height:1.1}
+#app:has(#match:not([hidden])) header nav button{font-size:11px;padding:3px 7px}
+#match{gap:4px}
+.dora-box{top:4px;height:25px;min-height:0;padding:2px 4px;gap:4px}
+.dora-box .tile{width:19px;height:22px}
+.dora-box small{font-size:9px}
+.board{flex:1 1 0;min-height:0;grid-template-columns:1fr 2fr 1fr;grid-template-rows:18px minmax(0,1fr) 32px minmax(0,1fr);padding:3px;gap:2px}
+.board:before{inset:14px 4px 3px}
+.board .seat{position:absolute;grid-column:auto;grid-row:auto;top:3px;width:clamp(93px,16vw,145px);min-height:22px;padding:2px 5px;gap:3px}
+.board .seat .seat-name{font-size:10px}.board .seat b{font-size:12px}
+.board .seat-left{left:3px}.board .seat-right{right:3px}
+.board .seat-top{left:59%;max-width:118px}
+.backs-top{grid-row:1;grid-column:2;align-self:center;justify-content:center}
+.backs-top .back{height:15px}
+.backs-left,.backs-right{position:absolute;top:30px;bottom:5px;grid-column:auto;grid-row:auto;display:flex;flex-direction:column;justify-content:center}
+.backs-left{left:5px}.backs-right{right:5px}
+.backs-left>.backs,.backs-right>.backs{flex-direction:column;gap:1px}
+.backs-left .back,.backs-right .back{width:13px;height:clamp(6px,3.2vh,11px)}
+.backs-left .meld-group,.backs-right .meld-group{flex-direction:column}
+.backs-left .meld-group .tile,.backs-right .meld-group .tile{height:clamp(9px,3.9vh,19px)}
+.river{--rw:clamp(11px,calc((100dvh - 118px)/11),22px);--rh:calc(var(--rw)*1.13);gap:1px}
+.river-top{grid-row:2;grid-column:2;align-self:end}
+.river-bottom{grid-row:4;grid-column:2;align-self:start}
+.river-left{grid-row:2/5;grid-column:1;justify-self:end;padding-right:13px}
+.river-right{grid-row:2/5;grid-column:3;justify-self:start;padding-left:13px}
+.river.vertical{grid-template-rows:repeat(var(--river-n,10),calc(var(--rw)*.88))}
+.river.vertical .tile{height:calc(var(--rw)*.88)}
+.river.vertical .tile .num{font-size:calc(var(--rw)*.59)}
+.center{grid-row:3;grid-column:2;width:min(100%,220px);padding:2px 4px;line-height:1.05}
+.center .remaining{font-size:9px}.center .remaining b{font-size:14px}.center #status{font-size:11px}
+.play-bottom{grid-template-columns:minmax(0,1fr) minmax(0,100px) minmax(105px,155px);gap:2px 5px;min-height:0}
+.hand-area{min-height:40px;padding:1px 0 2px}
+.hand .tile{height:clamp(39px,15vh,65px)}
+.hand .tile .tile-label{font-size:9px}
+.own-seat{padding:3px 5px}.own-seat .seat-name{font-size:10px}.own-seat b{font-size:13px}
+.action-note{font-size:10px;min-height:12px}
+.actions button{font-size:11px;padding:3px 5px}
+.waits{grid-row:1;grid-column:1/3;height:22px;max-width:100%}
+.waits .tile{height:20px;width:16px}.waits .tile .num{font-size:11px}.waits .tile .mark{font-size:6px}
+.play-bottom:has(.waits:not([hidden])) .action-note{visibility:hidden}
+}
+@media(orientation:landscape) and (max-height:280px){
+.board .seat{width:99px;min-height:21px}.board .seat-top{left:58%}
+.board{grid-template-rows:16px minmax(0,1fr) 30px minmax(0,1fr)}
+.river{--rw:clamp(10px,calc((100dvh - 116px)/12),16px)}
+.center .remaining b{font-size:12px}.center #status{font-size:10px}
+.backs-left .back,.backs-right .back{height:7px}
+.hand .tile{height:39px}
+}
 </style></head>
 <body><main id="app">
-<header><div><h1>ボド雀＋ <small>試作 v0.11</small></h1><div class="round" id="round">3キャラ・9枚制</div></div><nav><button id="help">遊び方</button><button id="home" hidden>終了</button></nav></header>
+<header><div><h1>ボド雀＋ <small>試作 v0.12</small></h1><div class="round" id="round">3キャラ・9枚制</div></div><nav><button id="help">遊び方</button><button id="home" hidden>終了</button></nav></header>
 <section id="setup" class="screen"><h2>使う牌キャラクターを選ぼう</h2><p class="intro">好きな3人を選択。同じ色のキャラクターは一緒に選べません。それぞれ1〜7の牌になります。</p>
 <div id="slots" class="slots"></div><div class="choice-label"><strong id="choice-label">キャラクターを選ぶ</strong><button id="random">ランダム</button></div><div class="char-grid" id="chars"></div>
 <div class="intro">84枚・手牌8枚＋ツモ1枚・CPU3人・東風戦</div><button id="start" class="gold start">CPU対戦スタート</button><a class="link" href="../">従来のボド雀・ブラックリスト雀に戻る</a></section>
