@@ -107,7 +107,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;fle
 @media(orientation:landscape) and (max-height:380px){.plus-audio-row{padding:5px}.plus-audio-scroll{grid-template-columns:repeat(2,minmax(0,1fr))}.plus-audio-switches,.plus-audio-cv{grid-column:1/-1}.plus-audio-head h2{font-size:17px}.plus-audio-footer button{font-size:12px}}
 
 </style></head>
-<body><main id="app"><header><div><h1>ボド雀＋ <small>試作 v0.3</small></h1><div class="round">3キャラ・9枚制</div></div><nav><button id="audio-settings">音量</button><button id="help">遊び方</button></nav></header><section id="setup" class="screen"><h2>使う牌キャラクターを選ぼう</h2><p class="intro">好きな3人を選択。同じ色のキャラクターは一緒に選べません。それぞれ1〜7の牌になります。</p>
+<body><main id="app"><header><div><h1>ボド雀＋ <small>試作 v0.31</small></h1><div class="round">3キャラ・9枚制</div></div><nav><button id="audio-settings">音量</button><button id="help">遊び方</button></nav></header><section id="setup" class="screen"><h2>使う牌キャラクターを選ぼう</h2><p class="intro">好きな3人を選択。同じ色のキャラクターは一緒に選べません。それぞれ1〜7の牌になります。</p>
 <div id="slots" class="slots"></div><div class="choice-label"><strong id="choice-label">キャラクターを選ぶ</strong><button id="random">ランダム</button></div><div class="char-grid" id="chars"></div>
 <div class="intro">84枚・手牌8枚＋ツモ1枚・CPU3人・東風戦</div><button id="start" class="gold start">CPU対戦スタート</button><a class="link" href="../">従来のボド雀・ブラックリスト雀に戻る</a></section>
 </main><div id="overlay" class="overlay" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" id="dialog"></div></div><script src="./audio.js?v=03"></script><script>
@@ -136,7 +136,7 @@ $('slots').onclick=e=>{let b=e.target.closest('[data-slot]');if(b){activeSlot=Nu
 $('chars').onclick=e=>{let b=e.target.closest('[data-char]');if(!b||b.disabled)return;let n=Number(b.dataset.char);if(picks.some((p,i)=>i!==activeSlot&&C[p]===C[n]))return;picks[activeSlot]=n;activeSlot=(activeSlot+1)%3;savePicks();drawSetup()};
 $('random').onclick=()=>{let out=[];for(const n of shuffle([...Array(14).keys()]))if(!out.some(p=>C[p]===C[n])){out.push(n);if(out.length===3)break}picks=out;activeSlot=0;savePicks();drawSetup()};
 
-$('start').onclick=()=>{if(validPicks(picks)){savePicks();location.href='play.html?v=03'}};
+$('start').onclick=()=>{if(validPicks(picks)){savePicks();location.href='play.html?v=031'}};
 $('audio-settings').onclick=()=>{if(!window.PlusAudio)return;$('dialog').classList.add('plus-audio-dialog');$('dialog').innerHTML=PlusAudio.markup();$('overlay').hidden=false;PlusAudio.update()};
 function closePlusAudio(){$('overlay').hidden=true;$('dialog').classList.remove('plus-audio-dialog')}
 $('help').onclick=()=>{$('dialog').innerHTML='<h2 id="dialog-title">遊び方</h2><div class="rule-item"><strong>3枚組を3セット作る</strong><p>同じキャラクターの連続する数字3枚（順子）、または同じ数字3枚（刻子）が1セットです。1〜7、一〜七、①〜⑦は別の種類の牌です。</p></div><div class="rule-item"><strong>牌を1枚引き、1枚捨てる</strong><p>手牌8枚＋ツモ1枚。同じ牌2枚が手元にあれば、他家の捨て牌でポンできます。ポンした後はリーチできません。3セット完成でロン・ツモできます。</p></div><button class="gold" id="close-help">戻る</button>';$('overlay').hidden=false;$('close-help').onclick=()=>{$('overlay').hidden=true}};
