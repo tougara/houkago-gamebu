@@ -144,3 +144,36 @@ test('online Ready keeps the same unlocked audio host when the match opens',()=>
  assert.match(lobby,/boardFrame\.contentWindow!==child/);
  assert.match(base,/window\.BodojanSE=host\.BodojanSE;window\.BodojanBGM=host\.BodojanBGM/)
 });
+
+test('Plus recordings are registered only for their actual CV, kan/chi are preview-only',async()=>{
+ for(const cv of ['ichika','yudai','kiho','momo']){
+  const seen=[];
+  const bank=new VoiceBank(async url=>{seen.push(url.pathname);return {ok:true,arrayBuffer:async()=>new ArrayBuffer(12)}},cv,true);
+  const has=['ichika','yudai'].includes(cv);
+  for(const id of ['pon','title-plus'])assert.equal(bank.urls.has(id),has);
+  for(const id of ['kan','chi'])assert.equal(bank.urls.has(id),has);
+  const audio=new GameAudio({voices:bank});
+  for(const id of ['kan','chi'])assert.equal(audio.playVoice(id,false),false);
+  await Promise.all(['pon','title-plus'].map(id=>bank.prefetch(id)));
+  assert.equal(seen.length,has?2:0);
+  bank.warm({decodeAudioData:async()=>({duration:1})});await new Promise(r=>setTimeout(r,0));assert.ok(seen.every(x=>!/(?:kan|chi)\.m4a$/.test(x)));
+  const base=new VoiceBank(async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(12)}),cv,false);
+  assert.equal(base.urls.has('pon'),false);assert.equal(base.urls.has('title-plus'),false);
+  if(has)for(const id of ['pon','title-plus','kan','chi']){
+   const data=readFileSync(new URL('../games/bodojan/voices/plus/'+cv+'/'+id+'.m4a',import.meta.url));
+   assert.equal(data.subarray(4,8).toString(),'ftyp');assert.ok(data.length>1000);
+  }
+ }
+});
+test('Plus raises the actor-specific Pon voice and preserves the same online presentation path',()=>{
+ const home=readFileSync(new URL('../games/bodojan/plus/index.html',import.meta.url),'utf8');
+ const play=readFileSync(new URL('../games/bodojan/plus/play.html',import.meta.url),'utf8');
+ const online=readFileSync(new URL('../games/bodojan/plus/online.js',import.meta.url),'utf8');
+ const adapter=readFileSync(new URL('../games/bodojan/plus/audio.js',import.meta.url),'utf8');
+ assert.match(play,/audio\?\.play\('reveal',null,'pon',i\?\?0\)/);
+ assert.match(play,/function presentPon\(i\).*?plusFlash\('ポン！',i\)/);
+ assert.match(online,/plusFlash\('ポン！',S.turn,!wasResync\)/);
+ assert.match(adapter,/window\.plusOnlineVoices\?\.\[i\]/);
+ assert.match(home,/window\.plusTitlePlayed=PlusAudio\.titleVoice\(\)/);
+ assert.match(play,/plusTitlePlayed\?null:'title-plus'/);
+});

@@ -3,6 +3,8 @@
 import {SEPlayer,DEAL_INTERVAL,SE_ITEMS} from './sfx-v2.mjs?v=4';
 
 export const VOICE_IDS=Object.freeze(['start','reach','ron','tsumo','title-blacklist','title-classic','first-place','first-place-high']);
+export const PLUS_VOICE_IDS=Object.freeze(['pon','title-plus']);
+const PLUS_PREVIEW_ONLY=Object.freeze(['kan','chi']);
 // Fetch small, locally hosted recordings ahead of the first gesture. Decode
 // after the same trusted Web Audio activation used for the original effects.
 export class VoiceBank {
@@ -14,6 +16,9 @@ export class VoiceBank {
    const url=new URL(cv==='momo'?'./voices/momo/'+id+'.m4a':names[cv]?'../../'+encodeURIComponent(names[cv][VOICE_IDS.indexOf(id)])+'.m4a':'./voices/'+id+'.mp3?v=55',import.meta.url);
    this.urls.set(id,url);if(!lazy)this.prefetch(id);
   }
+  // Only Plus has these recordings. Kan/chi are available only through explicit voice preview.
+  if(lazy&&['ichika','yudai'].includes(cv))for(const id of [...PLUS_VOICE_IDS,...PLUS_PREVIEW_ONLY])
+   this.urls.set(id,new URL('./voices/plus/'+cv+'/'+id+'.m4a',import.meta.url));
  }
  prefetch(id){
   if(!this.urls.has(id))return Promise.resolve(null);
@@ -25,7 +30,7 @@ export class VoiceBank {
   if(!this.decoded.has(id))this.decoded.set(id,this.prefetch(id).then(bytes=>bytes?context.decodeAudioData(bytes.slice(0)):null).catch(()=>{this.failed.add(id);return null}));
   return this.decoded.get(id);
  }
- warm(context){for(const id of VOICE_IDS)this.load(id,context)}
+ warm(context){for(const id of this.urls.keys())if(!PLUS_PREVIEW_ONLY.includes(id))this.load(id,context)}
 }
 
 export class GameAudio {
@@ -56,7 +61,7 @@ export class GameAudio {
  stop(){this.generation++;this.last.clear();this.stopVoice();try{this.player.stop()}catch{}}
  playVoice(id,preview=false,cv=null){
   const bank=cv?this.getCVBank?.(cv)||this.voices:this.voices;
-  if(!VOICE_IDS.includes(id)||!bank||bank.failed?.has(id)||!this.allowed(preview)||!this.levels.master||!this.levels.voice)return false;
+  if(![...VOICE_IDS,...PLUS_VOICE_IDS,...(preview?PLUS_PREVIEW_ONLY:[])].includes(id)||!bank||(bank.urls&&!bank.urls.has(id))||bank.failed?.has(id)||!this.allowed(preview)||!this.levels.master||!this.levels.voice)return false;
   const at=this.now(),maxAge=preview?5000:id.startsWith('title-')?3000:id==='start'?2500:500;this.stopVoice();const token=this.voiceToken,generation=this.generation;
   const valid=()=>token===this.voiceToken&&generation===this.generation&&this.allowed(preview)&&this.levels.master&&this.levels.voice&&this.ready()&&this.now()-at<=maxAge;
   const run=async()=>{
@@ -71,7 +76,7 @@ export class GameAudio {
    }catch{/* A failed recording has no effect on play. */}
   };
   if(this.ready()){void run();return true}
-  if(this.unlocking&&at-this.gestureAt<(id==='start'?2500:350)){this.unlocking.then(run);return true}
+  if(this.unlocking&&at-this.gestureAt<((id==='start'||id.startsWith('title-'))?2500:350)){this.unlocking.then(run);return true}
   return false;
  }
  play(id,dealStep=null,preview=false,voice=null,cv=null){
@@ -113,7 +118,7 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
  game.deferVoiceWarm=staged;
  const banks=new Map([['ichika',game.voices]]);
  game.getCVBank=cv=>{if(!['ichika','kiho','yudai','momo'].includes(cv))cv='ichika';if(!banks.has(cv))banks.set(cv,new VoiceBank(undefined,cv,staged));return banks.get(cv)};
- game.setCV=cv=>{if(!['ichika','kiho','yudai','momo'].includes(cv))cv='ichika';if(!banks.has(cv))banks.set(cv,new VoiceBank(undefined,cv,staged));if(game.voices!==banks.get(cv)){game.stopVoice();game.voices=banks.get(cv)}game.voices.prefetch('start');if(game.ready()){game.voices.load('start',game.player.context);if(!staged)game.voices.warm(game.player.context)}};
+ game.setCV=cv=>{if(!['ichika','kiho','yudai','momo'].includes(cv))cv='ichika';if(!banks.has(cv))banks.set(cv,new VoiceBank(undefined,cv,staged));if(game.voices!==banks.get(cv)){game.stopVoice();game.voices=banks.get(cv)}game.voices.prefetch('start');if(staged)game.voices.prefetch('title-plus');if(game.ready()){game.voices.load('start',game.player.context);if(staged)game.voices.load('title-plus',game.player.context);if(!staged)game.voices.warm(game.player.context)}};
  game.prepareStart=(cv=window.bodojanAudioSettings?.()?.cv)=>{const bank=game.getCVBank(cv);return game.ready()?bank.load('start',game.player.context):bank.prefetch('start')};
  for(const cv of ['ichika','kiho','yudai','momo'])game.getCVBank(cv);
  let warmed=false;
@@ -125,7 +130,7 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
   if(!staged){for(const bank of banks.values())bank.warm(game.player.context);return}
   // Prime one gameplay voice at a time. Avoid a fetch/decode burst during the intro.
   const own=window.bodojanAudioSettings?.()?.cv||'ichika';
-  const jobs=[own,...[...banks.keys()].filter(cv=>cv!==own)].flatMap(cv=>['start','reach','ron','tsumo'].map(id=>[cv,id]));
+  const jobs=[own,...[...banks.keys()].filter(cv=>cv!==own)].flatMap(cv=>['start','reach','ron','tsumo',...(game.getCVBank(cv).urls.has('pon')?['pon']:[])].map(id=>[cv,id]));
   const next=()=>{if(!jobs.length)return;const [cv,id]=jobs.shift();game.getCVBank(cv).load(id,game.player.context).finally(()=>setTimeout(next,100))};
   setTimeout(next,300);
  };
