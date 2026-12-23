@@ -182,7 +182,7 @@ test('Kiho revised recordings replace the shared assets and have new cache keys 
  for(const lazy of [true,false]){
   const bank=new VoiceBank(async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(12)}),'kiho',lazy);
   for(const [id,filename] of [['ron','ロンきほ.m4a'],['tsumo','ツモきほ.m4a'],['first-place','みんなに自慢しちゃおうきほ.m4a']]){
-   const url=bank.urls.get(id);assert.equal(url.searchParams.get('v'),'99');
+   const url=bank.urls.get(id);assert.equal(url.searchParams.get('v'),'100');
    assert.ok(decodeURIComponent(url.pathname).endsWith(filename));
    const data=readFileSync(new URL('../../'+encodeURIComponent(filename),new URL('../games/bodojan/game-audio.mjs',import.meta.url)));
    assert.equal(data.subarray(4,8).toString(),'ftyp');
@@ -199,4 +199,15 @@ test('voice completion callback distinguishes finished and interrupted playback'
  assert.equal(engine.playVoice('title-plus',true,null,ok=>done.push(ok)),true);await Promise.resolve();
  engine.stopVoice();assert.deepEqual(done,[true,false]);
  assert.equal(engine.playVoice('chi',false,null,ok=>done.push(ok)),false);assert.deepEqual(done,[true,false]);
+});
+
+test('every published CV file including each title and Plus preview uses the new asset revision',()=>{
+ for(const cv of ['ichika','kiho','yudai','momo']){
+  const bank=new VoiceBank(async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(12)}),cv,true);
+  assert.equal(bank.urls.size,cv==='momo'?8:11);
+  for(const [id,url] of bank.urls){
+   assert.equal(url.searchParams.get('v'),'100',cv+':'+id);
+   assert.ok(readFileSync(url).length>1000,cv+':'+id);
+  }
+ }
 });

@@ -14,12 +14,13 @@ export class VoiceBank {
    const names={"kiho":["対局開始きほ","リーチきほ","ロンきほ","ツモきほ","ブラックリスト雀きほ","ボド雀きほ","みんなに自慢しちゃおうきほ"],"yudai":["対局開始！ゆ","リーチゆ","ロンゆ","ツモゆ","ブラックリスト雀！ゆ","ボド雀ゆ","当然の結果だ…ゆ"]};
    if(id==='first-place-high'&&cv!=='momo')continue;
    const url=new URL(cv==='momo'?'./voices/momo/'+id+'.m4a':names[cv]?'../../'+encodeURIComponent(names[cv][VOICE_IDS.indexOf(id)])+'.m4a':'./voices/'+id+'.mp3?v=55',import.meta.url);
-   if(cv==='kiho'&&['ron','tsumo','first-place'].includes(id))url.searchParams.set('v','99');
+   // All supplied CV recordings were checked and their pre-speech silence trimmed.
+   url.searchParams.set('v','100');
    this.urls.set(id,url);if(!lazy)this.prefetch(id);
   }
   // Only Plus has these recordings. Kan/chi are available only through explicit voice preview.
   if(lazy&&['ichika','yudai','kiho'].includes(cv))for(const id of [...PLUS_VOICE_IDS,...PLUS_PREVIEW_ONLY])
-   this.urls.set(id,new URL('./voices/plus/'+cv+'/'+id+'.m4a'+(cv==='kiho'&&['kan','title-plus'].includes(id)?'?v=56':''),import.meta.url));
+   this.urls.set(id,new URL('./voices/plus/'+cv+'/'+id+'.m4a?v=100',import.meta.url));
  }
  prefetch(id){
   if(!this.urls.has(id))return Promise.resolve(null);

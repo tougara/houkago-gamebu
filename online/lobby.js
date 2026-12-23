@@ -33,7 +33,7 @@ function prepareBoardAudio(){
  window.bodojanSEUnlockEnabled=()=>boardWindow?.bodojanSEUnlockEnabled?.()??(isBodojan(room?.gameId)&&boardPrefs().enabled);
  window.bodojanBGMState=()=>boardFrame?(boardWindow?.bodojanBGMState?.()||{phase:'intro',connected:true}):{classic:room?.gameId==='bodojan-plus',phase:'setup',connected:true,preview:!isBodojan(room?.gameId)};
  window.onBodojanAudioReady=()=>boardWindow?.onBodojanAudioReady?.();
- boardAudioLoading=Promise.all([import('../games/bodojan/game-audio.mjs?v=99'),import('../games/bodojan/bgm.mjs?v=94')])
+ boardAudioLoading=Promise.all([import('../games/bodojan/game-audio.mjs?v=100'),import('../games/bodojan/bgm.mjs?v=94')])
   .catch(()=>{boardAudioFailed=true}).finally(()=>{if(room?.phase==='lobby')draw()});
  // A broken asset must never lock a room. Normal ready taps wait for the bridge.
  setTimeout(()=>{if(!audioReady()){boardAudioFailed=true;if(room?.phase==='lobby')draw()}},6000)
@@ -51,7 +51,7 @@ window.leaveBodojanHostedMatch=(child,clear=false)=>{
  location.replace(clear?'?game='+encodeURIComponent(room?.gameId||'bodojan'):'?room='+encodeURIComponent(session.code))
 };
 function enterBoardGame(){
- const url='../games/bodojan/'+(room.gameId==='bodojan-plus'?'plus/play.html?online=1&v=056&room=':'?online=1&v=099&room=')+encodeURIComponent(session.code);
+ const url='../games/bodojan/'+(room.gameId==='bodojan-plus'?'plus/play.html?online=1&v=057&room=':'?online=1&v=100&room=')+encodeURIComponent(session.code);
  if(!audioReady()){location.replace(url);return}
  if(boardFrame)return;
  const frame=document.createElement('iframe');frame.title=names[room.gameId]+' 対局';frame.id='board-online-frame';frame.allow='autoplay';frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#102834;z-index:1000';
