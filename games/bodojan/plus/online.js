@@ -13,6 +13,16 @@ let room=null,g=null,socket=null,retryTimer=null,retry=0,busy=false,leaving=fals
 const esc=escapePlusName,connected=()=>socket?.readyState===WebSocket.OPEN,isHost=()=>room?.hostId===session.id,allConnected=()=>room?.members.every(m=>m.connected);
 const status=document.createElement('span');status.className='plus-online-status';status.textContent='接続中…';document.querySelector('.header-brand').append(status);
 const localDefaults={...matchSettings,picks:picks.slice()};
+let onlinePickMode=pickMode,onlineSelection=null,onlineRosterKey='';
+const selectionStore='bodojan.plus.roomSelection.'+session.code;
+try{const saved=JSON.parse(sessionStorage.getItem(selectionStore)||'null');if(saved&&['auto','manual'].includes(saved.mode)&&validPicks(saved.picks)){onlinePickMode=saved.mode;onlineSelection=saved.picks;onlineRosterKey=String(saved.roster||'')}}catch{}
+function rememberOnlinePicks(){if(validPicks(onlineSelection))try{sessionStorage.setItem(selectionStore,JSON.stringify({mode:onlinePickMode,picks:onlineSelection,roster:onlineRosterKey}))}catch{}}
+function autoForSeats(seats,force=false){
+ const roster=g.players.slice(0,seats).map(p=>p.avatar),key=seats+':'+roster.slice().sort((a,b)=>a-b).join(',');
+ if(force||!validPicks(onlineSelection)||key!==onlineRosterKey){onlineSelection=PlusSelection.randomPicks(roster);onlineRosterKey=key;rememberOnlinePicks()}
+ return onlineSelection.slice();
+}
+
 function message(s){notice=s||'';status.textContent=notice|| (connected()?'オンライン':'再接続中');status.title='ルーム '+session.code;const el=$('plus-online-notice');if(el)el.textContent=notice}
 function send(action,extra={},wait=true){if(!connected()||!g){message('再接続を待ってね');return false}if(wait&&busy)return false;try{socket.send(JSON.stringify({type:'bodojan-action',stamp:g.stamp,action,...extra}));if(wait)busy=true;return true}catch{message('通信に失敗したよ');return false}}
 function clearTimers(){clearInterval(clockTimer);clockTimer=null;clearInterval(openingTimer);openingTimer=null;clearTimeout(resultTimer);resultTimer=null;clearTimeout(restartTimer);restartTimer=null;clockRun=null;showBoardClock()}
@@ -24,15 +34,24 @@ function setup(){
  const s=g.settings;
  // The host starts with their existing Plus selections, but must explicitly
  // apply any change before pressing start. Guests always see server settings.
- const draft=host&&setupDraftSerial===0?{...localDefaults,seats:Math.max(humans,localDefaults.count)}:s;
+ const draft={...(host&&setupDraftSerial===0?{...localDefaults,seats:Math.max(humans,localDefaults.count)}:s)};
+ if(host){if(onlinePickMode==='auto')draft.picks=autoForSeats(draft.seats);else{if(!onlineSelection)onlineSelection=draft.picks.slice();draft.picks=onlineSelection.slice()}}
  const cards=g.players.map((p,j)=>{const edit=connected()&&(p.id===session.id||host&&p.cpu),m=room.members.find(m=>m.id===p.id);return '<div class="plus-online-player">'+avatar(p.avatar)+'<div><strong>'+esc(p.name)+(p.id===session.id?'（自分）':'')+'</strong><small>'+(p.cpu?'CPU':m?.connected?'接続中':'再接続待ち')+'</small><select aria-label="'+esc(p.name)+'のキャラ" data-plus-avatar="'+j+'" '+(edit?'':'disabled')+'>'+opts(NAMES.slice(0,14).map((n,i)=>[i,n]),p.avatar)+'</select></div></div>'}).join('');
  const field=(id,label,values,value)=>'<label>'+label+'<select id="'+id+'" '+disabled+'>'+opts(values,value)+'</select></label>';
  const settings=field('plus-seats','対戦人数',Array.from({length:5-humans},(_,k)=>[humans+k,(humans+k)+'人'+(k?'（CPU'+k+'人）':'')]),draft.seats)+field('plus-length','対局',[[0,'1局勝負'],[1,'東風戦'],[2,'半荘戦']],draft.length)+field('plus-multi','同時ロン',[[true,'全員ロン'],[false,'頭ハネ']],draft.multi)+field('plus-limit','持ち時間',[5,10,15,30,60,300].map(v=>[v,v+'秒＋'+(v<60?20:0)+'秒']),draft.limit)+field('plus-furiten','フリテン',[[false,'なし'],[true,'あり']],draft.furiten);
  const pickUI=draft.picks.map((a,i)=>'<label>'+['数字','漢数字','丸数字','字牌 A','字牌 B','字牌 C'][i]+avatar(a)+'<select data-plus-pick="'+i+'" aria-label="牌キャラクター '+(i+1)+'" '+disabled+'>'+opts(NAMES.slice(0,14).map((n,j)=>[j,n]),a)+'</select></label>').join('');
- openDialog('<div class="plus-online-setup"><h2>ボド雀＋　オンライン</h2><p>ルーム '+esc(session.code)+' ・ '+(host?'ホスト':'参加者')+'</p><div class="plus-online-players">'+cards+'</div>'+(audio?.cvMarkup?.('onlineCV')||'')+'<div class="plus-online-fields">'+settings+'</div><strong>使用する牌キャラクター</strong><div class="plus-online-picks">'+pickUI+'</div><p id="plus-online-notice" class="plus-online-notice">'+esc(notice|| (host?'設定を反映して、全員の接続後に開始':'ホストの開始を待ってね'))+'</p><div class="plus-online-actions">'+(host?'<button id="plus-apply">設定を反映</button><button id="plus-begin" class="gold">対局開始</button>':'<button disabled>ホストの開始待ち</button>')+'<button id="plus-lobby-exit">退室</button></div></div>','plus-online-setup');
+ openDialog('<div class="plus-online-setup"><h2>ボド雀＋　オンライン</h2><p>ルーム '+esc(session.code)+' ・ '+(host?'ホスト':'参加者')+'</p><div class="plus-online-players">'+cards+'</div>'+(audio?.cvMarkup?.('onlineCV')||'')+'<div class="plus-online-fields">'+settings+'</div><strong>使用する牌キャラクター</strong>'+(host?'<div class="plus-online-actions"><span id="plus-pick-mode">'+(onlinePickMode==='auto'?'自動選出':'手動選出')+'</span><button id="plus-pick-random" '+disabled+'>自動ランダム</button></div>':'')+'<div class="plus-online-picks">'+pickUI+'</div><p id="plus-online-notice" class="plus-online-notice">'+esc(notice|| (host?'設定を反映して、全員の接続後に開始':'ホストの開始を待ってね'))+'</p><div class="plus-online-actions">'+(host?'<button id="plus-apply">設定を反映</button><button id="plus-begin" class="gold">対局開始</button>':'<button disabled>ホストの開始待ち</button>')+'<button id="plus-lobby-exit">退室</button></div></div>','plus-online-setup');
  audio?.update();
  document.querySelectorAll('[data-plus-avatar]').forEach(el=>el.onchange=()=>{const p=g.players[Number(el.dataset.plusAvatar)];if(!p)return;const value=Number(el.value);if(g.players.some(q=>q!==p&&!q.cpu&&q.avatar===value)){message('他の参加者が使用中だよ');el.value=p.avatar;return}send(p.cpu?'cpu-avatar':'avatar',{avatar:value,...(p.cpu?{cpuId:p.id}:{})})});
  const read=()=>({seats:+$('plus-seats').value,length:+$('plus-length').value,multi:$('plus-multi').value==='true',limit:+$('plus-limit').value,furiten:$('plus-furiten').value==='true',picks:[...document.querySelectorAll('[data-plus-pick]')].map(el=>+el.value)});
+ const pickElements=()=>[...document.querySelectorAll('[data-plus-pick]')];
+ const updatePickPreview=el=>{const old=el.parentElement.querySelector('.avatar');if(old)old.outerHTML=avatar(+el.value)};
+ const syncPickUI=ids=>{pickElements().forEach((el,i)=>{el.value=ids[i];updatePickPreview(el)});const label=$('plus-pick-mode');if(label)label.textContent=onlinePickMode==='auto'?'自動選出':'手動選出'};
+ if(host){
+  pickElements().forEach(el=>el.onchange=()=>{onlinePickMode='manual';onlineSelection=pickElements().map(v=>+v.value);rememberOnlinePicks();syncPickUI(onlineSelection)});
+  $('plus-seats').onchange=()=>{if(onlinePickMode==='auto')syncPickUI(autoForSeats(+$('plus-seats').value))};
+  $('plus-pick-random').onclick=()=>{onlinePickMode='auto';syncPickUI(autoForSeats(+$('plus-seats').value,true))};
+ }
  const apply=()=>{const settings=read();if(!validPicks(settings.picks)){message('牌キャラクターの背景色は重複できないよ');return false}setupDraftSerial++;return send('settings',{settings})};
  const begin=$('plus-begin');if(begin){begin.disabled=!connected()||!allConnected()||busy;begin.onclick=()=>{const settings=read();if(JSON.stringify(settings)!==JSON.stringify({seats:s.seats,length:s.length,multi:s.multi,limit:s.limit,furiten:s.furiten,picks:s.picks})){apply();message('設定を反映したら、もう一度開始を押してね');return}send('begin')}}
  if($('plus-apply'))$('plus-apply').onclick=apply;$('plus-lobby-exit').onclick=exitMenu;

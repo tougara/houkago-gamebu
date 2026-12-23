@@ -264,7 +264,7 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  assert.deepEqual(titleVoices(),['title-blacklist']);
  entry.tapTitle();assert.deepEqual(titleVoices(),['title-blacklist']);
  entry.tapTitle();assert.equal(entry.run('gameTitle()'),'ボド雀');
- entry.tapTitle();entry.tapTitle();assert.equal(entry.run('location.href'),'./plus/?v=047');
+ entry.tapTitle();entry.tapTitle();assert.equal(entry.run('location.href'),'./plus/?v=048');
  assert.ok(entry.storage.has('bodojan.titleCycleDraft'));
  assert.deepEqual(titleVoices(),['title-blacklist','title-classic']);
  const returned=browser('local',false,'?from=plus&v=095');

@@ -96,3 +96,28 @@ test('Plus reference tiles, roles and inventory match the authoritative rules',a
  const theme={tileColor:'gold',tilePattern:'dots',boardColor:'red',boardPattern:'grid'};
  assert.equal((r.themes(picks,theme).match(/aria-pressed="true"/g)||[]).length,4);
 });
+
+test('Plus automatic tile selection minimizes avatar overlap for every 2–4 person roster',async()=>{
+ const {readFileSync}=await import('node:fs'),{runInNewContext}=await import('node:vm');
+ const dir=new URL('../games/bodojan/plus/',import.meta.url);
+ const ctx={window:{}};
+ const config=runInNewContext(readFileSync(new URL('art.js',dir),'utf8')+readFileSync(new URL('selection.js',dir),'utf8')+'\n;({PlusSelection,C})',ctx);
+ const {PlusSelection:p,C}=config;
+ const all=Array.from({length:14},(_,i)=>i);let seed=831;
+ const rng=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/2**32};
+ let rosters=0;
+ function check(roster,start){
+  if(roster.length>=2){
+   const occupied=new Set(roster),freeColors=new Set(all.filter(i=>!occupied.has(i)).map(i=>C[i]));
+   const picks=p.randomPicks(roster,rng);
+   assert(p.validPicks(picks));assert(p.isOptimal(picks,roster));
+   assert.equal(picks.filter(i=>occupied.has(i)).length,Math.max(0,6-freeColors.size));rosters++;
+  }
+  if(roster.length<4)for(let i=start;i<14;i++)check([...roster,i],i+1);
+ }
+ check([],0);assert.equal(rosters,1456);
+ assert(p.validPicks([0,1,2,3,4,5])); // Manual selections can overlap every avatar.
+ assert(!p.validPicks([0,1,2,3,6,7])); // Tile colors are still distinct.
+ const results=new Set(Array.from({length:20},()=>p.randomPicks([0,1,2,3],rng).join(',')));
+ assert(results.size>1);
+});
