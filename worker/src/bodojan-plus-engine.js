@@ -18,6 +18,15 @@ function partitions(h){
 }
 function complete(h,melds=[]){return melds.length<=2&&melds.every(g=>g.every(validTile)&&(triplet(g)||sequence(g)))&&h.length+melds.length*3===WIN_SIZE&&h.every(validTile)&&counts(h.concat(melds.flat())).every(n=>n<=COPIES)&&partitions(h).length>0}
 function waitTiles(h,melds=[]){if(h.length+melds.length*3!==REST_SIZE)return [];const a=counts(h.concat(melds.flat()));return Array.from({length:TILE_TYPES},(_,t)=>t).filter(t=>a[t]<COPIES&&complete([...h,t],melds))}
+// Timing out is not a strategic decision to break an existing tenpai.
+function preferredDiscard(p){
+ const last=p.hand.length-1;if(p.reach)return last;
+ if(p.hand.length+p.melds.length*3!==WIN_SIZE)return last;
+ const options=p.hand.map((_,i)=>waitTiles(p.hand.filter((_,j)=>j!==i),p.melds));
+ if(options[last]?.length)return last;
+ let best=-1;for(let i=0;i<options.length;i++)if(options[i].length&&(best<0||options[i].length>options[best].length))best=i;
+ return best<0?last:best
+}
 function reachOptions(p){if(p.reach||p.melds.length||p.score<1000)return [];return p.hand.map((_,i)=>i).filter(i=>waitTiles(p.hand.filter((_,j)=>j!==i),p.melds).length)}
 const allPatterns=[...Array.from({length:TILE_TYPES},(_,t)=>[t,t,t]),...Array.from({length:3},(_,s)=>Array.from({length:5},(_,r)=>[7*s+r,7*s+r+1,7*s+r+2])).flat()];
 /* Exact local overlap with every valid combination of 0–2 melds and 0–1 pair.
@@ -122,7 +131,7 @@ export function advanceBodojanPlus(g,now=Date.now()){
  if(g.phase==='opening'||g.phase==='call'){turn(g,now);return true}
  if(g.phase==='draw'){const p=g.players[g.turn];if(!p.reach)p.furitenPassed=false;p.hand.sort((a,b)=>a-b);p.drawn=g.wall.pop();p.hand.push(p.drawn);turn(g,now);return true}
  if(g.phase==='turn'){const p=g.players[g.turn];if(p.cpu&&canWin(p)){settle(g,[g.turn],null,now);return true}
- const plan=p.cpu&&!p.reach?discardPlan(p.hand,p.melds):null;return drop(g,plan?.i??p.hand.length-1,!!plan&&g.wall.length>=4&&!p.reach&&!p.melds.length&&p.score>=1000&&plan.w.length>0,now)}
+ const plan=p.cpu&&!p.reach?discardPlan(p.hand,p.melds):null;return drop(g,plan?.i??preferredDiscard(p),!!plan&&g.wall.length>=4&&!p.reach&&!p.melds.length&&p.score>=1000&&plan.w.length>0,now)}
  if(g.phase==='resolve'){startOffers(g,'ron',now);return true}
  if(g.phase==='ron'||g.phase==='pon'){for(const o of g.offers)if(o.answer===null&&now>=o.deadline){o.answer=false;const p=g.players[o.i];if(g.phase==='ron'&&g.settings.furiten)p.furitenPassed=true;charge(g,p,o.deadline)}if(g.offers.every(o=>o.answer!==null))finishOffers(g,now);else updateDeadline(g);return true}
  return false

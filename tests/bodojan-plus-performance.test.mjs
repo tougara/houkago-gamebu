@@ -10,7 +10,7 @@ const run=(source,context)=>vm.runInNewContext(source,context);
 const plain=x=>JSON.parse(JSON.stringify(x));
 
 test('first tile selection is local, second tap still discards, and riichi still discards immediately',()=>{
- const c={S:{players:[{reach:false}]},selected:-1,canDiscard:i=>i>=0&&i<8,tryDiscard:i=>c.events.push(['discard',i]),audio:{play:x=>c.events.push(x)},paintSelection:()=>c.events.push('selection'),paintCandidates:()=>c.events.push('candidates'),paintWait:()=>c.events.push('wait'),render:()=>assert.fail('selection redrew the table'),events:[]};
+ const c={S:{players:[{reach:false,hand:[0,1,2,3,4,5,6,7]}]},selected:-1,inspectedTile:-1,canInspectPlus:()=>true,validTile:t=>Number.isInteger(t),highlightDiscards:()=>c.events.push('highlight'),canDiscard:i=>i>=0&&i<8,tryDiscard:i=>c.events.push(['discard',i]),audio:{play:x=>c.events.push(x)},paintSelection:()=>c.events.push('selection'),paintCandidates:()=>c.events.push('candidates'),paintWait:()=>c.events.push('wait'),render:()=>assert.fail('selection redrew the table'),events:[]};
  run(cut('function choose(i){','function paintSelection()')+';choose(2)',c);
  assert.equal(c.selected,2);assert.deepEqual(c.events,['select','selection','candidates','wait']);
  run(cut('function choose(i){','function paintSelection()')+';choose(2)',c);
@@ -59,4 +59,28 @@ test('render geometry cache skips stable board and reruns after resize or row ch
  c.calls=[];c.resizeGame();assert.deepEqual(c.calls,[]);
  c.resizeGame(false,true);assert.deepEqual(c.calls,['score']);
  c.calls=[];c.key='resized';c.resizeGame();assert.deepEqual(c.calls,['hand','rivers','hud','score']);
+});
+
+test('tenpai options remain available after Pon and default discard preserves tenpai',()=>{
+ const c={};vm.createContext(c);vm.runInContext(cut('const TILE_TYPES=24','const allPatterns='),c);
+ for(const p of [{hand:[0,1,3,7,7],melds:[[21,21,21]],reach:false,score:0},{hand:[7,8],melds:[[21,21,21],[22,22,22]],reach:false,score:25000},{hand:[0,1,2,7,8,9,21,23],melds:[],reach:false,score:25000}]){
+  c.p=p;const options=plain(vm.runInContext('tenpaiDiscards(p)',c));
+  for(let i=0;i<p.hand.length;i++)assert.deepEqual(options[i],authoritativeWait(p.hand.filter((_,j)=>j!==i),p.melds));
+  const index=vm.runInContext('preferredDiscard(p)',c);
+  if(options.some(w=>w.length))assert.ok(options[index].length>0);
+  if(p.melds.length)assert.deepEqual(plain(vm.runInContext('reachOptions(p)',c)),[])
+ }
+});
+test('a tile can be inspected during another turn without selecting or discarding it',()=>{
+ const c={S:{players:[{reach:false,hand:[7,8]}]},selected:-1,inspectedTile:-1,canInspectPlus:()=>true,validTile:t=>Number.isInteger(t),canDiscard:()=>false,tryDiscard:()=>assert.fail('discarded'),audio:{play(){}},highlightDiscards:()=>c.highlighted=true,paintSelection:()=>assert.fail('selected')};
+ run(cut('function choose(i){','function paintSelection()')+';choose(1)',c);
+ assert.equal(c.selected,-1);assert.equal(c.inspectedTile,8);assert.equal(c.highlighted,true);
+});
+test('fixed open-set footprint and automatic per-discard wait preview are present',()=>{
+ assert.match(html,/#handrow\.reserve-draw-slot::after\{order:1\}/);
+ assert.match(html,/#plane \.handbacks\.reserve-draw-slot::before\{order:1\}/);
+ assert.match(html,/plus-pon-group[^\n]*outline:2px solid/);
+ assert.doesNotMatch(html,/class="pon-label"/);
+ assert.match(html,/autoPreview=my&&selected>=0&&!!options\[selected\]\?\.length/);
+ assert.match(html,/plus-rail-pon \.plus-match \.river-face/);
 });

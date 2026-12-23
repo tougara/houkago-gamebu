@@ -978,7 +978,7 @@ body[data-edition="classic"] .rules-section{background:#2b424c;border-color:#7e9
 .inventory-grid .inventory-tile{width:100%;height:auto;aspect-ratio:.72;min-width:0;max-width:none;padding:1px;border-radius:3px;box-shadow:0 2px 0 #b7a88c,0 3px 0 #85765d;overflow:hidden}
 .inventory-grid .inventory-tile .name{display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:100%;min-height:calc(1.2em + 1px);font-size:clamp(4px,calc(90cqw / var(--name-chars,4)),11px);line-height:1.2;white-space:nowrap;overflow:visible}
 body[data-edition="classic"] .inventory-group{background:#2b424c;border-color:#7e9699}
-/* v0.52: the 3D plane and its depth-sorted tiles are contained in a
+/* v0.53: the 3D plane and its depth-sorted tiles are contained in a
    flat compositing layer. A separate foreground layer paints the center in
    ordinary screen coordinates, so WebKit cannot depth-test it against the felt. */
 #table-scene{position:absolute;inset:0;z-index:0;isolation:isolate;transform-style:flat;-webkit-transform:translateZ(0);transform:translateZ(0);overflow:hidden;pointer-events:none}
@@ -1022,7 +1022,7 @@ body[data-edition="classic"] .inventory-group{background:#2b424c;border-color:#7
 @media(orientation:portrait){.cpu-avatars button .avatar{width:clamp(24px,7vw,36px)}}
 @media(orientation:landscape) and (max-height:310px){.home-character-area{gap:2px}.home-character #pickedAvatar .avatar{height:34px}.cpu-avatars button{padding:2px;font-size:8px}.cpu-avatars button .avatar{width:20px;height:23px}}
 
-/* v0.52: a compact home and dedicated settings screens. Use the visual viewport
+/* v0.53: a compact home and dedicated settings screens. Use the visual viewport
    rather than content-driven scrolling; the two main actions never leave view. */
 .panel[data-view="home"],.panel[data-view="match-settings"],.panel[data-view="audio"],.panel[data-view="game-settings"]{
  width:min(calc(100vw - 16px),720px);max-height:calc(var(--viewport-height,100vh) - 16px);padding:clamp(8px,2.4dvh,20px);overflow:hidden;
@@ -1600,8 +1600,6 @@ body[data-edition="classic"] .rule-card{background:#2b424c;border-color:#7e9699}
 
 #plane .river .plus-match .river-face{filter:brightness(.65)}
 #plane .river .plus-called .river-face{opacity:.35}
-#plane .handbacks i.plus-pon-open{transform:translateZ(var(--stand-d)) rotateX(-90deg)}
-#plane .handbacks i.plus-pon-open .back-rear{backface-visibility:visible}
 #handrow .handtile.plus-meld{cursor:default;filter:brightness(.89);transform:translateY(2px);outline:1px solid #cbab69}
 #handrow .handtile.plus-meld-start{margin-left:2px}
 #handrow .handtile.drawn{margin-left:var(--hand-draw-gap,3px)}
@@ -1652,19 +1650,31 @@ body[data-edition="classic"] .header-brand>b,body[data-edition="classic"] .panel
 .plus-audio-row input{accent-color:#86dce4}
 
 
-/* Called sets have sideways geometry; only the own hand uses a white group bar. */
-#handrow .plus-pon-group{position:relative;display:flex;align-items:flex-end;flex:none;gap:2px;margin-left:3px;min-width:0;overflow:visible}
-#handrow .plus-pon-slot{position:relative;display:flex;align-items:flex-end;justify-content:center;flex:none;width:var(--fit-tile);height:var(--fit-tile-height)}
-#handrow .plus-pon-slot.sideways{width:var(--fit-tile-height)}
+/* The called groups remain separate, with a real horizontal 3D footprint. */
+#handrow .plus-pon-group{position:relative;display:flex;align-items:flex-end;flex:none;gap:2px;margin-left:3px;min-width:0;overflow:visible;order:2;outline:2px solid var(--pon-accent,#67ded2);outline-offset:2px;border-radius:5px}
+#handrow .plus-pon-group[data-pon-index="1"]{--pon-accent:#e1bb72}
+#handrow .plus-pon-slot{position:relative;display:flex;align-items:flex-end;justify-content:center;flex:none;width:var(--fit-tile);height:var(--fit-tile-height);z-index:2}
+#handrow .plus-pon-slot.sideways{width:var(--fit-tile-height);z-index:1}
 #handrow .plus-pon-group .plus-meld{filter:none;outline:none;transform:none;flex:none;margin:0}
-#handrow .plus-pon-slot.sideways .plus-meld{position:absolute;left:50%;bottom:calc((var(--fit-tile) - var(--fit-tile-height))/2);transform:translateX(-50%) rotate(90deg)}
-.pon-label{position:absolute;display:block;text-align:center;background:#fff;color:#173c4d;border:1px solid #98b8c7;border-radius:3px;font-weight:800;line-height:1.1;pointer-events:none;white-space:nowrap}
-#handrow .pon-label{bottom:calc(100% + 2px);left:0;right:0;font-size:clamp(8px,2.6vmin,12px);padding:1px 0;z-index:3}
-#plane .plus-rail-pon{position:relative;display:flex;align-items:center;gap:1px;flex:none;transform-style:preserve-3d;margin-right:2px}
-#plane .plus-rail-pon .rail-pon-slot{display:flex;align-items:center;justify-content:center;position:relative;flex:none;width:var(--stand-w);height:var(--stand-d);transform-style:preserve-3d}
+#handrow .plus-pon-slot.sideways .plus-meld{position:absolute;left:50%;bottom:calc((var(--fit-tile) - var(--fit-tile-height))/2);transform:translateX(-50%) rotate(90deg);box-shadow:none;z-index:2}
+#handrow .plus-pon-slot.sideways::before{content:"";position:absolute;left:0;right:0;bottom:-4px;height:var(--fit-pon-tile,var(--fit-tile));background:linear-gradient(180deg,var(--tile-side-light),var(--tile-side-dark));border-radius:5px;box-shadow:0 2px 3px #0005;z-index:1;pointer-events:none}
+#plane .plus-rail-pon{position:relative;display:flex;align-items:center;gap:1px;flex:none;transform-style:preserve-3d;margin-right:2px;order:0;--pon-accent:#67ded2}
+#plane .plus-rail-pon[data-pon-index="1"]{--pon-accent:#e1bb72}
+#plane .plus-rail-pon::before{content:"";position:absolute;left:-2px;right:-2px;top:-2px;height:calc(var(--stand-h) + 4px);border:1.5px solid var(--pon-accent);border-radius:2px;background:#163e352b;transform:translateZ(.3px);pointer-events:none}
+#plane .plus-rail-pon .rail-pon-slot{position:relative;flex:none;width:var(--stand-w);height:var(--stand-d);transform-style:preserve-3d}
 #plane .plus-rail-pon .rail-pon-slot.sideways{width:var(--stand-h)}
-#plane .plus-rail-pon .rail-pon-slot.sideways i.plus-pon-open{transform-origin:50% 0;transform:translateY(calc(var(--stand-h)*.5)) translateZ(var(--stand-d)) rotateZ(90deg) translateY(calc(var(--stand-h)*-.5)) rotateX(-90deg)}
-
+#plane .plus-rail-pon .rail-meld{position:absolute;left:0;top:0;width:var(--stand-w);height:var(--stand-h);--river-depth:var(--stand-d);transform:rotate(180deg);transform-style:preserve-3d;background:none;border:0;box-shadow:none;outline:0;padding:0;border-radius:0}
+#plane .plus-rail-pon .sideways .rail-meld{left:calc((var(--stand-h) - var(--stand-w))/2);top:calc((var(--stand-w) - var(--stand-h))/2);transform:rotate(-90deg)}
+/* Same physically extruded faces as the river, not a tilted upright tile. */
+#plane .plus-rail-pon .river-face{position:absolute;inset:0;display:flex;padding:0;border:1px solid var(--tile-edge);border-radius:2px;background:var(--tile-pattern),var(--tile-face);background-size:6px 6px,auto;transform:translateZ(var(--river-depth));backface-visibility:hidden}
+#plane .plus-rail-pon .river-face .art{position:relative;isolation:isolate;overflow:hidden;display:block;background:var(--c);container-type:inline-size;width:100%;height:100%;min-height:0;border-radius:1px}
+#plane .plus-rail-pon .river-side{position:absolute;display:block;pointer-events:none;box-sizing:border-box;backface-visibility:hidden;border:0;border-radius:0;background:linear-gradient(180deg,var(--tile-side-light),var(--tile-side-dark))}
+#plane .plus-rail-pon .river-side.front,#plane .plus-rail-pon .river-side.rear{left:0;width:100%;height:var(--river-depth);transform-origin:top left}
+#plane .plus-rail-pon .river-side.front{top:100%;transform:translateZ(var(--river-depth)) rotateX(-90deg)}
+#plane .plus-rail-pon .river-side.rear{top:0;transform:rotateX(90deg);background:linear-gradient(0deg,var(--tile-side-light),var(--tile-side-dark))}
+#plane .plus-rail-pon .river-side.left,#plane .plus-rail-pon .river-side.right{top:0;width:var(--river-depth);height:100%;transform-origin:top left;background:linear-gradient(90deg,var(--tile-side-light),var(--tile-side-dark))}
+#plane .plus-rail-pon .river-side.left{left:0;transform:rotateY(-90deg);background:linear-gradient(270deg,var(--tile-side-light),var(--tile-side-dark))}
+#plane .plus-rail-pon .river-side.right{left:100%;transform:translateZ(var(--river-depth)) rotateY(90deg)}
 
 /* v0.43: original-size normal tiles and the Bodojan role detail sheet. */
 #panel[data-view="role-detail"]{overflow:auto;text-align:left}
@@ -1686,15 +1696,13 @@ body[data-edition="classic"] .header-brand>b,body[data-edition="classic"] .panel
  #panel[data-view="role-detail"] .plus-detail-example{gap:4px}
  #panel[data-view="role-detail"] .plus-detail-tiles{gap:1px}
 }
-/* The thin tag uses the space above a called group, not the tile height. */
-#handrow .pon-label{font-size:clamp(8px,2.4vmin,11px);height:calc(1.1em + 2px);box-sizing:border-box;padding:0;line-height:1.1}
 
 
 /* v0.44: preserve the entire standard concealed-hand size on every call.
    Each open set has a viewport-fixed footprint; its sideways tile is
    included in that footprint, so there is no resize or overlap on Pon. */
 #handrow.has-pon{--hand-draw-gap:clamp(3px,.7vw,6px)}
-#handrow .plus-pon-group{margin-left:2px;gap:2px}
+#handrow .plus-pon-group{margin-left:3px;gap:2px}
 #handrow .plus-pon-slot{width:var(--fit-pon-tile,var(--fit-tile));height:var(--fit-pon-height,var(--fit-tile-height))}
 #handrow .plus-pon-slot.sideways{width:var(--fit-pon-height,var(--fit-tile-height))}
 #handrow .plus-pon-group .plus-meld{width:var(--fit-pon-tile,var(--fit-tile));max-width:var(--fit-pon-tile,var(--fit-tile));height:var(--fit-pon-height,var(--fit-tile-height));max-height:var(--fit-pon-height,var(--fit-tile-height))}
@@ -1723,7 +1731,7 @@ body[data-edition="classic"] .header-brand>b,body[data-edition="classic"] .panel
 .plus-online-notice{text-align:center;color:#b6f1ed}
 
 body.plus-booting #game{visibility:hidden;pointer-events:none}
-/* v0.52: shared result stages, with eight-tile 3/3/2 Plus groups. */
+/* v0.53: shared result stages, with eight-tile 3/3/2 Plus groups. */
 .winpanel .resulttiles{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,3fr) minmax(0,2fr);align-items:center;gap:clamp(2px,.8vmin,5px);width:100%;min-width:0}
 .winpanel .plus-result-group{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:1px;min-width:0}
 .winpanel .plus-result-group:last-child{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -1732,14 +1740,31 @@ body.plus-booting #game{visibility:hidden;pointer-events:none}
 .multiple-winners .winpanel .resulttiles .tile{max-width:min(64px,calc(30cqh*.72))}
 .multiple-winners .winpanel .plus-role-breakdown{font-size:clamp(8px,min(3.7cqw,8cqh),13px);line-height:1.12}
 @media (orientation:landscape){.multiple-winners .winpanel .resulttiles .tile{max-width:min(64px,calc(26cqh*.72))}}
-</style><link rel="stylesheet" href="./reference.css?v=047b"></head><body class="plus-booting"><div id="game"><header><div class="header-brand"><b><span data-game-title>ボド雀＋</span> <small style="font-size:10px;color:#aac1b9">v0.52</small></b><span id="round">対局準備</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay" class="hide"><div class="panel" id="panel"></div></div>
+/* v0.53: reserve the draw gap before the fixed open sets. */
+#handrow.reserve-draw-slot::after{order:1}
+#handrow .handtile.plus-final-slot{margin-left:var(--hand-draw-gap)}
+#plane .handbacks.reserve-draw-slot::before{order:1}
+#plane .handbacks>i{order:2}
+#plane .handbacks>i.plus-final-slot{margin-left:0;margin-right:var(--rail-draw-gap)}
+/* The same exact tile is readable in rivers and open groups, even off-turn. */
+#plane .river .plus-match .river-face,#plane .plus-rail-pon .plus-match .river-face{filter:brightness(.65);outline:1.5px solid #60e5ed;outline-offset:-1px}
+#handrow .plus-meld.plus-match .art,#handrow .handtile.inspect-plus .art{filter:brightness(.65);outline:1.5px solid #60e5ed;outline-offset:-1px}
+#handrow .handtile.tenpai-safe:not(.selected){outline:2px solid #67ead6;outline-offset:-1px}
+#handrow .handtile.tenpai-break:not(.selected) .art{filter:brightness(.62)}
+#actions .action-info{gap:4px}
+#tenpai-badge{flex:none;color:#103e43;background:#83eee0;border:1px solid #c6ffed;padding:2px 4px;border-radius:4px;line-height:1.1;font-weight:900;font-size:clamp(9px,2.5vmin,13px);white-space:nowrap}
+#tenpai-badge[hidden]{display:none}
+#hint.tenpai-warning{color:#ffc98a}
+#panel[data-view="result"] .winpanel>div{min-width:0;container-type:inline-size}
+#panel[data-view="result"] .winpanel .winpoints{white-space:nowrap;font-size:clamp(14px,min(8vmin,10.7cqw),40px);line-height:1.08}
+</style><link rel="stylesheet" href="./reference.css?v=047b"></head><body class="plus-booting"><div id="game"><header><div class="header-brand"><b><span data-game-title>ボド雀＋</span> <small style="font-size:10px;color:#aac1b9">v0.53</small></b><span id="round">対局準備</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay" class="hide"><div class="panel" id="panel"></div></div>
 
 <script>window.bodojanAudioProfile="plus";try{if(window.parent!==window&&new URLSearchParams(location.search).get('hosted')==='1'){const host=window.parent.attachPlusAudioHost?.(window);if(host){window.bodojanAudioHost=host;window.BodojanSE=host.BodojanSE;window.BodojanBGM=host.BodojanBGM;window.syncBodojanBGM=()=>host.syncBodojanBGM?.()}}}catch{}</script><script src="./audio.js?v=052"></script><script src="./art.js?v=047"></script><script src="./selection.js?v=048"></script><script src="./reference.js?v=047"></script><script src="../result-flow.js?v=1"></script><script>
 'use strict';
 const $=id=>document.getElementById(id),next=(i,n=S?.n||4)=>(i+n-1)%n,names=['あなた','CPU 1','CPU 2','CPU 3'];
 function shuffle(a,rng=Math.random){for(let i=a.length-1;i>0;i--){let j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const numeralSets=['1234567','一二三四五六七','①②③④⑤⑥⑦'],suitLabels=['数字','漢数字','丸数字'];
-let picks=[0,1,3,2,4,5],S=null,serial=0,dialogPaused=false,restartTimer=null,selected=-1,autoWin=false,tsumoSkipped=false,reachSkipped=false,waitShown=false,avatarIds=[0,1,2,3];
+let picks=[0,1,3,2,4,5],S=null,serial=0,dialogPaused=false,restartTimer=null,selected=-1,inspectedTile=-1,waitHold=null,autoWin=false,tsumoSkipped=false,reachSkipped=false,waitShown=false,avatarIds=[0,1,2,3];
 const validPicks=PlusSelection.validPicks;
 let savedPicks;try{savedPicks=JSON.parse(localStorage.getItem('bodojan.plus.characters'))}catch{}
 const matchDefaults={count:4,length:1,multi:true,limit:15,furiten:false};
@@ -1803,14 +1828,20 @@ function standTile(t=null,idx=0,ron=false,drawn=false,open=false){return '<i cla
 // A called discard belongs to the left, opposite, or right of its caller.
 function ponSide(caller,source,n=S.n){const d=(source-caller+n)%n;return n===2?1:n===3?(d===1?1:2):d-1}
 function ponSourceName(p,j){return escapePlusName(S.players[p.meldSources[j]]?.name||'')}
-function ownPonMarkup(p,g,j){const side=ponSide(0,p.meldSources[j]);return '<div class="plus-pon-group" aria-label="'+ponSourceName(p,j)+'からポン">'+'<span class="pon-label" aria-hidden="true"></span>'+g.map((t,k)=>'<div class="plus-pon-slot'+(k===side?' sideways':'')+'">'+tile(t,'handtile plus-meld','data-meld="'+j+'"')+'</div>').join('')+'</div>'}
+function ownPonMarkup(p,g,j){const side=ponSide(0,p.meldSources[j]);return '<div class="plus-pon-group" data-pon-index="'+j+'" aria-label="'+ponSourceName(p,j)+'からポン">'+g.map((t,k)=>'<div class="plus-pon-slot'+(k===side?' sideways':'')+'">'+tile(t,'handtile plus-meld','data-meld="'+j+'"')+'</div>').join('')+'</div>'}
+function railPonMarkup(p,g,j,i){
+ const side=ponSide(i,p.meldSources[j]);
+ // Use the river tile's solid faces directly, laid flat in the rail. Spans
+ // keep standing-hand i-element rules from affecting the four side walls.
+ return '<div class="plus-rail-pon" data-pon-index="'+j+'" aria-label="'+ponSourceName(p,j)+'からポン">'+g.map((t,k)=>'<div class="rail-pon-slot'+(k===side?' sideways':'')+'">'+tile(t,'rail-meld','',true).replace(/<i class="river-side ([^"]+)"><\/i>/g,'<span class="river-side $1"></span>')+'</div>').reverse().join('')+'</div>'
+}
 function paintStandingHand(backs,i,animate=false){
  let p=S.players[i],won=winnerHand(i),hand=won||p.hand,entries=hand.map((t,j)=>({t:won||i===0?t:null,idx:j}));
  const n=entries.length+(won?0:3*p.melds.length);
  backs.classList.toggle('reserve-draw-slot',n===7);
- const groups=won?[]:p.melds.map((g,j)=>{const side=ponSide(i,p.meldSources[j]);return '<div class="plus-rail-pon" aria-label="'+ponSourceName(p,j)+'からポン">'+g.map((t,k)=>'<div class="rail-pon-slot'+(k===side?' sideways':'')+'">'+standTile(t,p.hand.length+3*j+k,false,false,true)+'</div>').reverse().join('')+'</div>'}).reverse();
+ const groups=won?[]:p.melds.map((g,j)=>railPonMarkup(p,g,j,i));
  if(!won||animate)backs.classList.remove('opened');
- patchChildren(backs,groups.concat(entries.reverse().map(e=>standTile(e.t,e.idx,!!won&&S.winFrom!==null&&e.idx===entries.length-1,p.drawn!==null&&e.idx===p.hand.length-1,false))));
+ patchChildren(backs,groups.concat(entries.reverse().map(e=>{const mark=standTile(e.t,e.idx,!!won&&S.winFrom!==null&&e.idx===entries.length-1,p.drawn!==null&&e.idx===p.hand.length-1,false);return !won&&n===8&&e.idx===p.hand.length-1?mark.replace('<i class="','<i class="plus-final-slot '):mark})));
  if(won){if(animate)void backs.offsetWidth;backs.classList.add('opened')}
 }
 function riverCols(){if(!S)return 6;const max=Math.max(0,...S.players.map(p=>p.river.length));return innerWidth>innerHeight?Math.max(8,Math.ceil(max/2),Math.ceil((96-1-7*S.n)/S.n/2)):S.n<4?Math.max(6,Math.ceil(max/3)):6}
@@ -1834,7 +1865,12 @@ function paintRivers(pos=seatPositions()){
   }));
  }
 }
-function highlightDiscards(){const p=S?.players[0],t=selected>=0&&p?.hand[selected];for(const el of document.querySelectorAll('#plane .river .tile[data-tile]'))el.classList.toggle('plus-match',t!==false&&t!==undefined&&Number(el.dataset.tile)===t)}
+function canInspectPlus(){return !!S&&!dialogPaused&&['turn','draw','react','decision','call'].includes(S.phase)}
+function highlightDiscards(){
+ const t=canInspectPlus()?inspectedTile:-1;
+ for(const el of document.querySelectorAll('#plane .river .tile[data-tile],#plane .plus-rail-pon .tile[data-tile],#handrow .plus-meld[data-tile]'))el.classList.toggle('plus-match',t>=0&&Number(el.dataset.tile)===t);
+ for(const el of $('handrow').querySelectorAll('.handtile[data-i]'))el.classList.toggle('inspect-plus',selected<0&&t>=0&&Number(el.dataset.tile)===t)
+}
 function fitHandLayout(width,height,viewportWidth,landscape){
  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
  const mine=landscape?Math.min(Math.floor(width*.27),clamp(viewportWidth*.16,75,190)):0;
@@ -2108,7 +2144,7 @@ function partitions(h){
  return out
 }
 function complete(h,melds=[]){return melds.length<=2&&melds.every(g=>g.every(validTile)&&(triplet(g)||sequence(g)))&&h.length+melds.length*3===WIN_SIZE&&h.every(validTile)&&counts(h.concat(melds.flat())).every(n=>n<=COPIES)&&partitions(h).length>0}
-const waitCache=new Map(),reachCache=new Map();
+const waitCache=new Map(),reachCache=new Map(),tenpaiCache=new Map();
 function cacheSet(cache,key,value,max){if(cache.size>=max)cache.delete(cache.keys().next().value);cache.set(key,value);return value}
 function meldKey(melds){return melds.map(g=>g.join(',')).sort().join('|')}
 function waitTiles(h,melds=[]){
@@ -2118,11 +2154,24 @@ function waitTiles(h,melds=[]){
  const a=counts(h.concat(melds.flat()));
  return cacheSet(waitCache,key,Array.from({length:TILE_TYPES},(_,t)=>t).filter(t=>a[t]<COPIES&&complete([...h,t],melds)),2048)
 }
+function tenpaiDiscards(p){
+ if(p.hand.length+p.melds.length*3!==WIN_SIZE)return [];
+ const key=p.hand.join(',')+';'+meldKey(p.melds);
+ if(tenpaiCache.has(key))return tenpaiCache.get(key);
+ return cacheSet(tenpaiCache,key,p.hand.map((_,i)=>waitTiles(p.hand.filter((_,j)=>j!==i),p.melds)),256)
+}
+function preferredDiscard(p){
+ const last=p.hand.length-1;if(p.reach)return last;
+ const options=tenpaiDiscards(p);
+ if(options[last]?.length)return last;
+ let best=-1;for(let i=0;i<options.length;i++)if(options[i].length&& (best<0||options[i].length>options[best].length))best=i;
+ return best<0?last:best
+}
 function reachOptions(p){
  if(p.reach||p.melds.length||p.score<1000)return [];
  const key=p.hand.join(',');
  if(reachCache.has(key))return reachCache.get(key);
- return cacheSet(reachCache,key,p.hand.map((_,i)=>i).filter(i=>waitTiles(p.hand.filter((_,j)=>j!==i),p.melds).length),256)
+ return cacheSet(reachCache,key,tenpaiDiscards(p).flatMap((w,i)=>w.length?[i]:[]),256)
 }
 const allPatterns=[...Array.from({length:TILE_TYPES},(_,t)=>[t,t,t]),...Array.from({length:3},(_,s)=>Array.from({length:5},(_,r)=>[7*s+r,7*s+r+1,7*s+r+2])).flat()];
 /* Exact local overlap with every valid combination of 0–2 melds and 0–1 pair.
@@ -2175,7 +2224,7 @@ function finishDraw(){if(dialogPaused)closeDialog();S.phase='result';S.results=[
 function advanceNoCall(){S.turn=next(S.last.from);S.phase='draw';S.pending=null}
 function schedule(fn,delay=550){const token=serial;clearTimeout(restartTimer);restartTimer=setTimeout(()=>{if(token!==serial||!S)return;fn()},delay)}
 function step(){if(!S)return;if(S.phase==='draw'){if(!takeDraw()){presentPlusResult();return}render()}if(S.phase!=='turn')return;if(S.turn===0){if(dialogPaused)closeDialog();const p=S.players[0],win=p.drawn!==null&&complete(p.hand,p.melds);if(autoWin&&win){finishWin([0],true);return}if(p.reach&&!win&&p.drawn!==null)schedule(()=>{if(S?.turn===0&&S.phase==='turn'&&S.players[0].reach){if(dialogPaused)closeDialog();reachSkipped=true;tsumoSkipped=true;humanDiscard(S.players[0].hand.length-1)}},850);return}const p=S.players[S.turn];if(p.drawn!==null&&complete(p.hand,p.melds)){finishWin([S.turn],true);return}let plan=p.reach?{i:p.hand.length-1,w:[]}:discardPlan(p.hand,p.melds);const reach=!p.reach&&!p.melds.length&&p.score>=1000&&plan.w.length>0&&S.deck.length>=4;applyDiscard(plan.i,reach);render();schedule(resolveReactions,reach?1800:420)}
-function humanDiscard(i){if(!S||S.phase!=='turn'||S.turn!==0||dialogPaused)return;let p=S.players[0];if(S.declare&&!reachOptions(p).includes(i))return;if(p.reach&&i!==p.hand.length-1)return;const riichi=S.declare;if(!applyDiscard(i,riichi))return;render();schedule(resolveReactions,riichi?1800:180)}
+function humanDiscard(i){if(!S||S.phase!=='turn'||S.turn!==0||dialogPaused)return;inspectedTile=-1;waitHold=null;let p=S.players[0];if(S.declare&&!reachOptions(p).includes(i))return;if(p.reach&&i!==p.hand.length-1)return;const riichi=S.declare;if(!applyDiscard(i,riichi))return;render();schedule(resolveReactions,riichi?1800:180)}
 function resolveReactions(){if(!S||S.phase!=='react')return;const {rons,pons}=reactions();if(rons.length&&!S.multi&&rons[0]!==0){finishWin(rons.slice(0,1),false);return}if(rons.includes(0)&&autoWin){finishWin(acceptedWinners(rons),false);return}if(rons.includes(0)){if(dialogPaused)closeDialog();S.pending={kind:'ron',rons,pons};S.phase='decision';render();return}if(rons.length){finishWin(acceptedWinners(rons),false);return}resolvePon(pons)}
 function resolvePon(pons){if(pons.includes(0)){if(dialogPaused)closeDialog();S.pending={kind:'pon',pons};S.phase='decision';render();return}let i=pons.find(cpuWantsPon);if(i!==undefined){presentPon(i)}else{advanceNoCall();render();schedule(step,350)}}
 function decision(yes){if(S?.phase!=='decision')return;const p=S.pending;if(p.kind==='ron'){if(!yes&&S.furiten)S.players[0].furitenPassed=true;let winners=acceptedWinners(p.rons.filter(i=>i!==0||yes));S.phase='react';S.pending=null;if(winners.length)finishWin(winners,false);else resolvePon(p.pons)}else{S.phase='react';S.pending=null;if(yes){presentPon(0)}else resolvePon(p.pons.filter(i=>i!==0))}}
@@ -2245,7 +2294,7 @@ function clearRonBeam(){const e=$('ronbeam');e.innerHTML='';e.className='';docum
 function seatElement(i){return $(i===0?'self-seat':['top','left','right'][seatPositions().indexOf(i)])?.querySelector('.avatar')}
 function playRonBeam(from,wins,audible=true){clearRonBeam();let source=document.querySelector('#plane .tile.last');if(!source)return;seatElement(from)?.classList.add('ron-origin');source.classList.add('win-tile');wins.forEach(({i})=>seatElement(i)?.classList.add('ron-target'));let r=(source.querySelector('.river-face')||source).getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,w=innerWidth,h=innerHeight,e=$('ronbeam');let line='M'+x+' -40 L'+x+' '+y;e.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" width="100%" height="100%"><defs><filter id="beamglow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="5"/></filter></defs><g class="beam-strike" style="--delay:0ms"><path class="beam-aura" d="'+line+'"/><path class="beam-core" pathLength="1" d="'+line+'"/><circle class="beam-hit" cx="'+x+'" cy="'+y+'" r="24"/><circle class="beam-source" cx="'+x+'" cy="'+y+'" r="12" style="animation-delay:180ms"/></g></svg>';e.className='strike';if(audible)audio?.play('ron-beam')}
 function revealWinHands(audible=true){if(S?.phase!=='result'||!S.results.length)return;winHandsRevealed=true;$('table').classList.add('revealing');for(const [key,i] of [['own',0],...['top','left','right'].map((k,j)=>[k,seatPositions()[j]])])if(i!==null&&winnerHand(i))paintStandingHand($('backs-'+key),i,true);resizeGame(true);if(audible)audio?.play('reveal');resultLater(()=>showPlusRoleCutins(0,audible),2400)}
-function presentPon(i){if(!applyPon(i))return;selected=-1;tsumoSkipped=false;reachSkipped=false;waitShown=false;render();plusFlash('ポン！',i);schedule(()=>{clearFlash();S.phase='turn';render();step()},1650)}
+function presentPon(i){if(!applyPon(i))return;selected=-1;waitHold=null;tsumoSkipped=false;reachSkipped=false;waitShown=false;render();plusFlash('ポン！',i);schedule(()=>{clearFlash();S.phase='turn';render();step()},1650)}
 function visibleCounts(){
  const known=counts(S.players[0].hand);if(validTile(S.dora))known[S.dora]++;
  for(const p of S.players){for(const x of p.river)if(!x.called)known[x.t]++;for(const g of p.melds)for(const t of g)known[t]++}
@@ -2257,7 +2306,7 @@ function startRound(round,scores,pot=0,continuation=null){
  const rosterScores=scores||Array(matchSettings.count).fill(25000);
  S=newState(rosterScores,round,pot);Object.assign(S,{length:matchSettings.length,multi:matchSettings.multi,furiten:matchSettings.furiten,limit:matchSettings.limit,dealer:continuation?.dealer??Math.floor(Math.random()*rosterScores.length),honba:continuation?.honba??0,before:rosterScores.slice()});S.turn=S.dealer;reserveMs=S.limit>=60?0:20000;S.dealStep=0;S.phase=continuation?'dealing':'intro';
  const dealer=S.players[S.turn];dealer.drawn=S.deck.pop();dealer.hand.push(dealer.drawn);
- selected=-1;tsumoSkipped=false;reachSkipped=false;waitShown=false;winHandsRevealed=false;dialogPaused=false;closeDialog();$('table').classList.remove('revealing','winhold');$('dora-hud').dataset.dora='';
+ selected=-1;inspectedTile=-1;waitHold=null;tsumoSkipped=false;reachSkipped=false;waitShown=false;winHandsRevealed=false;dialogPaused=false;closeDialog();$('table').classList.remove('revealing','winhold');$('dora-hud').dataset.dora='';
  syncViewportVars();if(!continuation){document.body.classList.add('plus-booting');showPlusIntro();warmOpeningCandidates()}else beginDeal()
 }
 let introAudioPlayed=false;
@@ -2293,13 +2342,19 @@ function sortOpeningHands(){
 }
 function getMode(){if(!S||S.phase==='result')return '';if(S.pending)return S.pending.kind;if(S.phase!=='turn'||S.turn!==0)return '';if(!tsumoSkipped&&S.players[0].drawn!==null&&complete(S.players[0].hand,S.players[0].melds))return 'tsumo';if(!S.declare&&!reachSkipped&&S.deck.length>=4&&reachOptions(S.players[0]).length)return 'reach';return ''}
 function canDiscard(i,mode){const p=S?.players[0];return !!p&&S.turn===0&&S.phase==='turn'&&!dialogPaused&&!(mode===undefined?getMode():mode)&&i>=0&&i<p.hand.length&&(!p.reach||i===p.hand.length-1)&&(!S.declare||reachOptions(p).includes(i))}
-function tryDiscard(i){if(!canDiscard(i))return;selected=-1;waitShown=false;tsumoSkipped=false;reachSkipped=false;humanDiscard(i)}
+function tryDiscard(i){if(!canDiscard(i))return;selected=-1;inspectedTile=-1;waitHold=null;waitShown=false;tsumoSkipped=false;reachSkipped=false;humanDiscard(i)}
 function choose(i){
- if(!canDiscard(i))return;
+ if(!canInspectPlus()||!Number.isInteger(i)||!validTile(S.players[0].hand[i]))return;
+ inspectedTile=S.players[0].hand[i];
+ if(!canDiscard(i)){audio?.play('select');highlightDiscards();return}
  if(selected===i||S.players[0].reach){tryDiscard(i);return}
  selected=i;audio?.play('select');
  // Selection changes only emphasis and suggestions. No full table render.
  paintSelection();paintCandidates();paintWait()
+}
+function inspectPon(t){
+ if(!canInspectPlus()||!validTile(t))return;
+ inspectedTile=t;selected=-1;audio?.play('select');paintSelection();paintCandidates();paintWait()
 }
 function paintSelection(){
  for(const el of $('handrow').querySelectorAll('.handtile[data-i]'))el.classList.toggle('selected',Number(el.dataset.i)===selected);
@@ -2326,14 +2381,48 @@ function paintDecision(mode=getMode()){const el=$('decision'),shown=mode||S.decl
 }
 $('decision').onclick=e=>{const b=e.target.closest('[data-act]');if(b)act(b.dataset.act)};
 function toggleAuto(){if(presenting())return;autoWin=!autoWin;if(autoWin&&getMode()==='ron'){decision(true);return}if(autoWin&&getMode()==='tsumo'){finishWin([0],true);return}render()}
-function waiting(){const p=S.players[0];if(S.phase==='result')return [];if(S.turn===0&&S.phase==='turn'&&p.hand.length+p.melds.length*3===8){if(p.reach)return waitTiles(p.hand.slice(0,-1),p.melds);if(selected>=0)return waitTiles(p.hand.filter((_,j)=>j!==selected),p.melds);if(S.declare){let all=reachOptions(p).map(i=>waitTiles(p.hand.filter((_,j)=>j!==i),p.melds)),sig=x=>x.join(',');if(all.length&&all.every(x=>sig(x)===sig(all[0])))return all[0]}return []}return waitTiles(p.hand,p.melds)}
-function paintWait(){
- const w=['intro','dealing','sorting','ready'].includes(S.phase)?[]:waiting(),b=$('wait-button'),wb=$('waitbox');
- const p=S.players[0],blocked=S.furiten&&(p.furitenPassed||p.river.some(x=>w.includes(x.t))),available=w.length?visibleCounts():[];
- b.disabled=!w.length;b.title=w.length?'待ち牌：'+w.map(t=>faceTitle(t)).join('、')+(blocked?'（フリテン・ロン不可）':''):'待ち牌なし';
- patchHTML(wb,w.length?'<div class="wait-strip"><span class="wait-label">'+(blocked?'フリテン':'待ち牌')+'</span>'+w.map(t=>'<span class="waitchip">'+tile(t,'dora-wait')+'<small>残り '+available[t]+'枚</small></span>').join('')+'</div>':'');
- wb.classList.toggle('hide',!w.length||!waitShown&&!S.declare)
+function waiting(){
+ const p=S.players[0];if(openingStatus()||S.phase==='result')return [];
+ if(p.hand.length+p.melds.length*3!==WIN_SIZE)return waitTiles(p.hand,p.melds);
+ const options=tenpaiDiscards(p);
+ if(p.reach)return options[p.hand.length-1]||[];
+ if(S.turn!==0||S.phase!=='turn')return [];
+ if(selected>=0)return options[selected]||[];
+ const nonempty=options.filter(w=>w.length);
+ if(nonempty.length&&nonempty.every(w=>w.join(',')===nonempty[0].join(',')))return nonempty[0];
+ // If the new draw can be discarded without breaking tenpai, preview the
+ // original wait set on demand; otherwise the individual safe tile shows it.
+ return options[p.hand.length-1]||[]
 }
+function paintWait(){
+ const p=S.players[0],active=!openingStatus()&&S.phase!=='result',my=active&&S.phase==='turn'&&S.turn===0;
+ const options=active?tenpaiDiscards(p):[],safe=options.some(w=>w.length>0),standing=active&&p.hand.length+p.melds.length*3===REST_SIZE&&waitTiles(p.hand,p.melds).length>0;
+ const badge=$('tenpai-badge'),hint=$('hint'),w=active?waiting():[],b=$('wait-button'),wb=$('waitbox');
+ if(badge){badge.hidden=!(safe||standing||active&&p.reach);badge.textContent='テンパイ';badge.title=my&&safe?'光っている牌を捨てるとテンパイを維持':'待ち牌が揃えば和了できます'}
+ for(const el of $('handrow').querySelectorAll('.handtile[data-i]')){
+  const i=Number(el.dataset.i);el.classList.toggle('tenpai-safe',my&&safe&&!!options[i]?.length&&(!p.reach||i===p.hand.length-1));
+  el.classList.toggle('tenpai-break',my&&safe&&!options[i]?.length&&!p.reach)
+ }
+ const warning=my&&safe&&selected>=0&&!options[selected]?.length;
+ if(hint){const original=hint.dataset.original??(hint.dataset.original=hint.textContent);
+  const msg=warning?'テンパイが崩れる牌':my&&safe&&!p.reach&&!S.declare&&!getMode()?'光る牌でテンパイ維持':original;
+  patchText(hint,msg);hint.title=msg;hint.classList.toggle('tenpai-warning',warning)
+ }
+ const blocked=S.furiten&&(p.furitenPassed||p.river.some(x=>w.includes(x.t))||(my&&selected>=0&&w.includes(p.hand[selected]))),available=w.length?visibleCounts():[];
+ b.disabled=!w.length;b.title=w.length?'押している間だけ待ち牌を表示：'+w.map(t=>faceTitle(t)).join('、')+(blocked?'（フリテン・ロン不可）':''):safe?'維持できる牌を選択すると待ち牌を表示':'待ち牌なし';
+ patchHTML(wb,w.length?'<div class="wait-strip"><span class="wait-label">'+(blocked?'フリテン':'待ち牌')+'</span>'+w.map(t=>'<span class="waitchip">'+tile(t,'dora-wait')+'<small>残り '+available[t]+'枚</small></span>').join('')+'</div>':'');
+ const autoPreview=my&&selected>=0&&!!options[selected]?.length||S.declare&&w.length>0;
+ wb.classList.toggle('hide',!w.length||!waitShown&&!autoPreview)
+}
+function beginPlusWait(input){if(waitHold!==null||$('wait-button')?.disabled!==false||!S)return;waitHold=input;waitShown=true;paintWait()}
+function endPlusWait(input){if(input!==undefined&&waitHold!==input)return;waitHold=null;waitShown=false;if(S&&$('wait-button'))paintWait()}
+document.addEventListener('pointerdown',e=>{if(e.button===0&&e.target.closest?.('#wait-button'))beginPlusWait(e.pointerId)});
+for(const type of ['pointerup','pointercancel'])document.addEventListener(type,e=>{if(waitHold===e.pointerId)endPlusWait(e.pointerId)},true);
+document.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&e.target.closest?.('#wait-button')){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)beginPlusWait(e.key)}},true);
+document.addEventListener('keyup',e=>{if(waitHold===e.key)endPlusWait(e.key)},true);
+document.addEventListener('focusout',e=>{if(typeof waitHold==='string'&&e.target.closest?.('#wait-button'))endPlusWait()});
+window.addEventListener('blur',()=>endPlusWait());
+document.addEventListener('visibilitychange',()=>{if(document.hidden)endPlusWait()});
 const completionCache=new Map();
 function roleTargets(melds){const key=melds.map(g=>g.join(',')).sort().join('|');if(completionCache.has(key))return completionCache.get(key);const out=[],a=counts(melds.flat()),need=Array(TILE_TYPES).fill(0),j=2-melds.length;
  function rec(start,gs){if(gs.length===j){for(let t=0;t<TILE_TYPES;t++)if(a[t]<=COPIES-2){need[t]+=2;out.push({need:need.flatMap((n,i)=>n?[[i,n]]:[]),roles:groupRoles([...melds,...gs,[t,t]])});need[t]-=2}return}
@@ -2354,7 +2443,7 @@ function clockParts(now=Date.now()){const r=clockRun,elapsed=r?Math.max(0,now-r.
 function stopClock(){clearTimeout(turnTimer);turnTimer=null;if(clockRun){reserveMs=Math.max(0,clockRun.reserve-Math.max(0,Date.now()-clockRun.start-clockRun.limit));clockRun=null}}
 function showBoardClock(c=clockParts()){const e=$('boardclock');if(!e)return;const on=!!clockRun;e.classList.toggle('hide',!on);e.classList.toggle('urgent',on&&!c.extra&&c.base<=5);e.classList.toggle('reserve-active',on&&c.extra);e.classList.toggle('reserve-urgent',on&&c.extra&&c.reserve<=5);patchText(e.querySelector('b'),c.base);patchText($('reserveclock'),c.reserve);const label='残り'+c.base+'秒、予備'+c.reserve+'秒';if(e.getAttribute('aria-label')!==label)e.setAttribute('aria-label',label)}
 function clockKey(){return !S?null:S.phase==='decision'&&S.pending?S.pending:S.phase==='turn'&&S.turn===0?'turn':null}
-function expireTurn(){if(dialogPaused)closeDialog();if(S?.phase==='decision'){decision(false);return}if(S?.phase!=='turn'||S.turn!==0)return;const p=S.players[0];reachSkipped=true;tsumoSkipped=true;let index=S.declare?reachOptions(p)[0]:p.hand.length-1;if(index===undefined){S.declare=false;index=p.hand.length-1}humanDiscard(index)}
+function expireTurn(){if(dialogPaused)closeDialog();if(S?.phase==='decision'){decision(false);return}if(S?.phase!=='turn'||S.turn!==0)return;const p=S.players[0];reachSkipped=true;tsumoSkipped=true;let index=S.declare?reachOptions(p)[0]:preferredDiscard(p);if(index===undefined){S.declare=false;index=preferredDiscard(p)}selected=-1;inspectedTile=-1;waitHold=null;waitShown=false;humanDiscard(index)}
 function syncClock(){const key=clockKey();if(!key){stopClock();showBoardClock();return}if(clockRun?.key===key)return;stopClock();const run={key,start:Date.now(),limit:S.limit*1000,reserve:reserveMs,seen:new Set()};clockRun=run;const ref=S;function tick(){if(clockRun!==run||S!==ref||clockKey()!==key)return;const c=clockParts();showBoardClock(c);const cue=c.expired?'end':c.extra?(c.reserve>0&&c.reserve<=5?'reserve:'+c.reserve:null):(c.base>0&&c.base<=5?'base:'+c.base:null);if(cue&&!run.seen.has(cue)){run.seen.add(cue);audio?.play(cue==='end'?'clock-end':'clock')}if(c.expired){stopClock();showBoardClock();expireTurn();return}turnTimer=setTimeout(tick,100)}tick()}
 
 function render(){if(!S)return;audio?.sync();const p=S.players[0],my=S.turn===0&&S.phase==='turn',mode=getMode();
@@ -2363,16 +2452,16 @@ function render(){if(!S)return;audio?.sync();const p=S.players[0],my=S.turn===0&
  patchText($('wall'),visibleWallCount());patchText($('pot'),'供託 '+formatPoints(S.pot));patchText($('status'),S.phase==='result'?'上がり・精算中':openingStatus()|| (S.pending?S.pending.kind==='ron'?'ロンできます！':'ポンできます！':S.phase==='react'?'判定中':S.players[S.turn].name+' の手番'));paintDora();
  let scoreChanged=false;for(const [id,i] of ['top','left','right'].map((k,j)=>[k,seatPositions()[j]])){const el=$(id);el.style.display=i===null?'none':'';el.className='seat '+(id==='top'?'':'side ')+(S.turn===i&&S.phase!=='result'?'active':'');scoreChanged=patchHTML(el,i===null?'':seatInfo(S.players[i],i))||scoreChanged}
  $('game').style.setProperty('--dora-offset',-(Date.now()%5000)+'ms');
- patchHTML($('actions'),'<div class="action-info"><span class="hint" id="hint">'+(openingStatus()|| (mode==='ron'?'ロン／スキップを選択':mode==='pon'?'ポン／スキップを選択':mode==='tsumo'?'ツモ／スキップを選択':mode==='reach'?'リーチ／スキップを選択':S.declare?'リーチ：光っている牌を選択して打牌':p.reach?'リーチ中':my?'牌を選択して打牌':'相手の手番'))+'</span></div><div class="game-controls"><button type="button" class="auto-win" aria-pressed="'+autoWin+'" id="auto-win">自動和了 <b>'+(autoWin?'ON':'OFF')+'</b></button><button type="button" id="wait-button" class="wait-open" disabled>待ち牌</button></div>');
- $('auto-win').onclick=toggleAuto;$('wait-button').onclick=()=>{waitShown=!waitShown;paintWait()};
+ patchHTML($('actions'),'<div class="action-info"><span id="tenpai-badge" hidden>テンパイ</span><span class="hint" id="hint">'+(openingStatus()|| (mode==='ron'?'ロン／スキップを選択':mode==='pon'?'ポン／スキップを選択':mode==='tsumo'?'ツモ／スキップを選択':mode==='reach'?'リーチ／スキップを選択':S.declare?'リーチ：光っている牌を選択して打牌':p.reach?'リーチ中':my?'牌を選択して打牌':'相手の手番'))+'</span></div><div class="game-controls"><button type="button" class="auto-win" aria-pressed="'+autoWin+'" id="auto-win">自動和了 <b>'+(autoWin?'ON':'OFF')+'</b></button><button type="button" id="wait-button" class="wait-open" disabled>待ち牌</button></div>');
+ $('auto-win').onclick=toggleAuto;
  const row=$('handrow');let seat=$('self-seat');
  if(!seat){seat=document.createElement('div');seat.id='self-seat';seat.className='mine seat';row.prepend(seat)}
  scoreChanged=patchHTML(seat,seatInfo(p,0))||scoreChanged;
  row.classList.toggle('reserve-draw-slot',p.hand.length+p.melds.length*3===7);row.classList.toggle('locked',!!mode);row.classList.toggle('has-pon',p.melds.length>0);
  const marks=p.hand.map((t,i)=>{
   const allowed=canDiscard(i,mode);
-  return tile(t,'handtile '+dealHidden(i)+' '+(p.drawn!==null&&i===p.hand.length-1?'drawn ':'')+(my&&!mode?(allowed?S.declare?'can ':'':'dim '):''),'data-i="'+i+'" tabindex="'+(allowed?0:-1)+'" role="button" aria-disabled="'+!allowed+'"')
- }).concat(p.melds.map((g,j)=>ownPonMarkup(p,g,j)));
+  return tile(t,'handtile '+dealHidden(i)+' '+(p.drawn!==null&&i===p.hand.length-1?'drawn ':'')+(p.hand.length+p.melds.length*3===WIN_SIZE&&i===p.hand.length-1?'plus-final-slot ':'')+(my&&!mode?(allowed?S.declare?'can ':'':'dim '):''),'data-i="'+i+'" data-discardable="'+allowed+'" tabindex="'+(canInspectPlus()?0:-1)+'" role="button" aria-disabled="'+!canInspectPlus()+'"')
+ }).concat(p.melds.map((g,j)=>ownPonMarkup(p,g,j)).reverse());
  patchChildren(row,marks,seat);
  for(const el of row.querySelectorAll('.handtile[data-i]')){
   if(el.onpointerdown)continue;
@@ -2380,6 +2469,7 @@ function render(){if(!S)return;audio?.sync();const p=S.players[0],my=S.turn===0&
   el.onpointerup=e=>{const i=Number(el.dataset.i);if(y-e.clientY>18)tryDiscard(i);else choose(i)};
   el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(Number(el.dataset.i))}}
  }
+ row.querySelectorAll('.plus-meld[data-tile]').forEach(el=>{if(!el.onpointerup)el.onpointerup=()=>inspectPon(Number(el.dataset.tile))});
  paintDecision(mode);paintCandidates();paintRivers();paintSelection();paintWait();resizeGame(false,scoreChanged);syncClock();
 }
 function openDialog(html,view='plus-info'){dialogPaused=true;$('overlay').classList.toggle('intro-overlay',view==='intro');$('overlay').classList.toggle('role-cutin-overlay',view==='role-cutin');$('panel').dataset.view=view;$('panel').innerHTML=html;$('overlay').dataset.view=view;$('overlay').classList.remove('hide');$('panel').scrollTop=0}
@@ -2396,7 +2486,7 @@ function openGameSettings(){if(presenting())return;openDialog('<div class="compa
 function openPlusAudio(){if(!audio)return;openDialog(audio.markup(),'plus-audio');audio.update()}
 function closePlusAudio(){openGameSettings()}
 function confirmExit(){openDialog('<h2>対局を終了する？</h2><p>現在の対局は保存されません。</p><button class="red" onclick="goHome()">タイトルへ戻る</button><button class="gold" onclick="closeDialog()">対局に戻る</button>')}
-function goHome(){serial++;clearTimeout(restartTimer);audio?.stop();stopClock();if(window.bodojanAudioHost){window.bodojanAudioHost.leavePlusHostedMatch(window);return}location.href='./?v=052'}
+function goHome(){serial++;clearTimeout(restartTimer);audio?.stop();stopClock();if(window.bodojanAudioHost){window.bodojanAudioHost.leavePlusHostedMatch(window);return}location.href='./?v=053'}
 // The original game's detail sheet: title/points, condition, completion
 // example, and a return button. In Plus the example uses the current
 // candidate search, including existing calls, rather than an unrelated hand.
@@ -2489,4 +2579,4 @@ document.addEventListener('keydown',()=>audio?.gesture(),{once:true,capture:true
 window.syncBodojanTitleEntryReady=playIntroSE;window.onBodojanAudioReady=playIntroSE;
 if(new URLSearchParams(location.search).get('online')!=='1')startRound(0);
 
-</script><script src="../../../online/config.js"></script><script src="./online.js?v=052"></script><script type="module" src="../game-audio.mjs?v=96"></script><script type="module" src="../bgm.mjs?v=94"></script></body></html>
+</script><script src="../../../online/config.js"></script><script src="./online.js?v=053"></script><script type="module" src="../game-audio.mjs?v=96"></script><script type="module" src="../bgm.mjs?v=94"></script></body></html>

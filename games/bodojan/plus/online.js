@@ -95,7 +95,7 @@ function receive(nextRoom){
  g=v;offset=v.serverNow-Date.now();busy=false;message('');
  if(v.phase==='setup'){if(!cvSent){cvSent=true;const cv=window.bodojanAudioSettings?.()?.cv;if(cv&&cv!==v.players.find(p=>p.id===session.id)?.cv)send('cv',{cv},false)}setup();resync=false;return}
  if(!changed){updateClock();if(v.phase==='result')updateResultButtons();return}
- clearTimers();serial++;const before=S;S=mapState(v);if(!S){goLobby();return}selected=-1;tsumoSkipped=false;reachSkipped=false;waitShown=false;
+ clearTimers();serial++;const before=S;S=mapState(v);if(!S){goLobby();return}selected=-1;waitHold=null;if(!prev||prev.serial!==v.serial||!S.players[0].hand.includes(inspectedTile)&&!S.players[0].melds.flat().includes(inspectedTile))inspectedTile=-1;tsumoSkipped=false;reachSkipped=false;waitShown=false;
  if(v.phase!=='result'){closeDialog();clearFlash();clearRonBeam();document.querySelectorAll('#plane .win-tile').forEach(el=>el.classList.remove('win-tile'));winHandsRevealed=false;$('table').classList.remove('revealing','winhold');resultKey=''}
  if(v.phase==='result'){if(wasResync)resultKey='';presentResult(v,!!prev&&!wasResync);resync=false;return}
  resync=false;syncViewportVars();render();if(v.phase==='opening')warmOpeningCandidates();

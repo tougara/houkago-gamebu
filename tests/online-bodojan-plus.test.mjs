@@ -121,3 +121,12 @@ test('Plus automatic tile selection minimizes avatar overlap for every 2–4 per
  const results=new Set(Array.from({length:20},()=>p.randomPicks([0,1,2,3],rng).join(',')));
  assert(results.size>1);
 });
+
+test('human timeout after Pon defaults to a discard that keeps tenpai when available',()=>{
+ const g=start(4,{limit:5});const p=g.players[0];
+ g.phase='turn';g.turn=0;g.phaseStart=10000;g.deadline=35000;
+ p.hand=[0,1,3,7,7];p.melds=[[21,21,21]];p.meldSources=[1];p.drawn=null;p.reach=false;
+ assert.equal(waitTiles(p.hand.slice(0,-1),p.melds).length,0);
+ assert(advance(g,g.deadline));
+ assert.equal(g.phase,'resolve');assert.ok(waitTiles(p.hand,p.melds).length>0);
+});
