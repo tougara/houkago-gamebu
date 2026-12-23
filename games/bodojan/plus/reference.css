@@ -12,7 +12,7 @@
 .pr-tabs button{white-space:nowrap;padding:8px 1px;min-height:40px;font-size:clamp(10px,3.3vw,14px);letter-spacing:-.02em}
 .pr-screen button[aria-selected="true"],.pr-screen button[aria-pressed="true"]{background:var(--pr-accent);color:#fff;border-color:var(--pr-accent);font-weight:850}
 #panel[data-view="plus-reference"] .pr-screen button[aria-selected="true"],#panel[data-view="plus-reference"] .pr-screen button[aria-pressed="true"]{color:#103540}
-.pr-scroll{display:grid;align-content:start;gap:8px;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:1px 2px 4px;scrollbar-width:thin}
+.pr-scroll{display:grid;grid-auto-rows:max-content;align-content:start;gap:8px;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:1px 2px 4px;scrollbar-width:thin}
 .pr-card{min-width:0;border:1px solid var(--pr-edge);border-radius:10px;background:var(--pr-card);padding:clamp(9px,2.6vw,15px);overflow:hidden}
 .pr-screen .pr-card h3{display:flex;justify-content:space-between;align-items:center;gap:5px;margin:0 0 6px;color:var(--pr-ink);font-size:clamp(15px,4.3vw,20px);line-height:1.3;font-weight:800}
 .pr-card h3 strong{color:var(--pr-accent);white-space:nowrap;font-size:.95em}
@@ -51,7 +51,7 @@
 /* Match the original audio panel: fixed heading / footer, scrolling rows. */
 #dialog.plus-audio-dialog,#panel[data-view="plus-audio"]{width:min(95vw,680px);max-height:calc(100dvh - 20px);padding:clamp(12px,3vw,22px);gap:10px}
 :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-head h2{font-size:clamp(20px,6vw,29px);line-height:1.2}
-:is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-scroll{grid-template-columns:1fr;gap:8px;overflow:auto;align-content:start}
+:is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-scroll{grid-auto-rows:max-content;grid-template-columns:1fr;gap:8px;overflow:auto;align-content:start}
 :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) :is(.plus-audio-row,.plus-audio-cv,.plus-audio-switches>div){padding:9px;gap:6px}
 :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-cv{grid-template-columns:auto minmax(0,1fr) 42px;grid-template-rows:auto;align-items:stretch}
 :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-cv label{align-self:center}
