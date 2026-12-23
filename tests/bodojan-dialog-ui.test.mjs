@@ -27,7 +27,7 @@ test('online host can stop a match, guest cannot, and notice is safely escaped',
  assert.equal(d.keepOnlineDialog('plus-reference',{sameRound:false,ownDecision:false,resync:false}),false);
 });
 test('production series load shared confirmation, title full-screen and fixed role filters',()=>{
- for(const h of [file('index.html'),file('plus/play.html')]){assert.match(h,/dialog-ui\.js\?v=1/);assert.match(h,/BodojanDialogs\.exitMarkup\('cpu'\)/)}
+ for(const h of [file('index.html'),file('plus/play.html')]){assert.match(h,/dialog-ui\.js\?v=\d+/);assert.match(h,/BodojanDialogs\.exitMarkup\('cpu'\)/)}
  assert.doesNotMatch(file('index.html'),/!confirm\('対局を終了/);
  for(const f of ['online-mode.js','plus/online.js']){const h=file(f);assert.match(h,/BodojanDialogs\.onlineMenu\(/);assert.match(h,/BodojanDialogs\.exitMarkup\(mode\)/)}
  assert.match(file('settings-ui.css'),/#panel\[data-view="home"\]\{width:100%/);

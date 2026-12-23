@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import fs from 'node:fs';
+const context=vm.createContext({});
+vm.runInContext(fs.readFileSync(new URL('../games/bodojan/result-detail.js',import.meta.url),'utf8'),context);
+const make=props=>context.BodojanResultDetail.panel({avatar:'',name:'<CPU>',character:'A',groups:[[0,0,0],[0,1,2],[3,3]],openGroups:1,winningTile:0,dora:3,drawLabel:'ロン',rows:[['基本の和了',1000],['ドラ×2',600]],amount:1600,pot:2000,format:n=>n.toLocaleString('en-US'),tile:t=>'<i data-id="'+t+'"></i>',...props});
+test('shared result displays all scores, tiles, and deposit-inclusive gain without markup injection',()=>{
+ const html=make();
+ assert.match(html,/&lt;CPU&gt;/);
+ assert.match(html,/基本の和了/);assert.match(html,/ドラ×2/);assert.match(html,/獲得点（供託込み）/);assert.match(html,/3,600/);
+ assert.equal((html.match(/class="rd-tile/g)||[]).length,9); // hand container + eight tiles
+ assert.equal((html.match(/rd-winning/g)||[]).length,1);
+ assert.doesNotMatch(html.split('class="rd-group rd-open"')[1].split('class="rd-group"')[0],/rd-winning/);
+ assert.match(html,/rd-dora/);
+});
+test('missing winning tile and no deposit do not fabricate extra information',()=>{
+ const html=make({winningTile:null,dora:null,pot:0});
+ assert.doesNotMatch(html,/rd-winning|rd-key|rd-dora|供託/);
+ assert.match(html,/1,600/);
+});

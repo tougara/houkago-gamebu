@@ -70,7 +70,7 @@ test('real room dispatcher selects isolated Plus engine; socket views and alarm 
  await object.webSocketMessage(host,JSON.stringify({type:'bodojan-start'}));assert.equal(object.room.bodojan.phase,'setup');
  const g=object.room.bodojan;await object.webSocketMessage(host,JSON.stringify({type:'bodojan-action',action:'begin',stamp:g.stamp}));assert.equal(g.phase,'opening');assert.equal(storage.alarm,g.deadline);
  for(const s of sockets){const v=s.events.at(-1).room.bodojan;assert.equal(v.players.filter(p=>'hand'in p).length,1);assert.equal(v.wallCount,100-1-7*4-1)}
- const health=await (await service.fetch(new Request('https://api.test/api/health'),{})).json();assert(health.bodojanPlus);assert.equal(health.bodojanPlusRules,2);
+ const health=await (await service.fetch(new Request('https://api.test/api/health'),{})).json();assert(health.bodojanPlus);assert.equal(health.bodojanPlusRules,3);
 });
 
 // Reference examples use the same tile IDs and winning-hand rules as the engine.
@@ -160,4 +160,48 @@ test('old six manual selections keep their six choices and add an unused color, 
  assert.deepEqual(Array.from(extended.slice(0,6)),old);
  assert(p.validPicks(extended));assert.equal(new Set(extended.map(i=>C[i])).size,7);
  assert(![6,7,8,9].includes(extended[6]));
+});
+
+test('optional open-yaku mode rejects shape-only ron and tsumo, even with dora, but permits real yaku',async()=>{
+ const {roleScore}=await import('../worker/src/bodojan-plus-engine.js');
+ const melds=[[2,2,2]],hand=[8,9,15,15],p={melds,reach:false};
+ assert.deepEqual(waitTiles(hand,melds),[7,10]);
+ assert.deepEqual(waitTiles(hand,melds,25,true),[10]);
+ assert(complete([...hand,7],melds));assert(!complete([...hand,7],melds,true));
+ assert.equal(roleScore(p,[...hand,7],true,15,true),null);
+ assert(roleScore(p,[...hand,7],true,15,false).roles.some(([n])=>n==='ドラ×2'));
+ assert(roleScore(p,[...hand,10],false,15,true).roles.some(([n])=>n==='中の数字'));
+ assert(complete([0,1,2,7,8,9,21,21],[],true),'closed hands retain the introductory rule');
+ assert(complete([7,8,9,14,14],[[21,21,21]],true),'character Pon guarantees a role');
+ assert(complete([7,7],[[2,2,2],[9,9,9]],true),'two Pon groups guarantee 対々和');
+ for(const requireYaku of [false,true]){
+  const g=start(4,{requireYaku});g.turn=0;g.phase='turn';g.phaseStart=10000;g.deadline=45000;g.dora=15;
+  g.players[0].melds=melds;g.players[0].meldSources=[1];g.players[0].hand=[...hand,7];g.players[0].drawn=7;
+  assert.equal(act(g,0,'tsumo'),!requireYaku);
+  if(requireYaku){assert.equal(g.phase,'turn');g.players[0].hand=[...hand,10];g.players[0].drawn=10;assert(act(g,0,'tsumo'));assert.equal(g.phase,'result');assert(g.results[0].roles.some(([n])=>n==='中の数字'))}
+  for(const t of [7,10]){
+   const r=start(4,{requireYaku});
+   r.turn=0;r.phase='turn';r.phaseStart=10000;r.deadline=45000;r.players.forEach((p,i)=>{p.hand=i===0?[...filler,t]:i===1?hand.slice():filler.slice();p.drawn=i===0?t:null;p.reach=false;p.melds=i===1?melds.map(x=>x.slice()):[];p.meldSources=i===1?[2]:[];p.river=[];p.furitenPassed=false;p.reserve=20000});
+   assert(act(r,0,'discard',{index:7,reach:false}));step(r);
+   const allowed=!requireYaku||t===10;assert.equal(view(r,'p1').myOffer,allowed?'ron':null);if(allowed)assert(act(r,1,'ron',{accept:true}));else assert(!act(r,1,'ron',{accept:true}));
+  }
+ }
+});
+test('open-yaku preference defaults off, validates host-only updates and preserves active/legacy settings',()=>{
+ const g=fresh();assert.equal(view(g,'p0').settings.requireYaku,false);
+ assert(!act(g,1,'settings',{settings:{...g.settings,requireYaku:true}}));
+ assert(!act(g,0,'settings',{settings:{...g.settings,requireYaku:'true'}}));
+ assert(act(g,0,'settings',{settings:{...g.settings,requireYaku:true}}));
+ assert.equal(view(g,'p1').settings.requireYaku,true);
+ const legacy={...g.settings};delete legacy.requireYaku;
+ assert(act(g,0,'settings',{settings:legacy}));assert.equal(g.settings.requireYaku,true);
+ assert(act(g,0,'begin'));assert(!act(g,0,'settings',{settings:{...g.settings,requireYaku:false}}));
+ delete g.settings.requireYaku;assert.equal(view(g,'p0').settings.requireYaku,false);
+});
+test('strict CPU-filled matches preserve tiles and scores and never settle a roleless open win',()=>{
+ for(let k=0;k<15;k++){
+  const n=2+k%3,g=fresh(2);assert(act(g,0,'settings',{settings:{...g.settings,seats:n,length:0,limit:5,requireYaku:true}}));assert(act(g,0,'begin'));
+  let loops=0;while(g.phase!=='result'&&loops++<1200){step(g);const live=g.wall.concat([g.dora],...g.players.map(p=>p.hand.concat(p.melds.flat(),p.river.filter(r=>!r.called).map(r=>r.t))));assert.equal(live.length,100);assert.equal(g.players.reduce((a,p)=>a+p.score,0)+g.pot,n*25000)}
+  assert.equal(g.phase,'result');for(const win of g.results)if(g.players[win.i].melds.length)assert(win.roles.some(([name])=>name!=='基本の和了'&&!name.startsWith('ドラ')));
+ }
 });

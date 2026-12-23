@@ -242,7 +242,7 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
   let socket=null;
   class Socket{static OPEN=1;constructor(){socket=this;this.readyState=1;this.sent=[]}send(x){this.sent.push(JSON.parse(x))}close(){}}
   const context={console,document:{getElementById:get,createElement:()=>new El(),body:Object.assign(new El(),{dataset:{}}),addEventListener(name,fn){listeners.set(name,fn)},querySelectorAll:queryTiles,querySelector:s=>s==='#plane .tile.last'?beamSource:s==='.header-brand'||s.startsWith('header button')?get(s):null},window:{addEventListener(){},HOUKAGO_ONLINE_API_URL:'https://example.com',BodojanBGM:{gesture(){},duck(){},setSettings(){}},BodojanSE:{stopVoice(){},playVoice:id=>audioLog.push(['voice',id]),play:(id,step,preview,voice)=>audioLog.push([id,step,voice]),stop(){},gesture(){audioReady=true},ready(){return audioReady}}},localStorage:{getItem(){return null}},sessionStorage:{getItem(k){return k==='houkago-online-session-v1'?JSON.stringify({code:'ABCD2345',id,token:'a'.repeat(64)}):storage.get(k)||null},setItem(k,v){storage.set(k,v)},removeItem(k){storage.delete(k)}},location:{search,replace(){}},URLSearchParams,WebSocket:Socket,matchMedia:()=>({matches:true}),setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},clearTimeout(){},setInterval:()=>1,clearInterval(){},innerWidth:688,innerHeight:294,confirm:()=>true};
-  vm.createContext(context);vm.runInContext(readFileSync(new URL('../games/bodojan/result-flow.js',import.meta.url),'utf8'),context);vm.runInContext(readFileSync(new URL('../games/bodojan/dialog-ui.js',import.meta.url),'utf8'),context);vm.runInContext(cpu,context);if(isOnline)vm.runInContext(online,context);vm.runInContext('sound=false',context);
+  vm.createContext(context);vm.runInContext(readFileSync(new URL('../games/bodojan/result-flow.js',import.meta.url),'utf8'),context);vm.runInContext(readFileSync(new URL('../games/bodojan/dialog-ui.js',import.meta.url),'utf8'),context);vm.runInContext(readFileSync(new URL('../games/bodojan/result-detail.js',import.meta.url),'utf8'),context);vm.runInContext(cpu,context);if(isOnline)vm.runInContext(online,context);vm.runInContext('sound=false',context);
   if(!search.includes('entryTest=1')){vm.runInContext("if($('titleGate'))enterTitle()",context);audioLog.length=0}
   const title=new El();title.closest=()=>title;
   return {audioLog,enableBeam(){beamSource=new El();beamSource.getBoundingClientRect=()=>({left:320,top:140,width:20,height:24})},disconnect(){socket.onclose({code:1006})},inspection(hand,river){handTiles=inspectionTiles(hand);riverTiles=inspectionTiles(river)},matches:()=>riverTiles.filter(el=>el.classSet.has('match-discard')).map(el=>+el.dataset.tile),inspected:()=>handTiles.filter(el=>el.classSet.has('inspect-color')).map(el=>+el.dataset.tile),tapTitle:()=>listeners.get('click')({target:title}),storage,get,run:expression=>vm.runInContext(expression,context),fireTimer(ms){const j=timers.findLastIndex(t=>t.ms===ms);assert.ok(j>=0,'missing timer '+ms);timers.splice(j,1)[0].fn()},send:(g,elapsed=g.phase==='result'?8000:0)=>socket.onmessage({data:JSON.stringify({type:'room',room:{code:'ABCD2345',phase:'bodojan',hostId:'p0',members:g.players.filter(p=>!p.cpu).map(p=>({id:p.id,name:p.name,connected:true})),bodojan:bodojanView(g,id,g.phaseStart+elapsed)}})}),sent:()=>socket.sent};
@@ -481,9 +481,9 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
    }
    preview.fireTimer(2400);
    assert.equal(preview.run('modal'),'result');
-   assert.ok(preview.get('panel').innerHTML.includes(preview.run('displayRoleName('+role+')')+'</div>'));
+   assert.ok(preview.get('panel').innerHTML.includes(preview.run('escapePlayerName(displayRoleName('+role+'))')+'</dt>'));
    assert.equal((preview.get('panel').innerHTML.match(/data-tile="/g)||[]).length,9);
-   assert.ok(preview.get('panel').innerHTML.includes(preview.run('rolePointText(roles['+role+'][1])')+' 点'));
+   assert.ok(preview.get('panel').innerHTML.includes(preview.run('rolePointText(roles['+role+'][1])')+'<small> 点</small>'));
    preview.run('showRoleTestMenu()');
   }
  }
@@ -511,7 +511,7 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  assert.equal(local.run('winHandsRevealed'),true);assert.equal(local.run('modal'),'');
  local.fireTimer(2400);assert.equal(local.run('modal'),'role-cutin');assert.match(local.get('panel').innerHTML,/影の右腕<\/strong>/);
  local.fireTimer(2400);assert.equal(local.run('modal'),'role-cutin');assert.match(local.get('panel').innerHTML,/悪魔の契約<\/strong>/);
- local.fireTimer(2400);assert.equal(local.run('modal'),'result');assert.match(local.get('panel').innerHTML,/影の右腕<\/div>/);assert.match(local.get('panel').innerHTML,/悪魔の契約<\/div>/);
+ local.fireTimer(2400);assert.equal(local.run('modal'),'result');assert.match(local.get('panel').innerHTML,/影の右腕<\/dt>/);assert.match(local.get('panel').innerHTML,/悪魔の契約<\/dt>/);
  const publicNames=['ボス','諜報員','盗賊','道化師','小悪魔','爆弾魔','フィクサー','審判','逃亡者','シスター','狂信者','暗殺者','断罪者','用心棒','リスト'];
  const publicRoles=['完全支配','禁断の儀式','組織の三巨頭','偽りの判決','闇のサーカス','生死の追走劇','二大勢力','電撃制圧','聖域の影','悪党の密会','悪魔の契約','隠された素顔','戦利品の護衛','影の右腕','爆裂の号令','秘密の共謀','華麗なる悪党','ブラックリスト','三勢力同盟','裏社会の総会'];
  for(const b of browsers){
@@ -592,7 +592,7 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  g.players[2].h=Array(9).fill(0);g.initialDealer=true;assert.equal(act(g,2,'tsumo'),true);
  for(let i=0;i<4;i++){const b=browsers[i];b.send(g,i===0?5900:8000);assert.equal(b.run('S.phase'),'result');assert.equal(b.run('roundResult.wins[0].i'),(2-i+4)%4);
   if(i===0){assert.equal(b.run('modal'),'role-cutin');assert.match(b.get('panel').innerHTML,/完全支配<\/strong>/);b.fireTimer(2000)}
-  assert.equal(b.run('modal'),'result');assert.match(b.get('panel').innerHTML,/ツモ！/);assert.ok(b.get('panel').innerHTML.includes(i===1?'独壇場</div>':'完全支配</div>'));assert.equal(b.run('winHandsRevealed'),true);const backs=['backs-own','backs-left','backs-top','backs-right'][(2-i+4)%4];assert.ok(b.get(backs).classSet.has('opened'));assert.equal((b.get(backs).innerHTML.match(/openface/g)||[]).length,9)}
+  assert.equal(b.run('modal'),'result');assert.match(b.get('panel').innerHTML,/ツモ！/);assert.ok(b.get('panel').innerHTML.includes(i===1?'独壇場</dt>':'完全支配</dt>'));assert.equal(b.run('winHandsRevealed'),true);const backs=['backs-own','backs-left','backs-top','backs-right'][(2-i+4)%4];assert.ok(b.get(backs).classSet.has('opened'));assert.equal((b.get(backs).innerHTML.match(/openface/g)||[]).length,9)}
  // Final draw metadata is seat-rotated for each client; only own hand is sent.
  const drawn=drawFixture({moves:3,dealer:2,scores:[1000,990,1000,1000],pot:10,tenpai:[2,3]});
  drawn.stamp=g.stamp+1;drawn.serial=g.serial+1;

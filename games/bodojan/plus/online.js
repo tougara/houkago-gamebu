@@ -39,12 +39,12 @@ function setup(){
  if(host){if(onlinePickMode==='auto')draft.picks=autoForSeats(draft.seats);else{if(!onlineSelection)onlineSelection=draft.picks.slice();draft.picks=onlineSelection.slice()}hostDraft={...draft,picks:draft.picks.slice()}}
  const cards=g.players.map((p,j)=>{const edit=connected()&&(p.id===session.id||host&&p.cpu),m=room.members.find(m=>m.id===p.id);return '<div class="plus-online-player">'+avatar(p.avatar)+'<div><strong>'+esc(p.name)+(p.id===session.id?'（自分）':'')+'</strong><small>'+(p.cpu?'CPU':m?.connected?'接続中':'再接続待ち')+'</small><select aria-label="'+esc(p.name)+'のキャラ" data-plus-avatar="'+j+'" '+(edit?'':'disabled')+'>'+opts(NAMES.slice(0,14).map((n,i)=>[i,n]),p.avatar)+'</select></div></div>'}).join('');
  const field=(id,label,values,value)=>'<label>'+label+'<select id="'+id+'" '+disabled+'>'+opts(values,value)+'</select></label>';
- const settings=field('plus-seats','対戦人数',Array.from({length:5-humans},(_,k)=>[humans+k,(humans+k)+'人'+(k?'（CPU'+k+'人）':'')]),draft.seats)+field('plus-length','対局',[[0,'1局勝負'],[1,'東風戦'],[2,'半荘戦']],draft.length)+field('plus-multi','同時ロン',[[true,'全員ロン（複数OK）'],[false,'頭ハネ（1人のみ）']],draft.multi)+field('plus-limit','持ち時間',[5,10,15,30,60,300].map(v=>[v,v+'秒＋'+(v<60?20:0)+'秒']),draft.limit)+field('plus-furiten','フリテン',[[false,'なし'],[true,'あり']],draft.furiten);
+ const settings=field('plus-seats','対戦人数',Array.from({length:5-humans},(_,k)=>[humans+k,(humans+k)+'人'+(k?'（CPU'+k+'人）':'')]),draft.seats)+field('plus-length','対局',[[0,'1局勝負'],[1,'東風戦'],[2,'半荘戦']],draft.length)+field('plus-multi','同時ロン',[[true,'全員ロン（複数OK）'],[false,'頭ハネ（1人のみ）']],draft.multi)+field('plus-limit','持ち時間',[5,10,15,30,60,300].map(v=>[v,v+'秒＋'+(v<60?20:0)+'秒']),draft.limit)+field('plus-furiten','フリテン',[[false,'なし'],[true,'あり']],draft.furiten)+field('plus-yaku','ポン後の役',[[false,'不要（入門）'],[true,'必須（麻雀寄り）']],draft.requireYaku===true);
  const pickUI=draft.picks.map((a,i)=>'<label>'+['数字','漢数字','丸数字','字牌 A','字牌 B','字牌 C','字牌 D'][i]+avatar(a)+'<select data-plus-pick="'+i+'" aria-label="牌キャラクター '+(i+1)+'" '+disabled+'>'+opts(NAMES.slice(0,14).map((n,j)=>[j,n]),a)+'</select></label>').join('');
  openDialog('<div class="plus-online-setup"><h2>ボド雀＋　オンライン</h2><p>ルーム '+esc(session.code)+' ・ '+(host?'ホスト':'参加者')+'</p><div class="plus-online-players">'+cards+'</div>'+(audio?.cvMarkup?.('onlineCV')||'')+'<div class="plus-online-fields">'+settings+'</div><strong>使用する牌キャラクター</strong>'+(host?'<div class="plus-online-actions"><span id="plus-pick-mode">'+(onlinePickMode==='auto'?'自動選出':'手動選出')+'</span><button id="plus-pick-random" '+disabled+'>自動ランダム</button></div>':'')+'<div class="plus-online-picks">'+pickUI+'</div><p id="plus-online-notice" class="plus-online-notice">'+esc(notice|| (host?'設定を反映して、全員の接続後に開始':'ホストの開始を待ってね'))+'</p><div class="plus-online-actions">'+'<button id="plus-setup-audio">音量設定</button><button id="plus-setup-rules">ルール</button><button id="plus-setup-roles">役一覧</button>'+(host?'<button id="plus-apply">設定を反映</button><button id="plus-begin" class="gold">対局開始</button>':'<button disabled>ホストの開始待ち</button>')+'<button id="plus-lobby-exit">退室</button></div></div>','plus-online-setup');
  audio?.update();
  document.querySelectorAll('[data-plus-avatar]').forEach(el=>el.onchange=()=>{const p=g.players[Number(el.dataset.plusAvatar)];if(!p)return;const value=Number(el.value);if(g.players.some(q=>q!==p&&!q.cpu&&q.avatar===value)){message('他の参加者が使用中だよ');el.value=p.avatar;return}send(p.cpu?'cpu-avatar':'avatar',{avatar:value,...(p.cpu?{cpuId:p.id}:{})})});
- const read=()=>({seats:+$('plus-seats').value,length:+$('plus-length').value,multi:$('plus-multi').value==='true',limit:+$('plus-limit').value,furiten:$('plus-furiten').value==='true',picks:[...document.querySelectorAll('[data-plus-pick]')].map(el=>+el.value)});
+ const read=()=>({seats:+$('plus-seats').value,length:+$('plus-length').value,multi:$('plus-multi').value==='true',limit:+$('plus-limit').value,furiten:$('plus-furiten').value==='true',requireYaku:$('plus-yaku').value==='true',picks:[...document.querySelectorAll('[data-plus-pick]')].map(el=>+el.value)});
  const saveHostDraft=()=>{if(host)hostDraft=read()};
  const pickElements=()=>[...document.querySelectorAll('[data-plus-pick]')];
  const updatePickPreview=el=>{const old=el.parentElement.querySelector('.avatar');if(old)old.outerHTML=avatar(+el.value)};
@@ -53,10 +53,10 @@ function setup(){
   pickElements().forEach(el=>el.onchange=()=>{onlinePickMode='manual';onlineSelection=pickElements().map(v=>+v.value);rememberOnlinePicks();syncPickUI(onlineSelection);saveHostDraft()});
   $('plus-seats').onchange=()=>{if(onlinePickMode==='auto')syncPickUI(autoForSeats(+$('plus-seats').value));saveHostDraft()};
   $('plus-pick-random').onclick=()=>{onlinePickMode='auto';syncPickUI(autoForSeats(+$('plus-seats').value,true));saveHostDraft()};
-  for(const id of ['plus-length','plus-multi','plus-limit','plus-furiten'])$(id).onchange=saveHostDraft;
+  for(const id of ['plus-length','plus-multi','plus-limit','plus-furiten','plus-yaku'])$(id).onchange=saveHostDraft;
  }
  const apply=()=>{const settings=read();if(!validPicks(settings.picks)){message('牌キャラクターの背景色は重複できないよ');return false}hostDraft=settings;return send('settings',{settings})};
- const begin=$('plus-begin');if(begin){begin.disabled=!connected()||!allConnected()||busy;begin.onclick=()=>{const settings=read();if(JSON.stringify(settings)!==JSON.stringify({seats:s.seats,length:s.length,multi:s.multi,limit:s.limit,furiten:s.furiten,picks:s.picks})){apply();message('設定を反映したら、もう一度開始を押してね');return}send('begin')}}
+ const begin=$('plus-begin');if(begin){begin.disabled=!connected()||!allConnected()||busy;begin.onclick=()=>{const settings=read();if(JSON.stringify(settings)!==JSON.stringify({seats:s.seats,length:s.length,multi:s.multi,limit:s.limit,furiten:s.furiten,requireYaku:s.requireYaku===true,picks:s.picks})){apply();message('設定を反映したら、もう一度開始を押してね');return}send('begin')}}
  $('plus-setup-audio').onclick=openPlusAudio;$('plus-setup-rules').onclick=()=>{plusReferenceBack='online-setup';openPlusReference('rules','play')};$('plus-setup-roles').onclick=()=>{plusReferenceBack='online-setup';openPlusReference('roles','all')};if($('plus-apply'))$('plus-apply').onclick=apply;$('plus-lobby-exit').onclick=exitMenu;
 }
 window.plusOnlineCVChanged=cv=>{if(g?.phase==='setup')send('cv',{cv},false)};
@@ -70,7 +70,7 @@ function mapState(v){
  activeTileTypes=v.tileTypes===24||v.settings.picks.length===6?24:TILE_TYPES;
  if(JSON.stringify(picks)!==JSON.stringify(v.settings.picks)){picks=v.settings.picks.slice();syncPlusArts();$('dora-hud').dataset.dora=''}
  const plan=v.plan?{...v.plan,dealer:local(v.plan.dealer),finalPot:v.plan.finalPot?{...v.plan.finalPot,i:local(v.plan.finalPot.i)}:null}:null;
- return {players,n,deck:Array(v.wallCount).fill(null),dora:v.dora,round:v.round,pot:v.pot,dealer:local(v.dealer),turn:local(v.turn),length:v.settings.length,multi:v.settings.multi,furiten:v.settings.furiten,limit:v.settings.limit,honba:v.honba,phase,last,declare:false,pending:v.myOffer?{kind:v.myOffer}:null,results:v.results.map(r=>({...r,i:local(r.i)})),before:order.map(i=>v.before[i]),plan,tenpai:v.tenpai.map(local),winFrom:local(v.winFrom),winWord:v.winWord,dealStep:v.phase==='opening'?0:8}
+ return {players,n,deck:Array(v.wallCount).fill(null),dora:v.dora,round:v.round,pot:v.pot,dealer:local(v.dealer),turn:local(v.turn),length:v.settings.length,multi:v.settings.multi,furiten:v.settings.furiten,requireYaku:v.settings.requireYaku===true,limit:v.settings.limit,honba:v.honba,phase,last,declare:false,pending:v.myOffer?{kind:v.myOffer}:null,results:v.results.map(r=>({...r,i:local(r.i)})),before:order.map(i=>v.before[i]),plan,tenpai:v.tenpai.map(local),winFrom:local(v.winFrom),winWord:v.winWord,dealStep:v.phase==='opening'?0:8}
 }
 function onlineClockCue(view,c){
  if(!view?.myClock)return;
@@ -144,7 +144,7 @@ let exitPrevious='';
 function exitMenu(){
  const view=$('panel').dataset.view;
  if(!['plus-online-exit','online-exit-confirm','plus-reference','plus-audio'].includes(view))exitPrevious=view;
- openDialog(BodojanDialogs.onlineMenu({host:isHost(),setup:g?.phase==='setup',notice,statusId:'plus-online-notice'}),'plus-online-exit');
+ openDialog(BodojanDialogs.onlineMenu({host:isHost(),setup:g?.phase==='setup',notice,statusId:'plus-online-notice',ruleNote:'ポン後の役：'+(g?.settings?.requireYaku?'必須':'不要')}),'plus-online-exit');
  $('series-online-back').onclick=()=>{if(leaving)return;if(g?.phase==='setup')setup();else if(g?.phase==='result'){if(exitPrevious==='end')showPlusFinalResult();else if(exitPrevious==='score')showPlusScoreResult();else showResult()}else closeDialog()};
  $('series-online-audio').onclick=openPlusAudio;$('series-online-rules').onclick=()=>{plusReferenceBack='settings';openPlusReference('rules','play')};
  $('series-online-roles').onclick=()=>{plusReferenceBack='settings';openPlusReference('roles','all')};$('series-online-theme').onclick=()=>{plusReferenceBack='settings';openPlusReference('themes')};

@@ -1590,7 +1590,8 @@ body[data-edition="classic"] .rule-card{background:#2b424c;border-color:#7e9699}
 #panel .rules-book .rule-tile .art img{display:block;width:var(--art-width,100%);height:100%;max-width:100%;max-height:100%;object-fit:contain}
 #panel .rules-book .rule-tile .name{display:flex;align-items:center;justify-content:center;flex:0 0 19%;height:auto;min-height:0;max-width:100%;font-size:min(11px,19cqw,calc(88cqw / var(--name-chars,4)));line-height:1.15;white-space:nowrap;overflow:hidden;padding:0}
 @media(max-width:359px){#panel .rules-book .rule-tile{padding:1px}}
-</style><link rel="stylesheet" href="./settings-ui.css?v=2"></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.103</small></b><span id="round">CPU試遊版</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script src="./result-flow.js?v=1"></script><script src="./dialog-ui.js?v=1"></script><script src="./series-bridge.js?v=1"></script><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
+</style><link rel="stylesheet" href="./settings-ui.css?v=2"><link rel="stylesheet" href="./cutin-layout.css?v=1"><link rel="stylesheet" href="./result-detail.css?v=1"><script src="./result-detail.js?v=1"></script>
+</head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.104</small></b><span id="round">CPU試遊版</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script src="./result-flow.js?v=1"></script><script src="./dialog-ui.js?v=2"></script><script src="./series-bridge.js?v=1"></script><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
 const COLORS=['#e34444','#36a7c5','#ef87b5','#9861cb','#d9b52c','#38a064','#3064ce','#ed9136','#8c2748','#969696'];
 const C=[0,1,2,3,4,5,6,6,6,7,7,7,8,8,9];
 const TYPES=NAMES.map((_,i)=>({n:i,c:C[i]}));
@@ -1804,7 +1805,7 @@ try{classicEdition=sessionStorage.getItem(EDITION_KEY)==='classic'}catch{}
 function gameTitle(){return classicEdition?'ボド雀':'ブラックリスト雀'}
 function displayName(i){return (classicEdition?NAMES:PUBLIC_NAMES)[i]??''}
 function displayRoleName(i){return (classicEdition?roles[i]?.[0]:PUBLIC_ROLES[i])??''}
-function gameDescription(){return '全79枚 ・ 25,000点開始 ・ v0.103'}
+function gameDescription(){return '全79枚 ・ 25,000点開始 ・ v0.104'}
 function gameTitleSpan(){return '<span data-game-title>'+gameTitle()+'</span>'}
 function characterSpan(i){return '<span data-character="'+i+'">'+displayName(i)+'</span>'}
 let furitenChoice=false;
@@ -1873,7 +1874,7 @@ document.addEventListener('click',e=>{
   lastTitleTap=null;e.preventDefault?.();
   if(classicEdition&&modal==='home'&&!S&&$('panel').dataset.view==='home'){
    try{sessionStorage.setItem('bodojan.titleCycleDraft',JSON.stringify({match:captureHomeDraft(),cpu:cpuAvatarChoices}));}catch{}
-   if(window.bodojanSeries?.open('./plus/?v=061','title-plus'))return;location.href='./plus/?v=061';return;
+   if(window.bodojanSeries?.open('./plus/?v=062','title-plus'))return;location.href='./plus/?v=062';return;
   }
   togglePresentation();if(modal==='home'||modal==='online-setup')playTitleVoice()
  }
@@ -2330,7 +2331,23 @@ function roundResultNote(r){
  else if(!r.wins.length&&S.pot>0&&!S.finished)lines.push('供託 '+formatPoints(S.pot)+'点は次局へ');
  return lines.length?'<p class="round-result-note">' +escapePlayerName(lines.join(' ／ '))+'</p>':'';
 }
-function showWinResult(){if(!S||S.phase!=='result'||!roundResult)return;let {wins,from,t,word}=roundResult;let html='<h2>'+word+'</h2>'+(from!==null?'<div class="ron-source">'+escapePlayerName(S.players[from].name)+' の捨て牌（'+characterSpan(TYPES[t].n)+'） → '+wins.map(w=>escapePlayerName(S.players[w.i].name)).join('・')+'</div>':'')+ (wins.length>1?'<div class="multiple-winners" style="--winner-count:'+wins.length+'">':'')+wins.map(({i,r,amount,baseAmount,doraCount,doraBonus})=>{let p=S.players[i];return '<div class="winpanel '+(r.score>=420?'highwin':'')+'">'+avatar(p.avatar,'heroavatar')+'<div><div class="winname">'+escapePlayerName(p.name)+'　'+characterSpan(p.avatar)+(roundResult.roundDealer===i?'　親':'')+'</div><div class="winrole" data-role-name="'+r.i+'">'+displayRoleName(r.i)+'</div><div class="resulttiles">'+(r.groups?r.groups.flat():p.h.concat(from===null?[]:[t])).map(x=>tile(x,'dora-result')).join('')+'</div>'+(doraCount?'<div class="dora-score-breakdown">通常 '+formatPoints(baseAmount)+'点 ＋ ドラ'+doraCount+'枚 '+formatPoints(doraBonus)+'点</div>':'')+'<div class="winpoints">'+(doraCount?'合計 ':'')+formatPoints(amount??roleDisplayPoints(r.score))+' 点</div></div></div>'}).join('')+(wins.length>1?'</div>':'')+roundResultNote(roundResult)+(roleTestMode?'<div class="role-test-actions"><button onclick="showRoleTestMenu()">演出一覧へ</button><button class="gold" onclick="playRoleTest('+roleTestIndex+')">もう一度</button></div>':'<button class="gold" onclick="showScoreResult()">得点移動へ</button>');pop(html,'result')}
+function showWinResult(){
+ if(!S||S.phase!=='result'||!roundResult)return;
+ let {wins,from,t,word}=roundResult;
+ const panels=wins.map(({i,r,amount,baseAmount,doraCount,doraBonus},j)=>{
+  const p=S.players[i],total=amount??roleDisplayPoints(r.score),bonus=doraBonus||0,base=baseAmount??total-bonus;
+  const honba=S.scoreVersion===2&&Number.isFinite(S.roundHonba)?S.roundHonba*300:0;
+  const rows=[[displayRoleName(r.i),base-honba]];
+  if(honba)rows.push(['積み棒（'+S.roundHonba+'本）',honba]);
+  if(doraCount)rows.push(['ドラ×'+doraCount,bonus]);
+  return BodojanResultDetail.panel({avatar:avatar(p.avatar,'heroavatar'),name:p.name,character:displayName(p.avatar),dealer:roundResult.roundDealer===i,
+   groups:r.groups||[p.h.concat(from===null?[]:[t])],winningTile:from===null?(p.drawn?p.h.at(-1):null):t,dora:S.dora,drawLabel:from===null?'ツモ':'ロン',
+   rows,amount:total,pot:j===0?(roundResult.winPot||0):0,format:formatPoints,tile,high:r.score>=420});
+ }).join('');
+ const source=from!==null?'<div class="ron-source">'+escapePlayerName(S.players[from].name)+' の捨て牌（'+characterSpan(TYPES[t].n)+'） → '+wins.map(w=>escapePlayerName(S.players[w.i].name)).join('・')+'</div>':'';
+ let html='<h2>'+word+'</h2>'+source+(wins.length?'<div class="result-details'+(wins.length>1?' rd-multi':'')+'" style="--rd-count:'+wins.length+'">'+panels+'</div>':'')+roundResultNote(roundResult)+(roleTestMode?'<div class="role-test-actions"><button onclick="showRoleTestMenu()">演出一覧へ</button><button class="gold" onclick="playRoleTest('+roleTestIndex+')">もう一度</button></div>':'<button class="gold" onclick="showScoreResult()">得点移動へ</button>');
+ pop(html,'result');$('panel').scrollTop=0;
+}
 function showScoreResult(){
  if(!S||S.phase!=='result'||!roundResult||modal==='score')return;
  const ref=roundResult,token=epoch,{wins,from,before:settlementBefore}=ref,before=roundOpeningScores(S,settlementBefore),after=S.players.map(p=>p.score);
@@ -2767,7 +2784,7 @@ if(roleTestParams.get('online')!=='1'&&!roleTestMode&&!layoutMode&&window.Bodoja
   classicEdition=false;lastTitleTap=null;refreshPresentation();home();if(draft?.match)restoreHomeDraft(draft.match);
   window.BodojanSE?.setCV?.(cv);saveAudioSettings()
  }});
- BodojanSeriesBridge.prefetch(['./plus/?v=061&seriesHosted=1','./plus/art.js?v=047','./plus/audio.js?v=061'])
+ BodojanSeriesBridge.prefetch(['./plus/?v=062&seriesHosted=1','./plus/art.js?v=047','./plus/audio.js?v=061'])
 }
 
 </script><script src="../../online/config.js"></script><script src="online-mode.js?v=103"></script><script type="module" src="game-audio.mjs?v=101"></script><script type="module" src="bgm.mjs?v=95"></script></body></html>

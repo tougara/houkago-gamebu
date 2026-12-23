@@ -23,8 +23,8 @@ function exitStatus(panel,message,busy=false){
  if(a)a.disabled=busy;if(b)b.disabled=busy;
  if(status){status.textContent=message;status.hidden=!message}
 }
-function onlineMenu({host=false,setup=false,notice='',statusId='online-message'}={}){
- return '<div class="compact-sub game-settings series-online-menu"><div class="compact-subhead"><h2>オンライン設定</h2><button id="series-online-back">'+(setup?'ロビーに戻る':'対局に戻る')+'</button></div><div class="settings-reference"><button id="series-online-rules">ルール</button><button id="series-online-roles">役一覧</button><button id="series-online-theme">牌・卓</button><button id="series-online-audio">音量設定</button></div>'+(host&&!setup?'<button id="series-online-stop" class="gold">対局を中止してロビーへ</button>':'')+'<button id="series-online-leave" class="red">部屋から退室する</button><small>'+(setup?'退出するまでルームに参加しています。':'対局中も持ち時間は進みます。')+'</small><p id="'+escape(statusId)+'" class="series-online-notice" role="status">'+escape(notice)+'</p></div>';
+function onlineMenu({host=false,setup=false,notice='',statusId='online-message',ruleNote=''}={}){
+ return '<div class="compact-sub game-settings series-online-menu"><div class="compact-subhead"><h2>オンライン設定</h2><button id="series-online-back">'+(setup?'ロビーに戻る':'対局に戻る')+'</button></div><div class="settings-reference"><button id="series-online-rules">ルール</button><button id="series-online-roles">役一覧</button><button id="series-online-theme">牌・卓</button><button id="series-online-audio">音量設定</button></div>'+(host&&!setup?'<button id="series-online-stop" class="gold">対局を中止してロビーへ</button>':'')+'<button id="series-online-leave" class="red">部屋から退室する</button><small>'+(ruleNote?escape(ruleNote)+' ・ ':'')+(setup?'退出するまでルームに参加しています。':'対局中も持ち時間は進みます。')+'</small><p id="'+escape(statusId)+'" class="series-online-notice" role="status">'+escape(notice)+'</p></div>';
 }
 // During peer turns an online user may continue reading or adjusting settings.
 // New own-turn / offered actions interrupt reference dialogs, but never an

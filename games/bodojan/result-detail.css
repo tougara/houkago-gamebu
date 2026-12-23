@@ -1,0 +1,97 @@
+/* Shared, responsive win breakdown. Not applied to the subsequent score movement. */
+#panel[data-view="result"]:has(.result-details){width:min(97vw,1080px);max-height:calc(var(--viewport-height,100dvh) - 14px);padding:clamp(7px,1.8vmin,18px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box}
+#panel[data-view="result"]:has(.result-details)>h2{font-size:clamp(21px,5.1vmin,35px);margin:0 0 3px;line-height:1.1}
+#panel[data-view="result"]:has(.result-details)>.ron-source,#panel[data-view="result"]:has(.result-details)>.round-result-note{font-size:clamp(11px,2.8vmin,15px);margin:4px 0;line-height:1.3;overflow-wrap:anywhere}
+.result-details{display:grid;gap:7px;grid-template-columns:minmax(0,1fr);text-align:left}
+.rd-card{container-type:inline-size;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"person person" "hand hand" "breakdown dora" "total total";align-items:start;gap:6px 10px;padding:clamp(7px,1.8vmin,14px);border:1px solid #937c50;border-radius:9px;background:linear-gradient(135deg,#283f4c,#18342e 75%);animation:resultIn .38s both}
+.rd-card.rd-high{border-color:#ffe0a1;background:linear-gradient(135deg,#67502c,#233831 70%)}
+.rd-person{grid-area:person;display:flex;align-items:center;gap:8px;min-width:0}
+.rd-person .heroavatar{flex:0 0 auto;width:clamp(38px,11vmin,74px);height:clamp(38px,11vmin,74px);border:0;background:transparent}
+.rd-person .heroavatar img{object-fit:contain;filter:drop-shadow(0 2px 3px #0008)}
+.rd-person>div{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+.rd-person strong{font-size:clamp(15px,4.5vmin,25px);color:#fff0cc;line-height:1.2}
+.rd-person span:not(.avatar){font-size:clamp(11px,3vmin,16px);color:#bcd0c8;line-height:1.25}
+.rd-person b{color:#ffdf90;margin-left:4px}
+.rd-hand{grid-area:hand;min-width:0}
+.rd-caption{display:flex;align-items:center;justify-content:space-between;gap:5px;color:#d8d3bc;font-size:clamp(10px,2.9vmin,14px);font-weight:700;line-height:1.2;margin-bottom:4px}
+.rd-key{padding:1px 6px;border:1px solid #ffcf73;border-radius:3px;color:#ffdf90;white-space:nowrap}
+.rd-tiles{display:flex;justify-content:flex-start;align-items:stretch;gap:clamp(2px,1cqw,8px);min-width:0}
+.rd-group{display:flex;gap:2px;min-width:0}
+.rd-group+.rd-group{padding-left:clamp(2px,1cqw,7px);border-left:1px solid #9b9e7c80}
+.rd-tile{flex:none;width:clamp(15px,9.1cqw,62px);position:relative}
+.rd-tile .tile,.rd-dora .tile{width:100%;height:auto;aspect-ratio:.72;min-width:0;max-width:none}
+.rd-tile .tile .name,.rd-dora .tile .name{font-size:clamp(5px,2.2cqw,11px)}
+.rd-winning{outline:2px solid #ffd36d;outline-offset:1px;border-radius:3px;z-index:1}
+.rd-open{border-bottom:2px solid #88b9c5;padding-bottom:2px}
+.rd-dora{grid-area:dora;display:grid;gap:4px;justify-items:center;align-self:start;border:1px solid #a58b55;border-radius:5px;padding:4px 8px;color:#ffe0a1;font-size:11px;min-width:0}
+.rd-dora .tile{width:clamp(25px,7vmin,47px)}
+.rd-breakdown{grid-area:breakdown;min-width:0}
+.rd-breakdown dl{margin:0;display:grid;gap:2px}
+.rd-breakdown dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:2px 5px;border-radius:3px;background:#0e211f8c}
+.rd-breakdown dt{min-width:0;overflow-wrap:anywhere;color:#f4f6ef;font-size:clamp(11px,3.3vmin,17px);line-height:1.2}
+.rd-breakdown dd{margin:0;white-space:nowrap;font-size:clamp(12px,3.6vmin,18px);line-height:1.2;font-weight:700;color:#f7d990;font-variant-numeric:tabular-nums}
+.rd-card small{font-size:.7em;font-weight:600}
+.rd-totals{grid-area:total;border-top:1px solid #b9a06b7a;padding-top:4px;color:#d6ded3;min-width:0}
+.rd-subtotal{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:clamp(11px,3vmin,15px)}
+.rd-subtotal b{color:#ffe09b;text-align:right}
+.rd-amount{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:clamp(12px,3.3vmin,17px);font-weight:700}
+.rd-amount strong{font-size:clamp(24px,7vmin,43px);color:#ffe091;line-height:1.1;text-shadow:0 2px 3px #0006;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(orientation:landscape){
+ .result-details:not(.rd-multi) .rd-card{grid-template-columns:minmax(88px,23%) minmax(0,1fr) auto;grid-template-areas:"person hand hand" "person breakdown dora" "person total total";align-items:start}
+ .result-details:not(.rd-multi) .rd-person{flex-direction:column;align-items:center;align-self:center;text-align:center}
+ .result-details:not(.rd-multi) .rd-person .heroavatar{width:min(100%,170px);height:clamp(85px,34vh,200px)}
+ .result-details:not(.rd-multi) .rd-person>div{align-items:center}
+ .result-details:not(.rd-multi) .rd-tile{width:clamp(22px,7.2cqw,62px)}
+ .rd-multi{grid-template-columns:repeat(var(--rd-count),minmax(0,1fr))}
+ .rd-multi .rd-card{padding:5px;gap:4px 5px}
+ .rd-multi .rd-tile{width:clamp(11px,8.4cqw,45px)}
+ .rd-multi .rd-person .heroavatar{width:32px;height:32px}
+ .rd-multi .rd-dora{padding:2px 4px}
+ .rd-multi .rd-dora .tile{width:22px}
+ .rd-multi .rd-amount strong{font-size:clamp(18px,5vmin,32px)}
+ .rd-breakdown dl:has(>div:nth-child(5)){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rd-multi .rd-breakdown dl{grid-template-columns:minmax(0,1fr)}
+}
+@media(orientation:portrait) and (max-height:720px){
+ .rd-multi .rd-card{gap:4px;padding:5px}
+ .rd-multi .rd-tile{width:clamp(15px,8.1cqw,45px)}
+ .rd-multi .rd-person .heroavatar{width:30px;height:30px}
+ .rd-multi .rd-breakdown dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(orientation:landscape) and (max-height:450px){
+ #panel[data-view="result"]:has(.result-details){padding:6px}
+ #panel[data-view="result"]:has(.result-details)>h2{font-size:20px;margin:0}
+ #panel[data-view="result"]:has(.result-details)>.ron-source,#panel[data-view="result"]:has(.result-details)>.round-result-note{font-size:11px;margin:2px 0}
+ #panel[data-view="result"]:has(.result-details)>button{min-height:30px;padding:4px 10px;margin:2px}
+ .result-details .rd-card{gap:3px 6px;padding:5px}
+ .result-details:not(.rd-multi) .rd-tile{width:clamp(22px,min(7.2cqw,11vh),48px)}
+ .rd-caption{margin-bottom:2px}
+ .rd-breakdown dl>div{padding:1px 4px}
+ .rd-breakdown dt,.rd-breakdown dd{font-size:12px}
+ .rd-amount strong{font-size:25px}
+ .rd-totals{padding-top:2px}
+ .rd-subtotal{font-size:11px}
+}
+@media(orientation:portrait){.rd-multi .rd-card{gap:4px 8px}}
+@media(orientation:portrait){.rd-multi .rd-breakdown dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(orientation:landscape){
+ .rd-multi:has(>.rd-card:nth-child(3)) .rd-card{grid-template-areas:"person dora" "hand hand" "breakdown breakdown" "total total"}
+ .rd-multi:has(>.rd-card:nth-child(3)) .rd-dora{display:flex;align-items:center;font-size:10px}
+ .rd-multi:has(>.rd-card:nth-child(3)) .rd-dora .tile{width:18px}
+ .rd-multi:has(>.rd-card:nth-child(3)) .rd-amount{display:grid;grid-template-columns:1fr;gap:0}
+ .rd-multi:has(>.rd-card:nth-child(3)) .rd-amount strong{justify-self:end}
+}
+.rd-person{justify-content:flex-start;padding:0}
+@media(orientation:landscape) and (max-height:300px){
+ .result-details:not(.rd-multi) .rd-card{grid-template-columns:minmax(64px,14%) minmax(0,1fr) minmax(112px,24%);grid-template-areas:"person hand dora" "person breakdown total";align-items:start;gap:3px 7px}
+ .result-details:not(.rd-multi) .rd-person .heroavatar{width:min(100%,80px);height:clamp(44px,23vh,75px)}
+ .result-details:not(.rd-multi) .rd-tile{width:clamp(16px,min(6cqw,10vh),34px)}
+ .result-details:not(.rd-multi) .rd-dora{display:flex;align-items:center;justify-content:center;padding:2px 4px;font-size:10px}
+ .result-details:not(.rd-multi) .rd-dora .tile{width:24px}
+ .result-details:not(.rd-multi) .rd-breakdown dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .result-details:not(.rd-multi) .rd-totals{align-self:end;border-top:0;border-left:1px solid #b9a06b7a;padding:0 0 0 6px}
+ .result-details:not(.rd-multi) .rd-amount{display:grid;grid-template-columns:minmax(0,1fr);gap:1px;font-size:11px}
+ .result-details:not(.rd-multi) .rd-amount strong{justify-self:end;font-size:24px}
+ .result-details:not(.rd-multi) .rd-subtotal{font-size:10px;gap:1px 4px}
+}
+@media(orientation:landscape) and (max-height:300px){#panel[data-view="result"]:has(.result-details){padding:4px}}

@@ -145,3 +145,21 @@ test('new character D waits are correct and old 96-tile room caches never leak t
  c.h=[0,1,2,7,8,9,24];assert.deepEqual(plain(vm.runInContext('waitTiles(h)',c)),[]);
  vm.runInContext('activeTileTypes=25',c);assert.deepEqual(plain(vm.runInContext('waitTiles(h)',c)),[24]);
 });
+
+test('strict and introductory wait caches are isolated, and browser scoring agrees with the worker',async()=>{
+ const {complete:serverComplete,roleScore:serverScore}=await import('../worker/src/bodojan-plus-engine.js');
+ const c={};vm.createContext(c);vm.runInContext(cut('const TILE_TYPES=25','function newState('),c);
+ c.h=[8,9,15,15];c.m=[[2,2,2]];c.p={hand:[8,9,15,15,7],melds:c.m,reach:false,score:25000};
+ assert.deepEqual(plain(vm.runInContext('waitTiles(h,m,false)',c)),[7,10]);
+ assert.deepEqual(plain(vm.runInContext('waitTiles(h,m,true)',c)),[10]);
+ assert.deepEqual(plain(vm.runInContext('waitTiles(h,m,false)',c)),[7,10]);
+ for(const t of [7,10])for(const strict of [false,true]){
+  c.t=t;c.strict=strict;
+  assert.equal(vm.runInContext('complete([...h,t],m,strict)',c),serverComplete([...c.h,t],c.m,strict));
+  assert.deepEqual(plain(vm.runInContext('roleScore(p,[...h,t],true,15,strict)',c)),serverScore(c.p,[...c.h,t],true,15,strict));
+ }
+ assert.equal(vm.runInContext('waitTiles(h,m,true)===waitTiles(h,m,true)',c),true);
+ assert(vm.runInContext('tenpaiDiscards(p,true)[4].includes(10)',c));
+ assert(!vm.runInContext('tenpaiDiscards(p,true)[4].includes(7)',c));
+ assert(vm.runInContext('tenpaiDiscards(p,false)[4].includes(7)',c));
+});
