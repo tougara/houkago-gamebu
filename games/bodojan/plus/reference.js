@@ -1,0 +1,74 @@
+/* Shared Plus reference screens. No game or scoring state is changed here. */
+(function(){
+'use strict';
+const numbers=['1234567','一二三四五六七','①②③④⑤⑥⑦'];
+const roles=[
+ ['基本の和了',1000,'面子2組（順子・刻子）と雀頭1組。',[ [0,1,2],[7,7,7],[21,21] ],'base'],
+ ['対々和',1000,'同じ牌3枚の刻子が2組。数字牌・字牌どちらでも可。',[[0,0,0],[7,7,7],[21,21]],'1000'],
+ ['一色揃え',1500,'雀頭も含めて、8枚すべてが同じ数字色。字牌は含めない。',[[0,1,2],[3,4,5],[6,6]],'1500'],
+ ['二色同順',1000,'異なる数字色で、同じ数字の並びの順子を2組。',[[1,2,3],[8,9,10],[21,21]],'1000'],
+ ['二色同刻',1000,'異なる数字色で、同じ数字の刻子を2組。',[[1,1,1],[8,8,8],[21,21]],'1000'],
+ ['中の数字',500,'雀頭も含めて、8枚すべてが2〜6の数字牌。',[[1,2,3],[10,11,12],[15,15]],'500'],
+ ['キャラ刻子',500,'字牌（数字なし）の刻子1組につき加点。2組なら＋1,000点。',[[21,21,21],[0,1,2],[7,7]],'500'],
+ ['リーチ',1000,'ポンしていない状態であと1枚で和了できる形を残して宣言。1,000点を供託。',[[0,1,2],[7,8,9],[21,21]],'1000'],
+ ['門前ツモ',500,'ポンせず、自分で引いた牌で和了。',[[0,1,2],[7,8,9],[21,21]],'500'],
+ ['ドラ',300,'役ではなく加点。和了した8枚の中のドラと同じ牌1枚につき＋300点。',[[0,1,2],[7,8,9],[21,21]],'dora']
+];
+const examples=roles.slice(0,7).map(r=>r[3]);
+const ruleTabs=[['play','遊び方'],['roles','役・ドラ'],['reach','リーチ'],['points','得点・進行']];
+const roleTabs=[['base','基本'],['1500','＋1,500点'],['1000','＋1,000点'],['500','＋500点'],['dora','ドラ']];
+const themeOptions={tileColor:[['ivory','アイボリー'],['silver','シルバー'],['gold','ゴールド'],['dark','ダーク']],tilePattern:[['plain','無地'],['line','斜線'],['dots','ドット']],boardColor:[['green','緑'],['blue','青'],['red','赤'],['black','黒']],boardPattern:[['plain','無地'],['line','斜線'],['grid','格子'],['dots','ドット']]};
+const themeLabels={tileColor:'牌の裏面色',tilePattern:'牌の裏面柄',boardColor:'卓の色',boardPattern:'卓の柄'};
+const tileColors={ivory:'#e4d7b6',silver:'#b9c7d0',gold:'#d6ae61',dark:'#46565e'},boardColors={green:'#397264',blue:'#416f96',red:'#925759',black:'#505961'};
+const fmt=n=>Number(n).toLocaleString('ja-JP');
+function tile(t,picks,highlight=false){
+ const honor=t>=21,s=honor?t-18:Math.floor(t/7),n=picks[s],number=honor?'':numbers[s][t%7],name=NAMES[n]+(honor?'（字牌）':' '+number);
+ return '<span class="pr-tile'+(honor?' pr-honor':'')+(highlight?' pr-dora':'')+'" data-tile="'+t+'" data-suit="'+s+'" aria-label="'+name+'" title="'+name+'" style="--pr-color:'+COLORS[C[n]]+';--pr-art:url(&quot;'+ART[n]+'&quot;)"><span class="pr-face"><i class="pr-art"></i>'+(honor?'':'<b class="pr-number">'+number+'</b>')+'</span></span>'
+}
+function flat(ts,picks,dora=-1){return '<div class="pr-tiles" style="--pr-count:'+ts.length+'">'+ts.map(t=>tile(t,picks,t===dora)).join('')+'</div>'}
+function grouped(gs,picks,dora=-1,labels=false){return '<div class="pr-groups" style="--pr-total:'+gs.flat().length+'">'+gs.map((g,i)=>'<div class="pr-group" style="--pr-length:'+g.length+'">'+flat(g,picks,dora)+(labels?'<small>'+(g.length===2?'雀頭':g[0]===g[1]?'刻子':'順子')+'</small>':'')+'</div>').join('')+'</div>'}
+function head(title,back='closePlusReference()'){return '<div class="pr-head"><h2 id="dialog-title">'+title+'</h2><button type="button" onclick="'+back+'">戻る</button></div>'}
+function tabs(page,list,active){return '<div class="pr-tabs" role="tablist" aria-label="'+(page==='roles'?'役の加点':'ルールの項目')+'">'+list.map(([id,n])=>'<button type="button" role="tab" aria-selected="'+(active===id)+'" onclick="openPlusReference(\''+page+'\',\''+id+'\')">'+n+'</button>').join('')+'</div>'}
+function card(title,html){return '<section class="pr-card"><h3>'+title+'</h3>'+html+'</section>'}
+function action(page,label,arg=''){return '<button type="button" class="pr-link" onclick="openPlusReference(\''+page+'\',\''+arg+'\')">'+label+'</button>'}
+function roleList(picks,tab='base'){
+ if(!roleTabs.some(([id])=>id===tab))tab='base';
+ const items=roles.filter(r=>r[4]===tab).map(([name,n,desc,gs,k])=>card('<span>'+name+'</span><strong>'+(k==='base'?'':'＋')+fmt(n)+'点</strong>','<p>'+desc+'</p>'+grouped(gs,picks,k==='dora'?21:-1)+(k==='dora'?'<p class="pr-note">この例のドラは字牌A。2枚あるので＋600点。</p>':''))).join('');
+ return '<div class="pr-screen">'+head('役一覧')+'<p class="pr-lead">9役・ドラ加点。基本1,000点に成立した役を加算します。</p>'+tabs('roles',roleTabs,tab)+'<div class="pr-scroll">'+items+'</div></div>'
+}
+function rules(picks,tab='play',settings={}){
+ if(!ruleTabs.some(([id])=>id===tab))tab='play';
+ let content='';
+ if(tab==='play')content=[
+ card('8枚で和了しよう！','<p>面子（メンツ）を2組、雀頭（ジャントウ）を1組そろえたら和了です。</p>'+grouped([[0,1,2],[21,21,21],[14,14]],picks,-1,true)+'<p>同じ数字色の連続3枚を「順子」、同じ牌3枚を「刻子」、同じ牌2枚を「雀頭」と呼びます。字牌は刻子・雀頭のみ。</p>'),
+ card('1　牌を引く（ツモ）','<p>最初の手牌は7枚。自分の番で1枚引いて8枚になります。</p><div class="pr-equation">7枚 ＋ 1枚 ＝ 8枚</div>'+flat([0,1,2,7,8,9,21,21],picks)),
+ card('2　いらない牌を捨てる','<p>牌を2回タップ、または上へスワイプして1枚捨てます。手牌が7枚に戻り、次の人の番になります。</p>'),
+ card('3　ポンする','<p>他の人が捨てた牌と同じ牌を手元に2枚持っているとき、ポンして刻子を作れます。ポンしたら1枚捨てます。組にした牌は変更できません。</p>'+grouped([[21,21,21]],picks,-1,true)+'<p>ポンするとリーチ・門前ツモはできません。ロンが優先されます。</p>'),
+ card('4　和了する','<div class="pr-pair"><div><b>ツモ</b><p>自分で引いて完成</p></div><div><b>ロン</b><p>他の人が捨てた牌で完成</p></div></div><p>リーチしなくても和了できます。対局終了時に点数が最も高い人の勝ちです。</p>')
+ ].join('');
+ if(tab==='roles')content=[
+ card('牌の種類','<p>数字牌は3色・各1〜7、字牌は3種類。24種類が各4枚、合計96枚です。背景色が違う数字牌は別の種類です。</p>'+flat([0,7,14,21,22,23],picks)+action('inventory','牌一覧・枚数を確認')),
+ card('役を組み合わせる','<p>和了の基本点は1,000点。対々和、一色揃え、二色同順など成立した役の点数を加算します。複数役が重なることもあります。</p>'+grouped([[1,2,3],[8,9,10],[15,15]],picks)+'<p>役候補をタップすると、狙っている完成例を確認できます。</p>'+action('roles','役一覧を見る','base')),
+ card('ドラ','<p>毎局1枚を山から取り、表示された牌そのものがドラになります。和了時に手の中の同じ牌1枚につき300点を加算します。</p>'+flat([21],picks,21))
+ ].join('');
+ if(tab==='reach')content=[
+ card('リーチ','<p>ポンせず、あと1枚で和了できる状態（テンパイ）で宣言できます。1,000点を供託し、以降は手牌を変更できません。和了時は＋1,000点。</p>'+flat([0,1,2,7,8,9,21],picks)+'<div class="pr-equation">あと1枚：字牌A</div>'+flat([21],picks)),
+ card('待ち牌・自動和了','<p>待ち牌ボタンで和了できる牌と残り枚数を確認できます。自動和了ONにすると、ロン・ツモが可能なとき自動で和了します。</p>'),
+ card('フリテン','<p>設定で「あり／なし」を選べます。ありの場合、自分が捨てた牌が待ちに含まれるとロンできません。ロンを見送った場合も制限されます。ツモは可能です。</p><p>複数人がロンできるときは、設定で全員ロンまたは頭ハネ（捨てた人から手番順で最初の1人）になります。</p>')
+ ].join('');
+ if(tab==='points')content=[
+ card('点数をもらう','<p>25,000点からスタート。ロンは捨てた人から、ツモは他の全員から均等に（1人あたり100点単位で切り上げ）受け取ります。リーチの供託は和了した人に渡ります。同時ロンの場合は手番順の最初の和了者に渡ります。</p>'),
+ card('親・局・連荘','<p>親が和了するか、流局時に親がテンパイしていると連荘します。流局・連荘で本場が増えます。ボド雀＋では親の点数倍率・本場の追加点・流局時の罰点はありません。</p>'),
+ card('対局の終了','<p>1局勝負は1局、東風戦は親1周、半荘戦は親2周。誰かが0点以下になったときも終了します。最後の局で親が首位（同点含む）で連荘条件を満たした場合は終了。残った供託は首位に渡ります。</p>'),
+ card('持ち時間','<p>各手番の時間と有限の予備時間は対局設定で選べます。時間切れでは自動で打牌・見送りになります。</p>')
+ ].join('');
+ return '<div class="pr-screen">'+head('ルール')+tabs('rules',ruleTabs,tab)+'<div class="pr-scroll">'+content+'</div></div>'
+}
+function inventory(picks){return '<div class="pr-screen">'+head('牌一覧',"openPlusReference('rules','roles')")+'<p class="pr-lead">全24種類・96枚（各4枚）</p><div class="pr-scroll">'+picks.map((n,i)=>card(NAMES[n]+'・'+(i<3?['数字','漢数字','丸数字'][i]:'字牌 '+String.fromCharCode(65+i-3))+' <strong>'+(i<3?28:4)+'枚</strong>',flat(Array.from({length:i<3?7:4},(_,j)=>i<3?7*i+j:21+i-3),picks)+(i<3?'<p class="pr-note">1〜7 各4枚</p>':'<p class="pr-note">同じ字牌4枚</p>'))).join('')+'</div></div>'}
+function themes(picks,theme){
+ const sw=(k,v)=>k==='tileColor'?tileColors[v]:k==='boardColor'?boardColors[v]:'#598080';
+ const controls=Object.entries(themeOptions).map(([k,opts])=>'<fieldset class="pr-theme-group"><legend>'+themeLabels[k]+'</legend><div style="--pr-options:'+opts.length+'">'+opts.map(([v,n])=>'<button type="button" aria-pressed="'+(theme[k]===v)+'" onclick="choosePlusTheme(\''+k+'\',\''+v+'\')"><i class="pr-swatch" data-pattern="'+v+'" style="--pr-swatch:'+sw(k,v)+'"></i>'+n+'</button>').join('')+'</div></fieldset>').join('');
+ return '<div class="pr-screen">'+head('牌・卓デザイン')+'<div class="pr-scroll pr-theme-layout"><div class="pr-theme-preview" data-pattern="'+theme.boardPattern+'" style="--pr-board:'+boardColors[theme.boardColor]+';--pr-back:'+tileColors[theme.tileColor]+'"><h3>プレビュー</h3>'+flat([0,1,7,8,14,15,21,22],picks)+'<div class="pr-backs">'+Array.from({length:3},()=>'<i data-pattern="'+theme.tilePattern+'"></i>').join('')+'</div><p>表面は選んだキャラクターの色。色・柄の変更は牌の裏面と卓に反映されます。</p></div>'+controls+'</div></div>'
+}
+window.PlusReference={roles,examples,themeOptions,tile,grouped,roleList,rules,inventory,themes};
+})();

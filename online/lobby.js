@@ -88,7 +88,7 @@ function draw(){
  if(!room)return;
  if((room.phase==='secret'||room.phase==='nise'||room.phase==='wolf'||room.phase==='pita'||room.phase==='meter'||room.phase==='tower'||room.phase==='link'||room.phase==='sabotage'||room.phase==='rise'||room.phase==='bodojan')&&session?.code){
    stopSocket();
-   if(room.phase==='bodojan'){location.replace('../games/bodojan/'+(room.gameId==='bodojan-plus'?'plus/play.html?online=1&v=046&room=':'?online=1&room=')+encodeURIComponent(session.code));return}
+   if(room.phase==='bodojan'){location.replace('../games/bodojan/'+(room.gameId==='bodojan-plus'?'plus/play.html?online=1&v=047&room=':'?online=1&room=')+encodeURIComponent(session.code));return}
    const page=room.phase==='rise'?'shusse-race':room.phase==='sabotage'?'sabotage':room.phase==='nise'?'nise-transfer-student':room.phase==='wolf'?'word-wolf':room.phase==='pita'?'pitadome-challenge':room.phase==='meter'?'kankaku-meter':room.phase==='tower'?'kyokasho-tower':room.phase==='link'?'link-burst':'minna-wa-docchi';
    location.replace('./'+page+'/?room='+encodeURIComponent(session.code));
    return;

@@ -72,3 +72,27 @@ test('real room dispatcher selects isolated Plus engine; socket views and alarm 
  for(const s of sockets){const v=s.events.at(-1).room.bodojan;assert.equal(v.players.filter(p=>'hand'in p).length,1);assert.equal(v.wallCount,96-1-7*4-1)}
  const health=await (await service.fetch(new Request('https://api.test/api/health'),{})).json();assert(health.bodojanPlus);
 });
+
+// Reference examples use the same tile IDs and winning-hand rules as the engine.
+test('Plus reference tiles, roles and inventory match the authoritative rules',async()=>{
+ const {readFileSync}=await import('node:fs'),{runInNewContext}=await import('node:vm');
+ const dir=new URL('../games/bodojan/plus/',import.meta.url);
+ const {roleScore}=await import('../worker/src/bodojan-plus-engine.js');
+ const ctx={window:{}};
+ runInNewContext(readFileSync(new URL('art.js',dir),'utf8')+readFileSync(new URL('reference.js',dir),'utf8'),ctx);
+ const r=ctx.window.PlusReference,picks=[0,1,3,2,4,5];
+ assert.equal(r.roles.length,10);
+ for(const [name,points,desc,groups,tab] of r.roles){
+  const tiles=groups.flat();assert.equal(tiles.length,8,name);assert(complete(tiles),name);
+  const scored=roleScore({melds:[],reach:name==='リーチ'},tiles,name==='門前ツモ',name==='ドラ'?21:-1);
+  assert(scored.roles.some(([n,p])=>name==='ドラ'?n==='ドラ×2'&&p===600:n===name&&p===points),name);
+  assert(r.roleList(picks,tab).includes(name));
+ }
+ const inventory=r.inventory(picks);
+ assert(inventory.includes('全24種類・96枚'));assert.equal((inventory.match(/data-tile=/g)||[]).length,33);
+ assert.equal((r.tile(21,picks).match(/pr-number/g)||[]).length,0);
+ assert(r.tile(6,picks).includes('7'));
+ for(const tab of ['play','roles','reach','points'])assert(r.rules(picks,tab).includes('role="tablist"'));
+ const theme={tileColor:'gold',tilePattern:'dots',boardColor:'red',boardPattern:'grid'};
+ assert.equal((r.themes(picks,theme).match(/aria-pressed="true"/g)||[]).length,4);
+});

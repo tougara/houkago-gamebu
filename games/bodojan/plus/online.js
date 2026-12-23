@@ -43,11 +43,11 @@ function mapState(v){
  const local=i=>i===null||i===undefined?null:(i-me+n)%n,order=Array.from({length:n},(_,j)=>(j+me)%n);
  const players=order.map((i,j)=>{const p=v.players[i];return {name:p.name,score:p.score,hand:j===0?p.hand.slice():Array(p.count).fill(null),melds:p.melds.map(m=>m.slice()),meldSources:p.meldSources.map(local),river:p.river.map(x=>({...x})),reach:p.reach,drawn:j===0?p.drawnTile:p.drawn?0:null,furitenPassed:j===0&&!!p.furitenPassed}});
  const last=v.last?{from:local(v.last.from),t:v.last.t,item:players[local(v.last.from)].river[v.last.index]}:null;
- const phase=v.phase==='opening'?'ready':v.phase==='resolve'||v.phase==='ron'||v.phase==='pon'?(v.myOffer?'decision':'react'):v.phase;
+ const phase=v.phase==='opening'?'dealing':v.phase==='resolve'||v.phase==='ron'||v.phase==='pon'?(v.myOffer?'decision':'react'):v.phase;
  avatarIds=order.map(i=>v.players[i].avatar);window.plusOnlineVoices=order.map(i=>v.players[i].cv);
  if(JSON.stringify(picks)!==JSON.stringify(v.settings.picks)){picks=v.settings.picks.slice();for(let i=0;i<6;i++)document.documentElement.style.setProperty('--plus-art-'+i,'url("'+ART[picks[i]]+'")');$('dora-hud').dataset.dora=''}
  const plan=v.plan?{...v.plan,dealer:local(v.plan.dealer),finalPot:v.plan.finalPot?{...v.plan.finalPot,i:local(v.plan.finalPot.i)}:null}:null;
- return {players,n,deck:Array(v.wallCount).fill(null),dora:v.dora,round:v.round,pot:v.pot,dealer:local(v.dealer),turn:local(v.turn),length:v.settings.length,multi:v.settings.multi,furiten:v.settings.furiten,limit:v.settings.limit,honba:v.honba,phase,last,declare:false,pending:v.myOffer?{kind:v.myOffer}:null,results:v.results.map(r=>({...r,i:local(r.i)})),before:order.map(i=>v.before[i]),plan,tenpai:v.tenpai.map(local),winFrom:local(v.winFrom),winWord:v.winWord,dealStep:8}
+ return {players,n,deck:Array(v.wallCount).fill(null),dora:v.dora,round:v.round,pot:v.pot,dealer:local(v.dealer),turn:local(v.turn),length:v.settings.length,multi:v.settings.multi,furiten:v.settings.furiten,limit:v.settings.limit,honba:v.honba,phase,last,declare:false,pending:v.myOffer?{kind:v.myOffer}:null,results:v.results.map(r=>({...r,i:local(r.i)})),before:order.map(i=>v.before[i]),plan,tenpai:v.tenpai.map(local),winFrom:local(v.winFrom),winWord:v.winWord,dealStep:v.phase==='opening'?0:8}
 }
 function updateClock(){
  if(clockTimer!==null)return;
@@ -78,7 +78,7 @@ function receive(nextRoom){
  clearTimers();serial++;const before=S;S=mapState(v);if(!S){goLobby();return}selected=-1;tsumoSkipped=false;reachSkipped=false;waitShown=false;
  if(v.phase!=='result'){closeDialog();clearFlash();clearRonBeam();winHandsRevealed=false;$('table').classList.remove('revealing','winhold');resultKey=''}
  if(v.phase==='result'){if(wasResync)resultKey='';presentResult(v,!!prev&&!wasResync);resync=false;return}
- resync=false;render();resizeGame();
+ resync=false;syncViewportVars();render();if(v.phase==='opening')warmOpeningCandidates();
  if(v.phase==='opening'){if(!prev||prev.serial!==v.serial)plusFlash('対局開始',null,!!prev&&!wasResync);opening(v)}
  else if(v.phase==='call'&&prev?.phase!=='call')plusFlash('ポン！',S.turn,!wasResync);
  else if(v.phase==='resolve'&&S.last&&prev?.stamp!==v.stamp){audio?.play('discard');if(S.last.item?.reach)plusFlash('リーチ！',S.last.from,!wasResync)}
@@ -94,8 +94,8 @@ function connect(){
  ws.onerror=()=>{};
 }
 function exitMenu(){
- openDialog('<h2>オンライン設定</h2><p id="plus-online-notice" class="plus-online-notice">'+esc(notice)+'</p><div class="plus-online-actions"><button id="plus-back">戻る</button><button id="plus-audio">音量設定</button>'+(isHost()?'<button id="plus-stop">対局を中止してロビーへ</button>':'')+'<button class="red" id="plus-leave">部屋から退出</button></div>','plus-online-exit');
- $('plus-back').onclick=()=>{if(g?.phase==='setup')setup();else if(g?.phase==='result')showResult();else closeDialog()};$('plus-audio').onclick=openPlusAudio;if($('plus-stop'))$('plus-stop').onclick=()=>exit('stop');$('plus-leave').onclick=()=>exit('leave');
+ openDialog('<h2>オンライン設定</h2><p id="plus-online-notice" class="plus-online-notice">'+esc(notice)+'</p><div class="plus-online-actions"><button id="plus-back">戻る</button><button id="plus-rules">ルール</button><button id="plus-theme">牌・卓</button><button id="plus-audio">音量設定</button>'+(isHost()?'<button id="plus-stop">対局を中止してロビーへ</button>':'')+'<button class="red" id="plus-leave">部屋から退出</button></div>','plus-online-exit');
+ $('plus-back').onclick=()=>{if(g?.phase==='setup')setup();else if(g?.phase==='result')showResult();else closeDialog()};$('plus-audio').onclick=openPlusAudio;$('plus-rules').onclick=()=>{plusReferenceBack='settings';openPlusReference('rules','play')};$('plus-theme').onclick=()=>{plusReferenceBack='settings';openPlusReference('themes')};if($('plus-stop'))$('plus-stop').onclick=()=>exit('stop');$('plus-leave').onclick=()=>exit('leave');
 }
 async function exit(mode){if(leaving)return;leaving=true;try{const r=await fetch(base+'/api/rooms/'+session.code+'/exit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:session.token,mode}),cache:'no-store'});const a=await r.json();if(!r.ok||!a.ok)throw Error(a.error||'退出できませんでした');goLobby(mode==='leave')}catch(e){leaving=false;message(e.message||'通信エラー')}}
 function updateResultButtons(){const b=$('next-round')||$('rematch');if(!b)return;b.disabled=!isHost()||!connected()||!allConnected()||busy||Date.now()+offset<(g.resultReadyAt||0);if(!isHost())b.textContent='ホストの進行待ち';else if(!allConnected())b.textContent='全員の再接続待ち';else b.textContent=g.plan.finished?'もう一度対局':'次の局へ'}
@@ -111,5 +111,5 @@ syncClock=()=>updateClock();
 expireTurn=()=>{}; // deadlines are authoritative on the server
 goHome=exitMenu;openGameSettings=exitMenu;confirmExit=exitMenu;closePlusAudio=()=>{if(g?.phase==='setup')setup();else exitMenu()};
 window.bodojanBGMState=()=>({classic:true,phase:g?.phase==='setup'?'setup':S?.phase??null,reach:!!S?.players.some(p=>p.reach),connected:connected(),preview:false});
-openDialog('<h2>ボド雀＋ オンライン</h2><p>対戦ルームに接続中…</p><button id="plus-return-lobby">ロビーへ</button>','plus-connect');$('plus-return-lobby').onclick=()=>goLobby();connect();
+openDialog('<h2>ボド雀＋ オンライン</h2><p>対戦ルームに接続中…</p><button id="plus-return-lobby">ロビーへ</button>','plus-connect');document.body.classList.remove('plus-booting');$('plus-return-lobby').onclick=()=>goLobby();connect();
 })();
