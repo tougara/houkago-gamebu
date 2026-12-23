@@ -215,7 +215,7 @@ h1{color:#125367;letter-spacing:.025em}
 }
 
 </style><link rel="stylesheet" href="./reference.css?v=047b"></head>
-<body><main id="app"><header><div><h1>ボド雀＋ <small>試作 v0.54</small></h1><div class="round">6キャラ・8枚和了</div></div><nav><button id="audio-settings">音量</button><button id="help">遊び方</button></nav></header><section id="home" class="screen plus-home"><div class="plus-home-title"><h1><span data-game-title>ボド雀＋</span></h1><p>6キャラ・8枚和了 ・ v0.54</p></div>
+<body><main id="app"><header><div><h1>ボド雀＋ <small>試作 v0.55</small></h1><div class="round">6キャラ・8枚和了</div></div><nav><button id="audio-settings">音量</button><button id="help">遊び方</button></nav></header><section id="home" class="screen plus-home"><div class="plus-home-title"><h1><span data-game-title>ボド雀＋</span></h1><p>6キャラ・8枚和了 ・ v0.55</p></div>
 <div class="plus-home-player"><button id="own-avatar" class="plus-player-button"></button><div id="home-cv"></div></div>
 <div id="cpu-roster" class="plus-roster"></div>
 <button id="match-settings" class="plus-summary"><span>対局設定 <small>変更 ›</small></span><strong id="match-summary"></strong><small id="match-details"></small></button>
@@ -226,7 +226,7 @@ h1{color:#125367;letter-spacing:.025em}
 <section id="setup" class="screen" hidden><h2>使う牌キャラクターを選ぼう</h2><p class="intro">自動では対戦メンバーとの重複をできるだけ避けます。手動では重複OK。同じ背景色の牌は選べません。</p>
 <div id="slots" class="slots"></div><div class="choice-label"><strong id="choice-label">キャラクターを選ぶ</strong><button id="random">自動ランダム</button></div><div class="char-grid" id="chars"></div>
 <div class="intro">全96枚・配牌7枚＋ツモ1枚</div><button id="start" class="gold start">設定を完了</button></section>
-</main><div id="overlay" class="overlay" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" id="dialog"></div></div><script>window.bodojanAudioProfile="plus";</script><script src="./audio.js?v=054"></script><script src="./art.js?v=047"></script><script src="./selection.js?v=048"></script><script src="./reference.js?v=047"></script><script>
+</main><div id="overlay" class="overlay" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" id="dialog"></div></div><script>window.bodojanAudioProfile="plus";</script><script src="./audio.js?v=055"></script><script src="./art.js?v=047"></script><script src="./selection.js?v=048"></script><script src="./reference.js?v=047"></script><script>
 'use strict';
 const $=id=>document.getElementById(id), symbols=['1〜7','一〜七','①〜⑦','キャラ牌 A','キャラ牌 B','キャラ牌 C'];
 let picks=[0,1,3,2,4,5],activeSlot=0,pickMode=PlusSelection.readMode();
@@ -311,11 +311,11 @@ $('match-settings').onclick=openMatch;$('tile-settings').onclick=()=>{$('home').
   savePicks();saveMatch();
   // A real tap (including mobile touch-end) unlocks both shared players.
   PlusAudio.gesture();window.BodojanSE?.prepareStart?.(homePrefs().cv);
-  if(!PlusAudio.available()){location.href='play.html?v=054';return}
+  if(!PlusAudio.available()){location.href='play.html?v=055';return}
   const frame=document.createElement('iframe');frame.title='ボド雀＋ 対局';frame.id='plus-match-frame';frame.allow='autoplay';
   frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#102834;z-index:1000';
   matchFrame=frame;$('app').hidden=true;$('app').inert=true;$('overlay').hidden=true;
-  history.pushState({plusMatch:true},'','#match');frame.src='play.html?v=054&hosted=1';document.body.append(frame);window.syncBodojanBGM?.()
+  history.pushState({plusMatch:true},'','#match');frame.src='play.html?v=055&hosted=1';document.body.append(frame);window.syncBodojanBGM?.()
  };
 $('online-start').onclick=()=>{savePicks();saveMatch();location.href='../../../online/?game=bodojan-plus'};
 // No extra title gate: speak on the first trusted home gesture, except
@@ -330,10 +330,10 @@ document.addEventListener('click',e=>{
  const title=e.target.closest?.('[data-game-title]');
  if(!title||$('home').hidden||!$('overlay').hidden){lastTitleTap=null;return}
  const now=Date.now();
- if(lastTitleTap?.title===title&&now-lastTitleTap.time<=450){lastTitleTap=null;e.preventDefault();try{sessionStorage.removeItem('bodojan.displayEdition')}catch{}location.href='../?from=plus&v=098';}
+ if(lastTitleTap?.title===title&&now-lastTitleTap.time<=450){lastTitleTap=null;e.preventDefault();try{sessionStorage.removeItem('bodojan.displayEdition')}catch{}location.href='../?from=plus&v=099';}
  else lastTitleTap={title,time:now};
 });
 $('home-roles').onclick=openRoles;$('home-help').onclick=()=>$('help').click();$('home-audio').onclick=()=>$('audio-settings').click();
 renderHome();
-if(!window.navigator?.connection?.saveData){const preload=()=>{const link=document.createElement('link');link.rel='prefetch';link.href='play.html?v=054&hosted=1';document.head.append(link)};if(window.requestIdleCallback)window.requestIdleCallback(preload,{timeout:1800});else window.addEventListener?.('load',()=>setTimeout(preload,400),{once:true})}
-</script><script type="module" src="../game-audio.mjs?v=97"></script><script type="module" src="../bgm.mjs?v=94"></script></body></html>
+if(!window.navigator?.connection?.saveData){const preload=()=>{const link=document.createElement('link');link.rel='prefetch';link.href='play.html?v=055&hosted=1';document.head.append(link)};if(window.requestIdleCallback)window.requestIdleCallback(preload,{timeout:1800});else window.addEventListener?.('load',()=>setTimeout(preload,400),{once:true})}
+</script><script type="module" src="../game-audio.mjs?v=98"></script><script type="module" src="../bgm.mjs?v=94"></script></body></html>

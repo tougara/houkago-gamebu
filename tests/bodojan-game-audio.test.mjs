@@ -149,7 +149,7 @@ test('Plus recordings are registered only for their actual CV, kan/chi are previ
  for(const cv of ['ichika','yudai','kiho','momo']){
   const seen=[];
   const bank=new VoiceBank(async url=>{seen.push(url.pathname);return {ok:true,arrayBuffer:async()=>new ArrayBuffer(12)}},cv,true);
-  const has=['ichika','yudai'].includes(cv);
+  const has=['ichika','yudai','kiho'].includes(cv);
   for(const id of ['pon','title-plus'])assert.equal(bank.urls.has(id),has);
   for(const id of ['kan','chi'])assert.equal(bank.urls.has(id),has);
   const audio=new GameAudio({voices:bank});
@@ -176,4 +176,16 @@ test('Plus raises the actor-specific Pon voice and preserves the same online pre
  assert.match(adapter,/window\.plusOnlineVoices\?\.\[i\]/);
  assert.match(home,/window\.plusTitlePlayed=PlusAudio\.titleVoice\(\)/);
  assert.match(play,/plusTitlePlayed\?null:'title-plus'/);
+});
+
+test('Kiho revised recordings replace the shared assets and have new cache keys in both editions',()=>{
+ for(const lazy of [true,false]){
+  const bank=new VoiceBank(async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(12)}),'kiho',lazy);
+  for(const [id,filename] of [['ron','ロンきほ.m4a'],['tsumo','ツモきほ.m4a'],['first-place','みんなに自慢しちゃおうきほ.m4a']]){
+   const url=bank.urls.get(id);assert.equal(url.searchParams.get('v'),'99');
+   assert.ok(decodeURIComponent(url.pathname).endsWith(filename));
+   const data=readFileSync(new URL('../../'+encodeURIComponent(filename),new URL('../games/bodojan/game-audio.mjs',import.meta.url)));
+   assert.equal(data.subarray(4,8).toString(),'ftyp');
+  }
+ }
 });
