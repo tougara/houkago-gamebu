@@ -1,0 +1,115 @@
+/* Plus online adapter: the CPU renderer remains the only game UI.
+ * Every draw, decision, score and turn is authorized by the room worker. */
+(()=>{
+'use strict';
+const params=new URLSearchParams(location.search);
+if(params.get('online')!=='1')return;
+const STORE='houkago-online-session-v1',base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
+const requested=params.get('room')||'';
+let session;try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
+const lobbyURL=code=>'../../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan-plus');
+if(!session||!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||(requested&&requested!==session.code)||!/^https?:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(base)){location.replace(lobbyURL(requested));return}
+let room=null,g=null,socket=null,retryTimer=null,retry=0,busy=false,leaving=false,clockTimer=null,openingTimer=null,resultTimer=null,resultKey='',offset=0,notice='',resync=false,cvSent=false,setupDraftSerial=0;
+const esc=escapePlusName,connected=()=>socket?.readyState===WebSocket.OPEN,isHost=()=>room?.hostId===session.id,allConnected=()=>room?.members.every(m=>m.connected);
+const status=document.createElement('span');status.className='plus-online-status';status.textContent='接続中…';document.querySelector('.header-brand').append(status);
+const localDefaults={...matchSettings,picks:picks.slice()};
+function message(s){notice=s||'';status.textContent=notice|| (connected()?'オンライン':'再接続中');status.title='ルーム '+session.code;const el=$('plus-online-notice');if(el)el.textContent=notice}
+function send(action,extra={},wait=true){if(!connected()||!g){message('再接続を待ってね');return false}if(wait&&busy)return false;try{socket.send(JSON.stringify({type:'bodojan-action',stamp:g.stamp,action,...extra}));if(wait)busy=true;return true}catch{message('通信に失敗したよ');return false}}
+function clearTimers(){clearInterval(clockTimer);clockTimer=null;clearInterval(openingTimer);openingTimer=null;clearTimeout(resultTimer);resultTimer=null;clearTimeout(restartTimer);restartTimer=null;clockRun=null;showBoardClock()}
+function stopSocket(){clearTimeout(retryTimer);retryTimer=null;if(socket){const old=socket;socket=null;old.onclose=null;try{old.close()}catch{}}}
+function goLobby(clear=false){leaving=true;stopSocket();clearTimers();audio?.stop();if(clear)sessionStorage.removeItem(STORE);location.replace(lobbyURL(clear?'':session.code))}
+function setup(){
+ if(!g||g.phase!=='setup')return;S=null;clearTimers();const host=isHost(),me=g.players.find(p=>p.id===session.id),humans=g.players.filter(p=>!p.cpu).length,disabled=host&&connected()?'':'disabled';
+ const opts=(options,val)=>options.map(([v,t])=>'<option value="'+v+'" '+(String(v)===String(val)?'selected':'')+'>'+esc(t)+'</option>').join('');
+ const s=g.settings;
+ // The host starts with their existing Plus selections, but must explicitly
+ // apply any change before pressing start. Guests always see server settings.
+ const draft=host&&setupDraftSerial===0?{...localDefaults,seats:Math.max(humans,localDefaults.count)}:s;
+ const cards=g.players.map((p,j)=>{const edit=connected()&&(p.id===session.id||host&&p.cpu),m=room.members.find(m=>m.id===p.id);return '<div class="plus-online-player">'+avatar(p.avatar)+'<div><strong>'+esc(p.name)+(p.id===session.id?'（自分）':'')+'</strong><small>'+(p.cpu?'CPU':m?.connected?'接続中':'再接続待ち')+'</small><select aria-label="'+esc(p.name)+'のキャラ" data-plus-avatar="'+j+'" '+(edit?'':'disabled')+'>'+opts(NAMES.slice(0,14).map((n,i)=>[i,n]),p.avatar)+'</select></div></div>'}).join('');
+ const field=(id,label,values,value)=>'<label>'+label+'<select id="'+id+'" '+disabled+'>'+opts(values,value)+'</select></label>';
+ const settings=field('plus-seats','対戦人数',Array.from({length:5-humans},(_,k)=>[humans+k,(humans+k)+'人'+(k?'（CPU'+k+'人）':'')]),draft.seats)+field('plus-length','対局',[[0,'1局勝負'],[1,'東風戦'],[2,'半荘戦']],draft.length)+field('plus-multi','同時ロン',[[true,'全員ロン'],[false,'頭ハネ']],draft.multi)+field('plus-limit','持ち時間',[5,10,15,30,60,300].map(v=>[v,v+'秒＋'+(v<60?20:0)+'秒']),draft.limit)+field('plus-furiten','フリテン',[[false,'なし'],[true,'あり']],draft.furiten);
+ const pickUI=draft.picks.map((a,i)=>'<label>'+['数字','漢数字','丸数字','字牌 A','字牌 B','字牌 C'][i]+avatar(a)+'<select data-plus-pick="'+i+'" aria-label="牌キャラクター '+(i+1)+'" '+disabled+'>'+opts(NAMES.slice(0,14).map((n,j)=>[j,n]),a)+'</select></label>').join('');
+ openDialog('<div class="plus-online-setup"><h2>ボド雀＋　オンライン</h2><p>ルーム '+esc(session.code)+' ・ '+(host?'ホスト':'参加者')+'</p><div class="plus-online-players">'+cards+'</div>'+(audio?.cvMarkup?.('onlineCV')||'')+'<div class="plus-online-fields">'+settings+'</div><strong>使用する牌キャラクター</strong><div class="plus-online-picks">'+pickUI+'</div><p id="plus-online-notice" class="plus-online-notice">'+esc(notice|| (host?'設定を反映して、全員の接続後に開始':'ホストの開始を待ってね'))+'</p><div class="plus-online-actions">'+(host?'<button id="plus-apply">設定を反映</button><button id="plus-begin" class="gold">対局開始</button>':'<button disabled>ホストの開始待ち</button>')+'<button id="plus-lobby-exit">退室</button></div></div>','plus-online-setup');
+ audio?.update();
+ document.querySelectorAll('[data-plus-avatar]').forEach(el=>el.onchange=()=>{const p=g.players[Number(el.dataset.plusAvatar)];if(!p)return;const value=Number(el.value);if(g.players.some(q=>q!==p&&!q.cpu&&q.avatar===value)){message('他の参加者が使用中だよ');el.value=p.avatar;return}send(p.cpu?'cpu-avatar':'avatar',{avatar:value,...(p.cpu?{cpuId:p.id}:{})})});
+ const read=()=>({seats:+$('plus-seats').value,length:+$('plus-length').value,multi:$('plus-multi').value==='true',limit:+$('plus-limit').value,furiten:$('plus-furiten').value==='true',picks:[...document.querySelectorAll('[data-plus-pick]')].map(el=>+el.value)});
+ const apply=()=>{const settings=read();if(!validPicks(settings.picks)){message('牌キャラクターの背景色は重複できないよ');return false}setupDraftSerial++;return send('settings',{settings})};
+ const begin=$('plus-begin');if(begin){begin.disabled=!connected()||!allConnected()||busy;begin.onclick=()=>{const settings=read();if(JSON.stringify(settings)!==JSON.stringify({seats:s.seats,length:s.length,multi:s.multi,limit:s.limit,furiten:s.furiten,picks:s.picks})){apply();message('設定を反映したら、もう一度開始を押してね');return}send('begin')}}
+ if($('plus-apply'))$('plus-apply').onclick=apply;$('plus-lobby-exit').onclick=exitMenu;
+}
+window.plusOnlineCVChanged=cv=>{if(g?.phase==='setup')send('cv',{cv},false)};
+function mapState(v){
+ const n=v.players.length,me=v.players.findIndex(p=>p.id===session.id);if(me<0)return null;
+ const local=i=>i===null||i===undefined?null:(i-me+n)%n,order=Array.from({length:n},(_,j)=>(j+me)%n);
+ const players=order.map((i,j)=>{const p=v.players[i];return {name:p.name,score:p.score,hand:j===0?p.hand.slice():Array(p.count).fill(null),melds:p.melds.map(m=>m.slice()),meldSources:p.meldSources.map(local),river:p.river.map(x=>({...x})),reach:p.reach,drawn:j===0?p.drawnTile:p.drawn?0:null,furitenPassed:j===0&&!!p.furitenPassed}});
+ const last=v.last?{from:local(v.last.from),t:v.last.t,item:players[local(v.last.from)].river[v.last.index]}:null;
+ const phase=v.phase==='opening'?'ready':v.phase==='resolve'||v.phase==='ron'||v.phase==='pon'?(v.myOffer?'decision':'react'):v.phase;
+ avatarIds=order.map(i=>v.players[i].avatar);window.plusOnlineVoices=order.map(i=>v.players[i].cv);
+ if(JSON.stringify(picks)!==JSON.stringify(v.settings.picks)){picks=v.settings.picks.slice();for(let i=0;i<6;i++)document.documentElement.style.setProperty('--plus-art-'+i,'url("'+ART[picks[i]]+'")');$('dora-hud').dataset.dora=''}
+ const plan=v.plan?{...v.plan,dealer:local(v.plan.dealer),finalPot:v.plan.finalPot?{...v.plan.finalPot,i:local(v.plan.finalPot.i)}:null}:null;
+ return {players,n,deck:Array(v.wallCount).fill(null),dora:v.dora,round:v.round,pot:v.pot,dealer:local(v.dealer),turn:local(v.turn),length:v.settings.length,multi:v.settings.multi,furiten:v.settings.furiten,limit:v.settings.limit,honba:v.honba,phase,last,declare:false,pending:v.myOffer?{kind:v.myOffer}:null,results:v.results.map(r=>({...r,i:local(r.i)})),before:order.map(i=>v.before[i]),plan,tenpai:v.tenpai.map(local),winFrom:local(v.winFrom),winWord:v.winWord,dealStep:8}
+}
+function updateClock(){
+ if(clockTimer!==null)return;
+ const tick=()=>{if(!connected()||!g?.myClock){clockRun=null;showBoardClock();return}const c=g.myClock;clockRun={start:c.start-offset,reserve:c.reserve,limit:g.settings.limit*1000};showBoardClock(clockParts())};
+ tick();clockTimer=setInterval(tick,100);
+}
+function opening(v){
+ let prev=-1;const tick=()=>{if(g?.phase!=='opening'||!S){clearInterval(openingTimer);openingTimer=null;return}const elapsed=Date.now()+offset-v.phaseStart,step=Math.max(0,Math.min(8,Math.floor((elapsed-400)/230)+1));const phase=elapsed>2600?'ready':step>=8?'sorting':'dealing';if(prev===step&&S.phase===phase)return;prev=step;S.phase=phase;S.dealStep=step;render()};
+ tick();openingTimer=setInterval(tick,100);
+}
+const originalResult=showResult;
+function presentResult(v,live){
+ const key=v.serial+':'+v.stamp;if(resultKey===key&&!resync)return;resultKey=key;closeDialog();winHandsRevealed=false;clearRonBeam();clearFlash();
+ const remaining=Math.max(0,(v.resultReadyAt||0)-(Date.now()+offset));render();
+ if(!remaining){winHandsRevealed=true;render();showResult();return}
+ if(live){plusFlash(S.winWord,S.results[0]?.i??null);$('flash').classList.add('winfx')}
+ const revealDelay=Math.max(0,remaining-2400);
+ resultTimer=setTimeout(()=>{if(g?.phase!=='result'||resultKey!==key)return;clearFlash();if(S.winFrom!==null&&live)playRonBeam(S.winFrom,S.results);winHandsRevealed=true;render();resultTimer=setTimeout(()=>{if(g?.phase==='result'&&resultKey===key){clearRonBeam();showResult()}},Math.max(0,v.resultReadyAt-(Date.now()+offset)))},revealDelay)
+}
+function autoDecision(){if(!autoWin||busy||!connected()||!g||!S)return;if(g.myOffer==='ron')send('ron',{accept:true});else if(g.phase==='turn'&&S.turn===0&&getMode()==='tsumo')send('tsumo')}
+function receive(nextRoom){
+ if(nextRoom?.code!==session.code)return;room=nextRoom;
+ if(room.gameId!=='bodojan-plus'||room.phase!=='bodojan'||!room.bodojan){goLobby();return}
+ const v=room.bodojan,prev=g,changed=!prev||prev.stamp!==v.stamp||prev.phase!==v.phase||prev.myOffer!==v.myOffer||resync,wasResync=resync;
+ g=v;offset=v.serverNow-Date.now();busy=false;message('');
+ if(v.phase==='setup'){if(!cvSent){cvSent=true;const cv=window.bodojanAudioSettings?.()?.cv;if(cv&&cv!==v.players.find(p=>p.id===session.id)?.cv)send('cv',{cv},false)}setup();resync=false;return}
+ if(!changed){updateClock();if(v.phase==='result'&&$('panel').dataset.view==='plus-result')updateResultButtons();return}
+ clearTimers();serial++;const before=S;S=mapState(v);if(!S){goLobby();return}selected=-1;tsumoSkipped=false;reachSkipped=false;waitShown=false;
+ if(v.phase!=='result'){closeDialog();clearFlash();clearRonBeam();winHandsRevealed=false;$('table').classList.remove('revealing','winhold');resultKey=''}
+ if(v.phase==='result'){if(wasResync)resultKey='';presentResult(v,!!prev&&!wasResync);resync=false;return}
+ resync=false;render();resizeGame();
+ if(v.phase==='opening'){if(!prev||prev.serial!==v.serial)plusFlash('対局開始',null,!!prev&&!wasResync);opening(v)}
+ else if(v.phase==='call'&&prev?.phase!=='call')plusFlash('ポン！',S.turn,!wasResync);
+ else if(v.phase==='resolve'&&S.last&&prev?.stamp!==v.stamp){audio?.play('discard');if(S.last.item?.reach)plusFlash('リーチ！',S.last.from,!wasResync)}
+ else if(v.phase==='turn'&&prev?.phase==='draw')audio?.play('draw');
+ updateClock();autoDecision();
+}
+function connect(){
+ stopSocket();message('接続中…');
+ const ws=new WebSocket(base.replace(/^http/,'ws')+'/api/rooms/'+session.code+'/ws?token='+encodeURIComponent(session.token));socket=ws;
+ ws.onopen=()=>{if(socket===ws){retry=0;message('接続確認中…')}};
+ ws.onmessage=e=>{if(socket!==ws)return;let m;try{m=JSON.parse(e.data)}catch{return}if(m.type==='room'||m.type==='welcome')receive(m.room);else if(m.type==='left')goLobby(true);else if(m.type==='error'){busy=false;message(m.error||'操作を確認してね');if(g?.phase==='setup')setup();else if(S&&S.phase!=='result')render()}};
+ ws.onclose=e=>{if(socket!==ws||leaving)return;socket=null;busy=false;resync=true;clearTimers();audio?.stop();if([4000,4002,4003].includes(e.code)){goLobby(true);return}if(e.code===4001){openDialog('<h2>別の画面で接続中</h2><button id="plus-reconnect">この画面で再接続</button><button id="plus-return-lobby">ロビーへ</button>','plus-connect');$('plus-reconnect').onclick=connect;$('plus-return-lobby').onclick=()=>goLobby();return}message('再接続中…');retryTimer=setTimeout(connect,Math.min(12000,1500*2**Math.min(retry++,3)))};
+ ws.onerror=()=>{};
+}
+function exitMenu(){
+ openDialog('<h2>オンライン設定</h2><p id="plus-online-notice" class="plus-online-notice">'+esc(notice)+'</p><div class="plus-online-actions"><button id="plus-back">戻る</button><button id="plus-audio">音量設定</button>'+(isHost()?'<button id="plus-stop">対局を中止してロビーへ</button>':'')+'<button class="red" id="plus-leave">部屋から退出</button></div>','plus-online-exit');
+ $('plus-back').onclick=()=>{if(g?.phase==='setup')setup();else if(g?.phase==='result')showResult();else closeDialog()};$('plus-audio').onclick=openPlusAudio;if($('plus-stop'))$('plus-stop').onclick=()=>exit('stop');$('plus-leave').onclick=()=>exit('leave');
+}
+async function exit(mode){if(leaving)return;leaving=true;try{const r=await fetch(base+'/api/rooms/'+session.code+'/exit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:session.token,mode}),cache:'no-store'});const a=await r.json();if(!r.ok||!a.ok)throw Error(a.error||'退出できませんでした');goLobby(mode==='leave')}catch(e){leaving=false;message(e.message||'通信エラー')}}
+function updateResultButtons(){const b=$('next-round')||$('rematch');if(!b)return;b.disabled=!isHost()||!connected()||!allConnected()||busy||Date.now()+offset<(g.resultReadyAt||0);if(!isHost())b.textContent='ホストの進行待ち';else if(!allConnected())b.textContent='全員の再接続待ち';else b.textContent=g.plan.finished?'もう一度対局':'次の局へ'}
+showResult=()=>{if(!S||g?.phase!=='result')return;originalResult();const next=$('next-round'),again=$('rematch'),out=$('exit-match');if(next)next.onclick=()=>{if(send('next'))updateResultButtons()};if(again)again.onclick=()=>{if(send('rematch'))updateResultButtons()};if(out)out.onclick=exitMenu;updateResultButtons()};
+const localCan=canDiscard,localAct=act;
+canDiscard=i=>connected()&&!busy&&localCan(i);
+humanDiscard=i=>send('discard',{index:i,reach:!!S?.declare});
+decision=yes=>{if(g?.myOffer)send(g.myOffer,{accept:!!yes})};
+finishWin=()=>send('tsumo');
+act=a=>{if(connected()&&!busy)localAct(a)};
+toggleAuto=()=>{autoWin=!autoWin;if(S)render();autoDecision()};
+syncClock=()=>updateClock();
+expireTurn=()=>{}; // deadlines are authoritative on the server
+goHome=exitMenu;openGameSettings=exitMenu;confirmExit=exitMenu;closePlusAudio=()=>{if(g?.phase==='setup')setup();else exitMenu()};
+window.bodojanBGMState=()=>({classic:true,phase:g?.phase==='setup'?'setup':S?.phase??null,reach:!!S?.players.some(p=>p.reach),connected:connected(),preview:false});
+openDialog('<h2>ボド雀＋ オンライン</h2><p>対戦ルームに接続中…</p><button id="plus-return-lobby">ロビーへ</button>','plus-connect');$('plus-return-lobby').onclick=()=>goLobby();connect();
+})();

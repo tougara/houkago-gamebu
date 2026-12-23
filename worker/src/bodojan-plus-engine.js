@@ -1,0 +1,155 @@
+/* Shared rule definitions mirror Plus v0.46 CPU mode; the room server owns all
+ * hands, draw order, scoring, clocks and call priority. No client state is accepted. */
+const TILE_TYPES=24,COPIES=4,WIN_SIZE=8,REST_SIZE=7;
+const isHonor=t=>t>=21&&t<TILE_TYPES,suit=t=>isHonor(t)?t-18:Math.floor(t/7),rank=t=>isHonor(t)?0:t%7+1;
+function counts(h){let a=Array(TILE_TYPES).fill(0);for(const t of h)a[t]++;return a}
+const validTile=t=>Number.isInteger(t)&&t>=0&&t<TILE_TYPES;
+const triplet=g=>g.length===3&&g[0]===g[1]&&g[1]===g[2];
+const sequence=g=>g.length===3&&!isHonor(g[0])&&rank(g[0])<=5&&g[1]===g[0]+1&&g[2]===g[0]+2;
+function partitions(h){
+ if(h.length%3!==2||!h.every(validTile))return [];
+ const a=counts(h),out=[];if(a.some(n=>n>COPIES))return out;
+ function rec(gs,pair){const t=a.findIndex(n=>n>0);if(t<0){out.push([...gs,pair]);return}
+  if(a[t]>=3){a[t]-=3;rec([...gs,[t,t,t]],pair);a[t]+=3}
+  if(!isHonor(t)&&rank(t)<=5&&a[t+1]&&a[t+2]){a[t]--;a[t+1]--;a[t+2]--;rec([...gs,[t,t+1,t+2]],pair);a[t]++;a[t+1]++;a[t+2]++}
+ }
+ for(let t=0;t<TILE_TYPES;t++)if(a[t]>=2){a[t]-=2;rec([],[t,t]);a[t]+=2}
+ return out
+}
+function complete(h,melds=[]){return melds.length<=2&&melds.every(g=>g.every(validTile)&&(triplet(g)||sequence(g)))&&h.length+melds.length*3===WIN_SIZE&&h.every(validTile)&&counts(h.concat(melds.flat())).every(n=>n<=COPIES)&&partitions(h).length>0}
+function waitTiles(h,melds=[]){if(h.length+melds.length*3!==REST_SIZE)return [];const a=counts(h.concat(melds.flat()));return Array.from({length:TILE_TYPES},(_,t)=>t).filter(t=>a[t]<COPIES&&complete([...h,t],melds))}
+function reachOptions(p){if(p.reach||p.melds.length||p.score<1000)return [];return p.hand.map((_,i)=>i).filter(i=>waitTiles(p.hand.filter((_,j)=>j!==i),p.melds).length)}
+const allPatterns=[...Array.from({length:TILE_TYPES},(_,t)=>[t,t,t]),...Array.from({length:3},(_,s)=>Array.from({length:5},(_,r)=>[7*s+r,7*s+r+1,7*s+r+2])).flat()];
+/* Exact local overlap with every valid combination of 0–2 melds and 0–1 pair.
+   Dynamic programming combines suits so CPU reserves a pair instead of chasing three sets. */
+const qualityCache=new Map(),localTargets=new Map();
+function makeLocalTargets(len){const patterns=[...Array.from({length:len},(_,t)=>[t,t,t]),...(len===7?Array.from({length:5},(_,t)=>[t,t+1,t+2]):[])],out=Array.from({length:3},()=>[[],[]]),a=Array(len).fill(0);
+ function rec(start,m){out[m][0].push(a.slice());for(let t=0;t<len;t++)if(a[t]<=2){a[t]+=2;out[m][1].push(a.slice());a[t]-=2}if(m===2)return;
+  for(let i=start;i<patterns.length;i++){const g=patterns[i];g.forEach(t=>a[t]++);if(a.every(n=>n<=COPIES))rec(i,m+1);g.forEach(t=>a[t]--);}}
+ rec(0,0);return out
+}
+for(const len of [7,3])localTargets.set(len,makeLocalTargets(len));
+function suitQuality(a){const key=a.length+':'+a.join('');if(qualityCache.has(key))return qualityCache.get(key);const available=a.reduce((s,n)=>s+n,0),out=localTargets.get(a.length).map((ps,m)=>ps.map((targets,p)=>{let best=0;for(const t of targets){let v=0;for(let i=0;i<a.length;i++)v+=Math.min(a[i],t[i]);best=Math.max(best,v);if(best===Math.min(available,m*3+p*2))break}return best}));if(qualityCache.size>30000)qualityCache.clear();qualityCache.set(key,out);return out}
+function quality(h,melds=[]){const a=counts(h),qs=[a.slice(0,7),a.slice(7,14),a.slice(14,21),a.slice(21)].map(suitQuality),n=2-melds.length;if(n<0)return 0;let dp=Array.from({length:n+1},()=>[-Infinity,-Infinity]);dp[0][0]=0;for(const q of qs){const next=Array.from({length:n+1},()=>[-Infinity,-Infinity]);for(let m=0;m<=n;m++)for(let p=0;p<2;p++)for(let k=0;k<=n-m;k++)for(let j=0;j<=1-p;j++)next[m+k][p+j]=Math.max(next[m+k][p+j],dp[m][p]+q[k][j]);dp=next}return dp[n][1]}
+function discardPlan(h,melds){let best=null;const seen=new Set();for(let i=0;i<h.length;i++){if(seen.has(h[i]))continue;seen.add(h[i]);let rest=h.filter((_,j)=>j!==i),w=waitTiles(rest,melds),q=quality(rest,melds)*100+w.length*9;const a=counts(rest);q+=a.reduce((v,n,t)=>v+(n>=2?2:0)+(!isHonor(t)&&rank(t)<7&&n&&a[t+1]?1:0),0)/10;if(!best||q>best.q)best={i,q,w}}return best}
+const bonusDefs=[['対々和',1000,'刻子（同じ牌3枚）が2組'],['一色揃え',1500,'雀頭を含め全8枚が同じ数字色'],['二色同順',1000,'異なる数字色で同じ並びの順子2組'],['二色同刻',1000,'異なる数字色で同じ数字の刻子2組'],['中の数字',500,'雀頭を含め全8枚が2〜6の数字'],['キャラ刻子',500,'数字のないキャラ牌の刻子（1組につき）']];
+function groupRoles(gs){const all=gs.flat(),ms=gs.filter(g=>g.length===3),trip=ms.every(triplet),seq=ms.every(sequence),same=ms.every(g=>!isHonor(g[0]))&&suit(ms[0][0])!==suit(ms[1][0])&&rank(ms[0][0])===rank(ms[1][0]);return [Number(trip),Number(all.every(t=>!isHonor(t)&&suit(t)===suit(all[0]))),Number(seq&&same),Number(trip&&same),Number(all.every(t=>!isHonor(t)&&rank(t)>1&&rank(t)<7)),ms.filter(g=>triplet(g)&&isHonor(g[0])).length]}
+function roleScore(p,full,tsumo,dora){if(!complete(full,p.melds))return null;let best=null;for(const part of partitions(full)){const gs=[...p.melds,...part],all=gs.flat(),roles=[['基本の和了',1000]];if(p.reach)roles.push(['リーチ',1000]);if(tsumo&&!p.melds.length)roles.push(['門前ツモ',500]);groupRoles(gs).forEach((v,i)=>{if(v)roles.push([bonusDefs[i][0]+(v>1?'×'+v:''),bonusDefs[i][1]*v])});let dc=all.filter(t=>t===dora).length;if(dc)roles.push(['ドラ×'+dc,dc*300]);let total=roles.reduce((sum,r)=>sum+r[1],0);if(!best||total>best.total)best={roles,total,groups:gs}}return best}
+
+function endRoundPlan({n,length,moves,honba,dealer,scores,pot},winnerSeats,tenpai=[]){
+ const draw=winnerSeats.length===0;
+ const repeat=winnerSeats.includes(dealer)||(draw&&tenpai.includes(dealer));
+ const last=length>0&&moves>=n*length-1;
+ const top=Math.max(...scores);
+ const nextMoves=moves+(repeat?0:1);
+ const finishReason=scores.some(s=>s<=0)?'bust':length===0?'single':last&&repeat&&scores[dealer]===top?(draw?'tenpai-stop':'win-stop'):nextMoves>=n*length?'scheduled':'';
+ // Final unclaimed riichi deposits go to the leader. Ties use the initial
+ // dealer and normal counterclockwise turn order only for this award.
+ let finalPot=null;
+ if(finishReason&&pot>0){
+  const first=(dealer+moves)%n;
+  for(let k=0;k<n;k++){const i=(first-k+n)%n;if(scores[i]===top){finalPot={i,amount:pot};break}}
+ }
+ return {repeat,dealer:repeat?dealer:(dealer+n-1)%n,moves:nextMoves,honba:repeat||draw?(honba??0)+1:0,finished:!!finishReason,finishReason,finalPot};
+}
+export const BODO_PLUS_ID='bodojan-plus';
+const START=25000, RESERVE=20000, CVS=['ichika','kiho','yudai','momo'];
+const COLORS_BY_AVATAR=[0,1,2,3,4,5,6,6,6,7,7,7,8,8];
+const DEFAULT_PICKS=[0,1,3,2,4,5];
+function randomIndex(n){const a=new Uint32Array(1),max=2**32-2**32%n;do{crypto.getRandomValues(a)}while(a[0]>=max);return a[0]%n}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=randomIndex(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+const validAvatar=i=>Number.isInteger(i)&&i>=0&&i<14;
+const validPicks=a=>Array.isArray(a)&&a.length===6&&a.every(validAvatar)&&new Set(a.map(i=>COLORS_BY_AVATAR[i])).size===6;
+const next=(i,n)=>(i+n-1)%n;
+const ordered=(g,from)=>Array.from({length:g.players.length-1},(_,j)=>(from+g.players.length-j-1)%g.players.length);
+const player=(g,id)=>g.players.find(p=>p.id===id);
+const defaults={seats:4,length:1,multi:true,furiten:false,limit:15,picks:DEFAULT_PICKS};
+function validSettings(s){return s&&[0,1,2].includes(s.length)&&typeof s.multi==='boolean'&&typeof s.furiten==='boolean'&&[5,10,15,30,60,300].includes(s.limit)&&Number.isInteger(s.seats)&&validPicks(s.picks)}
+function freshPlayer(id,name,avatar,cpu=false){return {id,name,avatar,cpu,cv:'ichika',score:START,hand:[],melds:[],meldSources:[],river:[],reach:false,drawn:null,furitenPassed:false,reserve:RESERVE}}
+function resize(g,n){const humans=g.players.filter(p=>!p.cpu);if(!Number.isInteger(n)||n<humans.length||n>4)return false;const bots=g.players.filter(p=>p.cpu).slice(0,n-humans.length),used=new Set(humans.concat(bots).map(p=>p.avatar));while(humans.length+bots.length<n){let i=bots.length+1,a=Array.from({length:14},(_,j)=>j).filter(j=>!used.has(j));const avatar=a[randomIndex(a.length)];used.add(avatar);bots.push(freshPlayer('cpu:'+i,'CPU '+i,avatar,true))}g.players=humans.concat(bots);return true}
+export function createBodojanPlus(members,hostId,now=Date.now()){
+ if(members.length<2||members.length>4)throw Error('2〜4人専用');
+ const g={hostId,phase:'setup',stamp:0,phaseStart:now,deadline:null,players:members.map((m,i)=>freshPlayer(m.id,m.name,i)),settings:{...defaults,picks:DEFAULT_PICKS.slice()},serial:0,round:0,honba:0,dealer:0,turn:0,pot:0,wall:[],dora:null,last:null,offers:null,results:[],before:[],plan:null,tenpai:[],winFrom:null,winWord:'',resultReadyAt:null};
+ resize(g,4);return g
+}
+function stage(g,phase,now,delay=null){g.phase=phase;g.stamp++;g.phaseStart=now;g.deadline=delay===null?null:now+delay}
+function assignVoices(g){const voices=shuffle(CVS.filter(cv=>!g.players.some(p=>!p.cpu&&p.cv===cv)));g.players.filter(p=>p.cpu).forEach((p,i)=>{p.cv=voices[i%voices.length]||'ichika'})}
+function opening(g,now){
+ g.serial++;g.wall=shuffle(Array.from({length:TILE_TYPES*COPIES},(_,i)=>Math.floor(i/COPIES)));g.dora=g.wall.pop();g.turn=g.dealer;g.last=null;g.offers=null;g.results=[];g.plan=null;g.winFrom=null;g.winWord='';g.tenpai=[];g.before=g.players.map(p=>p.score);
+ for(const p of g.players){p.hand=g.wall.splice(0,REST_SIZE).sort((a,b)=>a-b);p.melds=[];p.meldSources=[];p.river=[];p.reach=false;p.drawn=null;p.furitenPassed=false;p.reserve=g.settings.limit>=60?0:RESERVE}
+ const p=g.players[g.dealer];p.drawn=g.wall.pop();p.hand.push(p.drawn);stage(g,'opening',now,4000)
+}
+const canWin=(p)=>p.drawn!==null&&complete(p.hand,p.melds);
+const autoDrop=(p)=>p.reach&&!canWin(p);
+function turn(g,now){const p=g.players[g.turn];stage(g,'turn',now,p.cpu?750:autoDrop(p)?850:g.settings.limit*1000+p.reserve)}
+function charge(g,p,now){p.reserve=Math.max(0,p.reserve-Math.max(0,now-g.phaseStart-g.settings.limit*1000))}
+function canRon(g,i){const p=g.players[i],t=g.last.t;return complete(p.hand.concat(t),p.melds)&&(!g.settings.furiten||!p.furitenPassed&&!p.river.some(x=>waitTiles(p.hand,p.melds).includes(x.t)))}
+function canPon(g,i){const p=g.players[i];return !p.reach&&p.melds.length<2&&p.hand.filter(t=>t===g.last.t).length>=2}
+function wantsPon(g,i){const p=g.players[i],h=p.hand.slice(),t=g.last.t;for(let k=0;k<2;k++)h.splice(h.indexOf(t),1);const melds=[...p.melds,[t,t,t]],plan=discardPlan(h,melds);return !!plan&&(plan.w.length>0||quality(h.filter((_,j)=>j!==plan.i),melds)+3>quality(p.hand,p.melds))}
+function settle(g,winners,from,now){
+ const n=g.players.length;g.winFrom=from;g.results=[];
+ for(const i of winners){const p=g.players[i],score=roleScore(p,from===null?p.hand:[...p.hand,g.last.t],from===null,g.dora);if(!score)throw Error('invalid win');
+ let points=score.total;if(from===null){const share=Math.ceil(points/((n-1)*100))*100;points=share*(n-1);g.players.forEach((q,j)=>{if(i!==j){q.score-=share;p.score+=share}})}else{g.players[from].score-=points;p.score+=points}
+ g.results.push({i,points,roles:score.roles,groups:score.groups})
+ }
+ if(winners.length&&g.pot){g.players[winners[0]].score+=g.pot;g.results[0].pot=g.pot;g.pot=0}
+ g.tenpai=winners.length?[]:g.players.flatMap((p,i)=>waitTiles(p.hand,p.melds).length?[i]:[]);
+ g.plan=endRoundPlan({n,length:g.settings.length,moves:g.round,honba:g.honba,dealer:g.dealer,scores:g.players.map(p=>p.score),pot:g.pot},winners,g.tenpai);
+ if(g.plan.finalPot){g.players[g.plan.finalPot.i].score+=g.plan.finalPot.amount;g.pot=0}
+ g.winWord=!winners.length?'流局':from===null?'ツモ！':winners.length===3?'トリプルロン！':winners.length===2?'ダブロン！':'ロン！';
+ g.offers=null;stage(g,'result',now);g.resultReadyAt=now+(!winners.length?1200:from===null?4900:5900)
+}
+function drawNext(g,now){g.offers=null;if(!g.wall.length){settle(g,[],null,now);return}g.turn=next(g.last.from,g.players.length);stage(g,'draw',now,350)}
+function pon(g,i,now){const p=g.players[i],{t,from,index}=g.last;if(!canPon(g,i))return false;for(let k=0;k<2;k++)p.hand.splice(p.hand.indexOf(t),1);p.melds.push([t,t,t]);p.meldSources.push(from);g.players[from].river[index].called=true;p.drawn=null;g.turn=i;g.offers=null;stage(g,'call',now,1650);return true}
+function updateDeadline(g){const open=g.offers.filter(o=>o.answer===null);g.deadline=open.length?Math.min(...open.map(o=>o.deadline)):null}
+function finishOffers(g,now){const accepted=g.offers.filter(o=>o.answer===true).map(o=>o.i);if(g.phase==='ron'){if(accepted.length){settle(g,g.settings.multi?accepted:accepted.slice(0,1),g.last.from,now);return}startOffers(g,'pon',now);return}
+ if(accepted.length){pon(g,accepted[0],now);return}drawNext(g,now)
+}
+function startOffers(g,kind,now){
+ const eligible=ordered(g,g.last.from).filter(i=>(kind==='ron'?canRon:canPon)(g,i));
+ if(!eligible.length){if(kind==='ron')startOffers(g,'pon',now);else drawNext(g,now);return}
+ stage(g,kind,now);g.offers=eligible.map(i=>{const p=g.players[i];return {i,answer:p.cpu?(kind==='ron'||wantsPon(g,i)):null,deadline:p.cpu?null:now+g.settings.limit*1000+p.reserve}});
+ if(g.offers.every(o=>o.answer!==null))finishOffers(g,now);else updateDeadline(g)
+}
+function drop(g,i,reach,now){
+ const p=g.players[g.turn];if(!Number.isInteger(i)||i<0||i>=p.hand.length||p.hand.length+p.melds.length*3!==WIN_SIZE||typeof reach!=='boolean'||p.reach&&i!==p.hand.length-1)return false;
+ if(reach&&(g.wall.length<4||!reachOptions(p).includes(i)))return false;
+ if(!autoDrop(p))charge(g,p,now);const t=p.hand.splice(i,1)[0];p.hand.sort((a,b)=>a-b);p.drawn=null;if(reach){p.reach=true;p.score-=1000;g.pot+=1000}
+ const index=p.river.length;p.river.push({t,reach,called:false});g.last={from:g.turn,t,index};stage(g,'resolve',now,reach?1800:350);return true
+}
+export function advanceBodojanPlus(g,now=Date.now()){
+ if(!g||g.deadline===null||now<g.deadline)return false;
+ if(g.phase==='opening'||g.phase==='call'){turn(g,now);return true}
+ if(g.phase==='draw'){const p=g.players[g.turn];if(!p.reach)p.furitenPassed=false;p.hand.sort((a,b)=>a-b);p.drawn=g.wall.pop();p.hand.push(p.drawn);turn(g,now);return true}
+ if(g.phase==='turn'){const p=g.players[g.turn];if(p.cpu&&canWin(p)){settle(g,[g.turn],null,now);return true}
+ const plan=p.cpu&&!p.reach?discardPlan(p.hand,p.melds):null;return drop(g,plan?.i??p.hand.length-1,!!plan&&g.wall.length>=4&&!p.reach&&!p.melds.length&&p.score>=1000&&plan.w.length>0,now)}
+ if(g.phase==='resolve'){startOffers(g,'ron',now);return true}
+ if(g.phase==='ron'||g.phase==='pon'){for(const o of g.offers)if(o.answer===null&&now>=o.deadline){o.answer=false;const p=g.players[o.i];if(g.phase==='ron'&&g.settings.furiten)p.furitenPassed=true;charge(g,p,o.deadline)}if(g.offers.every(o=>o.answer!==null))finishOffers(g,now);else updateDeadline(g);return true}
+ return false
+}
+export function bodojanPlusAction(g,id,data,now=Date.now(),allConnected=true){
+ const p=g&&player(g,id);if(!p||p.cpu||!data||data.stamp!==g.stamp)return false;
+ if(g.phase==='setup'){
+  if(data.action==='cv'&&CVS.includes(data.cv)){p.cv=data.cv;return true}
+  if(data.action==='avatar'||data.action==='cpu-avatar'){const q=data.action==='avatar'?p:id===g.hostId?player(g,data.cpuId):null;if(!q||data.action==='cpu-avatar'&&!q.cpu||!validAvatar(data.avatar))return false;const other=g.players.find(x=>x!==q&&x.avatar===data.avatar);if(other&&!other.cpu)return false;const old=q.avatar;q.avatar=data.avatar;if(other)other.avatar=old;return true}
+  if(data.action==='settings'&&id===g.hostId&&validSettings(data.settings)&&resize(g,data.settings.seats)){const {seats,length,multi,furiten,limit,picks}=data.settings;g.settings={seats,length,multi,furiten,limit,picks:picks.slice()};return true}
+  if(data.action==='begin'&&id===g.hostId&&allConnected){g.dealer=randomIndex(g.players.length);assignVoices(g);opening(g,now);return true}
+  return false
+ }
+ if(g.deadline!==null&&now>=g.deadline)return false;
+ if(g.phase==='turn'&&g.players[g.turn]===p){if(data.action==='discard')return drop(g,data.index,data.reach,now);if(data.action==='tsumo'&&canWin(p)){charge(g,p,now);settle(g,[g.turn],null,now);return true}}
+ if((g.phase==='ron'||g.phase==='pon')&&data.action===g.phase&&typeof data.accept==='boolean'){const o=g.offers.find(o=>g.players[o.i]===p&&o.answer===null);if(!o||now>=o.deadline)return false;o.answer=data.accept;if(!data.accept&&g.phase==='ron'&&g.settings.furiten)p.furitenPassed=true;charge(g,p,now);if(g.offers.every(o=>o.answer!==null))finishOffers(g,now);else updateDeadline(g);return true}
+ if(g.phase==='result'&&id===g.hostId&&now>=g.resultReadyAt&&allConnected){
+  if(data.action==='next'&&!g.plan.finished){g.round=g.plan.moves;g.honba=g.plan.honba;g.dealer=g.plan.dealer;opening(g,now);return true}
+  if(data.action==='rematch'&&g.plan.finished){g.round=0;g.honba=0;g.pot=0;g.dealer=randomIndex(g.players.length);for(const p of g.players)p.score=START;assignVoices(g);opening(g,now);return true}
+ }
+ return false
+}
+export function bodojanPlusView(g,id,now=Date.now()){
+ if(!g)return null;const i=g.players.findIndex(p=>p.id===id);if(i<0)return null;const p=g.players[i],offer=(g.phase==='ron'||g.phase==='pon')?g.offers.find(o=>o.i===i&&o.answer===null):null,ownTurn=g.phase==='turn'&&g.turn===i;
+ const myClock=offer?{start:g.phaseStart,deadline:offer.deadline,reserve:p.reserve}:ownTurn&&!autoDrop(p)?{start:g.phaseStart,deadline:g.deadline,reserve:p.reserve}:null;
+ return {phase:g.phase,stamp:g.stamp,phaseStart:g.phaseStart,serverNow:now,settings:{...g.settings,picks:g.settings.picks.slice()},serial:g.serial,round:g.round,honba:g.honba,dealer:g.dealer,turn:g.turn,pot:g.pot,dora:g.dora,wallCount:g.wall.length,last:g.last?{...g.last}:null,
+ players:g.players.map((q,j)=>({id:q.id,name:q.name,cpu:q.cpu,avatar:q.avatar,cv:q.cv,score:q.score,count:q.hand.length,drawn:q.drawn!==null,river:q.river.map(x=>({...x})),melds:q.melds.map(m=>m.slice()),meldSources:q.meldSources.slice(),reach:q.reach,...(i===j?{hand:q.hand.slice(),drawnTile:q.drawn,furitenPassed:q.furitenPassed}: {})})),
+ myOffer:offer?g.phase:null,myClock,myReserve:p.reserve,results:g.results.map(r=>({...r,roles:r.roles.map(x=>x.slice()),groups:r.groups.map(x=>x.slice())})),before:g.before.slice(),plan:g.plan?{...g.plan}:null,tenpai:g.tenpai.slice(),winFrom:g.winFrom,winWord:g.winWord,resultReadyAt:g.resultReadyAt}
+}
+export {complete,waitTiles,roleScore,endRoundPlan};

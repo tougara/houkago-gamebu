@@ -12,12 +12,12 @@ function save(){try{localStorage.setItem('bodojan.audio',JSON.stringify(prefs))}
 function gesture(){window.BodojanSE?.gesture();window.BodojanBGM?.gesture()}
 function update(){document.querySelectorAll('[data-plus-cv]').forEach(e=>e.value=prefs.cv);for(const k of ['enabled','bgmEnabled'])document.querySelectorAll('[data-plus-toggle="'+k+'"]').forEach(b=>{b.textContent=(k==='enabled'?'SE':'BGM')+' '+(prefs[k]?'ON':'OFF');b.setAttribute('aria-pressed',String(prefs[k]))});document.querySelectorAll('[data-plus-sample]').forEach(b=>{b.disabled=!prefs.enabled||!prefs.master||!prefs.voice;b.title=lines()[sample%lines().length][1]+'を試聴';b.setAttribute('aria-label',b.title)});document.querySelectorAll('[data-plus-preview]').forEach(b=>b.disabled=!prefs.enabled||!prefs.master)}
 function assign(){if(matchCV===prefs.cv)return;matchCV=prefs.cv;cpu=choices.map(x=>x[0]).filter(v=>v!==matchCV);for(let i=cpu.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cpu[i],cpu[j]]=[cpu[j],cpu[i]]}}
-function playerCV(i){assign();return i>0?cpu[i-1]:prefs.cv}
+function playerCV(i){assign();return i>0?(window.plusOnlineVoices?.[i]||cpu[i-1]):prefs.cv}
 function play(id,step=null,voice=null,i=0){if(!prefs.enabled)return;if(voice&&prefs.voice&&prefs.master)window.BodojanBGM?.duck();window.BodojanSE?.play(id,step,false,voice,playerCV(i))}
 function preview(id){if(!prefs.enabled)return;gesture();if(id==='reach')sampleVoice('reach');else window.BodojanSE?.play(id,null,true)}
 function sampleVoice(id){if(!prefs.enabled||!prefs.voice||!prefs.master)return false;gesture();const ok=window.BodojanSE?.playVoice(id,true,prefs.cv);if(ok)window.BodojanBGM?.duck(1800);return !!ok}
 function nextSample(){const row=lines()[sample%lines().length];if(sampleVoice(row[0])||window.BodojanSE?.getCVBank?.(prefs.cv)?.failed?.has(row[0]))sample=(sample+1)%lines().length;update()}
-function setCV(v){if(!choices.some(x=>x[0]===v))return;prefs.cv=v;sample=0;assign();window.BodojanSE?.setCV(v);save();sampleVoice('start');update()}
+function setCV(v){if(!choices.some(x=>x[0]===v))return;prefs.cv=v;sample=0;assign();window.BodojanSE?.setCV(v);save();sampleVoice('start');update();window.plusOnlineCVChanged?.(v)}
 function toggle(k){if(!['enabled','bgmEnabled'].includes(k))return;prefs[k]=!prefs[k];if(k==='enabled'&&!prefs.enabled)window.BodojanSE?.stop();save();if(prefs[k])gesture();update()}
 function setLevel(k,v){if(!(k in defaults))return;prefs[k]=Math.max(0,Math.min(100,Math.round(Number(v)||0)));save();document.querySelectorAll('[data-plus-level="'+k+'"]').forEach(x=>x.textContent=prefs[k]+'%');update()}
 function reset(){Object.assign(prefs,defaults);save();for(const k of Object.keys(defaults)){document.querySelectorAll('input[data-plus-range="'+k+'"]').forEach(x=>x.value=prefs[k]);document.querySelectorAll('[data-plus-level="'+k+'"]').forEach(x=>x.textContent=prefs[k]+'%')}update()}

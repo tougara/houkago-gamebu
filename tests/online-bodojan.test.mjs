@@ -233,7 +233,7 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
   function queryTiles(selector){return selector==='#plane .river .tile'?riverTiles:['.handtile','#handrow .handtile'].includes(selector)?handTiles:[]}
   class El{
    constructor(){this.innerHTML='';this.textContent='';this.dataset={};this.style={setProperty(){}};this.offsetWidth=20;this.clientWidth=0;this.classSet=new Set();this.classList={contains:x=>this.classSet.has(x),add:(...a)=>a.forEach(x=>this.classSet.add(x)),remove:(...a)=>a.forEach(x=>this.classSet.delete(x)),toggle:(x,y)=>y?this.classSet.add(x):this.classSet.delete(x)}}
-   querySelector(s){return s==='b'?new El():null}querySelectorAll(){return []}append(...children){for(const child of children)this.appendChild(child)}
+   getBoundingClientRect(){return {left:0,top:0,right:0,bottom:0,width:0,height:0}}querySelector(s){return s==='b'?new El():null}querySelectorAll(){return []}append(...children){for(const child of children)this.appendChild(child)}
    appendChild(child){child.parentElement=this;if(child.id)nodes.set(child.id,child);if(child.id==='titleGate'){const button=new El();button.id='titleEnter';button.disabled=true;nodes.set(button.id,button)}return child}
    insertBefore(child){child.parentElement=this;return child}
    remove(){if(this.id)nodes.delete(this.id);if(this.id==='titleGate')nodes.delete('titleEnter');this.parentElement=null}focus(){}addEventListener(){}setAttribute(){}removeAttribute(){}
@@ -241,7 +241,7 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
   const get=id=>{if(['titleGate','titleEnter'].includes(id))return nodes.get(id)||null;if(!nodes.has(id))nodes.set(id,new El());return nodes.get(id)};
   let socket=null;
   class Socket{static OPEN=1;constructor(){socket=this;this.readyState=1;this.sent=[]}send(x){this.sent.push(JSON.parse(x))}close(){}}
-  const context={console,document:{getElementById:get,createElement:()=>new El(),body:Object.assign(new El(),{dataset:{}}),addEventListener(name,fn){listeners.set(name,fn)},querySelectorAll:queryTiles,querySelector:s=>s==='#plane .tile.last'?beamSource:s==='.header-brand'||s.startsWith('header button')?get(s):null},window:{addEventListener(){},HOUKAGO_ONLINE_API_URL:'https://example.com',BodojanBGM:{gesture(){},duck(){},setSettings(){}},BodojanSE:{playVoice:id=>audioLog.push(['voice',id]),play:(id,step,preview,voice)=>audioLog.push([id,step,voice]),stop(){},gesture(){audioReady=true},ready(){return audioReady}}},localStorage:{getItem(){return null}},sessionStorage:{getItem(k){return k==='houkago-online-session-v1'?JSON.stringify({code:'ABCD2345',id,token:'a'.repeat(64)}):storage.get(k)||null},setItem(k,v){storage.set(k,v)},removeItem(k){storage.delete(k)}},location:{search,replace(){}},URLSearchParams,WebSocket:Socket,matchMedia:()=>({matches:true}),setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},clearTimeout(){},setInterval:()=>1,clearInterval(){},innerWidth:688,innerHeight:294,confirm:()=>true};
+  const context={console,document:{getElementById:get,createElement:()=>new El(),body:Object.assign(new El(),{dataset:{}}),addEventListener(name,fn){listeners.set(name,fn)},querySelectorAll:queryTiles,querySelector:s=>s==='#plane .tile.last'?beamSource:s==='.header-brand'||s.startsWith('header button')?get(s):null},window:{addEventListener(){},HOUKAGO_ONLINE_API_URL:'https://example.com',BodojanBGM:{gesture(){},duck(){},setSettings(){}},BodojanSE:{stopVoice(){},playVoice:id=>audioLog.push(['voice',id]),play:(id,step,preview,voice)=>audioLog.push([id,step,voice]),stop(){},gesture(){audioReady=true},ready(){return audioReady}}},localStorage:{getItem(){return null}},sessionStorage:{getItem(k){return k==='houkago-online-session-v1'?JSON.stringify({code:'ABCD2345',id,token:'a'.repeat(64)}):storage.get(k)||null},setItem(k,v){storage.set(k,v)},removeItem(k){storage.delete(k)}},location:{search,replace(){}},URLSearchParams,WebSocket:Socket,matchMedia:()=>({matches:true}),setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},clearTimeout(){},setInterval:()=>1,clearInterval(){},innerWidth:688,innerHeight:294,confirm:()=>true};
   vm.createContext(context);vm.runInContext(cpu,context);if(isOnline)vm.runInContext(online,context);vm.runInContext('sound=false',context);
   if(!search.includes('entryTest=1')){vm.runInContext("if($('titleGate'))enterTitle()",context);audioLog.length=0}
   const title=new El();title.closest=()=>title;
@@ -264,9 +264,13 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  assert.deepEqual(titleVoices(),['title-blacklist']);
  entry.tapTitle();assert.deepEqual(titleVoices(),['title-blacklist']);
  entry.tapTitle();assert.equal(entry.run('gameTitle()'),'ボド雀');
- entry.tapTitle();entry.tapTitle();assert.equal(entry.run('gameTitle()'),'ブラックリスト雀');
- assert.deepEqual(titleVoices(),['title-blacklist','title-classic','title-blacklist']);
- entry.run('returnHome()');assert.deepEqual(titleVoices(),['title-blacklist','title-classic','title-blacklist']);
+ entry.tapTitle();entry.tapTitle();assert.equal(entry.run('location.href'),'./plus/?v=046');
+ assert.ok(entry.storage.has('bodojan.titleCycleDraft'));
+ assert.deepEqual(titleVoices(),['title-blacklist','title-classic']);
+ const returned=browser('local',false,'?from=plus&v=094');
+ assert.equal(returned.run('gameTitle()'),'ブラックリスト雀');
+ assert.equal(returned.get('titleGate'),null);
+ assert.equal(returned.run('modal'),'home');
  const g=fixture(4),browsers=g.players.map(p=>browser(p.id));
  for(const edition of ['blacklist','classic']){
   const local=browser('local',false,'?edition='+edition);
@@ -292,7 +296,7 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  const audioLocal=browser('local',false);
  audioLocal.run('sound=true');
  for(const [id,value] of Object.entries({count:'4',limit:'15',length:'1',multi:'1',furiten:'0'}))audioLocal.get(id).value=value;
- audioLocal.run("setCV('momo');start();S.dealer=0");assert.deepEqual(audioLocal.audioLog,[['start',null,null]]);
+ audioLocal.run("setCV('momo')");audioLocal.audioLog.length=0;audioLocal.run("start();S.dealer=0");assert.deepEqual(audioLocal.audioLog,[['start',null,null]]);
  assert.equal(audioLocal.run('S.players[0].name'),'あなた');
  assert.equal(audioLocal.run('S.players[0].cv'),'momo');
  assert.equal(audioLocal.run('new Set(S.players.slice(1).map(p=>p.cv)).size'),3);
@@ -435,8 +439,9 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
   local.run('showRoles(120);closeHelp()');
   assert.equal(local.get('count').value,'3');assert.equal(local.get('furiten').value,'1');
   local.run('showRules()');assert.equal(local.run('modal'),'rules');
-  for(const word of ['遊び方','得点・供託','リーチ・フリテン','連荘・終局','25,000点'])assert.ok(local.get('panel').innerHTML.includes(word));
-  assert.ok(local.get('panel').innerHTML.includes(local.run('displayRoleName(17)')));
+  for(const word of ['遊び方','役・ドラ','リーチ','得点・進行'])assert.ok(local.get('panel').innerHTML.includes(word));
+  assert.ok(local.run("rulesContent('points')").includes('25,000点'));
+  assert.ok(local.run("rulesContent('roles')").includes(local.run('displayRoleName(17)')));
   local.run('closeHelp()');assert.equal(local.run('modal'),'home');
  }
  local.run('classicEdition=false');
@@ -549,7 +554,7 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
   const b=browsers[i],markup=b.get('role-candidates').innerHTML,match=markup.match(/onclick="showRoleDetail\((\d+)\)"/);
   assert.ok(match);assert.match(b.get('round').innerHTML,/東一局/);assert.match(b.get('round').innerHTML,/残り4局/);
   b.run('showRules()');assert.equal(b.run('modal'),'rules');assert.ok(b.run('isRoleModal()'));
-  assert.match(b.get('panel').innerHTML,/連荘・終局/);
+  assert.match(b.get('panel').innerHTML,/得点・進行/);
   b.run('closeHelp()');assert.equal(b.run('modal'),'');
   const idx=+match[1];b.run('showRoleDetail('+idx+')');
   assert.equal(b.get('panel').dataset.view,'role-detail');

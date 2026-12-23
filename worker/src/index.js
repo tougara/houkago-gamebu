@@ -10,6 +10,9 @@ import {createLink,linkView,linkAction,advanceLink,interruptLink} from './link-g
 import {createSabotage,sabotageAction,sabotageView,sabotageDefaultSettings,sabotageValidateSettings} from '../../games/sabotage/engine.js';
 import {RISE_ID,RISE_MAX_PLAYERS,createRise,riseView,riseAction} from '../../games/shusse-race/engine.js';
 import {BODO_ID,BODO_MAX,createBodojan,bodojanView,bodojanAction,advanceBodojan} from './bodojan-engine.js';
+import {BODO_PLUS_ID,createBodojanPlus,bodojanPlusView,bodojanPlusAction,advanceBodojanPlus} from './bodojan-plus-engine.js';
+const isBodo=id=>id===BODO_ID||id===BODO_PLUS_ID;
+const bodoEngine=room=>room.gameId===BODO_PLUS_ID?{create:createBodojanPlus,view:bodojanPlusView,action:bodojanPlusAction,advance:advanceBodojanPlus}:{create:createBodojan,view:bodojanView,action:bodojanAction,advance:advanceBodojan};
 const TTL=2*60*60*1000, MAX=10;
 const ROUND_OPTIONS=[3,5,7,10], DEFAULT_ROUNDS=5;
 const CATEGORIES=[...new Set(SECRET_QUESTIONS.map(q=>q.category))];
@@ -20,7 +23,7 @@ const categoriesFor=g=>g.mode==='battle'?BATTLE_CATEGORIES:CATEGORIES;
 const defaultCategoriesFor=mode=>mode==='battle'?[...BATTLE_CATEGORIES]:[...DEFAULT_CATEGORIES];
 const CODE=/^(?:[0-9]{4}|[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8})$/;
 const TOKEN=/^[a-f0-9]{64}$/;
-const GAMES=new Set(['minna-wa-docchi','kyokasho-tower','kankaku-meter','pitadome-challenge','link-burst','nise-transfer-student','gesture-battle','word-wolf','sabotage',RISE_ID,BODO_ID]);
+const GAMES=new Set(['minna-wa-docchi','kyokasho-tower','kankaku-meter','pitadome-challenge','link-burst','nise-transfer-student','gesture-battle','word-wolf','sabotage',RISE_ID,BODO_ID,BODO_PLUS_ID]);
 const ICONS=new Set(['🐶','🐱','🐰','🐼','🦊','🐸','🐧','🐯','🐨','🐵','🦁','🐹','🦍','🦄','👻']);
 const response=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json;charset=utf-8','cache-control':'no-store',...headers}});
 const err=(text,status=400)=>response({ok:false,error:text},status);
@@ -70,7 +73,7 @@ const sabotageRoomSettings=room=>{
 };
 const view=room=>({code:room.code,gameId:room.gameId,hostId:room.hostId,
   expiresAt:room.expiresAt,phase:room.bodojan?'bodojan':room.rise?'rise':room.sabotage?'sabotage':room.link?'link':room.tower?'tower':room.meter?'meter':room.pita?'pita':room.wolf?'wolf':room.nise?'nise':room.secret?'secret':'lobby',secret:secretView(room),
-  maxPlayers:room.gameId===BODO_ID?BODO_MAX:room.gameId===RISE_ID?RISE_MAX_PLAYERS:MAX,sabotageSettings:sabotageRoomSettings(room),rise:riseView(room.rise),
+  maxPlayers:isBodo(room.gameId)?BODO_MAX:room.gameId===RISE_ID?RISE_MAX_PLAYERS:MAX,sabotageSettings:sabotageRoomSettings(room),rise:riseView(room.rise),
   members:room.members.map(({id,name,icon,ready})=>({id,name,icon,ready}))});
 const cors=origin=>({'access-control-allow-origin':origin,'vary':'Origin','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'Content-Type'});
 async function readBody(request){
@@ -89,7 +92,7 @@ export default {
     const url=new URL(request.url),origin=request.headers.get('Origin');
     const allowed=[env.ALLOWED_ORIGIN,'http://localhost:8788','http://127.0.0.1:8788'].filter(Boolean);
     if(request.method==='GET'&&url.pathname==='/api/health')
-      return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage-rise-bodojan',version:18},200,allowed.includes(origin)?cors(origin):{});
+      return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage-rise-bodojan',version:19,bodojanPlus:true},200,allowed.includes(origin)?cors(origin):{});
     if(!allowed.includes(origin))return err('許可されていないアクセスです',403);
     const headers=cors(origin),reply=(data,status=200)=>response(data,status,headers);
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
@@ -204,7 +207,7 @@ export class OnlineRoom{
     if(this.room.secret||this.room.nise||this.room.wolf||this.room.pita||this.room.meter||this.room.tower||this.room.link||this.room.sabotage||this.room.rise||this.room.bodojan)return err('ゲーム中は新しく参加できません。終了後に試してね',409);
     if(this.room.gameId==='link-burst'&&this.room.members.length>=2)return err('リンクバースト！は2人専用です',409);
     if(this.room.gameId===RISE_ID&&this.room.members.length>=RISE_MAX_PLAYERS)return err('出世競争は6人までだよ',409);
-    if(this.room.gameId===BODO_ID&&this.room.members.length>=BODO_MAX)return err('ボド雀は4人までだよ',409);
+    if(isBodo(this.room.gameId)&&this.room.members.length>=BODO_MAX)return err('ボド雀は4人までだよ',409);
     if(this.room.members.length>=MAX)return err('満員です',409);
     const {name,icon}=await request.json();
     if(!safeName(name))return err('名前が必要です',400);
@@ -228,14 +231,14 @@ export class OnlineRoom{
     const room=this.snapshot();
     for(const ws of this.sockets()){
       const id=ws.deserializeAttachment()?.id;
-      this.send(ws,{type:'room',room:{...room,nise:niseView(this.room,id),wolf:wolfView(this.room,id),pita:pitaView(this.room,id),meter:meterView(this.room,id),tower:towerView(this.room,id),link:linkView(this.room,id),sabotage:sabotageView(this.room.sabotage,id),bodojan:bodojanView(this.room.bodojan,id)},voted:!!this.room.secret?.votes?.[id],
+      this.send(ws,{type:'room',room:{...room,nise:niseView(this.room,id),wolf:wolfView(this.room,id),pita:pitaView(this.room,id),meter:meterView(this.room,id),tower:towerView(this.room,id),link:linkView(this.room,id),sabotage:sabotageView(this.room.sabotage,id),bodojan:bodoEngine(this.room).view(this.room.bodojan,id)},voted:!!this.room.secret?.votes?.[id],
         myChoice:this.room.secret?.mode==='battle'&&this.room.secret?.stage==='voting'?
           (this.room.secret.votes?.[id]||null):null,
         predicted:!!this.room.secret?.predictions?.[id]});
     }
   }
   async scheduleBodojanAlarm(){
-    if(this.room?.gameId!==BODO_ID)return;
+    if(!isBodo(this.room?.gameId))return;
     const deadline=this.room.bodojan?.deadline;
     await this.ctx.storage.setAlarm(Math.min(this.room.expiresAt,deadline??this.room.expiresAt));
   }
@@ -316,11 +319,11 @@ export class OnlineRoom{
     const player=this.room.members.find(m=>m.tokenHash===hash);
     if(!player)return err('接続情報が無効です',401);
     for(const old of this.sockets())if(old.deserializeAttachment()?.id===player.id)try{old.close(4001,'reconnected')}catch{}
-    if(this.room.bodojan&&advanceBodojan(this.room.bodojan)){await this.ctx.storage.put('room',this.room);await this.scheduleBodojanAlarm()}
+    if(this.room.bodojan&&bodoEngine(this.room).advance(this.room.bodojan)){await this.ctx.storage.put('room',this.room);await this.scheduleBodojanAlarm()}
     const [client,server]=Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({id:player.id});
-    this.send(server,{type:'welcome',selfId:player.id,room:{...this.snapshot(),nise:niseView(this.room,player.id),wolf:wolfView(this.room,player.id),pita:pitaView(this.room,player.id),meter:meterView(this.room,player.id),tower:towerView(this.room,player.id),link:linkView(this.room,player.id),sabotage:sabotageView(this.room.sabotage,player.id),bodojan:bodojanView(this.room.bodojan,player.id)},
+    this.send(server,{type:'welcome',selfId:player.id,room:{...this.snapshot(),nise:niseView(this.room,player.id),wolf:wolfView(this.room,player.id),pita:pitaView(this.room,player.id),meter:meterView(this.room,player.id),tower:towerView(this.room,player.id),link:linkView(this.room,player.id),sabotage:sabotageView(this.room.sabotage,player.id),bodojan:bodoEngine(this.room).view(this.room.bodojan,player.id)},
       voted:!!this.room.secret?.votes?.[player.id],
       myChoice:this.room.secret?.mode==='battle'&&this.room.secret?.stage==='voting'?
         (this.room.secret.votes?.[player.id]||null):null,
@@ -344,22 +347,22 @@ export class OnlineRoom{
       if(this.room.secret||this.room.nise||this.room.wolf||this.room.pita||this.room.meter||this.room.tower||this.room.link||this.room.sabotage||this.room.rise||this.room.bodojan||this.room.hostId!==id||!GAMES.has(data.gameId))return;
       if(data.gameId==='link-burst'&&this.room.members.length!==2)return;
       if(data.gameId===RISE_ID&&this.room.members.length>RISE_MAX_PLAYERS)return;
-      if(data.gameId===BODO_ID&&this.room.members.length>BODO_MAX)return;
+      if(isBodo(data.gameId)&&this.room.members.length>BODO_MAX)return;
       this.room.gameId=data.gameId;
       this.room.sabotageRoleSettings=null;
       for(const m of this.room.members)m.ready=false;
       await this.ctx.storage.put('room',this.room);this.broadcast();return;
     }
     if(data.type==='bodojan-start'){
-      if(this.room.gameId!==BODO_ID||this.room.bodojan||id!==this.room.hostId||
+      if(!isBodo(this.room.gameId)||this.room.bodojan||id!==this.room.hostId||
          this.room.members.length<2||this.room.members.length>BODO_MAX||!this.snapshot().allReady)return;
-      this.room.bodojan=createBodojan(this.room.members,this.room.hostId);
+      this.room.bodojan=bodoEngine(this.room).create(this.room.members,this.room.hostId);
       await this.saveAndBroadcast();return;
     }
     if(data.type==='bodojan-action'){
       if(!this.room.bodojan)return;
-      const g=this.room.bodojan,now=Date.now(),advanced=advanceBodojan(g,now);
-      const changed=bodojanAction(g,id,data,now,this.snapshot().members.every(m=>m.connected));
+      const g=this.room.bodojan,now=Date.now(),advanced=bodoEngine(this.room).advance(g,now);
+      const changed=bodoEngine(this.room).action(g,id,data,now,this.snapshot().members.every(m=>m.connected));
       if(advanced||changed)await this.saveAndBroadcast();
       else this.send(ws,{type:'error',error:'現在の操作はできません。対局状況を確認してね。'});
       return;
@@ -701,8 +704,8 @@ export class OnlineRoom{
   }
   webSocketError(){this.webSocketClose()}
   async alarm(){
-    if(this.room?.gameId===BODO_ID&&this.active()){
-      if(this.room.bodojan&&advanceBodojan(this.room.bodojan))await this.saveAndBroadcast();
+    if(isBodo(this.room?.gameId)&&this.active()){
+      if(this.room.bodojan&&bodoEngine(this.room).advance(this.room.bodojan))await this.saveAndBroadcast();
       else await this.scheduleBodojanAlarm();
       return;
     }

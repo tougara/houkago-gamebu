@@ -191,19 +191,42 @@ h1{color:#125367;letter-spacing:.025em}
  .plus-home-links button{padding:4px 2px}
 }
 
+
+/* Same title-card and control hierarchy as Bodojan, in Plus colors. */
+#app:has(#home:not([hidden]))>header{display:none}
+.plus-home-title{text-align:center;grid-column:1/-1}
+.plus-home-title h1{font-size:clamp(25px,min(8.8vw,8dvh),50px);line-height:1.12;margin:0;letter-spacing:.02em}
+.plus-home-title p{margin:4px 0 0;font-size:clamp(10px,2.8vw,14px);color:var(--muted);line-height:1.2}
+[data-game-title]{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}
+.plus-home #home-cv .plus-audio-cv{grid-template-rows:auto minmax(30px,1fr);align-content:center;align-items:stretch}
+#home-cv label{grid-column:1/-1;grid-row:1}
+#home-cv select,#home-cv button{grid-row:2;align-self:stretch;height:100%;min-height:30px}
+#home-cv button{display:grid;place-items:center;padding:0;line-height:1}
+.plus-home-play{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;grid-column:1/-1}
+.plus-home-play button{min-height:clamp(40px,8dvh,64px);font-size:clamp(12px,3.45vw,20px);font-weight:800;white-space:nowrap;padding:6px 2px}
+.plus-home-play .online-play{background:linear-gradient(145deg,#ccf4ef,#79cbd0);color:#124451;border-color:#a7dadd;box-shadow:0 2px 6px #0b678212}
+@media(orientation:landscape) and (max-height:420px){
+ .plus-home-title h1{font-size:clamp(20px,8dvh,32px)}
+ .plus-home-title p{font-size:10px;margin:1px 0 0}
+ .plus-home #home-cv .plus-audio-cv{grid-template-columns:auto minmax(0,1fr) 30px;grid-template-rows:1fr;align-items:stretch}
+ #home-cv label,#home-cv select,#home-cv button{grid-column:auto;grid-row:auto;align-self:center}
+ #home-cv select,#home-cv button{min-height:28px;align-self:stretch}
+ .plus-home-play button{min-height:32px;font-size:14px;padding:4px 2px}
+}
+
 </style></head>
-<body><main id="app"><header><div><h1>ボド雀＋ <small>試作 v0.45</small></h1><div class="round">6キャラ・8枚和了</div></div><nav><button id="audio-settings">音量</button><button id="help">遊び方</button></nav></header><section id="home" class="screen plus-home">
+<body><main id="app"><header><div><h1>ボド雀＋ <small>試作 v0.46</small></h1><div class="round">6キャラ・8枚和了</div></div><nav><button id="audio-settings">音量</button><button id="help">遊び方</button></nav></header><section id="home" class="screen plus-home"><div class="plus-home-title"><h1><span data-game-title>ボド雀＋</span></h1><p>6キャラ・8枚和了 ・ v0.46</p></div>
 <div class="plus-home-player"><button id="own-avatar" class="plus-player-button"></button><div id="home-cv"></div></div>
 <div id="cpu-roster" class="plus-roster"></div>
 <button id="match-settings" class="plus-summary"><span>対局設定 <small>変更 ›</small></span><strong id="match-summary"></strong><small id="match-details"></small></button>
 <button id="tile-settings" class="plus-summary"><span>使用する牌キャラクター <small>変更 ›</small></span><div id="tile-summary"></div></button>
-<button id="home-start" class="gold start">CPU対戦スタート</button>
+<div class="plus-home-play"><button id="home-start" class="gold start">CPU対戦スタート</button><button id="online-start" class="online-play">オンライン対戦</button></div>
 <div class="plus-home-links"><button id="home-roles">役一覧</button><button id="home-help">ルール</button><button id="themes">牌・卓</button><button id="home-audio">音量設定</button></div>
-<a class="link" href="../">従来のボド雀・ブラックリスト雀に戻る</a></section>
+<a class="link" href="../?from=plus&v=094">従来のボド雀・ブラックリスト雀に戻る</a></section>
 <section id="setup" class="screen" hidden><h2>使う牌キャラクターを選ぼう</h2><p class="intro">上段は数字牌3色、下段は数字なしのキャラ牌3色。同じ背景色は重複できません。</p>
 <div id="slots" class="slots"></div><div class="choice-label"><strong id="choice-label">キャラクターを選ぶ</strong><button id="random">ランダム</button></div><div class="char-grid" id="chars"></div>
 <div class="intro">全96枚・配牌7枚＋ツモ1枚</div><button id="start" class="gold start">設定を完了</button></section>
-</main><div id="overlay" class="overlay" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" id="dialog"></div></div><script src="./audio.js?v=045"></script><script>
+</main><div id="overlay" class="overlay" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" id="dialog"></div></div><script src="./audio.js?v=046"></script><script>
 const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
 const COLORS=['#e34444','#36a7c5','#ef87b5','#9861cb','#d9b52c','#38a064','#3064ce','#ed9136','#8c2748','#969696'];
 const C=[0,1,2,3,4,5,6,6,6,7,7,7,8,8,9];
@@ -264,7 +287,16 @@ function openThemes(){const opts=Object.entries({tileColor:'牌の裏面色',til
 function openRoles(){openSetupDialog('<div class="setup-dialog-head"><h2>役一覧</h2><button onclick="closeSetupDialog()">戻る</button></div><div class="plus-role-home">'+[['基本の和了','1000','面子2組＋雀頭1組'],['対々和','1000','刻子2組'],['一色揃え','1500','同じ数字色だけ'],['二色同順','1000','異なる数字色で同じ並び'],['二色同刻','1000','異なる数字色で同じ数字の刻子'],['中の数字','500','数字2〜6だけ'],['キャラ刻子','500','キャラ牌の刻子1組につき'],['リーチ','1000','鳴かずにテンパイ宣言'],['門前ツモ','500','鳴かずにツモ'],['ドラ','300','1枚につき']].map(([n,v,t])=>'<div><strong>'+n+'</strong><b>'+Number(v).toLocaleString('ja-JP')+'点</b><small>'+t+'</small></div>').join('')+'</div>')}
 $('own-avatar').onclick=()=>openAvatar(0);$('cpu-roster').onclick=e=>{const a=e.target.closest('[data-roster]');if(a)openAvatar(+a.dataset.roster)};
 $('match-settings').onclick=openMatch;$('tile-settings').onclick=()=>{$('home').hidden=true;$('setup').hidden=false;drawSetup()};$('themes').onclick=openThemes;
-$('home-start').onclick=()=>{savePicks();saveMatch();location.href='play.html?v=045'};
+$('home-start').onclick=()=>{savePicks();saveMatch();location.href='play.html?v=046'};
+$('online-start').onclick=()=>{savePicks();saveMatch();location.href='../../../online/?game=bodojan-plus'};
+let lastTitleTap=null;
+document.addEventListener('click',e=>{
+ const title=e.target.closest?.('[data-game-title]');
+ if(!title||$('home').hidden||!$('overlay').hidden){lastTitleTap=null;return}
+ const now=Date.now();
+ if(lastTitleTap?.title===title&&now-lastTitleTap.time<=450){lastTitleTap=null;e.preventDefault();try{sessionStorage.removeItem('bodojan.displayEdition')}catch{}location.href='../?from=plus&v=094';}
+ else lastTitleTap={title,time:now};
+});
 $('home-roles').onclick=openRoles;$('home-help').onclick=()=>$('help').click();$('home-audio').onclick=()=>$('audio-settings').click();
 renderHome();
 

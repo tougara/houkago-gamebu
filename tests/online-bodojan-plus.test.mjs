@@ -1,0 +1,74 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createBodojanPlus as create,bodojanPlusAction as action,bodojanPlusView as view,advanceBodojanPlus as advance,complete,waitTiles} from '../worker/src/bodojan-plus-engine.js';
+import service,{OnlineRoom} from '../worker/src/index.js';
+const fresh=(n=4)=>create(Array.from({length:n},(_,i)=>({id:'p'+i,name:'参加'+i})),'p0',1000);
+const act=(g,i,a,extra={},now=g.phaseStart+1,connected=true)=>action(g,'p'+i,{stamp:g.stamp,action:a,...extra},now,connected);
+const step=g=>{assert.notEqual(g.deadline,null);assert.equal(advance(g,g.deadline),true)};
+const start=(n=4,settings={})=>{const g=fresh(n);assert(act(g,0,'settings',{settings:{...g.settings,seats:n,...settings}}));assert(act(g,0,'begin'));step(g);return g};
+test('Plus setup, 96 tiles, 8-tile opening, host controls and private views',()=>{
+ for(let n=2;n<=4;n++){
+  const g=fresh(n);assert.equal(g.players.length,4);
+  assert(!act(g,1,'settings',{settings:{...g.settings,seats:n}}));
+  assert(!act(g,0,'settings',{settings:{...g.settings,seats:n,picks:[0,1,2,3,4,4]}}));
+  assert(act(g,0,'settings',{settings:{...g.settings,seats:n}}));assert.equal(g.players.length,n);
+  assert(!act(g,1,'begin'));assert(!act(g,0,'begin',{},1001,false));assert(act(g,0,'begin',{wall:[0]}));
+  const tiles=g.wall.concat([g.dora],...g.players.map(p=>p.hand));assert.equal(tiles.length,96);
+  for(let t=0;t<24;t++)assert.equal(tiles.filter(v=>v===t).length,4);
+  assert.equal(g.players[g.dealer].hand.length,8);
+  for(let i=0;i<n;i++){const v=view(g,'p'+i);assert.equal(v.players.filter(p=>'hand'in p).length,1);assert.deepEqual(v.players[i].hand,g.players[i].hand);assert(!('wall'in v));assert(!('offers'in v));assert(!('drawnTile'in v.players[(i+1)%n]));}
+  step(g);assert(!act(g,(g.turn+1)%n,'discard',{index:0,reach:false}));assert(!act(g,g.turn,'discard',{index:0,reach:false,stamp:g.stamp-1}));assert(view(g,'p'+g.turn).myClock);
+ }
+});
+const filler=[0,2,4,7,9,11,14];
+function rig(g,from,t,hands){g.turn=from;g.phase='turn';g.phaseStart=10000;g.deadline=45000;g.wall=[20,19,18,17,16,15,14];g.players.forEach((p,i)=>{p.hand=hands[i]?.slice()||filler.slice();p.drawn=i===from?p.hand.at(-1):null;p.reach=false;p.melds=[];p.meldSources=[];p.river=[];p.furitenPassed=false;p.reserve=20000});assert(act(g,from,'discard',{index:g.players[from].hand.length-1,reach:false}));assert.equal(g.last.t,t);step(g)}
+test('two Pon calls, direction and authoritative ownership, no hand shrink logic touches server',()=>{
+ const g=start();rig(g,0,21,[[...filler,21],[21,21,0,1,5,7,9],filler,filler]);
+ assert.equal(g.phase,'pon');assert.equal(view(g,'p1').myOffer,'pon');assert.equal(view(g,'p2').myOffer,null);
+ assert(!act(g,2,'pon',{accept:true}));assert(act(g,1,'pon',{accept:true}));assert.equal(g.phase,'call');
+ assert.deepEqual(g.players[1].melds,[[21,21,21]]);assert.deepEqual(g.players[1].meldSources,[0]);assert.equal(g.players[1].hand.length,5);assert.equal(g.players[0].river[0].called,true);
+ assert.deepEqual(view(g,'p2').players[1].melds,[[21,21,21]]);assert(!('hand'in view(g,'p2').players[1]));
+ step(g);assert.equal(g.turn,1);assert(act(g,1,'discard',{index:4,reach:false}));step(g);
+ while(g.phase==='ron'||g.phase==='pon'){for(const o of g.offers.filter(o=>o.answer===null))act(g,o.i,g.phase,{accept:false});}
+ while(g.phase==='draw')step(g);
+ // A second legal call with the first group preserved.
+ g.turn=2;g.phase='turn';g.phaseStart=20000;g.deadline=55000;g.players[2].hand=[...filler,22];g.players[2].drawn=22;g.players[1].hand=[22,22,7,8];
+ assert(act(g,2,'discard',{index:7,reach:false}));step(g);assert.equal(g.phase,'pon');assert(act(g,1,'pon',{accept:true}));assert.equal(g.players[1].hand.length,2);assert.deepEqual(g.players[1].meldSources,[0,2]);assert.equal(g.players[1].melds.length,2);step(g);assert(act(g,1,'discard',{index:0,reach:false}));
+});
+test('Ron precedes Pon, double ron and head bump use seat order, all points conserved',()=>{
+ for(const multi of [true,false]){
+  const g=start(4,{multi});const waiting=[0,1,2,7,8,9,21];
+  rig(g,0,21,[[...filler,21],waiting,[21,21,2,4,6,11,16],waiting]);
+  assert.equal(g.phase,'ron');assert.equal(view(g,'p2').myOffer,null);
+  assert(!act(g,2,'pon',{accept:true}));assert(act(g,1,'ron',{accept:true}));assert(act(g,3,'ron',{accept:true}));
+  assert.equal(g.phase,'result');assert.equal(g.results.length,multi?2:1);assert.equal(g.results[0].i,3);assert.equal(g.players.reduce((a,p)=>a+p.score,0),100000);
+  assert.equal(view(g,'p2').results.length,g.results.length);assert(!('hand'in view(g,'p2').players[1]));
+  assert(!act(g,1,'next',{},g.resultReadyAt));assert(!act(g,0,'next',{},g.resultReadyAt-1));assert(act(g,0,'next',{},g.resultReadyAt));
+ }
+});
+test('declined Ron sets furiten, timeouts charge reserve and pass, next Pon permitted',()=>{
+ const g=start(4,{furiten:true,limit:5});const waiting=[0,1,2,7,8,9,21];
+ rig(g,0,21,[[...filler,21],waiting,[21,21,2,4,6,11,16],filler]);assert.equal(g.phase,'ron');
+ step(g);assert(g.players[1].furitenPassed);assert.equal(g.players[1].reserve,0);assert.equal(g.phase,'pon');assert(act(g,2,'pon',{accept:true}));assert.equal(g.phase,'call');
+});
+test('CPU-filled match advances to final, preserves tile counts and point total, rematch resets',()=>{
+ for(const n of [2,3,4]){
+  const g=fresh(2);assert(act(g,0,'settings',{settings:{...g.settings,seats:n,length:0,limit:5}}));assert(act(g,0,'begin'));
+  let loops=0;while(g.phase!=='result'&&loops++<1000){step(g);const live=g.wall.concat([g.dora],...g.players.map(p=>p.hand.concat(p.melds.flat(),p.river.filter(r=>!r.called).map(r=>r.t))));assert.equal(live.length,96);assert.equal(g.players.reduce((a,p)=>a+p.score,0)+g.pot,n*25000)}
+  assert.equal(g.phase,'result');assert(g.plan.finished);assert(act(g,0,'rematch',{},g.resultReadyAt));assert.equal(g.players.every(p=>p.score===25000),true);
+ }
+});
+class Store{constructor(){this.m=new Map();this.alarm=null}async get(k){return this.m.get(k)}async put(k,v){this.m.set(k,structuredClone(v))}async setAlarm(t){this.alarm=t}async deleteAll(){this.m.clear()}}
+test('real room dispatcher selects isolated Plus engine; socket views and alarm private',async()=>{
+ const storage=new Store(),sockets=[],ctx={storage,getWebSockets:()=>sockets,blockConcurrencyWhile:f=>f(),acceptWebSocket:s=>sockets.push(s)};
+ const object=new OnlineRoom(ctx,{}),req=(path,body)=>new Request('https://internal'+path,{method:'POST',body:JSON.stringify(body)});
+ const a=await(await object.fetch(req('/create',{name:'Host',gameId:'bodojan-plus',code:'1234'}))).json();assert.equal(a.room.maxPlayers,4);
+ const b=await(await object.fetch(req('/join',{name:'Guest'}))).json();const sock=id=>({events:[],deserializeAttachment(){return {id}},send(s){this.events.push(JSON.parse(s))},close(){}});
+ const host=sock(a.id),guest=sock(b.id);sockets.push(host,guest);
+ for(const s of sockets)await object.webSocketMessage(s,JSON.stringify({type:'ready',ready:true}));
+ await object.webSocketMessage(guest,JSON.stringify({type:'bodojan-start'}));assert(!object.room.bodojan);
+ await object.webSocketMessage(host,JSON.stringify({type:'bodojan-start'}));assert.equal(object.room.bodojan.phase,'setup');
+ const g=object.room.bodojan;await object.webSocketMessage(host,JSON.stringify({type:'bodojan-action',action:'begin',stamp:g.stamp}));assert.equal(g.phase,'opening');assert.equal(storage.alarm,g.deadline);
+ for(const s of sockets){const v=s.events.at(-1).room.bodojan;assert.equal(v.players.filter(p=>'hand'in p).length,1);assert.equal(v.wallCount,96-1-7*4-1)}
+ const health=await (await service.fetch(new Request('https://api.test/api/health'),{})).json();assert(health.bodojanPlus);
+});
