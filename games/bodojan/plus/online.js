@@ -119,7 +119,8 @@ function receive(nextRoom){
  if(v.phase==='setup'){if(!cvSent){cvSent=true;const cv=window.bodojanAudioSettings?.()?.cv;if(cv&&cv!==v.players.find(p=>p.id===session.id)?.cv)send('cv',{cv},false)}if(!prev||prev.phase!=='setup'||wasResync||['plus-online-setup','plus-connect'].includes($('panel').dataset.view))setup();warmOpeningCandidates();window.syncBodojanBGM?.();resync=false;return}
  if(!changed){updateClock();if(v.phase==='result')updateResultButtons();return}
  clearTimers();serial++;const before=S;S=mapState(v);if(!S){goLobby();return}selected=-1;waitHold=null;if(!prev||prev.serial!==v.serial||!S.players[0].hand.includes(inspectedTile)&&!S.players[0].melds.flat().includes(inspectedTile))inspectedTile=-1;tsumoSkipped=false;reachSkipped=false;waitShown=false;
- if(v.phase!=='result'){closeDialog();clearFlash();clearRonBeam();document.querySelectorAll('#plane .win-tile').forEach(el=>el.classList.remove('win-tile'));winHandsRevealed=false;$('table').classList.remove('revealing','winhold');resultKey=''}
+ const ownDecision=!!v.myOffer&&!prev?.myOffer||v.phase==='turn'&&S.turn===0&&(prev?.phase!=='turn'||prev?.turn!==v.turn);
+ if(v.phase!=='result'){if(!dialogPaused||!BodojanDialogs.keepOnlineDialog($('panel').dataset.view,{sameRound:prev?.serial===v.serial,ownDecision,resync:wasResync})||v.phase==='opening')closeDialog();clearFlash();clearRonBeam();document.querySelectorAll('#plane .win-tile').forEach(el=>el.classList.remove('win-tile'));winHandsRevealed=false;$('table').classList.remove('revealing','winhold');resultKey=''}
  if(v.phase==='result'){if(wasResync)resultKey='';presentResult(v,!!prev&&!wasResync);resync=false;return}
  resync=false;syncViewportVars();
  if(v.phase==='opening'){
@@ -139,12 +140,26 @@ function connect(){
  ws.onclose=e=>{if(socket!==ws||leaving)return;socket=null;busy=false;resync=true;clearTimers();audio?.stop();window.syncBodojanBGM?.();if([4000,4002,4003].includes(e.code)){goLobby(true);return}if(e.code===4001){openDialog('<h2>別の画面で接続中</h2><button id="plus-reconnect">この画面で再接続</button><button id="plus-return-lobby">ロビーへ</button>','plus-connect');$('plus-reconnect').onclick=connect;$('plus-return-lobby').onclick=()=>goLobby();return}message('再接続中…');updateResultButtons();retryTimer=setTimeout(connect,Math.min(12000,1500*2**Math.min(retry++,3)))};
  ws.onerror=()=>{};
 }
+let exitPrevious='';
 function exitMenu(){
- const previousView=$('panel').dataset.view;
- openDialog('<h2>オンライン設定</h2><p id="plus-online-notice" class="plus-online-notice">'+esc(notice)+'</p><div class="plus-online-actions"><button id="plus-back">戻る</button><button id="plus-rules">ルール</button><button id="plus-roles">役一覧</button><button id="plus-theme">牌・卓</button><button id="plus-audio">音量設定</button>'+(isHost()?'<button id="plus-stop">対局を中止してロビーへ</button>':'')+'<button class="red" id="plus-leave">部屋から退出</button></div>','plus-online-exit');
- $('plus-back').onclick=()=>{if(g?.phase==='setup')setup();else if(g?.phase==='result'){if(previousView==='end')showPlusFinalResult();else if(previousView==='score')showPlusScoreResult();else showResult()}else closeDialog()};$('plus-audio').onclick=openPlusAudio;$('plus-rules').onclick=()=>{plusReferenceBack='settings';openPlusReference('rules','play')};$('plus-roles').onclick=()=>{plusReferenceBack='settings';openPlusReference('roles','all')};$('plus-theme').onclick=()=>{plusReferenceBack='settings';openPlusReference('themes')};if($('plus-stop'))$('plus-stop').onclick=()=>exit('stop');$('plus-leave').onclick=()=>exit('leave');
+ const view=$('panel').dataset.view;
+ if(!['plus-online-exit','online-exit-confirm','plus-reference','plus-audio'].includes(view))exitPrevious=view;
+ openDialog(BodojanDialogs.onlineMenu({host:isHost(),setup:g?.phase==='setup',notice,statusId:'plus-online-notice'}),'plus-online-exit');
+ $('series-online-back').onclick=()=>{if(leaving)return;if(g?.phase==='setup')setup();else if(g?.phase==='result'){if(exitPrevious==='end')showPlusFinalResult();else if(exitPrevious==='score')showPlusScoreResult();else showResult()}else closeDialog()};
+ $('series-online-audio').onclick=openPlusAudio;$('series-online-rules').onclick=()=>{plusReferenceBack='settings';openPlusReference('rules','play')};
+ $('series-online-roles').onclick=()=>{plusReferenceBack='settings';openPlusReference('roles','all')};$('series-online-theme').onclick=()=>{plusReferenceBack='settings';openPlusReference('themes')};
+ if($('series-online-stop'))$('series-online-stop').onclick=()=>confirmOnlineExit('stop');
+ $('series-online-leave').onclick=()=>confirmOnlineExit('leave');
 }
-async function exit(mode){if(leaving)return;leaving=true;try{const r=await fetch(base+'/api/rooms/'+session.code+'/exit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:session.token,mode}),cache:'no-store'});const a=await r.json();if(!r.ok||!a.ok)throw Error(a.error||'退出できませんでした');goLobby(mode==='leave')}catch(e){leaving=false;message(e.message||'通信エラー')}}
+function confirmOnlineExit(mode){
+ if(leaving||mode==='stop'&&(!isHost()||g?.phase==='setup'))return;
+ openDialog(BodojanDialogs.exitMarkup(mode),'online-exit-confirm');
+ BodojanDialogs.bindExit($('panel'),()=>exit(mode),exitMenu)
+}
+async function exit(mode){if(leaving)return;leaving=true;BodojanDialogs.exitStatus($('panel'),'確認中…',true);
+ try{const r=await fetch(base+'/api/rooms/'+session.code+'/exit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:session.token,mode}),cache:'no-store'});const a=await r.json();if(!r.ok||!a.ok)throw Error(a.error||'退出できませんでした');goLobby(mode==='leave')}
+ catch(e){leaving=false;message(e.message||'通信エラー');BodojanDialogs.exitStatus($('panel'),notice,false)}
+}
 function updateResultButtons(){
  if(g?.phase!=='result')return;
  const score=$('scorenext'),again=$('rematch');
@@ -158,7 +173,7 @@ function updateResultButtons(){
  }
  if(again){
   again.disabled=!isHost()||!ready;
-  again.textContent=!isHost()?'ホストの再戦待ち':!allConnected()?'全員の再接続待ち':'もう一度対局'
+  again.textContent=!isHost()?'ホストの再戦待ち':!connected()?'再接続待ち':!allConnected()?'全員の接続待ち':busy?'再戦準備中…':'もう一度対局';const note=$('plus-final-rematch-note'),offline=(room?.members||[]).filter(m=>!m.connected);if(note)note.textContent=offline.length?'再接続を待っています：'+offline.map(m=>g.players.find(p=>p.id===m.id)?.name||m.name||'参加者').join('、'):''
  }
 }
 plusScoreReady=()=>updateResultButtons();
@@ -172,7 +187,7 @@ showPlusFinalResult=()=>{
  localFinal();
  const again=$('rematch'),out=$('exit-match');
  if(again)again.onclick=()=>{if(isHost()&&!again.disabled&&send('rematch'))updateResultButtons()};
- if(out)out.onclick=exitMenu;
+ if(out){out.textContent='終了／退室';out.onclick=exitMenu;}
  updateResultButtons()
 };
 const localCan=canDiscard,localAct=act;

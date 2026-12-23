@@ -23,7 +23,7 @@ test('all Plus reference roles, tabs and examples stay aligned with 100-tile rul
 });
 test('settings and reference share consistent routes and compact styles',()=>{
  const baseHTML=file('index.html'),plus=file('plus/index.html'),play=file('plus/play.html'),online=file('plus/online.js');
- for(const h of [baseHTML,plus,play])assert.match(h,/settings-ui\.css\?v=1/);
+ for(const h of [baseHTML,plus,play])assert.match(h,/settings-ui\.css\?v=\d+/);
  assert.match(baseHTML,/function cancelMatchSettings\(\)/);
  assert.match(baseHTML,/bodojan\.cpuMatchSettings/);
  assert.match(baseHTML,/cvPreviewTimer=setTimeout\(\(\)=>done\(false\),12000\)/);

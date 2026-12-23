@@ -28,7 +28,7 @@ function tile(t,picks,highlight=false){
 function flat(ts,picks,dora=-1){return '<div class="pr-tiles" style="--pr-count:'+ts.length+'">'+ts.map(t=>tile(t,picks,t===dora)).join('')+'</div>'}
 function grouped(gs,picks,dora=-1,labels=false){return '<div class="pr-groups" style="--pr-total:'+gs.flat().length+'">'+gs.map((g,i)=>'<div class="pr-group" style="--pr-length:'+g.length+'">'+flat(g,picks,dora)+(labels?'<small>'+(g.length===2?'雀頭':g[0]===g[1]?'刻子':'順子')+'</small>':'')+'</div>').join('')+'</div>'}
 function head(title,back='closePlusReference()'){return '<div class="pr-head"><h2 id="dialog-title">'+title+'</h2><button type="button" onclick="'+back+'">戻る</button></div>'}
-function tabs(page,list,active){return '<div class="pr-tabs" role="tablist" aria-label="'+(page==='roles'?'役の加点':'ルールの項目')+'">'+list.map(([id,n])=>'<button type="button" role="tab" aria-selected="'+(active===id)+'" onclick="openPlusReference(\''+page+'\',\''+id+'\')">'+n+'</button>').join('')+'</div>'}
+function tabs(page,list,active){return '<div class="pr-tabs" role="tablist" aria-label="'+(page==='roles'?'役の加点':'ルールの項目')+'">'+list.map(([id,n])=>'<button type="button" role="tab" data-pr-tab="'+id+'" aria-selected="'+(active===id)+'" onclick="openPlusReference(\''+page+'\',\''+id+'\')">'+n+'</button>').join('')+'</div>'}
 function card(title,html){return '<section class="pr-card"><h3>'+title+'</h3>'+html+'</section>'}
 function action(page,label,arg=''){return '<button type="button" class="pr-link" onclick="openPlusReference(\''+page+'\',\''+arg+'\')">'+label+'</button>'}
 function roleList(picks,tab='all'){
@@ -70,5 +70,13 @@ function themes(picks,theme){
  const controls=Object.entries(themeOptions).map(([k,opts])=>'<fieldset class="pr-theme-group"><legend>'+themeLabels[k]+'</legend><div style="--pr-options:'+opts.length+'">'+opts.map(([v,n])=>'<button type="button" aria-pressed="'+(theme[k]===v)+'" onclick="choosePlusTheme(\''+k+'\',\''+v+'\')"><i class="pr-swatch" data-pattern="'+v+'" style="--pr-swatch:'+sw(k,v)+'"></i>'+n+'</button>').join('')+'</div></fieldset>').join('');
  return '<div class="pr-screen">'+head('牌・卓デザイン')+'<div class="pr-scroll pr-theme-layout" role="region" aria-label="牌・卓の設定" tabindex="0"><div class="pr-theme-preview" data-pattern="'+theme.boardPattern+'" style="--pr-board:'+boardColors[theme.boardColor]+';--pr-back:'+tileColors[theme.tileColor]+'"><h3>プレビュー</h3>'+flat([0,7,14,...Array.from({length:picks.length-3},(_,i)=>21+i)],picks)+'<div class="pr-backs">'+Array.from({length:3},()=>'<i data-pattern="'+theme.tilePattern+'"></i>').join('')+'</div><p>表面は選んだキャラクターの色。色・柄の変更は牌の裏面と卓に反映されます。</p></div>'+controls+'</div></div>'
 }
-window.PlusReference={roles,examples,themeOptions,tile,grouped,roleList,rules,inventory,themes};
+function updateTab(root,page,html){
+ const current=root.querySelector('.pr-tabs'),scroll=root.querySelector('.pr-scroll');
+ if(!current||!scroll||current.getAttribute('aria-label')!==(page==='roles'?'役の加点':'ルールの項目'))return false;
+ const fresh=document.createElement('template');fresh.innerHTML=html;
+ const next=fresh.content.querySelector('.pr-scroll'),active=fresh.content.querySelector('[data-pr-tab][aria-selected="true"]');
+ if(!next||!active)return false;
+ scroll.innerHTML=next.innerHTML;current.querySelectorAll('[data-pr-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.prTab===active.dataset.prTab)));scroll.scrollTop=0;return true;
+}
+window.PlusReference={roles,examples,themeOptions,tile,grouped,roleList,rules,inventory,themes,updateTab};
 })();

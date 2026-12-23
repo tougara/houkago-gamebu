@@ -150,7 +150,7 @@ function receive(nextRoom){
  const next=room.bodojan,previous=g,restoring=resync||!previous,changed=resync||stamp!==next.stamp||phase!==next.phase||modal==='online-connect';
  resync=false;
  g=next;serverOffset=next.serverNow-Date.now();busy=false;notice='';setStatus('オンライン');
- if(g.phase==='setup'){if(restoring)window.bodoSyncCV();for(const p of g.players){const bank=window.BodojanSE?.getCVBank?.(p.cv||'ichika');if(window.BodojanSE?.ready())bank?.warm(window.BodojanSE.player.context)}stamp=g.stamp;phase=g.phase;serial=g.serial;if(!isRoleModal()&&!isAudioModal()&&modal!=='online-exit')setup();return}
+ if(g.phase==='setup'){if(restoring)window.bodoSyncCV();for(const p of g.players){const bank=window.BodojanSE?.getCVBank?.(p.cv||'ichika');if(window.BodojanSE?.ready())bank?.warm(window.BodojanSE.player.context)}stamp=g.stamp;phase=g.phase;serial=g.serial;if(!isRoleModal()&&!isAudioModal()&&!['online-exit','online-exit-confirm'].includes(modal))setup();return}
  // A duplicate welcome/broadcast or peer reconnect must not replay animations.
  if(!changed&&g.phase!=='ron'){if(g.phase==='end')refreshFinalActions();syncClock();return}
  if(!changed&&g.phase==='ron'&&!!previous?.myRon===!!g.myRon){syncClock();return}
@@ -182,7 +182,7 @@ function receive(nextRoom){
  }
  if(g.phase==='end'){epoch++;stopLocalClock();closePop();if(restoring)finalSERef=S;originalNext();return}
  if((S.phase==='ron'&&(!previous?.myRon||restoring))||(S.phase==='turn'&&S.turn===0&&(restoring||previous?.phase!=='turn'||previous?.turn!==g.turn)))closeReferenceForDecision();
- if(changed){epoch++;stopLocalClock();if(!isRoleModal()&&!isAudioModal()&&modal!=='online-exit')closePop();if(newRound||previous?.phase==='opening'){hideRoundBanner();$('flash').classList.remove('show','startfx');clearRonBeam();resetWinHands();$('table').classList.remove('winhold')}
+ if(changed){epoch++;stopLocalClock();if(!isRoleModal()&&!isAudioModal()&&!['online-exit','online-exit-confirm'].includes(modal))closePop();if(newRound||previous?.phase==='opening'){hideRoundBanner();$('flash').classList.remove('show','startfx');clearRonBeam();resetWinHands();$('table').classList.remove('winhold')}
   selected=-1;declare=false;reachSkipped=false;tsumoSkipped=false;pending=null;handOptions=[];autoSent='';
  }
  if(S.phase==='turn'&&S.turn===0&&!S.players[0].reach)handOptions=choices(S.players[0].h);
@@ -203,26 +203,37 @@ function connect(){
  ws.onmessage=e=>{if(socket!==ws)return;let msg;try{msg=JSON.parse(e.data)}catch{return}
   if(msg.type==='welcome'||msg.type==='room')receive(msg.room);
   else if(msg.type==='left')goLobby(true);
-  else if(msg.type==='error'){busy=false;autoSent='';message(msg.error||'操作できなかったよ');if(g?.phase==='end')refreshFinalActions();if(g?.phase==='setup'&&!isRoleModal()&&!isAudioModal()&&modal!=='online-exit')setup()}
+  else if(msg.type==='error'){busy=false;autoSent='';message(msg.error||'操作できなかったよ');if(g?.phase==='end')refreshFinalActions();if(g?.phase==='setup'&&!isRoleModal()&&!isAudioModal()&&!['online-exit','online-exit-confirm'].includes(modal))setup()}
  };
  ws.onclose=e=>{if(socket!==ws||leaving)return;socket=null;busy=false;resync=true;endWaitHold();epoch++;stopGameSE();stopLocalClock();
   if([4000,4002,4003].includes(e.code)){goLobby(true);return}
   if(e.code===4001){setStatus('別の端末で接続中');pop('<h2>接続が切り替わりました</h2><p>同じ参加情報が別の画面で使用されています。</p><button class="gold" onclick="bodoReconnect()">この画面で再接続</button><button onclick="bodoLocalLobby()">ロビーへ</button>','online-connect');return}
-  setStatus('再接続中');notice='再接続を待っています';if(g?.phase==='end')refreshFinalActions();retry=Math.min(retry+1,5);retryTimer=setTimeout(connect,Math.min(1500*2**(retry-1),12000));if(g?.phase==='setup'&&!isRoleModal()&&!isAudioModal()&&modal!=='online-exit')setup();
+  setStatus('再接続中');notice='再接続を待っています';if(g?.phase==='end')refreshFinalActions();retry=Math.min(retry+1,5);retryTimer=setTimeout(connect,Math.min(1500*2**(retry-1),12000));if(g?.phase==='setup'&&!isRoleModal()&&!isAudioModal()&&!['online-exit','online-exit-confirm'].includes(modal))setup();
  };
  ws.onerror=()=>{};
 }
 window.bodoReconnect=()=>{connect()};
 window.bodoLocalLobby=()=>goLobby();
 function exitMenu(){
- if(!['rules','roles','themes','tile-inventory','audio','online-exit'].includes(modal))exitPrevious=modal;
- pop('<div class="compact-sub game-settings online-exit"><div class="compact-subhead"><h2>設定</h2><button onclick="bodoCancelExit()">対局に戻る</button></div><div class="settings-reference"><button onclick="showRules()">ルール</button><button onclick="showRoles()">役一覧</button><button onclick="openThemes()">牌・卓</button><button onclick="openAudioSettings(&quot;online-game&quot;)">音量設定</button></div>'+(isHost()?'<button class="gold" onclick="bodoExit(\'stop\')">対戦を終了してロビーへ</button>':'')+'<button class="red" onclick="bodoExit(\'leave\')">部屋から退室する</button><small>対局中も持ち時間は進みます。</small><p id="online-message" role="status"></p></div>','online-exit');
+ if(!['rules','roles','themes','tile-inventory','audio','online-exit','online-exit-confirm'].includes(modal))exitPrevious=modal;
+ pop(BodojanDialogs.onlineMenu({host:isHost(),setup:g?.phase==='setup',notice}),'online-exit');
+ $('series-online-back').onclick=window.bodoCancelExit;
+ $('series-online-rules').onclick=()=>showRules();$('series-online-roles').onclick=()=>showRoles();
+ $('series-online-theme').onclick=()=>openThemes();$('series-online-audio').onclick=()=>openAudioSettings('online-game');
+ if($('series-online-stop'))$('series-online-stop').onclick=()=>confirmOnlineExit('stop');
+ $('series-online-leave').onclick=()=>confirmOnlineExit('leave');
+}
+function confirmOnlineExit(mode){
+ if(leaving||mode==='stop'&&(!isHost()||g?.phase==='setup'))return;
+ pop(BodojanDialogs.exitMarkup(mode),'online-exit-confirm');
+ BodojanDialogs.bindExit($('panel'),()=>window.bodoExit(mode),exitMenu);
 }
 window.bodoCancelExit=()=>{if(leaving)return;closePop();if(g?.phase==='setup')setup();else if(g?.phase==='result'){if(exitPrevious==='score')showScoreResult();else showWinResult()}else if(g?.phase==='end')originalNext()};
 window.bodoExit=async mode=>{
  if(leaving)return;leaving=true;
+ BodojanDialogs.exitStatus($('panel'),'確認中…',true);
  try{message('確認中…');const r=await fetch(base+'/api/rooms/'+session.code+'/exit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:session.token,mode}),cache:'no-store'});const answer=await r.json();if(!r.ok||!answer.ok)throw Error(answer.error||'退出できませんでした');goLobby(mode==='leave')}
- catch(e){leaving=false;message(e.message||'通信エラー。再度試してね')}
+ catch(e){leaving=false;message(e.message||'通信エラー。再度試してね');BodojanDialogs.exitStatus($('panel'),notice,false)}
 };
 home=exitMenu;
 openGameSettings=exitMenu;
