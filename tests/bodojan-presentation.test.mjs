@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const html=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8');
+const resultFlow=readFileSync(new URL('../games/bodojan/result-flow.js',import.meta.url),'utf8');
 const context=vm.createContext({module:{exports:{}}});
 vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],context);
 const {evaluate,waits,roleCandidates,rankPlacements,scoreTier,roundOpeningScores,honbaAfter,deck,copies,roundProgress,isFuriten,ronWin}=context.module.exports;
@@ -39,7 +40,7 @@ test('ranking is descending, ties share the rank, and original seat order remain
  const players=[{name:'P0',score:700},{name:'P1',score:1200},{name:'P2',score:1200},{name:'P3',score:900}];
  assert.deepEqual(normal(rankPlacements(players)).map(({p,rank})=>[p.name,rank]),[['P1',1],['P2',1],['P3',3],['P0',4]]);
  assert.deepEqual(players.map(p=>p.name),['P0','P1','P2','P3']);
- assert.match(html,/150\+index\*620/);
+ assert.match(resultFlow,/150\+index\*620/);
  assert.match(html,/#role-candidates\{grid-area:1\/3\}/);
  assert.match(html,/prefers-reduced-motion:reduce\)\{\.final-placements/);
 });
@@ -155,5 +156,5 @@ test('initial settlement starts with equal ranks even when riichi has changed th
   }
  }
  assert.match(html,/before=roundOpeningScores\(S,settlementBefore\)/);
- assert.match(html,/scoreTier\(after,i\)/);
+ assert.match(resultFlow,/tier\(after,i\)/);
 });

@@ -9,7 +9,7 @@ const requested=params.get('room')||'';
 let session;try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
 const lobbyURL=code=>'../../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan-plus');
 if(!session||!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||(requested&&requested!==session.code)||!/^https?:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(base)){location.replace(lobbyURL(requested));return}
-let room=null,g=null,socket=null,retryTimer=null,retry=0,busy=false,leaving=false,clockTimer=null,openingTimer=null,resultTimer=null,resultKey='',offset=0,notice='',resync=false,cvSent=false,setupDraftSerial=0;
+let room=null,g=null,socket=null,retryTimer=null,retry=0,busy=false,leaving=false,clockTimer=null,openingTimer=null,resultKey='',offset=0,notice='',resync=false,cvSent=false,setupDraftSerial=0;
 const esc=escapePlusName,connected=()=>socket?.readyState===WebSocket.OPEN,isHost=()=>room?.hostId===session.id,allConnected=()=>room?.members.every(m=>m.connected);
 const status=document.createElement('span');status.className='plus-online-status';status.textContent='接続中…';document.querySelector('.header-brand').append(status);
 const localDefaults={...matchSettings,picks:picks.slice()};
@@ -25,7 +25,7 @@ function autoForSeats(seats,force=false){
 
 function message(s){notice=s||'';status.textContent=notice|| (connected()?'オンライン':'再接続中');status.title='ルーム '+session.code;const el=$('plus-online-notice');if(el)el.textContent=notice}
 function send(action,extra={},wait=true){if(!connected()||!g){message('再接続を待ってね');return false}if(wait&&busy)return false;try{socket.send(JSON.stringify({type:'bodojan-action',stamp:g.stamp,action,...extra}));if(wait)busy=true;return true}catch{message('通信に失敗したよ');return false}}
-function clearTimers(){clearInterval(clockTimer);clockTimer=null;clearInterval(openingTimer);openingTimer=null;clearTimeout(resultTimer);resultTimer=null;clearTimeout(restartTimer);restartTimer=null;clockRun=null;showBoardClock()}
+function clearTimers(){clearInterval(clockTimer);clockTimer=null;clearInterval(openingTimer);openingTimer=null;clearTimeout(restartTimer);restartTimer=null;clockRun=null;showBoardClock()}
 function stopSocket(){clearTimeout(retryTimer);retryTimer=null;if(socket){const old=socket;socket=null;old.onclose=null;try{old.close()}catch{}}}
 function goLobby(clear=false){leaving=true;stopSocket();clearTimers();audio?.stop();if(clear)sessionStorage.removeItem(STORE);location.replace(lobbyURL(clear?'':session.code))}
 function setup(){
@@ -77,14 +77,15 @@ function opening(v){
  let prev=-1;const tick=()=>{if(g?.phase!=='opening'||!S){clearInterval(openingTimer);openingTimer=null;return}const elapsed=Date.now()+offset-v.phaseStart,step=Math.max(0,Math.min(8,Math.floor((elapsed-400)/230)+1));const phase=elapsed>2600?'ready':step>=8?'sorting':'dealing';if(prev===step&&S.phase===phase)return;prev=step;S.phase=phase;S.dealStep=step;render()};
  tick();openingTimer=setInterval(tick,100);
 }
-const originalResult=showResult;
+const localFinal=showPlusFinalResult;
 function presentResult(v,live){
- const key=v.serial+':'+v.stamp;if(resultKey===key&&!resync)return;resultKey=key;closeDialog();winHandsRevealed=false;clearRonBeam();clearFlash();
- const remaining=Math.max(0,(v.resultReadyAt||0)-(Date.now()+offset));render();
- if(!remaining){winHandsRevealed=true;render();showResult();return}
- if(live){plusFlash(S.winWord,S.results[0]?.i??null);$('flash').classList.add('winfx')}
- const revealDelay=Math.max(0,remaining-2400);
- resultTimer=setTimeout(()=>{if(g?.phase!=='result'||resultKey!==key)return;clearFlash();if(S.winFrom!==null&&live)playRonBeam(S.winFrom,S.results);winHandsRevealed=true;render();resultTimer=setTimeout(()=>{if(g?.phase==='result'&&resultKey===key){clearRonBeam();showResult()}},Math.max(0,v.resultReadyAt-(Date.now()+offset)))},revealDelay)
+ const key=v.serial+':'+v.stamp;
+ if(resultKey===key&&!resync)return;
+ resultKey=key;closeDialog();winHandsRevealed=false;clearRonBeam();clearFlash();
+ $('table').classList.remove('revealing','winhold');
+ // The server owns the scores and next-round permission. The UI follows the
+ // same elapsed timeline as CPU, resuming at the correct stage on reconnect.
+ presentPlusResult(Math.max(0,v.serverNow-v.phaseStart),live);
 }
 function autoDecision(){if(!autoWin||busy||!connected()||!g||!S)return;if(g.myOffer==='ron')send('ron',{accept:true});else if(g.phase==='turn'&&S.turn===0&&getMode()==='tsumo')send('tsumo')}
 function receive(nextRoom){
@@ -93,7 +94,7 @@ function receive(nextRoom){
  const v=room.bodojan,prev=g,changed=!prev||prev.stamp!==v.stamp||prev.phase!==v.phase||prev.myOffer!==v.myOffer||resync,wasResync=resync;
  g=v;offset=v.serverNow-Date.now();busy=false;message('');
  if(v.phase==='setup'){if(!cvSent){cvSent=true;const cv=window.bodojanAudioSettings?.()?.cv;if(cv&&cv!==v.players.find(p=>p.id===session.id)?.cv)send('cv',{cv},false)}setup();resync=false;return}
- if(!changed){updateClock();if(v.phase==='result'&&$('panel').dataset.view==='plus-result')updateResultButtons();return}
+ if(!changed){updateClock();if(v.phase==='result')updateResultButtons();return}
  clearTimers();serial++;const before=S;S=mapState(v);if(!S){goLobby();return}selected=-1;tsumoSkipped=false;reachSkipped=false;waitShown=false;
  if(v.phase!=='result'){closeDialog();clearFlash();clearRonBeam();document.querySelectorAll('#plane .win-tile').forEach(el=>el.classList.remove('win-tile'));winHandsRevealed=false;$('table').classList.remove('revealing','winhold');resultKey=''}
  if(v.phase==='result'){if(wasResync)resultKey='';presentResult(v,!!prev&&!wasResync);resync=false;return}
@@ -108,17 +109,46 @@ function connect(){
  stopSocket();message('接続中…');
  const ws=new WebSocket(base.replace(/^http/,'ws')+'/api/rooms/'+session.code+'/ws?token='+encodeURIComponent(session.token));socket=ws;
  ws.onopen=()=>{if(socket===ws){retry=0;message('接続確認中…')}};
- ws.onmessage=e=>{if(socket!==ws)return;let m;try{m=JSON.parse(e.data)}catch{return}if(m.type==='room'||m.type==='welcome')receive(m.room);else if(m.type==='left')goLobby(true);else if(m.type==='error'){busy=false;message(m.error||'操作を確認してね');if(g?.phase==='setup')setup();else if(S&&S.phase!=='result')render()}};
- ws.onclose=e=>{if(socket!==ws||leaving)return;socket=null;busy=false;resync=true;clearTimers();audio?.stop();if([4000,4002,4003].includes(e.code)){goLobby(true);return}if(e.code===4001){openDialog('<h2>別の画面で接続中</h2><button id="plus-reconnect">この画面で再接続</button><button id="plus-return-lobby">ロビーへ</button>','plus-connect');$('plus-reconnect').onclick=connect;$('plus-return-lobby').onclick=()=>goLobby();return}message('再接続中…');retryTimer=setTimeout(connect,Math.min(12000,1500*2**Math.min(retry++,3)))};
+ ws.onmessage=e=>{if(socket!==ws)return;let m;try{m=JSON.parse(e.data)}catch{return}if(m.type==='room'||m.type==='welcome')receive(m.room);else if(m.type==='left')goLobby(true);else if(m.type==='error'){busy=false;message(m.error||'操作を確認してね');if(g?.phase==='setup')setup();else if(S&&S.phase!=='result')render();else if(S?.phase==='result')updateResultButtons()}};
+ ws.onclose=e=>{if(socket!==ws||leaving)return;socket=null;busy=false;resync=true;clearTimers();audio?.stop();if([4000,4002,4003].includes(e.code)){goLobby(true);return}if(e.code===4001){openDialog('<h2>別の画面で接続中</h2><button id="plus-reconnect">この画面で再接続</button><button id="plus-return-lobby">ロビーへ</button>','plus-connect');$('plus-reconnect').onclick=connect;$('plus-return-lobby').onclick=()=>goLobby();return}message('再接続中…');updateResultButtons();retryTimer=setTimeout(connect,Math.min(12000,1500*2**Math.min(retry++,3)))};
  ws.onerror=()=>{};
 }
 function exitMenu(){
+ const previousView=$('panel').dataset.view;
  openDialog('<h2>オンライン設定</h2><p id="plus-online-notice" class="plus-online-notice">'+esc(notice)+'</p><div class="plus-online-actions"><button id="plus-back">戻る</button><button id="plus-rules">ルール</button><button id="plus-theme">牌・卓</button><button id="plus-audio">音量設定</button>'+(isHost()?'<button id="plus-stop">対局を中止してロビーへ</button>':'')+'<button class="red" id="plus-leave">部屋から退出</button></div>','plus-online-exit');
- $('plus-back').onclick=()=>{if(g?.phase==='setup')setup();else if(g?.phase==='result')showResult();else closeDialog()};$('plus-audio').onclick=openPlusAudio;$('plus-rules').onclick=()=>{plusReferenceBack='settings';openPlusReference('rules','play')};$('plus-theme').onclick=()=>{plusReferenceBack='settings';openPlusReference('themes')};if($('plus-stop'))$('plus-stop').onclick=()=>exit('stop');$('plus-leave').onclick=()=>exit('leave');
+ $('plus-back').onclick=()=>{if(g?.phase==='setup')setup();else if(g?.phase==='result'){if(previousView==='end')showPlusFinalResult();else if(previousView==='score')showPlusScoreResult();else showResult()}else closeDialog()};$('plus-audio').onclick=openPlusAudio;$('plus-rules').onclick=()=>{plusReferenceBack='settings';openPlusReference('rules','play')};$('plus-theme').onclick=()=>{plusReferenceBack='settings';openPlusReference('themes')};if($('plus-stop'))$('plus-stop').onclick=()=>exit('stop');$('plus-leave').onclick=()=>exit('leave');
 }
 async function exit(mode){if(leaving)return;leaving=true;try{const r=await fetch(base+'/api/rooms/'+session.code+'/exit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:session.token,mode}),cache:'no-store'});const a=await r.json();if(!r.ok||!a.ok)throw Error(a.error||'退出できませんでした');goLobby(mode==='leave')}catch(e){leaving=false;message(e.message||'通信エラー')}}
-function updateResultButtons(){const b=$('next-round')||$('rematch');if(!b)return;b.disabled=!isHost()||!connected()||!allConnected()||busy||Date.now()+offset<(g.resultReadyAt||0);if(!isHost())b.textContent='ホストの進行待ち';else if(!allConnected())b.textContent='全員の再接続待ち';else b.textContent=g.plan.finished?'もう一度対局':'次の局へ'}
-showResult=()=>{if(!S||g?.phase!=='result')return;originalResult();const next=$('next-round'),again=$('rematch'),out=$('exit-match');if(next)next.onclick=()=>{if(send('next'))updateResultButtons()};if(again)again.onclick=()=>{if(send('rematch'))updateResultButtons()};if(out)out.onclick=exitMenu;updateResultButtons()};
+function updateResultButtons(){
+ if(g?.phase!=='result')return;
+ const score=$('scorenext'),again=$('rematch');
+ const ready=connected()&&allConnected()&&!busy&&Date.now()+offset>=(g.resultReadyAt||0);
+ if(score){
+  const done=score.dataset.ready==='1';
+  // Everyone may see the final leaderboard. Only the host can advance
+  // the authoritative round or start a rematch after the animation.
+  score.disabled=!done||(!g.plan.finished&&(!ready||!isHost()));
+  score.textContent=g.plan.finished?'最終結果':!isHost()?'ホストの進行待ち':!allConnected()?'全員の再接続待ち':'次の局へ'
+ }
+ if(again){
+  again.disabled=!isHost()||!ready;
+  again.textContent=!isHost()?'ホストの再戦待ち':!allConnected()?'全員の再接続待ち':'もう一度対局'
+ }
+}
+plusScoreReady=()=>updateResultButtons();
+nextPlusRound=()=>{
+ if(g?.phase!=='result'||$('scorenext')?.disabled)return;
+ if(g.plan.finished){showPlusFinalResult();return}
+ if(isHost()&&send('next'))updateResultButtons()
+};
+showPlusFinalResult=()=>{
+ if(g?.phase!=='result'||!g.plan.finished)return;
+ localFinal();
+ const again=$('rematch'),out=$('exit-match');
+ if(again)again.onclick=()=>{if(isHost()&&!again.disabled&&send('rematch'))updateResultButtons()};
+ if(out)out.onclick=exitMenu;
+ updateResultButtons()
+};
 const localCan=canDiscard,localAct=act;
 canDiscard=(i,mode)=>connected()&&!busy&&localCan(i,mode);
 humanDiscard=i=>send('discard',{index:i,reach:!!S?.declare});

@@ -215,7 +215,7 @@ h1{color:#125367;letter-spacing:.025em}
 }
 
 </style><link rel="stylesheet" href="./reference.css?v=047b"></head>
-<body><main id="app"><header><div><h1>ボド雀＋ <small>試作 v0.50</small></h1><div class="round">6キャラ・8枚和了</div></div><nav><button id="audio-settings">音量</button><button id="help">遊び方</button></nav></header><section id="home" class="screen plus-home"><div class="plus-home-title"><h1><span data-game-title>ボド雀＋</span></h1><p>6キャラ・8枚和了 ・ v0.50</p></div>
+<body><main id="app"><header><div><h1>ボド雀＋ <small>試作 v0.51</small></h1><div class="round">6キャラ・8枚和了</div></div><nav><button id="audio-settings">音量</button><button id="help">遊び方</button></nav></header><section id="home" class="screen plus-home"><div class="plus-home-title"><h1><span data-game-title>ボド雀＋</span></h1><p>6キャラ・8枚和了 ・ v0.51</p></div>
 <div class="plus-home-player"><button id="own-avatar" class="plus-player-button"></button><div id="home-cv"></div></div>
 <div id="cpu-roster" class="plus-roster"></div>
 <button id="match-settings" class="plus-summary"><span>対局設定 <small>変更 ›</small></span><strong id="match-summary"></strong><small id="match-details"></small></button>
@@ -282,7 +282,7 @@ function openThemes(){openPlusReference('themes')}
 function openRoles(){openPlusReference('roles','base')}
 $('own-avatar').onclick=()=>openAvatar(0);$('cpu-roster').onclick=e=>{const a=e.target.closest('[data-roster]');if(a)openAvatar(+a.dataset.roster)};
 $('match-settings').onclick=openMatch;$('tile-settings').onclick=()=>{$('home').hidden=true;$('setup').hidden=false;drawSetup()};$('themes').onclick=openThemes;
-$('home-start').onclick=()=>{savePicks();saveMatch();location.href='play.html?v=050'};
+$('home-start').onclick=()=>{savePicks();saveMatch();location.href='play.html?v=051'};
 $('online-start').onclick=()=>{savePicks();saveMatch();location.href='../../../online/?game=bodojan-plus'};
 let lastTitleTap=null;
 document.addEventListener('click',e=>{
@@ -294,5 +294,5 @@ document.addEventListener('click',e=>{
 });
 $('home-roles').onclick=openRoles;$('home-help').onclick=()=>$('help').click();$('home-audio').onclick=()=>$('audio-settings').click();
 renderHome();
-if(!window.navigator?.connection?.saveData){const preload=()=>{const link=document.createElement('link');link.rel='prefetch';link.href='play.html?v=050';document.head.append(link)};if(window.requestIdleCallback)window.requestIdleCallback(preload,{timeout:1800});else window.addEventListener?.('load',()=>setTimeout(preload,400),{once:true})}
+if(!window.navigator?.connection?.saveData){const preload=()=>{const link=document.createElement('link');link.rel='prefetch';link.href='play.html?v=051';document.head.append(link)};if(window.requestIdleCallback)window.requestIdleCallback(preload,{timeout:1800});else window.addEventListener?.('load',()=>setTimeout(preload,400),{once:true})}
 </script><script type="module" src="../game-audio.mjs?v=95"></script><script type="module" src="../bgm.mjs?v=93"></script></body></html>

@@ -242,7 +242,7 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
   let socket=null;
   class Socket{static OPEN=1;constructor(){socket=this;this.readyState=1;this.sent=[]}send(x){this.sent.push(JSON.parse(x))}close(){}}
   const context={console,document:{getElementById:get,createElement:()=>new El(),body:Object.assign(new El(),{dataset:{}}),addEventListener(name,fn){listeners.set(name,fn)},querySelectorAll:queryTiles,querySelector:s=>s==='#plane .tile.last'?beamSource:s==='.header-brand'||s.startsWith('header button')?get(s):null},window:{addEventListener(){},HOUKAGO_ONLINE_API_URL:'https://example.com',BodojanBGM:{gesture(){},duck(){},setSettings(){}},BodojanSE:{stopVoice(){},playVoice:id=>audioLog.push(['voice',id]),play:(id,step,preview,voice)=>audioLog.push([id,step,voice]),stop(){},gesture(){audioReady=true},ready(){return audioReady}}},localStorage:{getItem(){return null}},sessionStorage:{getItem(k){return k==='houkago-online-session-v1'?JSON.stringify({code:'ABCD2345',id,token:'a'.repeat(64)}):storage.get(k)||null},setItem(k,v){storage.set(k,v)},removeItem(k){storage.delete(k)}},location:{search,replace(){}},URLSearchParams,WebSocket:Socket,matchMedia:()=>({matches:true}),setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},clearTimeout(){},setInterval:()=>1,clearInterval(){},innerWidth:688,innerHeight:294,confirm:()=>true};
-  vm.createContext(context);vm.runInContext(cpu,context);if(isOnline)vm.runInContext(online,context);vm.runInContext('sound=false',context);
+  vm.createContext(context);vm.runInContext(readFileSync(new URL('../games/bodojan/result-flow.js',import.meta.url),'utf8'),context);vm.runInContext(cpu,context);if(isOnline)vm.runInContext(online,context);vm.runInContext('sound=false',context);
   if(!search.includes('entryTest=1')){vm.runInContext("if($('titleGate'))enterTitle()",context);audioLog.length=0}
   const title=new El();title.closest=()=>title;
   return {audioLog,enableBeam(){beamSource=new El();beamSource.getBoundingClientRect=()=>({left:320,top:140,width:20,height:24})},disconnect(){socket.onclose({code:1006})},inspection(hand,river){handTiles=inspectionTiles(hand);riverTiles=inspectionTiles(river)},matches:()=>riverTiles.filter(el=>el.classSet.has('match-discard')).map(el=>+el.dataset.tile),inspected:()=>handTiles.filter(el=>el.classSet.has('inspect-color')).map(el=>+el.dataset.tile),tapTitle:()=>listeners.get('click')({target:title}),storage,get,run:expression=>vm.runInContext(expression,context),fireTimer(ms){const j=timers.findLastIndex(t=>t.ms===ms);assert.ok(j>=0,'missing timer '+ms);timers.splice(j,1)[0].fn()},send:(g,elapsed=g.phase==='result'?8000:0)=>socket.onmessage({data:JSON.stringify({type:'room',room:{code:'ABCD2345',phase:'bodojan',hostId:'p0',members:g.players.filter(p=>!p.cpu).map(p=>({id:p.id,name:p.name,connected:true})),bodojan:bodojanView(g,id,g.phaseStart+elapsed)}})}),sent:()=>socket.sent};
@@ -264,7 +264,7 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  assert.deepEqual(titleVoices(),['title-blacklist']);
  entry.tapTitle();assert.deepEqual(titleVoices(),['title-blacklist']);
  entry.tapTitle();assert.equal(entry.run('gameTitle()'),'ボド雀');
- entry.tapTitle();entry.tapTitle();assert.equal(entry.run('location.href'),'./plus/?v=048');
+ entry.tapTitle();entry.tapTitle();assert.match(entry.run('location.href'),/^\.\/plus\/\?v=\d+$/);
  assert.ok(entry.storage.has('bodojan.titleCycleDraft'));
  assert.deepEqual(titleVoices(),['title-blacklist','title-classic']);
  const returned=browser('local',false,'?from=plus&v=095');
@@ -466,7 +466,7 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
    preview.run('playRoleTest('+role+')');
    assert.equal(preview.run('modal'),'role-cutin');
    assert.ok(preview.get('panel').innerHTML.includes('data-role="'+role+'"'));
-   assert.ok(preview.get('panel').innerHTML.includes(preview.run('displayRoleName('+role+')')+'</strong>'));
+   assert.ok(preview.get('panel').innerHTML.includes(preview.run('escapePlayerName(displayRoleName('+role+'))')+'</strong>'));
    assert.ok(preview.get('panel').innerHTML.includes('cutin-character'));
    for(const [roleIndex,order] of [[2,[5,0,6]],[9,[2,0,3]]]){
     if(role!==roleIndex)continue;
