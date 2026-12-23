@@ -192,7 +192,7 @@ h1{color:#125367;letter-spacing:.025em}
 }
 
 </style></head>
-<body><main id="app"><header><div><h1>ボド雀＋ <small>試作 v0.42</small></h1><div class="round">6キャラ・8枚和了</div></div><nav><button id="audio-settings">音量</button><button id="help">遊び方</button></nav></header><section id="home" class="screen plus-home">
+<body><main id="app"><header><div><h1>ボド雀＋ <small>試作 v0.43</small></h1><div class="round">6キャラ・8枚和了</div></div><nav><button id="audio-settings">音量</button><button id="help">遊び方</button></nav></header><section id="home" class="screen plus-home">
 <div class="plus-home-player"><button id="own-avatar" class="plus-player-button"></button><div id="home-cv"></div></div>
 <div id="cpu-roster" class="plus-roster"></div>
 <button id="match-settings" class="plus-summary"><span>対局設定 <small>変更 ›</small></span><strong id="match-summary"></strong><small id="match-details"></small></button>
@@ -203,7 +203,7 @@ h1{color:#125367;letter-spacing:.025em}
 <section id="setup" class="screen" hidden><h2>使う牌キャラクターを選ぼう</h2><p class="intro">上段は数字牌3色、下段は数字なしのキャラ牌3色。同じ背景色は重複できません。</p>
 <div id="slots" class="slots"></div><div class="choice-label"><strong id="choice-label">キャラクターを選ぶ</strong><button id="random">ランダム</button></div><div class="char-grid" id="chars"></div>
 <div class="intro">全96枚・配牌7枚＋ツモ1枚</div><button id="start" class="gold start">設定を完了</button></section>
-</main><div id="overlay" class="overlay" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" id="dialog"></div></div><script src="./audio.js?v=042"></script><script>
+</main><div id="overlay" class="overlay" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" id="dialog"></div></div><script src="./audio.js?v=043"></script><script>
 const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
 const COLORS=['#e34444','#36a7c5','#ef87b5','#9861cb','#d9b52c','#38a064','#3064ce','#ed9136','#8c2748','#969696'];
 const C=[0,1,2,3,4,5,6,6,6,7,7,7,8,8,9];
@@ -264,7 +264,7 @@ function openThemes(){const opts=Object.entries({tileColor:'牌の裏面色',til
 function openRoles(){openSetupDialog('<div class="setup-dialog-head"><h2>役一覧</h2><button onclick="closeSetupDialog()">戻る</button></div><div class="plus-role-home">'+[['基本の和了','1000','面子2組＋雀頭1組'],['対々和','1000','刻子2組'],['一色揃え','1500','同じ数字色だけ'],['二色同順','1000','異なる数字色で同じ並び'],['二色同刻','1000','異なる数字色で同じ数字の刻子'],['中の数字','500','数字2〜6だけ'],['キャラ刻子','500','キャラ牌の刻子1組につき'],['リーチ','1000','鳴かずにテンパイ宣言'],['門前ツモ','500','鳴かずにツモ'],['ドラ','300','1枚につき']].map(([n,v,t])=>'<div><strong>'+n+'</strong><b>'+Number(v).toLocaleString('ja-JP')+'点</b><small>'+t+'</small></div>').join('')+'</div>')}
 $('own-avatar').onclick=()=>openAvatar(0);$('cpu-roster').onclick=e=>{const a=e.target.closest('[data-roster]');if(a)openAvatar(+a.dataset.roster)};
 $('match-settings').onclick=openMatch;$('tile-settings').onclick=()=>{$('home').hidden=true;$('setup').hidden=false;drawSetup()};$('themes').onclick=openThemes;
-$('home-start').onclick=()=>{savePicks();saveMatch();location.href='play.html?v=042'};
+$('home-start').onclick=()=>{savePicks();saveMatch();location.href='play.html?v=043'};
 $('home-roles').onclick=openRoles;$('home-help').onclick=()=>$('help').click();$('home-audio').onclick=()=>$('audio-settings').click();
 renderHome();
 
