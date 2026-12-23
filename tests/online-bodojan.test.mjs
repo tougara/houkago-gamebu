@@ -433,7 +433,7 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
   local.get('count').value='3';local.get('furiten').value='1';
   local.run('showRoles(600)');
   assert.equal(local.run('modal'),'roles');
-  assert.equal((local.get('panel').innerHTML.match(/role="tab"/g)||[]).length,7);
+  assert.equal((local.get('panel').innerHTML.match(/role="tab"/g)||[]).length,8);
   assert.ok(local.get('panel').innerHTML.includes(local.run('displayRoleName(0)')));
   assert.doesNotMatch(local.get('panel').innerHTML,/連荘・終局|持ち点25,000点|フリテンなし/);
   local.run('showRoles(120);closeHelp()');

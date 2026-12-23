@@ -1,0 +1,182 @@
+/* Shared reference and settings accessibility; edition colors remain local. */
+:where(.reference-scroll,.pr-scroll,.audio-scroll,.plus-audio-scroll){scrollbar-width:thin;overscroll-behavior:contain;min-width:0}
+:where(.reference-scroll,.pr-scroll,.audio-scroll,.plus-audio-scroll):focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+:where(.roles-head,.pr-head,.compact-subhead,.setup-dialog-head,.plus-audio-head,.theme-head){min-width:0;flex-shrink:0}
+:where(.role-tabs,.rules-tabs,.pr-tabs){flex-shrink:0}
+:where(.role-tabs,.rules-tabs,.pr-tabs) button:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+.panel[data-view="roles"] .role-tabs{grid-template-columns:repeat(8,minmax(0,1fr))}
+.pr-tabs[aria-label="役の加点"]{grid-template-columns:repeat(6,minmax(0,1fr))}
+.pr-tabs[aria-label="役の加点"] button{font-size:clamp(10px,2.6vw,14px)}
+.pr-card h3>span{min-width:0;overflow-wrap:anywhere}
+.pr-card h3>strong{flex:0 0 auto}
+:is(.rules-book,.pr-scroll) button.pr-link,:is(.rules-book,.pr-scroll) button.inventory-link{min-height:36px}
+#panel[data-view="roles"] .dora-role-note{line-height:1.3}
+.audio-cv-setting{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:3px 8px}
+.audio-cv-setting .cv-picker{width:100%}
+.audio-cv-setting>[data-cv-status],.plus-cv-setting>[data-plus-cv-status]{grid-column:1/-1;font-size:11px;line-height:1.25;text-align:center;opacity:.85}
+.plus-cv-setting{display:grid;gap:3px;grid-column:1/-1}
+#panel .audio-scroll input[type="range"],#panel .plus-audio-scroll input[type="range"],#dialog .plus-audio-scroll input[type="range"]{touch-action:pan-x}
+#panel .audio-scroll :is(button,select),#dialog .plus-audio-scroll :is(button,select),#panel .plus-audio-scroll :is(button,select){max-width:100%;min-width:0}
+#panel .audio-footer,#panel .plus-audio-footer,#dialog .plus-audio-footer{flex-shrink:0}
+:is(.audio-footer,.plus-audio-footer) button{white-space:normal;line-height:1.2}
+#dialog.plus-match-dialog .plus-match-fields label{min-width:0}
+#dialog.plus-match-dialog .plus-match-fields label select{min-width:0}
+#panel .match-fields label select{min-width:0}
+@media(orientation:portrait) and (max-width:500px){
+ .panel[data-view="roles"] .role-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .pr-tabs[aria-label="役の加点"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .pr-tabs[aria-label="役の加点"] button{min-height:32px;font-size:12px}
+}
+@media(orientation:portrait) and (max-height:700px){
+ #panel[data-view="audio"],#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]{padding:9px;gap:5px}
+ #panel .audio-screen.compact-sub{gap:5px}
+ #panel .audio-scroll,#dialog .plus-audio-scroll,#panel .plus-audio-scroll{gap:5px;padding:1px}
+ #panel .audio-levels{gap:4px}
+ #panel .audio-row,#dialog .plus-audio-row,#panel .plus-audio-row{padding:4px 6px;gap:1px 5px}
+ #panel .audio-row label,#dialog .plus-audio-row label,#panel .plus-audio-row label{font-size:12px}
+ #panel .audio-row output,#dialog .plus-audio-row output,#panel .plus-audio-row output{font-size:12px}
+ #panel .audio-row input,#dialog .plus-audio-row input,#panel .plus-audio-row input{height:20px;min-height:20px;margin:0}
+ #panel .audio-row button,#dialog .plus-audio-row button,#panel .plus-audio-row button{min-height:28px;padding:3px 5px}
+ #panel .audio-switch,#dialog .plus-audio-switches>div,#panel .plus-audio-switches>div{padding:3px 5px;gap:3px}
+ #panel .audio-switch button,#dialog .plus-audio-switches button,#panel .plus-audio-switches button{min-height:29px;padding:3px 5px}
+ #dialog .plus-audio-cv,#panel .plus-audio-cv{padding:4px}
+ #dialog .plus-audio-cv :is(select,button),#panel .plus-audio-cv :is(select,button){height:30px;min-height:30px}
+ #panel .audio-footer,#dialog .plus-audio-footer,#panel .plus-audio-footer{padding-top:4px;gap:4px}
+ #panel .audio-footer button,#dialog .plus-audio-footer button,#panel .plus-audio-footer button{min-height:28px;font-size:11px;padding:4px}
+ #panel .audio-footer small,#dialog .plus-audio-footer small,#panel .plus-audio-footer small{font-size:10px}
+ #dialog.plus-ref-dialog .pr-theme-layout{gap:5px}
+ #dialog.plus-ref-dialog .pr-theme-preview{padding:5px}
+ #dialog.plus-ref-dialog .pr-theme-preview h3{font-size:14px;margin:0}
+ #dialog.plus-ref-dialog .pr-theme-preview .pr-tiles{max-width:240px}
+ #dialog.plus-ref-dialog .pr-backs{margin:4px auto}
+ #dialog.plus-ref-dialog .pr-backs i{width:22px}
+ #dialog.plus-ref-dialog .pr-theme-preview p{font-size:10px;margin:3px 0 0}
+ #dialog.plus-ref-dialog .pr-theme-group button{min-height:31px}
+}
+@media(orientation:landscape) and (max-height:460px){
+ #panel[data-view="audio"],#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]{width:min(calc(100vw - 16px),820px);padding:7px;gap:4px}
+ #panel .audio-screen.compact-sub{gap:4px}
+ #panel .audio-scroll,#panel .plus-audio-scroll,#dialog .plus-audio-scroll{gap:4px;padding:1px;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #panel .audio-switches,#panel .plus-audio-switches,#dialog .plus-audio-switches{grid-column:1/3}
+ #panel .audio-cv-setting,#panel .plus-cv-setting,#dialog .plus-cv-setting{grid-column:3}
+ #panel .audio-levels{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ #panel .audio-cv-setting{grid-template-columns:minmax(0,1fr);gap:2px}
+ #panel .audio-cv-setting label{font-size:10px}
+ #panel .audio-cv-setting>[data-cv-status],#panel .plus-cv-setting>[data-plus-cv-status],#dialog .plus-cv-setting>[data-plus-cv-status]{font-size:9px}
+ #panel .audio-switches,.plus-audio-switches{align-content:start}
+ #panel .audio-row,#panel .plus-audio-row,#dialog .plus-audio-row{padding:3px 5px;gap:1px 4px}
+ #panel .audio-row label,#panel .plus-audio-row label,#dialog .plus-audio-row label{font-size:11px}
+ #panel .audio-row button,#panel .plus-audio-row button,#dialog .plus-audio-row button{padding:3px 4px;min-height:25px;font-size:10px}
+ #panel .audio-row input,#panel .plus-audio-row input,#dialog .plus-audio-row input{height:19px;min-height:19px;margin:0}
+ #panel .audio-row output,#panel .plus-audio-row output,#dialog .plus-audio-row output{font-size:11px;min-width:2.5em}
+ #panel .audio-footer,#panel .plus-audio-footer,#dialog .plus-audio-footer{padding-top:4px}
+ #panel .plus-audio-cv,#dialog .plus-audio-cv{padding:3px;gap:3px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 27px}
+ #panel .plus-audio-cv label,#dialog .plus-audio-cv label{font-size:10px}
+ #panel .plus-audio-cv :is(select,button),#dialog .plus-audio-cv :is(select,button){height:28px;min-height:28px;font-size:11px;padding:2px}
+ #dialog.plus-match-dialog{padding:8px;gap:5px}
+ #dialog.plus-match-dialog .plus-match-fields{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ #dialog.plus-match-dialog .plus-match-fields label:last-child{grid-column:auto}
+ #dialog.plus-match-dialog .plus-match-fields select{font-size:11px;padding:4px}
+ #dialog.plus-match-dialog .setup-dialog-head h2{font-size:18px}
+ #dialog.plus-match-dialog button{min-height:28px;padding:4px 6px}
+ #panel[data-view="plus-online-setup"] .plus-online-setup>.plus-online-actions:last-child{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #panel[data-view="plus-online-setup"] .plus-online-setup>.plus-online-actions:last-child button{font-size:10px}
+}
+@media(orientation:landscape) and (max-width:550px){
+ #panel .audio-scroll,#panel .plus-audio-scroll,#dialog .plus-audio-scroll{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #panel .audio-switches,#panel .plus-audio-switches,#dialog .plus-audio-switches{grid-column:1}
+ #panel .audio-cv-setting,#panel .plus-cv-setting,#dialog .plus-cv-setting{grid-column:2}
+ #panel .audio-levels{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #panel .audio-switches{grid-template-columns:1fr}
+ #panel .plus-audio-switches,#dialog .plus-audio-switches{grid-template-columns:1fr}
+}
+/* Short landscape: headings consume less space than the content they introduce. */
+@media(orientation:landscape) and (max-height:460px){
+ #dialog.plus-ref-dialog,#panel[data-view="plus-reference"]{padding:7px;gap:0}
+ .pr-screen{gap:4px}
+ .pr-screen .pr-head h2{font-size:17px}
+ .pr-screen .pr-head button{padding:3px 9px;min-height:25px;font-size:12px}
+ .pr-screen .pr-lead{font-size:11px;line-height:1.2}
+ .pr-screen .pr-tabs button{min-height:27px;padding:3px 1px;font-size:11px}
+ .pr-screen .pr-card{padding:6px}
+ .pr-screen .pr-card h3{font-size:15px;margin-bottom:3px}
+ .pr-screen .pr-card p{font-size:12px;line-height:1.45;margin:3px 0 4px}
+ .pr-screen .pr-tiles{max-width:calc(var(--pr-count)*35px)}
+ .pr-theme-layout{grid-template-columns:minmax(0,.68fr) minmax(0,1.32fr);gap:4px}
+ .pr-theme-layout .pr-theme-preview{padding:5px;gap:3px}
+ .pr-theme-preview h3{font-size:14px;margin:0}
+ .pr-theme-preview p{font-size:10px;line-height:1.2}
+ .pr-theme-preview .pr-tiles{max-width:210px}
+ .pr-theme-preview .pr-backs{margin:4px auto}
+ .pr-theme-preview .pr-backs i{width:22px}
+ .pr-theme-group legend{font-size:10px;padding-bottom:1px}
+ .pr-theme-group>div{gap:3px}
+ .pr-screen .pr-theme-group button{min-height:24px;padding:3px 1px;font-size:11px}
+ #panel[data-view="roles"] .roles-head h2 small{display:inline;margin-left:4px;font-size:10px}
+ #panel[data-view="roles"] .dora-role-note{font-size:10px;margin:0}
+ #panel[data-view="roles"] .role-tabs button{min-height:25px;padding:3px 1px;font-size:11px}
+ #panel[data-view="roles"] .role-tabs{padding:2px 0;gap:3px}
+ #panel[data-view="roles"] .roles-head>button{padding:3px 8px;min-height:26px}
+ #panel[data-view="rules"] .rules-tabs button{min-height:27px;padding:3px 1px}
+ #panel .audio-cv-setting{grid-template-columns:auto minmax(0,1fr);gap:2px}
+ #panel .audio-cv-setting label{font-size:9px}
+ #panel .audio-cv-setting .cv-picker select{padding:3px;font-size:11px}
+ #panel .audio-cv-setting .cv-picker button{padding:0 3px;min-width:23px}
+ #panel .audio-row{padding:2px 4px}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]){padding:7px;gap:4px}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-head h2{font-size:18px;line-height:1.1}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-head button{padding:3px 7px;min-height:25px;font-size:11px}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-scroll{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:1px}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) :is(.plus-audio-row,.plus-audio-cv,.plus-audio-switches>div){padding:3px 4px;gap:1px 4px}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-row{grid-template-columns:minmax(0,1fr) auto 29px;grid-template-rows:auto auto}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-row:not(:has(button)){grid-template-columns:minmax(0,1fr) auto}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-row label{font-size:11px;line-height:1.1}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-row button{min-height:25px;padding:3px 1px;font-size:10px}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-row input{min-height:19px;height:19px;margin:0}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-footer{padding-top:3px;gap:4px}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-footer button{padding:3px 6px;min-height:26px;font-size:11px}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-cv{grid-template-columns:auto minmax(0,1fr) 27px}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-cv :is(select,button){height:27px;min-height:27px;padding:2px}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-switches button{font-size:10px;padding:3px;min-height:25px}
+}
+@media(max-width:660px){
+ .pr-theme-group .pr-swatch{display:none}
+}
+@media(max-width:359px){
+ .theme-chip .swatch{display:none}
+ #panel .theme-chip{font-size:12px;padding:5px 1px}
+}
+@media(orientation:landscape) and (max-width:550px){
+ #panel .audio-scroll,#panel .audio-levels{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #panel .audio-switches{grid-column:1/3;grid-template-columns:1fr 1fr}
+ #panel .audio-cv-setting{grid-column:3;grid-template-columns:1fr}
+ #panel .audio-cv-setting label{display:none}
+ #panel .audio-row label{font-size:10px}
+ #panel .audio-row output{font-size:10px}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-switches{grid-column:1/3;grid-template-columns:1fr 1fr}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-cv-setting{grid-column:3}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-cv{grid-template-columns:minmax(0,1fr) 25px}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-cv label{display:none}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-row label{font-size:10px}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-row output{font-size:10px}
+ .pr-screen .pr-theme-group button{font-size:10px}
+}
+@media(orientation:portrait) and (max-height:700px){
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]){padding:9px;gap:5px}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-head h2{font-size:20px;line-height:1.15}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-scroll{gap:4px;padding:1px}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) :is(.plus-audio-row,.plus-audio-cv,.plus-audio-switches>div){padding:4px 6px;gap:1px 4px}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-row{grid-template-columns:minmax(0,1fr) auto 39px}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-row:not(:has(button)){grid-template-columns:minmax(0,1fr) auto}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-row label{font-size:12px;line-height:1.1}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-row button{min-height:28px;padding:3px 1px;font-size:11px}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-row input{min-height:20px;height:20px;margin:0}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-cv :is(select,button){height:30px;min-height:30px}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-footer{padding-top:4px;gap:4px}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-footer button{min-height:28px;font-size:11px;padding:4px}
+}
+@media(orientation:landscape) and (min-height:461px){
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-scroll{grid-template-columns:repeat(2,minmax(0,1fr))}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-switches{grid-column:1/-1}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-cv-setting{grid-column:1/-1}
+}
