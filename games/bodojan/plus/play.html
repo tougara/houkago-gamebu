@@ -978,7 +978,7 @@ body[data-edition="classic"] .rules-section{background:#2b424c;border-color:#7e9
 .inventory-grid .inventory-tile{width:100%;height:auto;aspect-ratio:.72;min-width:0;max-width:none;padding:1px;border-radius:3px;box-shadow:0 2px 0 #b7a88c,0 3px 0 #85765d;overflow:hidden}
 .inventory-grid .inventory-tile .name{display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:100%;min-height:calc(1.2em + 1px);font-size:clamp(4px,calc(90cqw / var(--name-chars,4)),11px);line-height:1.2;white-space:nowrap;overflow:visible}
 body[data-edition="classic"] .inventory-group{background:#2b424c;border-color:#7e9699}
-/* v0.58: the 3D plane and its depth-sorted tiles are contained in a
+/* v0.59: the 3D plane and its depth-sorted tiles are contained in a
    flat compositing layer. A separate foreground layer paints the center in
    ordinary screen coordinates, so WebKit cannot depth-test it against the felt. */
 #table-scene{position:absolute;inset:0;z-index:0;isolation:isolate;transform-style:flat;-webkit-transform:translateZ(0);transform:translateZ(0);overflow:hidden;pointer-events:none}
@@ -1022,7 +1022,7 @@ body[data-edition="classic"] .inventory-group{background:#2b424c;border-color:#7
 @media(orientation:portrait){.cpu-avatars button .avatar{width:clamp(24px,7vw,36px)}}
 @media(orientation:landscape) and (max-height:310px){.home-character-area{gap:2px}.home-character #pickedAvatar .avatar{height:34px}.cpu-avatars button{padding:2px;font-size:8px}.cpu-avatars button .avatar{width:20px;height:23px}}
 
-/* v0.58: a compact home and dedicated settings screens. Use the visual viewport
+/* v0.59: a compact home and dedicated settings screens. Use the visual viewport
    rather than content-driven scrolling; the two main actions never leave view. */
 .panel[data-view="home"],.panel[data-view="match-settings"],.panel[data-view="audio"],.panel[data-view="game-settings"]{
  width:min(calc(100vw - 16px),720px);max-height:calc(var(--viewport-height,100vh) - 16px);padding:clamp(8px,2.4dvh,20px);overflow:hidden;
@@ -1142,7 +1142,7 @@ body[data-edition="classic"] .inventory-group{background:#2b424c;border-color:#7
 /* Stable audio-setting and lobby toggle slots. */
 .audio-switch [data-se-toggle],.online-head-actions [data-se-toggle]{width:6.5em;flex:0 0 6.5em;text-align:center}
 
-/* v0.58: independent lobby header tracks and viewport-budgeted final placements.
+/* v0.59: independent lobby header tracks and viewport-budgeted final placements.
    Only the actual room lobby and end panel use these dimensions; role lists,
    avatar pickers and score-transfer animation retain their own layouts. */
 .panel[data-view="online-setup"].online-lobby-panel{
@@ -1203,7 +1203,7 @@ body[data-edition="classic"] .inventory-group{background:#2b424c;border-color:#7
 .panel[data-view="end"] .rankbar .rank-name{font-size:clamp(11px,min(3.7vw,calc(var(--end-vh)*4.4)),19px);line-height:1.2}
 .panel[data-view="end"] .rankbar strong{font-size:clamp(12px,min(3.8vw,calc(var(--end-vh)*4.6)),23px);line-height:1.15;margin:0}
 .panel[data-view="end"] .rankbar .delta{font-size:clamp(10px,min(3vw,calc(var(--end-vh)*3.8)),16px);line-height:1.15;min-width:0}
-/* v0.58: fit five mixer controls in two rows on short landscape screens. */
+/* v0.59: fit five mixer controls in two rows on short landscape screens. */
 @media(orientation:landscape) and (max-height:360px){
  .audio-levels{grid-template-columns:repeat(3,minmax(0,1fr))}
  .audio-row{gap:0 4px}
@@ -1218,7 +1218,7 @@ body[data-edition="classic"] .inventory-group{background:#2b424c;border-color:#7
  .audio-row button{min-height:28px;padding:3px 7px}
  .audio-levels{gap:3px}
 }
-/* v0.58: a round banner follows the actual felt center and never intercepts input. */
+/* v0.59: a round banner follows the actual felt center and never intercepts input. */
 #round-banner{position:absolute;z-index:9;left:50%;top:var(--round-banner-y,50%);width:min(90%,670px);min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:clamp(7px,2dvh,17px) 6px;transform:translate(-50%,-50%);pointer-events:none;text-align:center;line-height:1.08;color:#ffe7aa;text-shadow:0 2px 2px #000b;isolation:isolate;white-space:nowrap}
 #round-banner::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,transparent,#152e2ded 12%,#24423df5 50%,#152e2ded 88%,transparent);border-block:1px solid #c6a56caa;box-shadow:0 6px 24px #0006}
 #round-banner .round-banner-title{font-weight:900;font-size:clamp(20px,min(7.2vw,10dvh),52px);letter-spacing:.08em}
@@ -1231,7 +1231,7 @@ body[data-edition="classic"] .inventory-group{background:#2b424c;border-color:#7
 @media(prefers-reduced-motion:reduce){#round-banner:not(.hide){animation-name:roundBannerFade}@keyframes roundBannerFade{0%,100%{opacity:0}12%,88%{opacity:1}}}
 #flash.startfx.show{animation-duration:1.75s}
 @media(prefers-reduced-motion:reduce){#flash.startfx.show{animation-duration:1.75s}}
-/* v0.58: keep replay and exit in the existing single footer row. */
+/* v0.59: keep replay and exit in the existing single footer row. */
 .panel[data-view="end"] .final-actions{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:clamp(4px,1.3vmin,9px);width:100%;max-width:420px;justify-self:center;min-width:0}
 .panel[data-view="end"] .final-actions button{width:100%;min-width:0;justify-self:center;margin:0;min-height:clamp(29px,calc(var(--end-vh)*6),46px);padding:4px 3px;font-size:clamp(11px,min(3.7vw,calc(var(--end-vh)*4.4)),18px);line-height:1.15;white-space:nowrap}
 .panel[data-view="end"] #final-rematch{font-weight:800}
@@ -1251,7 +1251,7 @@ body[data-edition="classic"] .inventory-group{background:#2b424c;border-color:#7
 }
 
 
-/* v0.58: actual rectangular tile volumes, perpendicular to the felt.
+/* v0.59: actual rectangular tile volumes, perpendicular to the felt.
    A continuous ivory side uses the same material as the hand, not stacked shadows. */
 #plane .river,#plane .river-row,#plane .river-cell{transform-style:preserve-3d}
 #plane .river .river-guide{transform-style:flat}
@@ -1591,6 +1591,7 @@ body[data-edition="classic"] .rule-card{background:#2b424c;border-color:#7e9699}
 [data-suit="3"]{--plus-art:var(--plus-art-3)}
 [data-suit="4"]{--plus-art:var(--plus-art-4)}
 [data-suit="5"]{--plus-art:var(--plus-art-5)}
+[data-suit="6"]{--plus-art:var(--plus-art-6)}
 .tile.plus-face .art,#plane .river .plus-river .art,.plus-dora-art{position:relative;isolation:isolate;overflow:hidden;display:block;background:var(--c);container-type:inline-size;width:100%;height:100%;min-height:0}
 .tile.plus-face .art{flex:1 1 100%}
 .plus-artwork{position:absolute;inset:1% 3% 27%;background:var(--plus-art) center top/contain no-repeat;pointer-events:none}
@@ -1731,7 +1732,7 @@ body[data-edition="classic"] .header-brand>b,body[data-edition="classic"] .panel
 .plus-online-notice{text-align:center;color:#b6f1ed}
 
 body.plus-booting #game{visibility:hidden;pointer-events:none}
-/* v0.58: shared result stages, with eight-tile 3/3/2 Plus groups. */
+/* v0.59: shared result stages, with eight-tile 3/3/2 Plus groups. */
 .winpanel .resulttiles{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,3fr) minmax(0,2fr);align-items:center;gap:clamp(2px,.8vmin,5px);width:100%;min-width:0}
 .winpanel .plus-result-group{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:1px;min-width:0}
 .winpanel .plus-result-group:last-child{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -1740,7 +1741,7 @@ body.plus-booting #game{visibility:hidden;pointer-events:none}
 .multiple-winners .winpanel .resulttiles .tile{max-width:min(64px,calc(30cqh*.72))}
 .multiple-winners .winpanel .plus-role-breakdown{font-size:clamp(8px,min(3.7cqw,8cqh),13px);line-height:1.12}
 @media (orientation:landscape){.multiple-winners .winpanel .resulttiles .tile{max-width:min(64px,calc(26cqh*.72))}}
-/* v0.58: reserve the draw gap before the fixed open sets. */
+/* v0.59: reserve the draw gap before the fixed open sets. */
 #handrow.reserve-draw-slot::after{order:1}
 #handrow .handtile.plus-final-slot{margin-left:var(--hand-draw-gap)}
 #plane .handbacks.reserve-draw-slot::before{order:1}
@@ -1757,14 +1758,85 @@ body.plus-booting #game{visibility:hidden;pointer-events:none}
 #hint.tenpai-warning{color:#ffc98a}
 #panel[data-view="result"] .winpanel>div{min-width:0;container-type:inline-size}
 #panel[data-view="result"] .winpanel .winpoints{white-space:nowrap;font-size:clamp(14px,min(8vmin,10.7cqw),40px);line-height:1.08}
-</style><link rel="stylesheet" href="./reference.css?v=047b"></head><body class="plus-booting"><div id="game"><header><div class="header-brand"><b><span data-game-title>ボド雀＋</span> <small style="font-size:10px;color:#aac1b9">v0.58</small></b><span id="round">対局準備</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay" class="hide"><div class="panel" id="panel"></div></div>
 
-<script>window.bodojanAudioProfile="plus";try{if(window.parent!==window&&new URLSearchParams(location.search).get('hosted')==='1'){const host=window.parent.attachPlusAudioHost?.(window);if(host){window.bodojanAudioHost=host;window.BodojanSE=host.BodojanSE;window.BodojanBGM=host.BodojanBGM;window.syncBodojanBGM=()=>host.syncBodojanBGM?.()}}}catch{}</script><script src="./audio.js?v=058"></script><script src="./art.js?v=047"></script><script src="./selection.js?v=048"></script><script src="./reference.js?v=047"></script><script src="../result-flow.js?v=1"></script><script>
+/* Character D joins the four honor families below the three numeric families. */
+.plus-online-picks{grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
+.plus-online-picks label{grid-column:span 3;font-size:11px;padding:3px;gap:2px}
+.plus-online-picks label:nth-child(-n+3){grid-column:span 4}
+.plus-online-picks select{font-size:11px;padding:3px 2px}
+@media(orientation:landscape) and (max-height:460px){
+ .plus-online-picks{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+ .plus-online-picks label,.plus-online-picks label:nth-child(-n+3){grid-column:span 1;font-size:10px}
+ .plus-online-picks .avatar{width:20px;height:24px}
+ .plus-online-picks select{font-size:10px;padding:2px}
+}
+
+/* Compact online setup: keep confirmation reachable and maintain usable selectors. */
+#panel[data-view="plus-online-setup"]{padding:8px;scroll-padding-bottom:48px}
+.plus-online-setup>.plus-online-actions:last-child{position:sticky;bottom:0;background:#1e4050;padding:4px 0;z-index:2;grid-template-columns:1fr 1fr auto}
+.plus-online-setup>.plus-online-actions:last-child button{font-size:12px;padding:6px 5px;white-space:nowrap}
+.plus-online-setup>.plus-online-actions:last-child button:only-child{grid-column:1/-1}
+@media(max-width:440px) and (orientation:portrait), (orientation:landscape) and (max-height:460px){
+ .plus-online-setup{gap:4px}
+ .plus-online-setup h2{font-size:17px;line-height:1.2}
+ .plus-online-setup p{font-size:10px;line-height:1.2}
+ .plus-online-player{padding:2px 4px;gap:3px}
+ .plus-online-player>.avatar{width:25px;height:32px}
+ .plus-online-player>div{gap:0}
+ .plus-online-player strong,.plus-online-player small{font-size:10px;line-height:1.2}
+ .plus-online-player select{font-size:10px;padding:3px 1px}
+ .plus-online-fields{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+ .plus-online-fields label,.plus-online-picks label{font-size:10px;line-height:1.2;gap:2px}
+ .plus-online-fields select,.plus-online-picks select{font-size:10px;padding:4px 2px}
+ .plus-online-picks .avatar{width:22px;height:26px}
+ .plus-online-setup>.plus-online-actions{gap:3px;align-items:center;font-size:11px}
+ .plus-online-setup>.plus-online-actions button{font-size:11px;padding:4px 3px}
+ .plus-online-setup>.plus-audio-cv{padding:3px;gap:3px}
+ .plus-online-setup>.plus-audio-cv select,.plus-online-setup>.plus-audio-cv button{font-size:11px;padding:3px 5px;min-height:24px}
+}
+@media(orientation:landscape) and (max-height:460px){
+ #panel[data-view="plus-online-setup"]{width:min(95vw,850px)}
+ .plus-online-setup{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;column-gap:8px}
+ .plus-online-setup>h2{grid-column:1;grid-row:1}
+ .plus-online-setup>p:nth-child(2){grid-column:2;grid-row:1;text-align:right;align-self:center}
+ .plus-online-players{grid-column:1;grid-row:2/4;gap:3px}
+ .plus-online-setup>.plus-audio-cv{grid-column:1;grid-row:4}
+ .plus-online-fields{grid-column:1;grid-row:5/7}
+ .plus-online-setup>strong{grid-column:2;grid-row:2;font-size:11px;line-height:1.2}
+ .plus-online-setup>.plus-online-actions:not(:last-child){grid-column:2;grid-row:3}
+ .plus-online-setup>.plus-online-picks{grid-column:2;grid-row:4/6;grid-template-columns:repeat(12,minmax(0,1fr))}
+ .plus-online-picks label{grid-column:span 3}
+ .plus-online-picks label:nth-child(-n+3){grid-column:span 4}
+ .plus-online-notice{grid-column:2;grid-row:6}
+ .plus-online-setup>.plus-online-actions:last-child{grid-column:1/-1;grid-row:7}
+}
+@media(orientation:landscape) and (max-height:330px){
+ #panel[data-view="plus-online-setup"]{padding:4px}
+ .plus-online-setup{gap:2px 5px}
+ .plus-online-setup h2{font-size:14px}
+ .plus-online-player{padding:1px 2px;gap:2px}
+ .plus-online-player>.avatar{width:18px;height:23px}
+ .plus-online-player>div{grid-template-columns:minmax(0,1fr) minmax(40px,1fr);align-items:center;gap:0 2px}
+ .plus-online-player strong{grid-column:1;grid-row:1;font-size:9px}
+ .plus-online-player small{grid-column:1;grid-row:2;font-size:8px}
+ .plus-online-player select{grid-column:2;grid-row:1/3;font-size:9px;padding:2px 0}
+ .plus-online-setup>.plus-audio-cv{padding:2px}
+ .plus-online-fields label,.plus-online-picks label{font-size:9px;gap:1px}
+ .plus-online-fields select,.plus-online-picks select{padding:2px 1px;font-size:9px}
+ .plus-online-picks .avatar{height:18px;width:15px}
+ .plus-online-picks label{padding:2px}
+ .plus-online-setup>.plus-online-actions button{padding:2px 3px}
+ .plus-online-setup>.plus-online-actions:last-child{padding:2px 0}
+ .plus-online-setup>.plus-online-actions:last-child button{padding:4px}
+}
+</style><link rel="stylesheet" href="./reference.css?v=047b"></head><body class="plus-booting"><div id="game"><header><div class="header-brand"><b><span data-game-title>ボド雀＋</span> <small style="font-size:10px;color:#aac1b9">v0.59</small></b><span id="round">対局準備</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay" class="hide"><div class="panel" id="panel"></div></div>
+
+<script>window.bodojanAudioProfile="plus";try{if(window.parent!==window&&new URLSearchParams(location.search).get('hosted')==='1'){const host=window.parent.attachPlusAudioHost?.(window);if(host){window.bodojanAudioHost=host;window.BodojanSE=host.BodojanSE;window.BodojanBGM=host.BodojanBGM;window.syncBodojanBGM=()=>host.syncBodojanBGM?.()}}}catch{}</script><script src="./audio.js?v=059"></script><script src="./art.js?v=047"></script><script src="./selection.js?v=059"></script><script src="./reference.js?v=059"></script><script src="../result-flow.js?v=1"></script><script>
 'use strict';
 const $=id=>document.getElementById(id),next=(i,n=S?.n||4)=>(i+n-1)%n,names=['あなた','CPU 1','CPU 2','CPU 3'];
 function shuffle(a,rng=Math.random){for(let i=a.length-1;i>0;i--){let j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const numeralSets=['1234567','一二三四五六七','①②③④⑤⑥⑦'],suitLabels=['数字','漢数字','丸数字'];
-let picks=[0,1,3,2,4,5],S=null,serial=0,dialogPaused=false,restartTimer=null,selected=-1,inspectedTile=-1,waitHold=null,autoWin=false,tsumoSkipped=false,reachSkipped=false,waitShown=false,avatarIds=[0,1,2,3];
+let picks=[0,1,3,2,4,5,6],S=null,serial=0,dialogPaused=false,restartTimer=null,selected=-1,inspectedTile=-1,waitHold=null,autoWin=false,tsumoSkipped=false,reachSkipped=false,waitShown=false,avatarIds=[0,1,2,3];
 const validPicks=PlusSelection.validPicks;
 let savedPicks;try{savedPicks=JSON.parse(localStorage.getItem('bodojan.plus.characters'))}catch{}
 const matchDefaults={count:4,length:1,multi:true,limit:15,furiten:false};
@@ -1774,8 +1846,11 @@ function validAvatar(n){return Number.isInteger(n)&&n>=0&&n<14}
 function getRoster(){let own=0,cpu=[];try{const a=Number(localStorage.getItem('bodojan.avatar'));if(validAvatar(a))own=a;cpu=JSON.parse(localStorage.getItem('bodojan.plus.cpuAvatars')||'[]');if(!Array.isArray(cpu))cpu=[]}catch{}const out=[own];for(const n of [...cpu,0,1,3,2,4,5,...Array.from({length:14},(_,i)=>i)])if(validAvatar(n)&&!out.includes(n))out.push(n);return out.slice(0,4)}
 avatarIds=getRoster();
 const pickMode=PlusSelection.readMode(),activeRoster=avatarIds.slice(0,matchSettings.count);
-picks=validPicks(savedPicks)&&(pickMode==='manual'||PlusSelection.isOptimal(savedPicks,activeRoster))?savedPicks.slice():PlusSelection.randomPicks(activeRoster);
-for(let i=0;i<6;i++)document.documentElement.style.setProperty('--plus-art-'+i,'url("'+ART[picks[i]]+'")');
+const migrated=pickMode==='manual'?PlusSelection.expandPicks(savedPicks,activeRoster):null;
+picks=migrated||(validPicks(savedPicks)&&PlusSelection.isOptimal(savedPicks,activeRoster)?savedPicks.slice():PlusSelection.randomPicks(activeRoster));
+if(migrated)try{localStorage.setItem('bodojan.plus.characters',JSON.stringify(picks))}catch{}
+function syncPlusArts(){for(let i=0;i<picks.length;i++)document.documentElement.style.setProperty('--plus-art-'+i,'url("'+ART[picks[i]]+'")')}
+syncPlusArts();
 const themeOptions=Object.fromEntries(Object.entries(PlusReference.themeOptions).map(([k,v])=>[k,v.map(x=>x[0])]));
 const theme={tileColor:'ivory',tilePattern:'plain',boardColor:'green',boardPattern:'line'};
 try{const v=JSON.parse(localStorage.getItem('bodojan.theme')||'{}');for(const k in theme)if(themeOptions[k].includes(v[k]))theme[k]=v[k]}catch{}
@@ -1844,7 +1919,7 @@ function paintStandingHand(backs,i,animate=false){
  patchChildren(backs,groups.concat(entries.reverse().map(e=>{const mark=standTile(e.t,e.idx,!!won&&S.winFrom!==null&&e.idx===entries.length-1,p.drawn!==null&&e.idx===p.hand.length-1,false);return !won&&n===8&&e.idx===p.hand.length-1?mark.replace('<i class="','<i class="plus-final-slot '):mark})));
  if(won){if(animate)void backs.offsetWidth;backs.classList.add('opened')}
 }
-function riverCols(){if(!S)return 6;const max=Math.max(0,...S.players.map(p=>p.river.length));return innerWidth>innerHeight?Math.max(8,Math.ceil(max/2),Math.ceil((96-1-7*S.n)/S.n/2)):S.n<4?Math.max(6,Math.ceil(max/3)):6}
+function riverCols(){if(!S)return 6;const max=Math.max(0,...S.players.map(p=>p.river.length));return innerWidth>innerHeight?Math.max(8,Math.ceil(max/2),Math.ceil((activeTileTypes*COPIES-1-7*S.n)/S.n/2)):S.n<4?Math.max(6,Math.ceil(max/3)):6}
 function guideRows(cols){return innerWidth>innerHeight?2:Math.max(2,...S.players.map(p=>Math.ceil((p.river.length+(S.deck.length>0?1:0))/cols)))}
 function seatPositions(n=S.n){return n===4?[2,1,3]:n===3?[1,null,2]:[1,null,null]}
 function paintRivers(pos=seatPositions()){
@@ -2130,10 +2205,12 @@ function sizeRivers(){if(!S){sizeCenterPanel();return}let plane=$('plane');plane
  plane.style.setProperty('--cy',cy+'px');plane.style.setProperty('--depth',Math.max(180,h*2.05)+'px');apply(rt);sizeCenterPanel();if(landscape)sizeLandscapeTopSeat(stand);
  positionPortraitSeats()}
 
-const TILE_TYPES=24,COPIES=4,WIN_SIZE=8,REST_SIZE=7;
+const TILE_TYPES=25,COPIES=4,WIN_SIZE=8,REST_SIZE=7;
+// Stored 96-tile online rounds remain playable; new rounds use 100 tiles.
+let activeTileTypes=TILE_TYPES;
 const isHonor=t=>t>=21&&t<TILE_TYPES,suit=t=>isHonor(t)?t-18:Math.floor(t/7),rank=t=>isHonor(t)?0:t%7+1;
-function counts(h){let a=Array(TILE_TYPES).fill(0);for(const t of h)a[t]++;return a}
-const validTile=t=>Number.isInteger(t)&&t>=0&&t<TILE_TYPES;
+function counts(h,types=activeTileTypes){let a=Array(types).fill(0);for(const t of h)a[t]++;return a}
+const validTile=t=>Number.isInteger(t)&&t>=0&&t<activeTileTypes;
 const triplet=g=>g.length===3&&g[0]===g[1]&&g[1]===g[2];
 const sequence=g=>g.length===3&&!isHonor(g[0])&&rank(g[0])<=5&&g[1]===g[0]+1&&g[2]===g[0]+2;
 function partitions(h){
@@ -2143,7 +2220,7 @@ function partitions(h){
   if(a[t]>=3){a[t]-=3;rec([...gs,[t,t,t]],pair);a[t]+=3}
   if(!isHonor(t)&&rank(t)<=5&&a[t+1]&&a[t+2]){a[t]--;a[t+1]--;a[t+2]--;rec([...gs,[t,t+1,t+2]],pair);a[t]++;a[t+1]++;a[t+2]++}
  }
- for(let t=0;t<TILE_TYPES;t++)if(a[t]>=2){a[t]-=2;rec([],[t,t]);a[t]+=2}
+ for(let t=0;t<activeTileTypes;t++)if(a[t]>=2){a[t]-=2;rec([],[t,t]);a[t]+=2}
  return out
 }
 function complete(h,melds=[]){return melds.length<=2&&melds.every(g=>g.every(validTile)&&(triplet(g)||sequence(g)))&&h.length+melds.length*3===WIN_SIZE&&h.every(validTile)&&counts(h.concat(melds.flat())).every(n=>n<=COPIES)&&partitions(h).length>0}
@@ -2152,14 +2229,14 @@ function cacheSet(cache,key,value,max){if(cache.size>=max)cache.delete(cache.key
 function meldKey(melds){return melds.map(g=>g.join(',')).sort().join('|')}
 function waitTiles(h,melds=[]){
  if(h.length+melds.length*3!==REST_SIZE)return [];
- const key=h.slice().sort((a,b)=>a-b).join(',')+';'+meldKey(melds);
+ const key=activeTileTypes+':'+h.slice().sort((a,b)=>a-b).join(',')+';'+meldKey(melds);
  if(waitCache.has(key))return waitCache.get(key);
  const a=counts(h.concat(melds.flat()));
- return cacheSet(waitCache,key,Array.from({length:TILE_TYPES},(_,t)=>t).filter(t=>a[t]<COPIES&&complete([...h,t],melds)),2048)
+ return cacheSet(waitCache,key,Array.from({length:activeTileTypes},(_,t)=>t).filter(t=>a[t]<COPIES&&complete([...h,t],melds)),2048)
 }
 function tenpaiDiscards(p){
  if(p.hand.length+p.melds.length*3!==WIN_SIZE)return [];
- const key=p.hand.join(',')+';'+meldKey(p.melds);
+ const key=activeTileTypes+':'+p.hand.join(',')+';'+meldKey(p.melds);
  if(tenpaiCache.has(key))return tenpaiCache.get(key);
  return cacheSet(tenpaiCache,key,p.hand.map((_,i)=>waitTiles(p.hand.filter((_,j)=>j!==i),p.melds)),256)
 }
@@ -2172,7 +2249,7 @@ function preferredDiscard(p){
 }
 function reachOptions(p){
  if(p.reach||p.melds.length||p.score<1000)return [];
- const key=p.hand.join(',');
+ const key=activeTileTypes+':'+p.hand.join(',');
  if(reachCache.has(key))return reachCache.get(key);
  return cacheSet(reachCache,key,tenpaiDiscards(p).flatMap((w,i)=>w.length?[i]:[]),256)
 }
@@ -2185,7 +2262,7 @@ function makeLocalTargets(len){const patterns=[...Array.from({length:len},(_,t)=
   for(let i=start;i<patterns.length;i++){const g=patterns[i];g.forEach(t=>a[t]++);if(a.every(n=>n<=COPIES))rec(i,m+1);g.forEach(t=>a[t]--);}}
  rec(0,0);return out
 }
-for(const len of [7,3])localTargets.set(len,makeLocalTargets(len));
+for(const len of [7,3,4])localTargets.set(len,makeLocalTargets(len));
 function suitQuality(a){const key=a.length+':'+a.join('');if(qualityCache.has(key))return qualityCache.get(key);const available=a.reduce((s,n)=>s+n,0),out=localTargets.get(a.length).map((ps,m)=>ps.map((targets,p)=>{let best=0;for(const t of targets){let v=0;for(let i=0;i<a.length;i++)v+=Math.min(a[i],t[i]);best=Math.max(best,v);if(best===Math.min(available,m*3+p*2))break}return best}));if(qualityCache.size>30000)qualityCache.clear();qualityCache.set(key,out);return out}
 function quality(h,melds=[]){const a=counts(h),qs=[a.slice(0,7),a.slice(7,14),a.slice(14,21),a.slice(21)].map(suitQuality),n=2-melds.length;if(n<0)return 0;let dp=Array.from({length:n+1},()=>[-Infinity,-Infinity]);dp[0][0]=0;for(const q of qs){const next=Array.from({length:n+1},()=>[-Infinity,-Infinity]);for(let m=0;m<=n;m++)for(let p=0;p<2;p++)for(let k=0;k<=n-m;k++)for(let j=0;j<=1-p;j++)next[m+k][p+j]=Math.max(next[m+k][p+j],dp[m][p]+q[k][j]);dp=next}return dp[n][1]}
 function discardPlan(h,melds){let best=null;const seen=new Set();for(let i=0;i<h.length;i++){if(seen.has(h[i]))continue;seen.add(h[i]);let rest=h.filter((_,j)=>j!==i),w=waitTiles(rest,melds),q=quality(rest,melds)*100+w.length*9;const a=counts(rest);q+=a.reduce((v,n,t)=>v+(n>=2?2:0)+(!isHonor(t)&&rank(t)<7&&n&&a[t+1]?1:0),0)/10;if(!best||q>best.q)best={i,q,w}}return best}
@@ -2193,7 +2270,7 @@ const bonusDefs=[['対々和',1000,'刻子（同じ牌3枚）が2組'],['一色�
 function groupRoles(gs){const all=gs.flat(),ms=gs.filter(g=>g.length===3),trip=ms.every(triplet),seq=ms.every(sequence),same=ms.every(g=>!isHonor(g[0]))&&suit(ms[0][0])!==suit(ms[1][0])&&rank(ms[0][0])===rank(ms[1][0]);return [Number(trip),Number(all.every(t=>!isHonor(t)&&suit(t)===suit(all[0]))),Number(seq&&same),Number(trip&&same),Number(all.every(t=>!isHonor(t)&&rank(t)>1&&rank(t)<7)),ms.filter(g=>triplet(g)&&isHonor(g[0])).length]}
 function roleScore(p,full,tsumo,dora){if(!complete(full,p.melds))return null;let best=null;for(const part of partitions(full)){const gs=[...p.melds,...part],all=gs.flat(),roles=[['基本の和了',1000]];if(p.reach)roles.push(['リーチ',1000]);if(tsumo&&!p.melds.length)roles.push(['門前ツモ',500]);groupRoles(gs).forEach((v,i)=>{if(v)roles.push([bonusDefs[i][0]+(v>1?'×'+v:''),bonusDefs[i][1]*v])});let dc=all.filter(t=>t===dora).length;if(dc)roles.push(['ドラ×'+dc,dc*300]);let total=roles.reduce((sum,r)=>sum+r[1],0);if(!best||total>best.total)best={roles,total,groups:gs}}return best}
 
-function newState(scores=[25000,25000,25000,25000],round=0,pot=0,rng=Math.random){let deck=shuffle(Array.from({length:TILE_TYPES*COPIES},(_,i)=>Math.floor(i/COPIES)),rng),players=scores.map((score,i)=>({name:names[i],score,hand:deck.splice(0,REST_SIZE),melds:[],meldSources:[],river:[],reach:false,drawn:null,furitenPassed:false})),dora=deck.pop(),n=scores.length,dealer=(n-round%n)%n;return {players,deck,dora,round,pot,n,dealer,turn:dealer,length:1,multi:true,furiten:false,limit:15,honba:0,phase:'draw',last:null,declare:false,pending:null,results:[]}}
+function newState(scores=[25000,25000,25000,25000],round=0,pot=0,rng=Math.random){let deck=shuffle(Array.from({length:activeTileTypes*COPIES},(_,i)=>Math.floor(i/COPIES)),rng),players=scores.map((score,i)=>({name:names[i],score,hand:deck.splice(0,REST_SIZE),melds:[],meldSources:[],river:[],reach:false,drawn:null,furitenPassed:false})),dora=deck.pop(),n=scores.length,dealer=(n-round%n)%n;return {players,deck,dora,round,pot,n,dealer,turn:dealer,length:1,multi:true,furiten:false,limit:15,honba:0,phase:'draw',last:null,declare:false,pending:null,results:[]}}
 function takeDraw(){if(!S.deck.length){finishDraw();return false}let p=S.players[S.turn];if(!p.reach)p.furitenPassed=false;p.hand.sort((a,b)=>a-b);p.drawn=S.deck.pop();p.hand.push(p.drawn);audio?.play('draw');if(S.turn===0){selected=-1;tsumoSkipped=false;reachSkipped=false;waitShown=false}S.phase='turn';S.declare=false;return true}
 function applyDiscard(i,reach=false){let p=S.players[S.turn];if(S.phase!=='turn'||i<0||i>=p.hand.length||p.reach&&i!==p.hand.length-1||reach&&!reachOptions(p).includes(i))return null;const t=p.hand.splice(i,1)[0];p.hand.sort((a,b)=>a-b);p.drawn=null;if(reach){p.reach=true;p.score-=1000;S.pot+=1000}const item={t,called:false,reach};p.river.push(item);S.last={from:S.turn,t,item};S.declare=false;S.phase='react';if(reach)plusFlash('リーチ！',S.turn);audio?.play('discard');return S.last}
 function isFuriten(p){if(p.furitenPassed)return true;const waits=waitTiles(p.hand,p.melds);return p.river.some(x=>waits.includes(x.t))}
@@ -2428,17 +2505,18 @@ document.addEventListener('focusout',e=>{if(typeof waitHold==='string'&&e.target
 window.addEventListener('blur',()=>endPlusWait());
 document.addEventListener('visibilitychange',()=>{if(document.hidden)endPlusWait()});
 const completionCache=new Map(),completionJobs=new Map();
-function* roleTargetIterator(melds){
- const a=counts(melds.flat()),need=Array(TILE_TYPES).fill(0),j=2-melds.length;
+function* roleTargetIterator(melds,types=activeTileTypes){
+ const a=counts(melds.flat(),types),need=Array(types).fill(0),j=2-melds.length,patterns=allPatterns.filter(g=>g.every(t=>t<types));
  function* rec(start,gs){
-  if(gs.length===j){for(let t=0;t<TILE_TYPES;t++)if(a[t]<=COPIES-2){need[t]+=2;yield {need:need.flatMap((n,i)=>n?[[i,n]]:[]),roles:groupRoles([...melds,...gs,[t,t]])};need[t]-=2}return}
-  for(let i=start;i<allPatterns.length;i++){let g=allPatterns[i];g.forEach(t=>{a[t]++;need[t]++});if(g.every(t=>a[t]<=COPIES))yield* rec(i,[...gs,g]);g.forEach(t=>{a[t]--;need[t]--})}
+  if(gs.length===j){for(let t=0;t<types;t++)if(a[t]<=COPIES-2){need[t]+=2;yield {need:need.flatMap((n,i)=>n?[[i,n]]:[]),roles:groupRoles([...melds,...gs,[t,t]])};need[t]-=2}return}
+  for(let i=start;i<patterns.length;i++){let g=patterns[i];g.forEach(t=>{a[t]++;need[t]++});if(g.every(t=>a[t]<=COPIES))yield* rec(i,[...gs,g]);g.forEach(t=>{a[t]--;need[t]--})}
  }
  yield* rec(0,[])
 }
+function completionKey(melds){return (activeTileTypes===TILE_TYPES?'':'legacy:')+meldKey(melds)}
 function completionJob(melds){
- const key=meldKey(melds);
- if(!completionJobs.has(key))completionJobs.set(key,{key,iterator:roleTargetIterator(melds.map(g=>g.slice())),out:[]});
+ const key=completionKey(melds);
+ if(!completionJobs.has(key))completionJobs.set(key,{key,iterator:roleTargetIterator(melds.map(g=>g.slice()),activeTileTypes),out:[]});
  return completionJobs.get(key)
 }
 function advanceCompletion(job,budget=Infinity){
@@ -2452,23 +2530,23 @@ function advanceCompletion(job,budget=Infinity){
  }
 }
 function roleTargets(melds){
- const key=meldKey(melds);if(completionCache.has(key))return completionCache.get(key);
+ const key=completionKey(melds);if(completionCache.has(key))return completionCache.get(key);
  const job=completionJob(melds);advanceCompletion(job);return job.out
 }
 const candidateCache=new Map();let candidateTargets=[],openingWarmScheduled=false;
 function warmOpeningCandidates(){
- if(completionCache.has('')||openingWarmScheduled)return;
+ if(completionCache.has(completionKey([]))||openingWarmScheduled)return;
  openingWarmScheduled=true;
  const defer=fn=>window.requestIdleCallback?window.requestIdleCallback(fn,{timeout:120}):setTimeout(fn,16);
  const work=()=>{
-  if(completionCache.has('')){openingWarmScheduled=false;return}
+  if(completionCache.has(completionKey([]))){openingWarmScheduled=false;return}
   if(advanceCompletion(completionJob([]),5)){openingWarmScheduled=false;return}
   defer(work)
  };
  defer(work)
 }
 function paintCandidates(){const root=$('role-candidates'),header='<div class="candidate-head">役候補<small>タップで詳細</small></div>';if(['intro','dealing','sorting'].includes(S.phase)){patchHTML(root,header+'<span class="candidate-empty">配牌中…</span>');return}if(S.phase==='result'){patchHTML(root,'<div class="candidate-head">役候補</div><span class="candidate-empty">対局終了</span>');return}
- const p=S.players[0],hand=p.hand.filter((_,i)=>i!==selected),a=counts(hand),available=visibleCounts(),sig=[a.join(','),meldKey(p.melds),available.join(',')].join(';');
+ const p=S.players[0],hand=p.hand.filter((_,i)=>i!==selected),a=counts(hand),available=visibleCounts(),sig=[activeTileTypes,a.join(','),meldKey(p.melds),available.join(',')].join(';');
  const cached=candidateCache.get(sig);if(cached){candidateTargets=cached.targets;patchHTML(root,cached.html);return}let best=[Infinity,...bonusDefs.map(()=>Infinity)];candidateTargets=Array(best.length).fill(null);
  for(const t of roleTargets(p.melds)){let missing=0,ok=true;for(const [i,n] of t.need){let m=Math.max(0,n-a[i]);if(m>available[i]){ok=false;break}missing+=m}if(!ok)continue;if(missing<best[0]){best[0]=missing;candidateTargets[0]=t}for(let k=0;k<bonusDefs.length;k++)if(t.roles[k]&&missing<best[k+1]){best[k+1]=missing;candidateTargets[k+1]=t}}
  const list=[['基本の和了',1000],...bonusDefs.map(x=>[x[0],x[1]+1000])].map(([name,points],i)=>({name,points,i,missing:best[i]})).filter(r=>Number.isFinite(r.missing)).sort((a,b)=>a.missing-b.missing||b.points-a.points).slice(0,3);
@@ -2523,7 +2601,7 @@ function openGameSettings(){if(presenting())return;openDialog('<div class="compa
 function openPlusAudio(){if(!audio)return;openDialog(audio.markup(),'plus-audio');audio.update()}
 function closePlusAudio(){openGameSettings()}
 function confirmExit(){openDialog('<h2>対局を終了する？</h2><p>現在の対局は保存されません。</p><button class="red" onclick="goHome()">タイトルへ戻る</button><button class="gold" onclick="closeDialog()">対局に戻る</button>')}
-function goHome(){serial++;clearTimeout(restartTimer);audio?.stop();stopClock();if(window.bodojanAudioHost){window.bodojanAudioHost.leavePlusHostedMatch(window);return}location.href='./?v=058'}
+function goHome(){serial++;clearTimeout(restartTimer);audio?.stop();stopClock();if(window.bodojanAudioHost){window.bodojanAudioHost.leavePlusHostedMatch(window);return}location.href='./?v=059'}
 // The original game's detail sheet: title/points, condition, completion
 // example, and a return button. In Plus the example uses the current
 // candidate search, including existing calls, rather than an unrelated hand.
@@ -2616,4 +2694,4 @@ document.addEventListener('keydown',()=>audio?.gesture(),{once:true,capture:true
 window.syncBodojanTitleEntryReady=playIntroSE;window.onBodojanAudioReady=playIntroSE;
 if(new URLSearchParams(location.search).get('online')!=='1')startRound(0);
 
-</script><script src="../../../online/config.js"></script><script src="./online.js?v=058"></script><script type="module" src="../game-audio.mjs?v=100"></script><script type="module" src="../bgm.mjs?v=94"></script></body></html>
+</script><script src="../../../online/config.js"></script><script src="./online.js?v=059"></script><script type="module" src="../game-audio.mjs?v=100"></script><script type="module" src="../bgm.mjs?v=94"></script></body></html>

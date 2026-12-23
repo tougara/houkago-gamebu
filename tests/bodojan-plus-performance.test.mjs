@@ -21,7 +21,7 @@ test('first tile selection is local, second tap still discards, and riichi still
 
 test('cached waits match the server, with zero, one or two open sets',()=>{
  const c={};vm.createContext(c);
- vm.runInContext(cut('const TILE_TYPES=24','const allPatterns='),c);
+ vm.runInContext(cut('const TILE_TYPES=25','const allPatterns='),c);
  const hands=[[0,1,2,7,8,9,21],[0,2,5,8,11,15,23],[0,0,0,7,8,9,21],[0,1,2,21],[23]];
  const sets=[[],[],[],[[7,7,7]],[[0,0,0],[7,8,9]]];
  for(let i=0;i<hands.length;i++){
@@ -62,7 +62,7 @@ test('render geometry cache skips stable board and reruns after resize or row ch
 });
 
 test('tenpai options remain available after Pon and default discard preserves tenpai',()=>{
- const c={};vm.createContext(c);vm.runInContext(cut('const TILE_TYPES=24','const allPatterns='),c);
+ const c={};vm.createContext(c);vm.runInContext(cut('const TILE_TYPES=25','const allPatterns='),c);
  for(const p of [{hand:[0,1,3,7,7],melds:[[21,21,21]],reach:false,score:0},{hand:[7,8],melds:[[21,21,21],[22,22,22]],reach:false,score:25000},{hand:[0,1,2,7,8,9,21,23],melds:[],reach:false,score:25000}]){
   c.p=p;const options=plain(vm.runInContext('tenpaiDiscards(p)',c));
   for(let i=0;i<p.hand.length;i++)assert.deepEqual(options[i],authoritativeWait(p.hand.filter((_,j)=>j!==i),p.melds));
@@ -112,7 +112,7 @@ test('Plus online opening gives one cue for each newly shown tile and sorting, w
 
 test('first-hand role target warmup yields and resumes without changing any candidate target',()=>{
  const c=vm.createContext({performance:{now:(()=>{let t=0;return()=>++t})()}});
- run(cut('const TILE_TYPES=24','function newState('),c);
+ run(cut('const TILE_TYPES=25','function newState('),c);
  run(cut('const completionCache=new Map()','function paintCandidates(){'),c);
  c.melds=[];
  const partial=plain(vm.runInContext('const job=completionJob(melds);({done:advanceCompletion(job,2),length:job.out.length})',c));
@@ -130,4 +130,18 @@ test('first-hand role target warmup yields and resumes without changing any cand
    assert.ok(h.length+3*m.length===8);assert.ok(authoritativeWait(h.slice(0,-1),m).includes(h.at(-1)));
   }
  }
+});
+
+test('new character D waits are correct and old 96-tile room caches never leak that tile',()=>{
+ const c={};vm.createContext(c);
+ vm.runInContext(cut('const TILE_TYPES=25','const allPatterns='),c);
+ c.h=[0,1,2,7,8,9,24];assert.deepEqual(plain(vm.runInContext('waitTiles(h)',c)),[24]);
+ c.p={hand:[24,24,0,1,2,7,8,9],melds:[],reach:false,score:25000};
+ assert.ok(plain(vm.runInContext('tenpaiDiscards(p)',c)).some(w=>w.includes(24)));
+ c.h=[0,1,2,7,8,9,23];
+ assert.deepEqual(plain(vm.runInContext('waitTiles(h)',c)),[23]);
+ vm.runInContext('activeTileTypes=24',c);
+ assert.deepEqual(plain(vm.runInContext('waitTiles(h)',c)),[23]);
+ c.h=[0,1,2,7,8,9,24];assert.deepEqual(plain(vm.runInContext('waitTiles(h)',c)),[]);
+ vm.runInContext('activeTileTypes=25',c);assert.deepEqual(plain(vm.runInContext('waitTiles(h)',c)),[24]);
 });

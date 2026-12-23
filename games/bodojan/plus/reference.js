@@ -47,7 +47,7 @@ function rules(picks,tab='play',settings={}){
  card('4　和了する','<div class="pr-pair"><div><b>ツモ</b><p>自分で引いて完成</p></div><div><b>ロン</b><p>他の人が捨てた牌で完成</p></div></div><p>リーチしなくても和了できます。対局終了時に点数が最も高い人の勝ちです。</p>')
  ].join('');
  if(tab==='roles')content=[
- card('牌の種類','<p>数字牌は3色・各1〜7、字牌は3種類。24種類が各4枚、合計96枚です。背景色が違う数字牌は別の種類です。</p>'+flat([0,7,14,21,22,23],picks)+action('inventory','牌一覧・枚数を確認')),
+ card('牌の種類','<p>数字牌は3色・各1〜7、字牌は'+(picks.length-3)+'種類。'+(picks.length+18)+'種類が各4枚、合計'+((picks.length+18)*4)+'枚です。背景色が違う数字牌は別の種類です。</p>'+flat([0,7,14,...Array.from({length:picks.length-3},(_,i)=>21+i)],picks)+action('inventory','牌一覧・枚数を確認')),
  card('役を組み合わせる','<p>和了の基本点は1,000点。対々和、一色揃え、二色同順など成立した役の点数を加算します。複数役が重なることもあります。</p>'+grouped([[1,2,3],[8,9,10],[15,15]],picks)+'<p>役候補をタップすると、狙っている完成例を確認できます。</p>'+action('roles','役一覧を見る','base')),
  card('ドラ','<p>毎局1枚を山から取り、表示された牌そのものがドラになります。和了時に手の中の同じ牌1枚につき300点を加算します。</p>'+flat([21],picks,21))
  ].join('');
@@ -64,11 +64,11 @@ function rules(picks,tab='play',settings={}){
  ].join('');
  return '<div class="pr-screen">'+head('ルール')+tabs('rules',ruleTabs,tab)+'<div class="pr-scroll">'+content+'</div></div>'
 }
-function inventory(picks){return '<div class="pr-screen">'+head('牌一覧',"openPlusReference('rules','roles')")+'<p class="pr-lead">全24種類・96枚（各4枚）</p><div class="pr-scroll">'+picks.map((n,i)=>card(NAMES[n]+'・'+(i<3?['数字','漢数字','丸数字'][i]:'字牌 '+String.fromCharCode(65+i-3))+' <strong>'+(i<3?28:4)+'枚</strong>',flat(Array.from({length:i<3?7:4},(_,j)=>i<3?7*i+j:21+i-3),picks)+(i<3?'<p class="pr-note">1〜7 各4枚</p>':'<p class="pr-note">同じ字牌4枚</p>'))).join('')+'</div></div>'}
+function inventory(picks){return '<div class="pr-screen">'+head('牌一覧',"openPlusReference('rules','roles')")+'<p class="pr-lead">全'+(picks.length+18)+'種類・'+((picks.length+18)*4)+'枚（各4枚）</p><div class="pr-scroll">'+picks.map((n,i)=>card(NAMES[n]+'・'+(i<3?['数字','漢数字','丸数字'][i]:'字牌 '+String.fromCharCode(65+i-3))+' <strong>'+(i<3?28:4)+'枚</strong>',flat(Array.from({length:i<3?7:4},(_,j)=>i<3?7*i+j:21+i-3),picks)+(i<3?'<p class="pr-note">1〜7 各4枚</p>':'<p class="pr-note">同じ字牌4枚</p>'))).join('')+'</div></div>'}
 function themes(picks,theme){
  const sw=(k,v)=>k==='tileColor'?tileColors[v]:k==='boardColor'?boardColors[v]:'#598080';
  const controls=Object.entries(themeOptions).map(([k,opts])=>'<fieldset class="pr-theme-group"><legend>'+themeLabels[k]+'</legend><div style="--pr-options:'+opts.length+'">'+opts.map(([v,n])=>'<button type="button" aria-pressed="'+(theme[k]===v)+'" onclick="choosePlusTheme(\''+k+'\',\''+v+'\')"><i class="pr-swatch" data-pattern="'+v+'" style="--pr-swatch:'+sw(k,v)+'"></i>'+n+'</button>').join('')+'</div></fieldset>').join('');
- return '<div class="pr-screen">'+head('牌・卓デザイン')+'<div class="pr-scroll pr-theme-layout"><div class="pr-theme-preview" data-pattern="'+theme.boardPattern+'" style="--pr-board:'+boardColors[theme.boardColor]+';--pr-back:'+tileColors[theme.tileColor]+'"><h3>プレビュー</h3>'+flat([0,1,7,8,14,15,21,22],picks)+'<div class="pr-backs">'+Array.from({length:3},()=>'<i data-pattern="'+theme.tilePattern+'"></i>').join('')+'</div><p>表面は選んだキャラクターの色。色・柄の変更は牌の裏面と卓に反映されます。</p></div>'+controls+'</div></div>'
+ return '<div class="pr-screen">'+head('牌・卓デザイン')+'<div class="pr-scroll pr-theme-layout"><div class="pr-theme-preview" data-pattern="'+theme.boardPattern+'" style="--pr-board:'+boardColors[theme.boardColor]+';--pr-back:'+tileColors[theme.tileColor]+'"><h3>プレビュー</h3>'+flat([0,7,14,...Array.from({length:picks.length-3},(_,i)=>21+i)],picks)+'<div class="pr-backs">'+Array.from({length:3},()=>'<i data-pattern="'+theme.tilePattern+'"></i>').join('')+'</div><p>表面は選んだキャラクターの色。色・柄の変更は牌の裏面と卓に反映されます。</p></div>'+controls+'</div></div>'
 }
 window.PlusReference={roles,examples,themeOptions,tile,grouped,roleList,rules,inventory,themes};
 })();

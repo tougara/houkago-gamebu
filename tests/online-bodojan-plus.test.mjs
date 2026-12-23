@@ -6,15 +6,15 @@ const fresh=(n=4)=>create(Array.from({length:n},(_,i)=>({id:'p'+i,name:'参加'+
 const act=(g,i,a,extra={},now=g.phaseStart+1,connected=true)=>action(g,'p'+i,{stamp:g.stamp,action:a,...extra},now,connected);
 const step=g=>{assert.notEqual(g.deadline,null);assert.equal(advance(g,g.deadline),true)};
 const start=(n=4,settings={})=>{const g=fresh(n);assert(act(g,0,'settings',{settings:{...g.settings,seats:n,...settings}}));assert(act(g,0,'begin'));step(g);return g};
-test('Plus setup, 96 tiles, 8-tile opening, host controls and private views',()=>{
+test('Plus setup, 100 tiles, 8-tile opening, host controls and private views',()=>{
  for(let n=2;n<=4;n++){
   const g=fresh(n);assert.equal(g.players.length,4);
   assert(!act(g,1,'settings',{settings:{...g.settings,seats:n}}));
-  assert(!act(g,0,'settings',{settings:{...g.settings,seats:n,picks:[0,1,2,3,4,4]}}));
+  assert(!act(g,0,'settings',{settings:{...g.settings,seats:n,picks:[0,1,2,3,4,5,5]}}));
   assert(act(g,0,'settings',{settings:{...g.settings,seats:n}}));assert.equal(g.players.length,n);
   assert(!act(g,1,'begin'));assert(!act(g,0,'begin',{},1001,false));assert(act(g,0,'begin',{wall:[0]}));
-  const tiles=g.wall.concat([g.dora],...g.players.map(p=>p.hand));assert.equal(tiles.length,96);
-  for(let t=0;t<24;t++)assert.equal(tiles.filter(v=>v===t).length,4);
+  const tiles=g.wall.concat([g.dora],...g.players.map(p=>p.hand));assert.equal(tiles.length,100);
+  for(let t=0;t<25;t++)assert.equal(tiles.filter(v=>v===t).length,4);
   assert.equal(g.players[g.dealer].hand.length,8);
   for(let i=0;i<n;i++){const v=view(g,'p'+i);assert.equal(v.players.filter(p=>'hand'in p).length,1);assert.deepEqual(v.players[i].hand,g.players[i].hand);assert(!('wall'in v));assert(!('offers'in v));assert(!('drawnTile'in v.players[(i+1)%n]));}
   step(g);assert(!act(g,(g.turn+1)%n,'discard',{index:0,reach:false}));assert(!act(g,g.turn,'discard',{index:0,reach:false,stamp:g.stamp-1}));assert(view(g,'p'+g.turn).myClock);
@@ -54,7 +54,7 @@ test('declined Ron sets furiten, timeouts charge reserve and pass, next Pon perm
 test('CPU-filled match advances to final, preserves tile counts and point total, rematch resets',()=>{
  for(const n of [2,3,4]){
   const g=fresh(2);assert(act(g,0,'settings',{settings:{...g.settings,seats:n,length:0,limit:5}}));assert(act(g,0,'begin'));
-  let loops=0;while(g.phase!=='result'&&loops++<1000){step(g);const live=g.wall.concat([g.dora],...g.players.map(p=>p.hand.concat(p.melds.flat(),p.river.filter(r=>!r.called).map(r=>r.t))));assert.equal(live.length,96);assert.equal(g.players.reduce((a,p)=>a+p.score,0)+g.pot,n*25000)}
+  let loops=0;while(g.phase!=='result'&&loops++<1000){step(g);const live=g.wall.concat([g.dora],...g.players.map(p=>p.hand.concat(p.melds.flat(),p.river.filter(r=>!r.called).map(r=>r.t))));assert.equal(live.length,100);assert.equal(g.players.reduce((a,p)=>a+p.score,0)+g.pot,n*25000)}
   assert.equal(g.phase,'result');assert(g.plan.finished);assert(act(g,0,'rematch',{},g.resultReadyAt));assert.equal(g.players.every(p=>p.score===25000),true);
  }
 });
@@ -69,8 +69,8 @@ test('real room dispatcher selects isolated Plus engine; socket views and alarm 
  await object.webSocketMessage(guest,JSON.stringify({type:'bodojan-start'}));assert(!object.room.bodojan);
  await object.webSocketMessage(host,JSON.stringify({type:'bodojan-start'}));assert.equal(object.room.bodojan.phase,'setup');
  const g=object.room.bodojan;await object.webSocketMessage(host,JSON.stringify({type:'bodojan-action',action:'begin',stamp:g.stamp}));assert.equal(g.phase,'opening');assert.equal(storage.alarm,g.deadline);
- for(const s of sockets){const v=s.events.at(-1).room.bodojan;assert.equal(v.players.filter(p=>'hand'in p).length,1);assert.equal(v.wallCount,96-1-7*4-1)}
- const health=await (await service.fetch(new Request('https://api.test/api/health'),{})).json();assert(health.bodojanPlus);
+ for(const s of sockets){const v=s.events.at(-1).room.bodojan;assert.equal(v.players.filter(p=>'hand'in p).length,1);assert.equal(v.wallCount,100-1-7*4-1)}
+ const health=await (await service.fetch(new Request('https://api.test/api/health'),{})).json();assert(health.bodojanPlus);assert.equal(health.bodojanPlusRules,2);
 });
 
 // Reference examples use the same tile IDs and winning-hand rules as the engine.
@@ -80,7 +80,7 @@ test('Plus reference tiles, roles and inventory match the authoritative rules',a
  const {roleScore}=await import('../worker/src/bodojan-plus-engine.js');
  const ctx={window:{}};
  runInNewContext(readFileSync(new URL('art.js',dir),'utf8')+readFileSync(new URL('reference.js',dir),'utf8'),ctx);
- const r=ctx.window.PlusReference,picks=[0,1,3,2,4,5];
+ const r=ctx.window.PlusReference,picks=[0,1,3,2,4,5,6];
  assert.equal(r.roles.length,10);
  for(const [name,points,desc,groups,tab] of r.roles){
   const tiles=groups.flat();assert.equal(tiles.length,8,name);assert(complete(tiles),name);
@@ -89,7 +89,7 @@ test('Plus reference tiles, roles and inventory match the authoritative rules',a
   assert(r.roleList(picks,tab).includes(name));
  }
  const inventory=r.inventory(picks);
- assert(inventory.includes('全24種類・96枚'));assert.equal((inventory.match(/data-tile=/g)||[]).length,33);
+ assert(inventory.includes('全25種類・100枚'));assert.equal((inventory.match(/data-tile=/g)||[]).length,37);
  assert.equal((r.tile(21,picks).match(/pr-number/g)||[]).length,0);
  assert(r.tile(6,picks).includes('7'));
  for(const tab of ['play','roles','reach','points'])assert(r.rules(picks,tab).includes('role="tablist"'));
@@ -111,13 +111,13 @@ test('Plus automatic tile selection minimizes avatar overlap for every 2–4 per
    const occupied=new Set(roster),freeColors=new Set(all.filter(i=>!occupied.has(i)).map(i=>C[i]));
    const picks=p.randomPicks(roster,rng);
    assert(p.validPicks(picks));assert(p.isOptimal(picks,roster));
-   assert.equal(picks.filter(i=>occupied.has(i)).length,Math.max(0,6-freeColors.size));rosters++;
+   assert.equal(picks.filter(i=>occupied.has(i)).length,Math.max(0,7-freeColors.size));rosters++;
   }
   if(roster.length<4)for(let i=start;i<14;i++)check([...roster,i],i+1);
  }
  check([],0);assert.equal(rosters,1456);
- assert(p.validPicks([0,1,2,3,4,5])); // Manual selections can overlap every avatar.
- assert(!p.validPicks([0,1,2,3,6,7])); // Tile colors are still distinct.
+ assert(p.validPicks([0,1,2,3,4,5,6])); // Manual selections can overlap every avatar.
+ assert(!p.validPicks([0,1,2,3,4,6,7])); // Tile colors are still distinct.
  const results=new Set(Array.from({length:20},()=>p.randomPicks([0,1,2,3],rng).join(',')));
  assert(results.size>1);
 });
@@ -129,4 +129,35 @@ test('human timeout after Pon defaults to a discard that keeps tenpai when avail
  assert.equal(waitTiles(p.hand.slice(0,-1),p.melds).length,0);
  assert(advance(g,g.deadline));
  assert.equal(g.phase,'resolve');assert.ok(waitTiles(p.hand,p.melds).length>0);
+});
+
+test('new character D has four copies, works in waits, Pon, dora and role points; legacy wall stays 96',async()=>{
+ const {roleScore}=await import('../worker/src/bodojan-plus-engine.js');
+ const win=[24,24,24,0,1,2,7,7];
+ assert(complete(win));
+ assert.deepEqual(waitTiles([0,1,2,24,24,24,7]),[7]);
+ assert.deepEqual(waitTiles([0,1,2,7,8,9,24]),[24]);
+ const score=roleScore({melds:[],reach:false},win,false,24);
+ assert(score.roles.some(([n,v])=>n==='キャラ刻子'&&v===500));
+ assert(score.roles.some(([n,v])=>n==='ドラ×3'&&v===900));
+ assert.equal(score.total,2400);
+ const g=start();rig(g,0,24,[[...filler,24],[24,24,0,1,5,7,9],filler,filler]);
+ assert.equal(view(g,'p1').myOffer,'pon');assert(act(g,1,'pon',{accept:true}));
+ assert.deepEqual(g.players[1].melds,[[24,24,24]]);
+ assert.equal(view(g,'p1').tileTypes,25);
+ const old=fresh();old.settings.picks=old.settings.picks.slice(0,6);
+ assert(act(old,0,'begin'));assert.equal(view(old,'p0').tileTypes,24);
+ assert.equal(old.wall.concat([old.dora],...old.players.map(p=>p.hand)).length,96);
+ assert(old.wall.concat([old.dora],...old.players.map(p=>p.hand)).every(t=>t<24));
+ assert.deepEqual(waitTiles([0,1,2,7,8,9,24],[],24),[]);
+ const latest=fresh();assert(!act(latest,0,'settings',{settings:{...latest.settings,picks:latest.settings.picks.slice(0,6)}}));
+});
+test('old six manual selections keep their six choices and add an unused color, preferring non-players',async()=>{
+ const {readFileSync}=await import('node:fs'),{runInNewContext}=await import('node:vm');
+ const dir=new URL('../games/bodojan/plus/',import.meta.url);
+ const {PlusSelection:p,C}=runInNewContext(readFileSync(new URL('art.js',dir),'utf8')+readFileSync(new URL('selection.js',dir),'utf8')+';({PlusSelection,C})',{});
+ const old=[0,1,2,3,4,5],extended=p.expandPicks(old,[6,7,8,9],()=>0);
+ assert.deepEqual(Array.from(extended.slice(0,6)),old);
+ assert(p.validPicks(extended));assert.equal(new Set(extended.map(i=>C[i])).size,7);
+ assert(![6,7,8,9].includes(extended[6]));
 });
