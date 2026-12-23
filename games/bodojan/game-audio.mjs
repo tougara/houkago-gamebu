@@ -19,7 +19,7 @@ export class VoiceBank {
   }
   // Only Plus has these recordings. Kan/chi are available only through explicit voice preview.
   if(lazy&&['ichika','yudai','kiho'].includes(cv))for(const id of [...PLUS_VOICE_IDS,...PLUS_PREVIEW_ONLY])
-   this.urls.set(id,new URL('./voices/plus/'+cv+'/'+id+'.m4a',import.meta.url));
+   this.urls.set(id,new URL('./voices/plus/'+cv+'/'+id+'.m4a'+(cv==='kiho'&&['kan','title-plus'].includes(id)?'?v=56':''),import.meta.url));
  }
  prefetch(id){
   if(!this.urls.has(id))return Promise.resolve(null);
@@ -60,21 +60,22 @@ export class GameAudio {
  }
  stopVoice(){this.voiceToken++;const old=this.voiceSource;this.voiceSource=null;this.voiceGain=null;if(old)try{old.stop()}catch{}}
  stop(){this.generation++;this.last.clear();this.stopVoice();try{this.player.stop()}catch{}}
- playVoice(id,preview=false,cv=null){
+ playVoice(id,preview=false,cv=null,onComplete=null){
   const bank=cv?this.getCVBank?.(cv)||this.voices:this.voices;
   if(![...VOICE_IDS,...PLUS_VOICE_IDS,...(preview?PLUS_PREVIEW_ONLY:[])].includes(id)||!bank||(bank.urls&&!bank.urls.has(id))||bank.failed?.has(id)||!this.allowed(preview)||!this.levels.master||!this.levels.voice)return false;
+  let completed=false;const finish=ok=>{if(!completed){completed=true;onComplete?.(ok)}};
   const at=this.now(),maxAge=preview?5000:id.startsWith('title-')?3000:id==='start'?2500:500;this.stopVoice();const token=this.voiceToken,generation=this.generation;
   const valid=()=>token===this.voiceToken&&generation===this.generation&&this.allowed(preview)&&this.levels.master&&this.levels.voice&&this.ready()&&this.now()-at<=maxAge;
   const run=async()=>{
-   if(!valid())return;
+   if(!valid()){finish(false);return}
    try{
-    const p=this.player,buffer=await bank.load(id,p.context);if(!buffer||!valid())return;
+    const p=this.player,buffer=await bank.load(id,p.context);if(!buffer||!valid()){finish(false);return}
     const source=p.context.createBufferSource(),gain=p.context.createGain();
     source.buffer=buffer;gain.gain.value=this.levels.voice/100;source.connect(gain);gain.connect(p.gain);
     this.voiceSource=source;this.voiceGain=gain;
-    source.onended=()=>{if(this.voiceSource===source){this.voiceSource=null;this.voiceGain=null}source.disconnect();gain.disconnect()};
+    source.onended=()=>{if(this.voiceSource===source){this.voiceSource=null;this.voiceGain=null}source.disconnect();gain.disconnect();finish(token===this.voiceToken&&generation===this.generation)};
     source.start(p.context.currentTime);
-   }catch{/* A failed recording has no effect on play. */}
+   }catch{finish(false)/* A failed recording has no effect on play. */}
   };
   if(this.ready()){void run();return true}
   if(this.unlocking&&at-this.gestureAt<((id==='start'||id.startsWith('title-'))?2500:350)){this.unlocking.then(run);return true}

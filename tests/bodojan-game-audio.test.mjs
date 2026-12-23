@@ -189,3 +189,14 @@ test('Kiho revised recordings replace the shared assets and have new cache keys 
   }
  }
 });
+
+test('voice completion callback distinguishes finished and interrupted playback',async()=>{
+ const sources=[],done=[];
+ const context={state:'running',currentTime:0,createGain(){return{gain:{value:1},connect(){},disconnect(){}}},createBufferSource(){const source={connect(){},disconnect(){},start(){},stop(){this.onended?.()}};sources.push(source);return source}};
+ const engine=new GameAudio({player:{context,gain:{}},voices:{failed:new Set(),load:async()=>({duration:1})}});
+ assert.equal(engine.playVoice('kan',true,null,ok=>done.push(ok)),true);await Promise.resolve();
+ assert.deepEqual(done,[]);sources[0].onended();assert.deepEqual(done,[true]);
+ assert.equal(engine.playVoice('title-plus',true,null,ok=>done.push(ok)),true);await Promise.resolve();
+ engine.stopVoice();assert.deepEqual(done,[true,false]);
+ assert.equal(engine.playVoice('chi',false,null,ok=>done.push(ok)),false);assert.deepEqual(done,[true,false]);
+});
