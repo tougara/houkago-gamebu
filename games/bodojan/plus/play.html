@@ -1666,7 +1666,7 @@ body[data-edition="classic"] .header-brand>b,body[data-edition="classic"] .panel
 .plus-result-card,.plus-score-list>div{background:#193c4e91;border-color:#678d9f}
 
 
-/* Called sets have real sideways geometry and one white tag per group. */
+/* Called sets have sideways geometry; only the own hand uses a white group bar. */
 #handrow .plus-pon-group{position:relative;display:flex;align-items:flex-end;flex:none;gap:2px;margin-left:3px;min-width:0;overflow:visible}
 #handrow .plus-pon-slot{position:relative;display:flex;align-items:flex-end;justify-content:center;flex:none;width:var(--fit-tile);height:var(--fit-tile-height)}
 #handrow .plus-pon-slot.sideways{width:var(--fit-tile-height)}
@@ -1678,8 +1678,6 @@ body[data-edition="classic"] .header-brand>b,body[data-edition="classic"] .panel
 #plane .plus-rail-pon .rail-pon-slot{display:flex;align-items:center;justify-content:center;position:relative;flex:none;width:var(--stand-w);height:var(--stand-d);transform-style:preserve-3d}
 #plane .plus-rail-pon .rail-pon-slot.sideways{width:var(--stand-h)}
 #plane .plus-rail-pon .rail-pon-slot.sideways i.plus-pon-open{transform-origin:50% 0;transform:translateY(calc(var(--stand-h)*.5)) translateZ(var(--stand-d)) rotateZ(90deg) translateY(calc(var(--stand-h)*-.5)) rotateX(-90deg)}
-#plane .plus-rail-pon .pon-label{left:0;right:0;top:calc(var(--stand-h) + 2px);font-size:clamp(5px,calc(var(--stand-h)*.35),11px);padding:0;transform:translateZ(calc(var(--stand-d) + 1px));z-index:3}
-#plane #backs-own .pon-label{display:none}
 
 
 /* v0.43: original-size normal tiles and the Bodojan role detail sheet. */
@@ -1703,7 +1701,7 @@ body[data-edition="classic"] .header-brand>b,body[data-edition="classic"] .panel
  #panel[data-view="role-detail"] .plus-detail-tiles{gap:1px}
 }
 /* The thin tag uses the space above a called group, not the tile height. */
-#handrow .pon-label{font-size:clamp(8px,2.4vmin,11px);padding:0;line-height:1.1}
+#handrow .pon-label{font-size:clamp(8px,2.4vmin,11px);height:calc(1.1em + 2px);box-sizing:border-box;padding:0;line-height:1.1}
 
 
 /* v0.44: preserve the entire standard concealed-hand size on every call.
@@ -1716,9 +1714,9 @@ body[data-edition="classic"] .header-brand>b,body[data-edition="classic"] .panel
 #handrow .plus-pon-group .plus-meld{width:var(--fit-pon-tile,var(--fit-tile));max-width:var(--fit-pon-tile,var(--fit-tile));height:var(--fit-pon-height,var(--fit-tile-height));max-height:var(--fit-pon-height,var(--fit-tile-height))}
 #handrow .plus-pon-slot.sideways .plus-meld{bottom:calc((var(--fit-pon-tile,var(--fit-tile)) - var(--fit-pon-height,var(--fit-tile-height)))/2)}
 
-</style></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ボド雀＋</span> <small style="font-size:10px;color:#aac1b9">v0.44</small></b><span id="round">対局準備</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay" class="hide"><div class="panel" id="panel"></div></div>
+</style></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ボド雀＋</span> <small style="font-size:10px;color:#aac1b9">v0.45</small></b><span id="round">対局準備</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay" class="hide"><div class="panel" id="panel"></div></div>
 
-<script src="./audio.js?v=044"></script><script>
+<script src="./audio.js?v=045"></script><script>
 const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
 const COLORS=['#e34444','#36a7c5','#ef87b5','#9861cb','#d9b52c','#38a064','#3064ce','#ed9136','#8c2748','#969696'];
 const C=[0,1,2,3,4,5,6,6,6,7,7,7,8,8,9];
@@ -1766,9 +1764,8 @@ function standTile(t=null,idx=0,ron=false,drawn=false,open=false){return '<i cla
 // A called discard belongs to the left, opposite, or right of its caller.
 function ponSide(caller,source,n=S.n){const d=(source-caller+n)%n;return n===2?1:n===3?(d===1?1:2):d-1}
 function ponSourceName(p,j){return S.players[p.meldSources[j]]?.name||''}
-function ponLabel(p,j){return '<span class="pon-label" aria-label="ポン：'+ponSourceName(p,j)+'から">ポン</span>'}
-function ownPonMarkup(p,g,j){const side=ponSide(0,p.meldSources[j]);return '<div class="plus-pon-group" aria-label="'+ponSourceName(p,j)+'からポン">'+ponLabel(p,j)+g.map((t,k)=>'<div class="plus-pon-slot'+(k===side?' sideways':'')+'">'+tile(t,'handtile plus-meld','data-meld="'+j+'"')+'</div>').join('')+'</div>'}
-function paintStandingHand(backs,i,animate=false){let p=S.players[i],won=winnerHand(i),hand=won||p.hand,entries=hand.map((t,j)=>({t:won||i===0?t:null,idx:j}));const n=entries.length+(won?0:3*p.melds.length);backs.classList.remove('opened');backs.classList.toggle('reserve-draw-slot',n===7);const groups=won?'':p.melds.map((g,j)=>{const side=ponSide(i,p.meldSources[j]);return '<div class="plus-rail-pon" aria-label="'+ponSourceName(p,j)+'からポン">'+ponLabel(p,j)+g.map((t,k)=>'<div class="rail-pon-slot'+(k===side?' sideways':'')+'">'+standTile(t,p.hand.length+3*j+k,false,false,true)+'</div>').reverse().join('')+'</div>'}).reverse().join('');backs.innerHTML=groups+entries.reverse().map(e=>standTile(e.t,e.idx,!!won&&S.winFrom!==null&&e.idx===entries.length-1,p.drawn!==null&&e.idx===p.hand.length-1,false)).join('');if(won){if(animate)void backs.offsetWidth;backs.classList.add('opened')}}
+function ownPonMarkup(p,g,j){const side=ponSide(0,p.meldSources[j]);return '<div class="plus-pon-group" aria-label="'+ponSourceName(p,j)+'からポン">'+'<span class="pon-label" aria-hidden="true"></span>'+g.map((t,k)=>'<div class="plus-pon-slot'+(k===side?' sideways':'')+'">'+tile(t,'handtile plus-meld','data-meld="'+j+'"')+'</div>').join('')+'</div>'}
+function paintStandingHand(backs,i,animate=false){let p=S.players[i],won=winnerHand(i),hand=won||p.hand,entries=hand.map((t,j)=>({t:won||i===0?t:null,idx:j}));const n=entries.length+(won?0:3*p.melds.length);backs.classList.remove('opened');backs.classList.toggle('reserve-draw-slot',n===7);const groups=won?'':p.melds.map((g,j)=>{const side=ponSide(i,p.meldSources[j]);return '<div class="plus-rail-pon" aria-label="'+ponSourceName(p,j)+'からポン">'+g.map((t,k)=>'<div class="rail-pon-slot'+(k===side?' sideways':'')+'">'+standTile(t,p.hand.length+3*j+k,false,false,true)+'</div>').reverse().join('')+'</div>'}).reverse().join('');backs.innerHTML=groups+entries.reverse().map(e=>standTile(e.t,e.idx,!!won&&S.winFrom!==null&&e.idx===entries.length-1,p.drawn!==null&&e.idx===p.hand.length-1,false)).join('');if(won){if(animate)void backs.offsetWidth;backs.classList.add('opened')}}
 function riverCols(){if(!S)return 6;const max=Math.max(0,...S.players.map(p=>p.river.length));return innerWidth>innerHeight?Math.max(8,Math.ceil(max/2),Math.ceil((96-1-7*S.n)/S.n/2)):S.n<4?Math.max(6,Math.ceil(max/3)):6}
 function guideRows(cols){return innerWidth>innerHeight?2:Math.max(2,...S.players.map(p=>Math.ceil((p.river.length+(S.deck.length>0?1:0))/cols)))}
 function seatPositions(n=S.n){return n===4?[2,1,3]:n===3?[1,null,2]:[1,null,null]}
@@ -2223,7 +2220,7 @@ function openGameSettings(){if(presenting())return;openDialog('<div class="compa
 function openPlusAudio(){if(!audio)return;openDialog(audio.markup(),'plus-audio');audio.update()}
 function closePlusAudio(){openGameSettings()}
 function confirmExit(){openDialog('<h2>対局を終了する？</h2><p>現在の対局は保存されません。</p><button class="red" onclick="goHome()">タイトルへ戻る</button><button class="gold" onclick="closeDialog()">対局に戻る</button>')}
-function goHome(){serial++;clearTimeout(restartTimer);audio?.stop();stopClock();location.href='./?v=044'}
+function goHome(){serial++;clearTimeout(restartTimer);audio?.stop();stopClock();location.href='./?v=045'}
 // The original game's detail sheet: title/points, condition, completion
 // example, and a return button. In Plus the example uses the current
 // candidate search, including existing calls, rather than an unrelated hand.
