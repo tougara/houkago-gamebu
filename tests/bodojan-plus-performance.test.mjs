@@ -84,3 +84,50 @@ test('fixed open-set footprint and automatic per-discard wait preview are presen
  assert.match(html,/autoPreview=my&&selected>=0&&!!options\[selected\]\?\.length/);
  assert.match(html,/plus-rail-pon \.plus-match \.river-face/);
 });
+
+test('Plus CPU and online clock alerts share the same de-duplicated one-second warning logic',()=>{
+ const calls=[],c={audio:{play:x=>calls.push(x)}};
+ run(cut('function plusClockCue(','function syncClock()'),c);
+ const cue=c.plusClockCue,runState={seen:new Set()};
+ cue(runState,{base:6});cue(runState,{base:5});cue(runState,{base:5});cue(runState,{base:4});
+ cue(runState,{extra:true,reserve:5});cue(runState,{extra:true,reserve:5});cue(runState,{expired:true});cue(runState,{expired:true});
+ assert.deepEqual(calls,['clock','clock','clock','clock-end']);
+ const online=readFileSync(new URL('../games/bodojan/plus/online.js',import.meta.url),'utf8');
+ assert.match(online,/onlineClockCue\(g,parts\)/);
+ assert.match(online,/onlineClockCue\(prev,\{expired:true\}\)/);
+});
+
+test('Plus online opening gives one cue for each newly shown tile and sorting, without replaying a reconnect',()=>{
+ const online=readFileSync(new URL('../games/bodojan/plus/online.js',import.meta.url),'utf8');
+ const src=online.slice(online.indexOf('function opening(v,live)'),online.indexOf('const localFinal='));
+ for(const live of [true,false]){
+  let time=1000;const calls=[],c={g:{phase:'opening'},S:{phase:'dealing',dealStep:0},offset:0,Date:{now:()=>time},audio:{play:(...x)=>calls.push(x)},render(){},paintDora(){},revealDealIndex(){},patchText(){},$(){},visibleWallCount(){return 10},openingTimer:null,setInterval(fn){c.tick=fn;return 1},clearInterval(){}};
+  run(src,c);c.opening({phaseStart:1000},live);
+  for(let j=0;j<8;j++){time=1400+j*230;c.tick();c.tick()}
+  time=3350;c.tick();time=3650;c.tick();
+  assert.deepEqual(calls,live?[...Array.from({length:8},(_,i)=>['deal',i]),['sort']]:[]);
+  assert.equal(c.S.phase,'ready');assert.equal(c.S.dealStep,8);
+ }
+});
+
+test('first-hand role target warmup yields and resumes without changing any candidate target',()=>{
+ const c=vm.createContext({performance:{now:(()=>{let t=0;return()=>++t})()}});
+ run(cut('const TILE_TYPES=24','function newState('),c);
+ run(cut('const completionCache=new Map()','function paintCandidates(){'),c);
+ c.melds=[];
+ const partial=plain(vm.runInContext('const job=completionJob(melds);({done:advanceCompletion(job,2),length:job.out.length})',c));
+ assert.equal(partial.done,false);assert.ok(partial.length>=32&&partial.length<200);
+ const completed=plain(vm.runInContext('roleTargets([])',c));
+ assert.ok(completed.length>15000);
+ assert.equal(vm.runInContext('completionCache.has("")&&completionJobs.size===0',c),true);
+ const sig=t=>JSON.stringify(t);
+ const unique=new Set(completed.map(sig));
+ assert.ok(unique.size>10000);
+ for(const m of [[[21,21,21]],[[21,21,21],[22,22,22]]]){
+  c.melds=m;const targets=plain(vm.runInContext('roleTargets(melds)',c));
+  for(const target of targets){
+   const h=target.need.flatMap(([id,n])=>Array(n).fill(id));
+   assert.ok(h.length+3*m.length===8);assert.ok(authoritativeWait(h.slice(0,-1),m).includes(h.at(-1)));
+  }
+ }
+});

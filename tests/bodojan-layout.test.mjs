@@ -9,7 +9,7 @@ const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
 const vars=new Map(),rootVars=new Map();
 let riverResizes=0;
 const row={clientWidth:0,clientHeight:0,style:{setProperty(k,v){vars.set(k,parseFloat(v))}}};
-const context={innerWidth:688,innerHeight:294,window:{},document:{documentElement:{style:{setProperty(k,v){rootVars.set(k,v)}}}},$(){return row},getComputedStyle:()=>({paddingLeft:'1px',paddingRight:'1px',paddingTop:'1px',paddingBottom:'4px'}),sizeRivers(){riverResizes++}};
+const context={innerWidth:688,innerHeight:294,window:{},document:{documentElement:{style:{setProperty(k,v){rootVars.set(k,v)}}}},$(id){return id==='self-seat'?null:row},getComputedStyle:()=>({paddingLeft:'1px',paddingRight:'1px',paddingTop:'1px',paddingBottom:'4px'}),sizeRivers(){riverResizes++}};
 vm.createContext(context);vm.runInContext(layout,context);
 
 function geometry(w,h){
@@ -80,7 +80,7 @@ test('portrait side windows use one fixed nine-tile projection, independent of h
  const nodes={table:{getBoundingClientRect:()=>({top:50}),style:{setProperty(k,v){style.set(k,parseFloat(v))}}},'side-seat-probe':{getBoundingClientRect:()=>({top:240})}};
  for(const side of ['left','right'])nodes[side]={offsetHeight:45};
  let portrait=true;
- const ctx=vm.createContext({matchMedia:()=>({matches:portrait}),$:id=>nodes[id]});
+ let doraPositions=0;const ctx=vm.createContext({matchMedia:()=>({matches:portrait}),$:id=>nodes[id],positionPortraitDora:()=>doraPositions++});
  vm.runInContext(html.slice(html.indexOf('function positionPortraitSeats('),html.indexOf('function fitCenterPanel(')),ctx);
  vm.runInContext('positionPortraitSeats()',ctx);
  assert.equal(style.get('--portrait-side-top'),135);
@@ -189,7 +189,7 @@ test('tile inventory shows every physical tile in its color row, with edition-sp
 
 test('center status is in a flat foreground layer outside the isolated 3D scene',()=>{
  assert.match(html,/<div id="center-anchor" aria-hidden="true"><\/div>(?:<i id="edge-[lr][tb]" class="plane-edge-probe" aria-hidden="true"><\/i>){4}<\/div><\/div><div id="center">/);
- assert.match(html,/let cy=\$\('center-anchor'\)\.offsetHeight\/2\+5;let cw=\$\('center-anchor'\)\.offsetWidth\/2\+6/);
+ assert.match(html,/let cy=\$\('center-anchor'\)\.offsetHeight\/2\+\(landscape\?[^;]+:5\);let cw=\$\('center-anchor'\)\.offsetWidth\/2\+\(landscape\?7\.5:6\)/);
  assert.match(html,/#table #center\{position:absolute;[^}]*transform:translateZ\(0\);transform-style:flat;isolation:isolate;z-index:4/);
  assert.match(html,/#table-scene\{position:absolute;inset:0;z-index:0;isolation:isolate;transform-style:flat;[^}]*transform:translateZ\(0\)/);
  assert.match(html,/<main id="table"><div id="table-scene"><div id="plane"/);
@@ -237,8 +237,8 @@ test('compact home keeps the two play actions and four reference/settings links 
 });
 
 test('SE and auto-win have fixed grid slots rather than label-dependent wrapping',()=>{
- assert.match(html,/#actions \.game-controls\{display:grid;grid-template-columns:minmax\(0,1.58fr\) minmax\(0,1fr\);gap:3px;width:100%/);
- assert.match(html,/#actions \.game-controls button\{width:100%;min-width:0;[^}]*justify-self:stretch/);
+ assert.match(html,/#actions \.game-controls\{display:grid;grid-template-columns:minmax\(0,1.58fr\) minmax\(0,1fr\);(?:align-items:stretch;)?gap:3px;width:100%/);
+ assert.match(html,/#actions \.game-controls button\{grid-column:auto;margin:0;width:100%;min-width:0;[^}]*white-space:nowrap;overflow:hidden;text-overflow:ellipsis/);
  assert.match(html,/\.audio-switch \[data-se-toggle\],\.online-head-actions \[data-se-toggle\]\{width:6.5em;flex:0 0 6.5em/);
 });
 
@@ -268,7 +268,8 @@ test('final replay and exit share one responsive footer row, with replay emphasi
  assert.match(html,/\.panel\[data-view="end"\] \.final-actions\{display:grid;grid-template-columns:minmax\(0,1.4fr\) minmax\(0,1fr\)/);
  assert.match(html,/<button id="final-rematch" class="gold" onclick="rematch\(\)"/);
  assert.match(html,/<button id="final-home" onclick="returnHome\(\)"/);
- assert.match(html,/finalActions\(150\+placements.length\*620\)/);
+ assert.match(html,/BodojanResults\.finalMarkup\([^;]+actions:finalActions/);
+ const resultFlow=readFileSync(new URL('../games/bodojan/result-flow.js',import.meta.url),'utf8');assert.match(resultFlow,/actions\(150\+list.length\*620\)/);
 });
 
 
@@ -298,7 +299,7 @@ test('river volumes share the hand ivory material and perpendicular physical sid
  assert.match(css,/\.tile\.win-tile \.river-face\{outline:2px solid/);
  assert.match(html,/source\.querySelector\('\.river-face'\)\|\|source/);
  assert.match(html,/riverTile\(x\.t,/);
- const ctx=vm.createContext({TYPES:[{n:'boss',c:0}],COLORS:['red'],ART:{boss:'tile.webp'},displayName:()=> 'ボス'});
+ const ctx=vm.createContext({TYPES:[{n:'boss',c:0}],COLORS:['red'],ART:{boss:'tile.webp'},TILE_ART_WIDTHS:{boss:218},displayName:()=> 'ボス'});
  vm.runInContext(html.slice(html.indexOf('function tile(t,'),html.indexOf('function pop(html,type)')),ctx);
  const normal=vm.runInContext("tile(0,'handtile')",ctx), river=vm.runInContext("riverTile(0,'riichi last')",ctx);
  assert.ok(!normal.includes('river-face')&&!normal.includes('river-side'));
