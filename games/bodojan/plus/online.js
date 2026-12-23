@@ -95,7 +95,7 @@ function receive(nextRoom){
  if(v.phase==='setup'){if(!cvSent){cvSent=true;const cv=window.bodojanAudioSettings?.()?.cv;if(cv&&cv!==v.players.find(p=>p.id===session.id)?.cv)send('cv',{cv},false)}setup();resync=false;return}
  if(!changed){updateClock();if(v.phase==='result'&&$('panel').dataset.view==='plus-result')updateResultButtons();return}
  clearTimers();serial++;const before=S;S=mapState(v);if(!S){goLobby();return}selected=-1;tsumoSkipped=false;reachSkipped=false;waitShown=false;
- if(v.phase!=='result'){closeDialog();clearFlash();clearRonBeam();winHandsRevealed=false;$('table').classList.remove('revealing','winhold');resultKey=''}
+ if(v.phase!=='result'){closeDialog();clearFlash();clearRonBeam();document.querySelectorAll('#plane .win-tile').forEach(el=>el.classList.remove('win-tile'));winHandsRevealed=false;$('table').classList.remove('revealing','winhold');resultKey=''}
  if(v.phase==='result'){if(wasResync)resultKey='';presentResult(v,!!prev&&!wasResync);resync=false;return}
  resync=false;syncViewportVars();render();if(v.phase==='opening')warmOpeningCandidates();
  if(v.phase==='opening'){if(!prev||prev.serial!==v.serial)plusFlash('対局開始',null,!!prev&&!wasResync);opening(v)}
@@ -120,7 +120,7 @@ async function exit(mode){if(leaving)return;leaving=true;try{const r=await fetch
 function updateResultButtons(){const b=$('next-round')||$('rematch');if(!b)return;b.disabled=!isHost()||!connected()||!allConnected()||busy||Date.now()+offset<(g.resultReadyAt||0);if(!isHost())b.textContent='ホストの進行待ち';else if(!allConnected())b.textContent='全員の再接続待ち';else b.textContent=g.plan.finished?'もう一度対局':'次の局へ'}
 showResult=()=>{if(!S||g?.phase!=='result')return;originalResult();const next=$('next-round'),again=$('rematch'),out=$('exit-match');if(next)next.onclick=()=>{if(send('next'))updateResultButtons()};if(again)again.onclick=()=>{if(send('rematch'))updateResultButtons()};if(out)out.onclick=exitMenu;updateResultButtons()};
 const localCan=canDiscard,localAct=act;
-canDiscard=i=>connected()&&!busy&&localCan(i);
+canDiscard=(i,mode)=>connected()&&!busy&&localCan(i,mode);
 humanDiscard=i=>send('discard',{index:i,reach:!!S?.declare});
 decision=yes=>{if(g?.myOffer)send(g.myOffer,{accept:!!yes})};
 finishWin=()=>send('tsumo');
