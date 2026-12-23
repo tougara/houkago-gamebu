@@ -34,7 +34,7 @@ let session;try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{
 const requested=params.get('room')||'';
 const lobbyURL=code=>'../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan');
 if(!session||!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||(requested&&session.code!==requested)||!/^https?:\/\/(?:[a-z0-9.-]+)(?::\d+)?$/i.test(base)){
- location.replace(lobbyURL(requested));return;
+ if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,true);else location.replace(lobbyURL(requested));return;
 }
 let room=null,g=null,socket=null,retry=0,retryTimer=null,leaving=false,busy=false,stamp=null,phase=null,serial=null;
 let autoSent='',avatarPicker=null,notice='',statusText='接続中',clockInterval=null,exitPrevious=null,lastPlayedDiscard=null,serverOffset=0,resync=false;
@@ -55,7 +55,7 @@ function send(action,extra={},wait=true){
  try{socket.send(JSON.stringify({type:'bodojan-action',action,stamp:g.stamp,...extra}));if(wait)busy=true;return true}catch{message('通信に失敗したよ');return false}
 }
 function stopSocket(){clearTimeout(retryTimer);retryTimer=null;if(socket){const old=socket;socket=null;old.onclose=null;try{old.close()}catch{}}}
-function goLobby(clear=false){leaving=true;stopSocket();clearInterval(clockInterval);epoch++;stopGameSE();stopClock();if(clear)sessionStorage.removeItem(STORE);location.replace(lobbyURL(clear?'':session.code))}
+function goLobby(clear=false){leaving=true;stopSocket();clearInterval(clockInterval);epoch++;stopGameSE();stopClock();if(clear)sessionStorage.removeItem(STORE);if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,clear);else location.replace(lobbyURL(clear?'':session.code))}
 function stopLocalClock(){clearInterval(clockInterval);clockInterval=null;stopClock();clockText='';showBoardClock()}
 const clockKey=v=>v.serial+':'+v.stamp+':'+v.myClock.start;
 function syncClock(){

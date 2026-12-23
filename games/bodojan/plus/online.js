@@ -8,7 +8,7 @@ const STORE='houkago-online-session-v1',base=String(window.HOUKAGO_ONLINE_API_UR
 const requested=params.get('room')||'';
 let session;try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
 const lobbyURL=code=>'../../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan-plus');
-if(!session||!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||(requested&&requested!==session.code)||!/^https?:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(base)){location.replace(lobbyURL(requested));return}
+if(!session||!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||(requested&&requested!==session.code)||!/^https?:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(base)){if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,true);else location.replace(lobbyURL(requested));return}
 let room=null,g=null,socket=null,retryTimer=null,retry=0,busy=false,leaving=false,clockTimer=null,openingTimer=null,resultKey='',offset=0,notice='',resync=false,cvSent=false,setupDraftSerial=0;
 const esc=escapePlusName,connected=()=>socket?.readyState===WebSocket.OPEN,isHost=()=>room?.hostId===session.id,allConnected=()=>room?.members.every(m=>m.connected);
 const status=document.createElement('span');status.className='plus-online-status';status.textContent='接続中…';document.querySelector('.header-brand').append(status);
@@ -27,7 +27,7 @@ function message(s){notice=s||'';status.textContent=notice|| (connected()?'オ�
 function send(action,extra={},wait=true){if(!connected()||!g){message('再接続を待ってね');return false}if(wait&&busy)return false;try{socket.send(JSON.stringify({type:'bodojan-action',stamp:g.stamp,action,...extra}));if(wait)busy=true;return true}catch{message('通信に失敗したよ');return false}}
 function clearTimers(){clearInterval(clockTimer);clockTimer=null;clearInterval(openingTimer);openingTimer=null;clearTimeout(restartTimer);restartTimer=null;clockRun=null;showBoardClock()}
 function stopSocket(){clearTimeout(retryTimer);retryTimer=null;if(socket){const old=socket;socket=null;old.onclose=null;try{old.close()}catch{}}}
-function goLobby(clear=false){leaving=true;stopSocket();clearTimers();audio?.stop();if(clear)sessionStorage.removeItem(STORE);location.replace(lobbyURL(clear?'':session.code))}
+function goLobby(clear=false){leaving=true;stopSocket();clearTimers();audio?.stop();if(clear)sessionStorage.removeItem(STORE);if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,clear);else location.replace(lobbyURL(clear?'':session.code))}
 function setup(){
  if(!g||g.phase!=='setup')return;S=null;clearTimers();const host=isHost(),me=g.players.find(p=>p.id===session.id),humans=g.players.filter(p=>!p.cpu).length,disabled=host&&connected()?'':'disabled';
  const opts=(options,val)=>options.map(([v,t])=>'<option value="'+v+'" '+(String(v)===String(val)?'selected':'')+'>'+esc(t)+'</option>').join('');

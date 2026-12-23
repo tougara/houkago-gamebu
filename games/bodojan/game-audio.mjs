@@ -42,14 +42,14 @@ export class GameAudio {
   // Audio activation is a local browser permission, not a network action.
   // A tap during WebSocket connection/reconnection is still a valid gesture.
   if(!this.unlockEnabled()||!this.visible())return;
-  if(this.ready()){this.warmCVs?.();if(!this.deferVoiceWarm)this.voices?.warm(this.player.context);return}
+  if(this.ready()){this.prepareStart?.();this.warmCVs?.();if(!this.deferVoiceWarm)this.voices?.warm(this.player.context);return}
   this.gestureAt=this.now();
   // Safari can leave resume() pending until a later trusted touch-end. Retry
   // on that gesture instead of letting the earlier pending promise block it.
   try{
    const pending=Promise.resolve(this.player.unlock()).catch(()=>{});
    this.unlocking=pending;
-   pending.finally(()=>{if(this.unlocking===pending)this.unlocking=null;if(this.ready()){this.warmCVs?.();if(!this.deferVoiceWarm)this.voices?.warm(this.player.context)}this.onStateChange()});
+   pending.finally(()=>{if(this.unlocking===pending)this.unlocking=null;if(this.ready()){this.prepareStart?.();this.warmCVs?.();if(!this.deferVoiceWarm)this.voices?.warm(this.player.context)}this.onStateChange()});
   }catch{this.onStateChange()}
  }
  stopVoice(){this.voiceToken++;const old=this.voiceSource;this.voiceSource=null;this.voiceGain=null;if(old)try{old.stop()}catch{}}
@@ -57,7 +57,7 @@ export class GameAudio {
  playVoice(id,preview=false,cv=null){
   const bank=cv?this.getCVBank?.(cv)||this.voices:this.voices;
   if(!VOICE_IDS.includes(id)||!bank||bank.failed?.has(id)||!this.allowed(preview)||!this.levels.master||!this.levels.voice)return false;
-  const at=this.now(),maxAge=preview?5000:id.startsWith('title-')?3000:500;this.stopVoice();const token=this.voiceToken,generation=this.generation;
+  const at=this.now(),maxAge=preview?5000:id.startsWith('title-')?3000:id==='start'?2500:500;this.stopVoice();const token=this.voiceToken,generation=this.generation;
   const valid=()=>token===this.voiceToken&&generation===this.generation&&this.allowed(preview)&&this.levels.master&&this.levels.voice&&this.ready()&&this.now()-at<=maxAge;
   const run=async()=>{
    if(!valid())return;
@@ -71,7 +71,7 @@ export class GameAudio {
    }catch{/* A failed recording has no effect on play. */}
   };
   if(this.ready()){void run();return true}
-  if(this.unlocking&&at-this.gestureAt<350){this.unlocking.then(run);return true}
+  if(this.unlocking&&at-this.gestureAt<(id==='start'?2500:350)){this.unlocking.then(run);return true}
   return false;
  }
  play(id,dealStep=null,preview=false,voice=null,cv=null){
@@ -83,7 +83,7 @@ export class GameAudio {
   this.last.set(id,at);
   const voiced=voice?this.playVoice(voice,preview,cv):false;
   const run=()=>{
-   if(generation!==this.generation||!this.allowed(preview)||this.now()-at>250||this.player.context?.state!=='running')return;
+   if(generation!==this.generation||!this.allowed(preview)||this.now()-at>(id==='start'?2000:250)||this.player.context?.state!=='running')return;
    try{
     const level=this.levels[this.category(id)]/100*(voiced ? 0.40 : 1);if(level===0||this.levels.master===0)return;
     if(id!=='deal'&&level===1){this.player.play(id,'standard');return}
@@ -99,18 +99,22 @@ export class GameAudio {
    }catch{/* Unsupported audio or a hidden tab must never interrupt gameplay. */}
   };
   if(this.player.context?.state==='running')run();
-  else if(this.unlocking&&at-this.gestureAt<350)this.unlocking.then(run);
+  else if(this.unlocking&&at-this.gestureAt<(id==='start'?2500:350))this.unlocking.then(run);
  }
 }
 
 if(typeof window!=='undefined'&&typeof document!=='undefined'){
- const changed=()=>window.refreshBodojanSEButtons?.();
+ const changed=()=>{window.refreshBodojanSEButtons?.();window.onBodojanAudioReady?.()};
  const staged=window.bodojanAudioProfile==='plus';
- const game=new GameAudio({voices:new VoiceBank(undefined,'ichika',staged),enabled:()=>window.bodojanSEEnabled?.()!==false,unlockEnabled:()=>window.bodojanSEUnlockEnabled?.()!==false,visible:()=>!document.hidden,onStateChange:changed});
- window.BodojanSE=game;game.deferVoiceWarm=staged;
+ const hosted=window.bodojanAudioHost?.BodojanSE;
+ const game=hosted||new GameAudio({voices:new VoiceBank(undefined,'ichika',staged),enabled:()=>window.bodojanSEEnabled?.()!==false,unlockEnabled:()=>window.bodojanSEUnlockEnabled?.()!==false,visible:()=>!document.hidden,onStateChange:changed});
+ window.BodojanSE=game;
+ if(!hosted){
+ game.deferVoiceWarm=staged;
  const banks=new Map([['ichika',game.voices]]);
  game.getCVBank=cv=>{if(!['ichika','kiho','yudai','momo'].includes(cv))cv='ichika';if(!banks.has(cv))banks.set(cv,new VoiceBank(undefined,cv,staged));return banks.get(cv)};
- game.setCV=cv=>{if(!['ichika','kiho','yudai','momo'].includes(cv))cv='ichika';if(!banks.has(cv))banks.set(cv,new VoiceBank(undefined,cv,staged));if(game.voices!==banks.get(cv)){game.stopVoice();game.voices=banks.get(cv)}if(staged){if(window.bodojanBGMState?.()?.phase!=='setup')game.voices.prefetch('start')}else if(game.ready())game.voices.warm(game.player.context)};
+ game.setCV=cv=>{if(!['ichika','kiho','yudai','momo'].includes(cv))cv='ichika';if(!banks.has(cv))banks.set(cv,new VoiceBank(undefined,cv,staged));if(game.voices!==banks.get(cv)){game.stopVoice();game.voices=banks.get(cv)}game.voices.prefetch('start');if(game.ready()){game.voices.load('start',game.player.context);if(!staged)game.voices.warm(game.player.context)}};
+ game.prepareStart=(cv=window.bodojanAudioSettings?.()?.cv)=>{const bank=game.getCVBank(cv);return game.ready()?bank.load('start',game.player.context):bank.prefetch('start')};
  for(const cv of ['ichika','kiho','yudai','momo'])game.getCVBank(cv);
  let warmed=false;
  game.warmCVs=()=>{
@@ -127,6 +131,7 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
  };
  game.setCV(window.bodojanAudioSettings?.()?.cv);
  game.setLevels(window.bodojanAudioSettings?.());
+ }else{game.setCV(window.bodojanAudioSettings?.()?.cv);game.setLevels(window.bodojanAudioSettings?.())}
  // No autoplay: leave the AudioContext suspended until a real gesture.
  for(const event of ['pointerdown','pointerup','keydown','click'])document.addEventListener(event,e=>{
   // SE's own click handler must decide whether this is activation or mute.
@@ -139,8 +144,8 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
  },true);
  // Native dropdowns do not consistently bubble a button click.
  document.addEventListener('change',e=>{if(e.isTrusted&&e.target?.matches?.('select'))game.play('button')},true);
- document.addEventListener('visibilitychange',()=>{if(document.hidden)game.stop()});
- window.addEventListener('pagehide',()=>game.stop());
+ if(!hosted){document.addEventListener('visibilitychange',()=>{if(document.hidden)game.stop()});
+ window.addEventListener('pagehide',()=>game.stop())}
  changed();window.syncBodojanTitleEntryReady?.();
 }
 

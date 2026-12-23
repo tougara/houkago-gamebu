@@ -16,6 +16,47 @@ const STORE='houkago-online-session-v1';
 const base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
 const configured=/^https:\/\/[A-Za-z0-9.-]+$/.test(base)||/^http:\/\/localhost:\d+$/.test(base);
 let icon=icons[0],session=null,room=null,ws=null,retry=0,timer=null,leaving=false;
+// Keep game audio in the document where each participant taps Ready. A guest
+// may never tap the next game page before the host starts the first round.
+const isBodojan=id=>id==='bodojan'||id==='bodojan-plus';
+let boardAudioLoading=null,boardAudioFailed=false,boardFrame=null,boardWindow=null;
+const audioReady=()=>!!(window.BodojanSE&&window.BodojanBGM);
+function boardPrefs(){
+ const defaults={enabled:true,bgmEnabled:true,master:55,bgm:60,tiles:30,scene:100,voice:100,timer:100,cv:'ichika'};
+ try{return {...defaults,...JSON.parse(localStorage.getItem('bodojan.audio')||'{}')}}catch{return defaults}
+}
+function prepareBoardAudio(){
+ if(boardAudioLoading||audioReady()||boardAudioFailed)return;
+ window.bodojanAudioProfile='plus'; // preload only the selected start voice
+ window.bodojanAudioSettings=()=>boardWindow?.bodojanAudioSettings?.()??boardPrefs();
+ window.bodojanSEEnabled=()=>boardWindow?.bodojanSEEnabled?.()??(isBodojan(room?.gameId)&&boardPrefs().enabled);
+ window.bodojanSEUnlockEnabled=()=>boardWindow?.bodojanSEUnlockEnabled?.()??(isBodojan(room?.gameId)&&boardPrefs().enabled);
+ window.bodojanBGMState=()=>boardFrame?(boardWindow?.bodojanBGMState?.()||{phase:'intro',connected:true}):{classic:room?.gameId==='bodojan-plus',phase:'setup',connected:true,preview:!isBodojan(room?.gameId)};
+ window.onBodojanAudioReady=()=>boardWindow?.onBodojanAudioReady?.();
+ boardAudioLoading=Promise.all([import('../games/bodojan/game-audio.mjs?v=96'),import('../games/bodojan/bgm.mjs?v=94')])
+  .catch(()=>{boardAudioFailed=true}).finally(()=>{if(room?.phase==='lobby')draw()});
+ // A broken asset must never lock a room. Normal ready taps wait for the bridge.
+ setTimeout(()=>{if(!audioReady()){boardAudioFailed=true;if(room?.phase==='lobby')draw()}},6000)
+}
+function unlockBoardAudio(){
+ if(!audioReady())return;
+ const prefs=boardPrefs();window.BodojanSE.setCV(prefs.cv);window.BodojanSE.setLevels(prefs);window.BodojanBGM.setSettings(prefs);
+ window.BodojanSE.gesture();window.BodojanSE.prepareStart?.(prefs.cv);window.BodojanBGM.gesture()
+}
+window.attachPlusAudioHost=child=>{if(!boardFrame||boardFrame.contentWindow!==child)return null;boardWindow=child;return window};
+window.leaveBodojanHostedMatch=(child,clear=false)=>{
+ if(!boardFrame||boardFrame.contentWindow!==child)return;
+ window.BodojanSE?.stop();
+ if(clear)sessionStorage.removeItem(STORE);
+ location.replace(clear?'?game='+encodeURIComponent(room?.gameId||'bodojan'):'?room='+encodeURIComponent(session.code))
+};
+function enterBoardGame(){
+ const url='../games/bodojan/'+(room.gameId==='bodojan-plus'?'plus/play.html?online=1&v=052&room=':'?online=1&v=098&room=')+encodeURIComponent(session.code);
+ if(!audioReady()){location.replace(url);return}
+ if(boardFrame)return;
+ const frame=document.createElement('iframe');frame.title=names[room.gameId]+' 対局';frame.id='board-online-frame';frame.allow='autoplay';frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#102834;z-index:1000';
+ boardFrame=frame;document.querySelector('main').inert=true;frame.src=url+'&hosted=1';document.body.append(frame);window.syncBodojanBGM?.()
+}
 const supplied=(new URLSearchParams(location.search).get('room')||'').toUpperCase();
 if(/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(supplied))$('code').value=supplied;
 const preferred=new URLSearchParams(location.search).get('game');
@@ -86,9 +127,10 @@ $('join').addEventListener('click',async()=>{
 const send=command=>{if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify(command))};
 function draw(){
  if(!room)return;
+ if(isBodojan(room.gameId)&&room.phase==='lobby')prepareBoardAudio();else window.syncBodojanBGM?.();
  if((room.phase==='secret'||room.phase==='nise'||room.phase==='wolf'||room.phase==='pita'||room.phase==='meter'||room.phase==='tower'||room.phase==='link'||room.phase==='sabotage'||room.phase==='rise'||room.phase==='bodojan')&&session?.code){
    stopSocket();
-   if(room.phase==='bodojan'){location.replace('../games/bodojan/'+(room.gameId==='bodojan-plus'?'plus/play.html?online=1&v=048&room=':'?online=1&room=')+encodeURIComponent(session.code));return}
+   if(room.phase==='bodojan'){enterBoardGame();return}
    const page=room.phase==='rise'?'shusse-race':room.phase==='sabotage'?'sabotage':room.phase==='nise'?'nise-transfer-student':room.phase==='wolf'?'word-wolf':room.phase==='pita'?'pitadome-challenge':room.phase==='meter'?'kankaku-meter':room.phase==='tower'?'kyokasho-tower':room.phase==='link'?'link-burst':'minna-wa-docchi';
    location.replace('./'+page+'/?room='+encodeURIComponent(session.code));
    return;
@@ -104,14 +146,15 @@ function draw(){
  $('change-game').hidden=!host||room.phase!=='lobby';if(!host||room.phase!=='lobby')$('game-change').hidden=true;
  const self=room.members.find(m=>m.id===session?.id);
  $('ready').textContent=self?.ready?'準備完了を取り消す':'準備完了にする';
- $('ready').disabled=ws?.readyState!==WebSocket.OPEN;
+ const boardWaiting=isBodojan(room.gameId)&&!audioReady()&&!boardAudioFailed;
+ $('ready').disabled=ws?.readyState!==WebSocket.OPEN||boardWaiting;
  const hostStart=$('start-secret');
  const supported=['minna-wa-docchi','nise-transfer-student','word-wolf','pitadome-challenge','kankaku-meter','kyokasho-tower','link-burst','sabotage','shusse-race','bodojan','bodojan-plus'].includes(room.gameId);
  const minimum=['nise-transfer-student','word-wolf'].includes(room.gameId)?3:room.gameId==='sabotage'?4:2;
  const tooMany=(room.gameId==='kyokasho-tower'&&room.members.length>6)||(room.gameId==='shusse-race'&&room.members.length>6)||(room.gameId==='link-burst'&&room.members.length>2)||(['bodojan','bodojan-plus'].includes(room.gameId)&&room.members.length>4);
  hostStart.hidden=!host||!supported;
  hostStart.textContent=(names[room.gameId]||room.gameId)+' の画面へ進む';
- hostStart.disabled=!room.allReady||room.members.length<minimum||tooMany||ws?.readyState!==WebSocket.OPEN;
+ hostStart.disabled=!room.allReady||room.members.length<minimum||tooMany||ws?.readyState!==WebSocket.OPEN||boardWaiting;
  $('waiting').textContent=tooMany?(room.gameId==='link-burst'?'リンクバースト！は2人専用。ホストが人数を調整してね。':['bodojan','bodojan-plus'].includes(room.gameId)?names[room.gameId]+'は最大4人まで。人数を調整してね。':'このゲームは最大6人まで。ホストが人数を調整してね。'):room.members.length<minimum&&supported?
    'このゲームは'+minimum+'人以上で遊べるよ。友達を招待してね。':
    room.allReady?(supported?'全員準備OK！ ホストが進むと全員同時に移動するよ。':'このゲームのオンライン版は準備中だよ。'):
@@ -166,6 +209,7 @@ $('sabotage-settings').addEventListener('click',event=>{
 });
 $('start-secret').addEventListener('click',async()=>{
  if(room?.phase!=='lobby'||!room.allReady)return;
+ if(isBodojan(room.gameId))unlockBoardAudio();
  if(['bodojan','bodojan-plus'].includes(room.gameId)&&room.members.length>=2&&room.members.length<=4){
   try{const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());
    if(!health.ok||health.version<13||room.gameId==='bodojan-plus'&&!health.bodojanPlus){notice(names[room.gameId]+'の通信サーバー更新待ちだよ。');return}
@@ -222,7 +266,7 @@ $('start-secret').addEventListener('click',async()=>{
 });
 $('ready').addEventListener('click',()=>{
  const me=room?.members.find(m=>m.id===session?.id);
- if(me)send({type:'ready',ready:!me.ready});
+ if(me){if(isBodojan(room.gameId))unlockBoardAudio();send({type:'ready',ready:!me.ready})}
 });
 $('change-game').addEventListener('click',()=>{$('game-change').hidden=!$('game-change').hidden});
 $('apply-game').addEventListener('click',()=>{

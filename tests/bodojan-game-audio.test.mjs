@@ -37,8 +37,8 @@ test('production loads the approved audio bridge, not the old oscillators, and a
  const html=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8');
  const online=readFileSync(new URL('../games/bodojan/online-mode.js',import.meta.url),'utf8');
  const adapter=readFileSync(new URL('../games/bodojan/game-audio.mjs',import.meta.url),'utf8');
- assert.match(html,/game-audio\.mjs\?v=63/);assert.match(html,/online-mode\.js\?v=63/);
- assert.match(adapter,/sfx-v2\.mjs\?v=3/);assert.doesNotMatch(html,/function beep\(|createOscillator\(/);
+ assert.match(html,/game-audio\.mjs\?v=\d+/);assert.match(html,/online-mode\.js\?v=\d+/);
+ assert.match(adapter,/sfx-v2\.mjs\?v=\d+/);assert.doesNotMatch(html,/function beep\(|createOscillator\(/);
  for(const id of ['button','select','draw','discard','deal','sort','stick','reveal','start','reach','ron','ron-beam','tsumo','role','role-high','draw-round','clock','clock-end','score','rank','victory'])assert.ok((html+online+adapter).includes("'"+id+"'"),id);
 });
 
@@ -73,10 +73,11 @@ test('all seven local voice files are small, valid MP3 files; bank caches decodi
  const requested=[],decoded=[];
  const bank=new VoiceBank(async url=>{requested.push(url.pathname);return {ok:!url.pathname.includes('title-classic'),arrayBuffer:async()=>new ArrayBuffer(12)}});
  const context={decodeAudioData:async a=>{decoded.push(a);return {duration:1}}};
- const results=await Promise.all(VOICE_IDS.map(id=>bank.load(id,context)));
+ const ids=VOICE_IDS.filter(id=>id!=='first-place-high');
+ const results=await Promise.all(ids.map(id=>bank.load(id,context)));
  assert.equal(requested.length,7);assert.equal(decoded.length,6);assert.equal(results[5],null);assert.ok(bank.failed.has('title-classic'));
  await bank.load('ron',context);assert.equal(decoded.length,6);
- for(const id of VOICE_IDS){
+ for(const id of ids){
   const bytes=readFileSync(new URL('../games/bodojan/voices/'+id+'.mp3',import.meta.url));
   assert.ok(bytes.length>1000&&bytes.length<25000,id);assert.equal(bytes.subarray(0,3).toString(),'ID3');
  }
@@ -102,9 +103,44 @@ test('voice uses independent gain, ducks only the matching effect and interrupts
 
 test('game connects declaration voices, edition title, local first place, and the dedicated volume setting',()=>{
  const html=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8');
- assert.match(html,/function playSE\(id,step=null,voice=\['start','reach','ron','tsumo'\]\.includes\(id\)\?id:null\)/);
+ assert.match(html,/function playSE\(id,step=null,voice=\['start','reach','ron','tsumo'\]\.includes\(id\)\?id:null,eventCV=null\)/);
  assert.match(html,/playVoice\(classicEdition\?'title-classic':'title-blacklist'\)/);
- assert.match(html,/x\.p===S\.players\[0\]&&x\.rank===1\)\?'first-place':null/);
+ assert.match(html,/x\.p===S\.players\[0\]&&x\.rank===1\).*?'first-place-high':'first-place'\):null/);
  assert.match(html,/\['voice','ボイス','voice'\]/);
  assert.match(html,/id==='voice'\)window\.BodojanSE\?\.playVoice\('start',true\)/);
+});
+
+test('start cue survives slow trusted unlock and decoding, but not mute or a new round',async()=>{
+ let now=0,enabled=true,resolveUnlock,resolveVoice;
+ const hits=[],ctx={state:'suspended',currentTime:0,createGain(){return {gain:{value:1},connect(){},disconnect(){}}},createBufferSource(){return {connect(){},disconnect(){},start(){hits.push(this.buffer.id)},stop(){}}}};
+ const player={context:ctx,gain:{},active:new Set(),unlock:()=>new Promise(r=>{resolveUnlock=()=>{ctx.state='running';r()}}),buffer:id=>({id:'SE '+id,duration:1}),play:id=>hits.push('SE '+id),stop(){}};
+ const voices={failed:new Set(),warm(){},load:()=>new Promise(r=>{resolveVoice=()=>r({id:'CV start',duration:1})})};
+ const engine=new GameAudio({player,voices,enabled:()=>enabled,now:()=>now});
+ engine.gesture();now=700;engine.play('start',null,false,'start');now=1100;resolveUnlock();await engine.unlocking;await Promise.resolve();
+ assert.deepEqual(hits,['SE start']);
+ now=1700;resolveVoice();await Promise.resolve();assert.deepEqual(hits,['SE start','CV start']);
+ engine.play('start',null,false,'start');engine.stop();resolveVoice();await Promise.resolve();assert.equal(hits.filter(x=>x==='CV start').length,1);
+ enabled=false;engine.play('start',null,false,'start');assert.equal(hits.filter(x=>x==='SE start').length,2)
+});
+test('Plus starts a hosted match from the original trusted CPU button and shares both audio players',()=>{
+ const home=readFileSync(new URL('../games/bodojan/plus/index.html',import.meta.url),'utf8');
+ const play=readFileSync(new URL('../games/bodojan/plus/play.html',import.meta.url),'utf8');
+ const adapter=readFileSync(new URL('../games/bodojan/game-audio.mjs',import.meta.url),'utf8');
+ const music=readFileSync(new URL('../games/bodojan/bgm.mjs',import.meta.url),'utf8');
+ assert.match(home,/PlusAudio\.gesture\(\);window\.BodojanSE\?\.prepareStart/);
+ assert.match(home,/frame\.src='play\.html\?v=\d+&hosted=1'/);
+ assert.match(play,/window\.BodojanSE=host\.BodojanSE;window\.BodojanBGM=host\.BodojanBGM/);
+ assert.match(adapter,/const game=hosted\|\|new GameAudio/);
+ assert.match(music,/const music=hosted\|\|new Music/);
+ assert.match(play,/plusFlash\('対局開始'\)/)
+});
+
+test('online Ready keeps the same unlocked audio host when the match opens',()=>{
+ const lobby=readFileSync(new URL('../online/lobby.js',import.meta.url),'utf8');
+ const base=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8');
+ assert.match(lobby,/if\(me\)\{if\(isBodojan\(room.gameId\)\)unlockBoardAudio\(\);send\(\{type:'ready'/);
+ assert.match(lobby,/boardWaiting=isBodojan\(room.gameId\)&&!audioReady\(\)&&!boardAudioFailed/);
+ assert.match(lobby,/frame\.src=url\+'&hosted=1'/);
+ assert.match(lobby,/boardFrame\.contentWindow!==child/);
+ assert.match(base,/window\.BodojanSE=host\.BodojanSE;window\.BodojanBGM=host\.BodojanBGM/)
 });

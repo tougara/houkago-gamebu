@@ -1723,7 +1723,7 @@ body[data-edition="classic"] .header-brand>b,body[data-edition="classic"] .panel
 .plus-online-notice{text-align:center;color:#b6f1ed}
 
 body.plus-booting #game{visibility:hidden;pointer-events:none}
-/* v0.51: shared result stages, with eight-tile 3/3/2 Plus groups. */
+/* v0.52: shared result stages, with eight-tile 3/3/2 Plus groups. */
 .winpanel .resulttiles{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,3fr) minmax(0,2fr);align-items:center;gap:clamp(2px,.8vmin,5px);width:100%;min-width:0}
 .winpanel .plus-result-group{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:1px;min-width:0}
 .winpanel .plus-result-group:last-child{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -1732,9 +1732,9 @@ body.plus-booting #game{visibility:hidden;pointer-events:none}
 .multiple-winners .winpanel .resulttiles .tile{max-width:min(64px,calc(30cqh*.72))}
 .multiple-winners .winpanel .plus-role-breakdown{font-size:clamp(8px,min(3.7cqw,8cqh),13px);line-height:1.12}
 @media (orientation:landscape){.multiple-winners .winpanel .resulttiles .tile{max-width:min(64px,calc(26cqh*.72))}}
-</style><link rel="stylesheet" href="./reference.css?v=047b"></head><body class="plus-booting"><div id="game"><header><div class="header-brand"><b><span data-game-title>ボド雀＋</span> <small style="font-size:10px;color:#aac1b9">v0.51</small></b><span id="round">対局準備</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay" class="hide"><div class="panel" id="panel"></div></div>
+</style><link rel="stylesheet" href="./reference.css?v=047b"></head><body class="plus-booting"><div id="game"><header><div class="header-brand"><b><span data-game-title>ボド雀＋</span> <small style="font-size:10px;color:#aac1b9">v0.52</small></b><span id="round">対局準備</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay" class="hide"><div class="panel" id="panel"></div></div>
 
-<script>window.bodojanAudioProfile="plus";</script><script src="./audio.js?v=047"></script><script src="./art.js?v=047"></script><script src="./selection.js?v=048"></script><script src="./reference.js?v=047"></script><script src="../result-flow.js?v=1"></script><script>
+<script>window.bodojanAudioProfile="plus";try{if(window.parent!==window&&new URLSearchParams(location.search).get('hosted')==='1'){const host=window.parent.attachPlusAudioHost?.(window);if(host){window.bodojanAudioHost=host;window.BodojanSE=host.BodojanSE;window.BodojanBGM=host.BodojanBGM;window.syncBodojanBGM=()=>host.syncBodojanBGM?.()}}}catch{}</script><script src="./audio.js?v=052"></script><script src="./art.js?v=047"></script><script src="./selection.js?v=048"></script><script src="./reference.js?v=047"></script><script src="../result-flow.js?v=1"></script><script>
 'use strict';
 const $=id=>document.getElementById(id),next=(i,n=S?.n||4)=>(i+n-1)%n,names=['あなた','CPU 1','CPU 2','CPU 3'];
 function shuffle(a,rng=Math.random){for(let i=a.length-1;i>0;i--){let j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -2261,9 +2261,10 @@ function startRound(round,scores,pot=0,continuation=null){
  syncViewportVars();if(!continuation){document.body.classList.add('plus-booting');showPlusIntro();warmOpeningCandidates()}else beginDeal()
 }
 let introAudioPlayed=false;
+function playIntroSE(){if(S?.phase==='intro'&&!introAudioPlayed&&(audio?.ready()||window.BodojanSE?.unlocking)){introAudioPlayed=true;audio.play('start')}}
 function showPlusIntro(){
  introAudioPlayed=false;
- const ref=S,token=serial;openDialog('<div class="introgrid" data-count="'+S.n+'">'+S.players.map((p,i)=>'<div class="introcard '+(i===0?'minecard':'')+'">'+avatar(avatarIds[i])+'<b>'+p.name+'<small>'+NAMES[avatarIds[i]]+(i===S.turn?'　親':'')+'</small></b></div>').join('')+'<div class="introtitle">勝負</div></div>','intro');if(audio?.ready()){introAudioPlayed=true;audio.play('start')}
+ const ref=S,token=serial;openDialog('<div class="introgrid" data-count="'+S.n+'">'+S.players.map((p,i)=>'<div class="introcard '+(i===0?'minecard':'')+'">'+avatar(avatarIds[i])+'<b>'+p.name+'<small>'+NAMES[avatarIds[i]]+(i===S.turn?'　親':'')+'</small></b></div>').join('')+'<div class="introtitle">勝負</div></div>','intro');playIntroSE()
  restartTimer=setTimeout(()=>{if(token===serial&&S===ref&&S.phase==='intro')finishPlusIntro()},2300)
 }
 function finishPlusIntro(){if(S?.phase!=='intro')return;clearTimeout(restartTimer);closeDialog();beginDeal()}
@@ -2395,7 +2396,7 @@ function openGameSettings(){if(presenting())return;openDialog('<div class="compa
 function openPlusAudio(){if(!audio)return;openDialog(audio.markup(),'plus-audio');audio.update()}
 function closePlusAudio(){openGameSettings()}
 function confirmExit(){openDialog('<h2>対局を終了する？</h2><p>現在の対局は保存されません。</p><button class="red" onclick="goHome()">タイトルへ戻る</button><button class="gold" onclick="closeDialog()">対局に戻る</button>')}
-function goHome(){serial++;clearTimeout(restartTimer);audio?.stop();stopClock();location.href='./?v=048'}
+function goHome(){serial++;clearTimeout(restartTimer);audio?.stop();stopClock();if(window.bodojanAudioHost){window.bodojanAudioHost.leavePlusHostedMatch(window);return}location.href='./?v=052'}
 // The original game's detail sheet: title/points, condition, completion
 // example, and a return button. In Plus the example uses the current
 // candidate search, including existing calls, rather than an unrelated hand.
@@ -2485,7 +2486,7 @@ window.addEventListener('resize',queueResize);window.visualViewport?.addEventLis
  // on browsers which require interaction after navigation.
 document.addEventListener('pointerdown',()=>audio?.gesture(),{once:true,capture:true});
 document.addEventListener('keydown',()=>audio?.gesture(),{once:true,capture:true});
-window.syncBodojanTitleEntryReady=()=>{if(S?.phase==='intro'&&audio?.ready()&&!introAudioPlayed){introAudioPlayed=true;audio.play('start')}};
+window.syncBodojanTitleEntryReady=playIntroSE;window.onBodojanAudioReady=playIntroSE;
 if(new URLSearchParams(location.search).get('online')!=='1')startRound(0);
 
-</script><script src="../../../online/config.js"></script><script src="./online.js?v=051"></script><script type="module" src="../game-audio.mjs?v=95"></script><script type="module" src="../bgm.mjs?v=93"></script></body></html>
+</script><script src="../../../online/config.js"></script><script src="./online.js?v=052"></script><script type="module" src="../game-audio.mjs?v=96"></script><script type="module" src="../bgm.mjs?v=94"></script></body></html>
