@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6eee5">
+<meta name="description" content="24問・64タイプ。雄大との相性を、やたらと細かく分析する娯楽診断。">
+<title>雄大との相性診断 ～あなたの深層心理、全部バレてます。～</title>
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css?v=1">
+<script defer src="./data.js?v=1"></script>
+<script defer src="./app.js?v=1"></script>
+</head>
+<body>
+<header class="masthead"><a class="brand" href="./" aria-label="雄大との相性診断 トップ"><span class="brand-mark" aria-hidden="true">Y<span>♡</span></span><span><b>YUDAI MATCH</b><small>相性分析研究室</small></span></a><span class="edition">64 TYPES <span>✦</span></span></header>
+<main id="app" tabindex="-1">
+  <section id="home" class="screen home">
+    <div class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow"><i></i> DEEP COMPATIBILITY TEST</span>
+        <div class="hero-number" aria-hidden="true">64</div>
+        <h1>雄大との<br><em>相性診断</em></h1>
+        <p class="subtitle">～あなたの深層心理、全部バレてます。～</p>
+        <p class="intro">何気ない日常から、心の奥の奥まで。<br>24問で、あなたと雄大の関係を<br class="only-mobile">徹底的に分析します。</p>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <span class="orbit orbit-1"></span><span class="orbit orbit-2"></span><span class="orbit orbit-3"></span>
+        <span class="art-plus p1">✦</span><span class="art-plus p2">✧</span><span class="art-plus p3">+</span><span class="art-plus p4">✦</span>
+        <div class="art-map"><span class="map-cross-x"></span><span class="map-cross-y"></span><span class="orb-dot d1"></span><span class="orb-dot d2"></span><span class="orb-dot d3"></span><span class="orb-dot d4"></span><span class="heart-callout">♡</span><span class="art-caption">PSYCHE<br>SCAN</span></div>
+      </div>
+    </div>
+    <div class="facts"><div><strong>24<small>問</small></strong><span>4ステージ</span></div><div><strong>64<small>種</small></strong><span>診断タイプ</span></div><div><strong>約3<small>分</small></strong><span>所要時間の目安</span></div></div>
+    <div class="home-bottom"><button class="primary big" id="start">診断をはじめる <span>→</span></button><p class="fineprint">※この診断は娯楽・ジョーク目的です。医学的・心理学的評価ではありません。回答はこの端末内だけで処理され、外部に送信されません。</p></div>
+  </section>
+  <section id="quiz" class="screen quiz" hidden aria-label="診断質問">
+    <div class="quiz-top"><div class="quiz-counter"><span>QUESTION</span> <strong id="q-num">01</strong><small>/ 24</small></div><span id="q-stage" class="stage-pill">日常編</span></div>
+    <div class="progress-track" role="progressbar" aria-label="回答進捗" aria-valuemin="0" aria-valuemax="24" aria-valuenow="0"><div id="progress"></div></div>
+    <div id="stage-steps" class="stage-steps" aria-label="診断ステージ"></div>
+    <div class="question-card">
+      <span class="section-kicker" id="q-kicker">FILE 01</span>
+      <h2 id="q-prompt" tabindex="-1"></h2>
+      <div id="options" class="options" role="group" aria-labelledby="q-prompt"></div>
+      <p class="quiz-hint">直感で、いちばん近いものを選んでね。</p>
+    </div>
+    <nav class="quiz-nav"><button class="secondary" id="back"><span>←</span> 戻る</button><button class="primary" id="next" disabled>次へ <span>→</span></button></nav>
+  </section>
+  <section id="loading" class="screen loading" hidden aria-live="polite">
+    <div class="scan-ring"><div></div><span>♡</span></div><span class="eyebrow">ANALYZING</span><h2>深層心理を分析中…</h2><p id="scan-message">回答から好意の痕跡を検出しています。</p><div class="scan-progress"><i></i></div>
+  </section>
+  <section id="result" class="screen result" hidden aria-label="診断結果">
+    <div id="result-content"></div>
+    <section class="result-actions panel">
+      <span class="section-kicker">SHARE YOUR TYPE</span><h2>この結果、共有する？</h2>
+      <p>タイプ名・グラフ・相性マップをまとめた結果カード。個別回答や深層心理の詳細は含みません。</p>
+      <div class="action-grid"><button class="primary" id="share">↗ 結果をシェア</button><button class="secondary" id="save">↓ 画像を保存</button><button class="secondary" id="copy">リンクをコピー</button></div>
+      <p id="share-status" role="status" class="share-status" aria-live="polite"></p>
+      <div class="restart-row"><button class="text-button" id="edit-answer">回答を修正する</button><button class="text-button" id="restart">もう一度診断する ↻</button></div>
+    </section>
+    <p class="result-disclaimer">これは娯楽・ジョークとして作られた診断です。結果や数値は架空の演出であり、実際の性格、心理状態、好意、将来を判定するものではありません。回答は外部へ送信されません。</p>
+  </section>
+  <section id="error" class="screen panel" hidden><h2>診断を読み込めませんでした。</h2><p>ページを再読み込みしてください。</p><button class="primary" id="reload">再読み込み</button></section>
+</main>
+<footer class="footer"><span>YUDAI MATCH <span>✦</span></span><span>ENTERTAINMENT TEST / 64 TYPES</span></footer>
+<noscript><p class="noscript">診断には JavaScript が必要です。</p></noscript>
+</body>
+</html>
