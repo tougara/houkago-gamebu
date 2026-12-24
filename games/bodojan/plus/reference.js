@@ -4,14 +4,14 @@
 const numbers=['1234567','一二三四五六七','①②③④⑤⑥⑦'];
 const roles=[
  ['基本の和了',1000,'面子（3枚の組）2組と雀頭（同じ牌2枚）1組。通常はこれだけで和了できます（ポン後の役必須設定を除く）。',[ [0,1,2],[7,7,7],[21,21] ],'base'],
- ['トイトイ',1000,'麻雀の対々和。同じ牌3枚の刻子が2組。数字牌・字牌どちらでも可。',[[0,0,0],[7,7,7],[21,21]],'1000'],
+ ['トイトイ',1000,'同じ牌3枚の刻子が2組。数字牌・字牌どちらでも可。',[[0,0,0],[7,7,7],[21,21]],'1000'],
  ['一色揃え',1500,'雀頭も含めて、8枚すべてが同じ数字色。字牌は含めない。',[[0,1,2],[3,4,5],[6,6]],'1500'],
- ['二色同順',1000,'異なる数字色で、同じ数字の並びの順子を2組。',[[1,2,3],[8,9,10],[21,21]],'1000'],
- ['二色同刻',1000,'異なる数字色で、同じ数字の刻子を2組。',[[1,1,1],[8,8,8],[21,21]],'1000'],
+ ['二色同順',1000,'異なる数字色で、同じ数字の並びの順子を2組。ボド雀＋独自の役（麻雀では三色同順）。',[[1,2,3],[8,9,10],[21,21]],'1000'],
+ ['二色同刻',1000,'異なる数字色で、同じ数字の刻子を2組。ボド雀＋独自の役（麻雀では三色同刻）。',[[1,1,1],[8,8,8],[21,21]],'1000'],
  ['タンヤオ(中の数字)',500,'雀頭も含めて、8枚すべてが2〜6の数字牌。',[[1,2,3],[10,11,12],[15,15]],'500'],
  ['キャラ刻子',500,'字牌（数字なしのキャラ牌）の刻子1組につき加点。2組なら＋1,000点。',[[21,21,21],[0,1,2],[7,7]],'500'],
- ['ホンイツ',1000,'麻雀の混一色。数字牌1色と字牌だけで和了。数字牌と字牌の両方を含み、数字牌だけの一色揃えとは重なりません。ポンしても成立。',[[0,1,2],[3,4,5],[21,21]],'1000'],
- ['イーペーコー',1000,'麻雀の一盃口。同じ数字色・同じ数字の順子を2組。ポンしていないときだけ成立。',[[1,2,3],[1,2,3],[21,21]],'1000'],
+ ['ホンイツ',1000,'数字牌1色と字牌だけで和了。数字牌と字牌の両方を含み、数字牌だけのチンイツとは重なりません。ポンしても成立。',[[0,1,2],[3,4,5],[21,21]],'1000'],
+ ['イーペーコー',1000,'同じ数字色・同じ数字の順子を2組。ポンしていないときだけ成立。',[[1,2,3],[1,2,3],[21,21]],'1000'],
  ['リーチ',1000,'ポンしていない状態であと1枚で和了できる形を残して宣言。1,000点を供託。',[[0,1,2],[7,8,9],[21,21]],'1000'],
  ['門前ツモ',500,'ポンせず、自分で引いた牌で和了。',[[0,1,2],[7,8,9],[21,21]],'500'],
  ['一発',500,'リーチ成立後、次の自分の打牌までにロン・ツモで和了。途中で誰かがポンすると一発は消えます。',[[0,1,2],[7,8,9],[21,21]],'500'],
@@ -23,7 +23,29 @@ const roles=[
 // Readings are display-only; score identifiers and table labels stay unchanged.
 const readings={'基本の和了':'キホンノホーラ','対々和':'トイトイホー','一色揃え':'イッショクゾロエ','二色同順':'ニショクドウジュン','二色同刻':'ニショクドウコウ','中の数字':'ナカノスウジ','キャラ刻子':'キャラコーツ','門前ツモ':'メンゼンツモ','混一色':'ホンイーソー','一盃口':'イーペーコー','一発':'イッパツ','海底':'ハイテイ','河底':'ホウテイ','裏ドラ':'ウラドラ'};
 function roleReading(name){return readings[String(name).replace(/×\d+$/,'')]||''}
-function roleNameMarkup(name){const reading=roleReading(name);return name+(reading?' <small class="plus-role-reading">'+reading+'</small>':'')}
+// The scoring keys remain stable across CPU/online and older saved rounds.
+// Long learning labels, short in-game labels and formal names share one source.
+const roleAliases={'中の数字':'タンヤオ(中の数字)','対々和':'トイトイ','混一色':'ホンイツ','一盃口':'イーペーコー'};
+const rolePresentation={
+ 'タンヤオ(中の数字)':['タンヤオ(中の数字)','タンヤオ','断么九'],
+ 'トイトイ':['トイトイ','トイトイ','対々和'],
+ 'ホンイツ':['ホンイツ','ホンイツ','混一色'],
+ 'イーペーコー':['イーペーコー','イーペーコー','一盃口'],
+ '一色揃え':['チンイツ(一色揃え)','チンイツ','清一色'],
+ '海底':['ハイテイ(最後のツモ)','ハイテイ','海底摸月'],
+ '河底':['ホウテイ(最後のロン)','ホウテイ','河底撈魚']
+};
+function roleParts(name){
+ const raw=String(name),suffix=raw.match(/×\d+$/)?.[0]||'',base=suffix?raw.slice(0,-suffix.length):raw,key=Object.prototype.hasOwnProperty.call(roleAliases,base)?roleAliases[base]:base;
+ return {key,suffix,presentation:Object.prototype.hasOwnProperty.call(rolePresentation,key)?rolePresentation[key]:null}
+}
+function roleKey(name){const {key,suffix}=roleParts(name);return key+suffix}
+function roleLabel(name,compact=false){const {key,suffix,presentation}=roleParts(name);return (presentation?.[compact?1:0]||key)+suffix}
+function roleResultReading(name){const {presentation}=roleParts(name);return presentation?presentation[0].slice(presentation[1].length):roleReading(roleKey(name))}
+function roleNameMarkup(name){
+ const {presentation}=roleParts(name),reading=presentation?.[2]||roleReading(roleKey(name));
+ return roleLabel(name)+(reading?' <small class="plus-role-reading">'+reading+'</small>':'')
+}
 const examples=roles.slice(0,9).map(r=>r[3]);
 const ruleTabs=[['play','遊び方'],['roles','役・ドラ'],['reach','リーチ'],['points','得点・進行']];
 const roleTabs=[['all','すべて'],['base','基本'],['1500','＋1,500点'],['1000','＋1,000点'],['500','＋500点'],['dora','ドラ・裏ドラ']];
@@ -54,13 +76,13 @@ function rules(picks,tab='play',settings={}){
  card('1　牌を引く（ツモ）','<p>最初の手牌は7枚。自分の番で1枚引いて8枚になります。</p><div class="pr-equation">7枚 ＋ 1枚 ＝ 8枚</div>'+flat([0,1,2,7,8,9,21,21],picks)),
  card('2　いらない牌を捨てる','<p>牌を2回タップ、または上へスワイプして1枚捨てます。ポンした組も含めて7枚の状態に戻り、次の人の番になります。</p>'),
  card('3　ポンする','<p>他の人が捨てた牌と同じ牌を手元に2枚持っているとき、ポンして刻子を作れます。ポンしたら1枚捨てます。組にした牌は変更できません。</p>'+grouped([[21,21,21]],picks,-1,true)+'<p>ポンは最大2組。ポンするとリーチ・門前ツモはできません。役が不要な設定では形だけで和了できます。ロンが優先されます。最後の捨て牌はポンできません。チー・カンはありません。</p>'),
- card('4　和了する','<div class="pr-pair"><div><b>ツモ</b><p>自分で引いて完成</p></div><div><b>ロン</b><p>他の人が捨てた牌で完成</p></div></div><p>通常はポンしていても形がそろえば和了できます。対局設定の「ポン後の役」を必須にすると、ポン後はトイトイ・ホンイツ・タンヤオ(中の数字)・キャラ刻子などの加点役が必要です。最後の牌の海底・河底も役になります。ドラ・裏ドラは役ではありません。ポンしていない手は従来どおりです。対局終了時に点数が最も高い人の勝ちです。</p>')
+ card('4　和了する','<div class="pr-pair"><div><b>ツモ</b><p>自分で引いて完成</p></div><div><b>ロン</b><p>他の人が捨てた牌で完成</p></div></div><p>通常はポンしていても形がそろえば和了できます。対局設定の「ポン後の役」を必須にすると、ポン後はトイトイ・ホンイツ・タンヤオ(中の数字)・キャラ刻子などの加点役が必要です。最後の牌のハイテイ・ホウテイも役になります。ドラ・裏ドラは役ではありません。ポンしていない手は従来どおりです。対局終了時に点数が最も高い人の勝ちです。</p>')
  ].join('');
  if(tab==='roles')content=[
  card('牌の種類','<p>数字牌は3色・各1〜7、字牌は'+(picks.length-3)+'種類。'+(picks.length+18)+'種類が各4枚、合計'+((picks.length+18)*4)+'枚です。背景色が違う数字牌は別の種類です。字牌は連続した組（順子）にできません。</p>'+flat([0,7,14,...Array.from({length:picks.length-3},(_,i)=>21+i)],picks)+action('inventory','牌一覧・枚数を確認')),
- card('役を組み合わせる','<p>和了の基本点は1,000点。ポン後の役必須設定では、この基本点とドラだけでは和了できません。トイトイ、ホンイツ、イーペーコーなど、成立した役の点数を加算します。海底・河底はポンしていても有効な役です。複数役が重なることもあります。</p>'+grouped([[1,2,3],[8,9,10],[15,15]],picks)+'<p>役候補をタップすると、狙っている完成例を確認できます。</p>'+action('roles','役一覧を見る','all')),
+ card('役を組み合わせる','<p>和了の基本点は1,000点。ポン後の役必須設定では、この基本点とドラだけでは和了できません。トイトイ、ホンイツ、イーペーコーなど、成立した役の点数を加算します。ハイテイ・ホウテイはポンしていても有効な役です。複数役が重なることもあります。</p>'+grouped([[1,2,3],[8,9,10],[15,15]],picks)+'<p>役候補をタップすると、狙っている完成例を確認できます。</p>'+action('roles','役一覧を見る','all')),
  card('ドラ・裏ドラ','<p>毎局、ドラ牌と裏ドラ牌を山から1枚ずつ取り分けます。表示されたドラ牌と同じ牌1枚につき＋300点。裏ドラ牌はリーチして和了した人だけに公開され、同じ牌1枚につき別に＋300点。ドラ・裏ドラは役ではありません。</p>'+flat([21],picks,21)),
- card('最後の牌で和了','<p>山の最後の1枚をツモで和了すると海底（ハイテイ）、山が空になったあとの最後の捨て牌をロンで和了すると河底（ホウテイ）。どちらも＋500点で、ポン後の役必須設定でも有効です。最後の捨て牌はポンできません。</p>')
+ card('最後の牌で和了','<p>山の最後の1枚をツモで和了するとハイテイ(最後のツモ)、山が空になったあとの最後の捨て牌をロンで和了するとホウテイ(最後のロン)。どちらも＋500点で、ポン後の役必須設定でも有効です。最後の捨て牌はポンできません。</p>')
  ].join('');
  if(tab==='reach')content=[
  card('リーチ','<p>ポンせず、あと1枚で和了できる形（テンパイ）を残して宣言します。持ち点が1,000点以上、山の残りが4枚以上必要です。1,000点を卓に預け（供託）、以降は引いた牌を捨てます。和了時は＋1,000点。リーチ成立後、次の自分の打牌までに和了すると一発（＋500点）。途中のポンで一発は消えます。リーチ和了時は裏ドラも公開されます。</p>'+flat([0,1,2,7,8,9,21],picks)+'<div class="pr-equation">あと1枚：字牌A</div>'+flat([21],picks)),
@@ -89,5 +111,5 @@ function updateTab(root,page,html){
  if(!next||!active)return false;
  scroll.innerHTML=next.innerHTML;current.querySelectorAll('[data-pr-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.prTab===active.dataset.prTab)));scroll.scrollTop=0;return true;
 }
-window.PlusReference={roles,examples,roleReading,roleNameMarkup,themeOptions,tile,grouped,roleList,rules,inventory,themes,updateTab};
+window.PlusReference={roles,examples,roleReading,roleKey,roleLabel,roleResultReading,roleNameMarkup,themeOptions,tile,grouped,roleList,rules,inventory,themes,updateTab};
 })();

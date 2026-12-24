@@ -1296,7 +1296,7 @@ body[data-edition="classic"] .inventory-group{background:#2b424c;border-color:#7
 #plane .river .tile.win-tile .river-face{outline:2px solid #fff0b0;box-shadow:0 0 12px #ffdc72}
 
 
-/* v0.65: fixed side-hand lanes. They reserve the full tipped tile footprint
+/* v0.66: fixed side-hand lanes. They reserve the full tipped tile footprint
    and never depend on the current hand count or on the river rows. */
 #plane{--side-rail-pad:3px;--side-rail-inset:calc(var(--side-rail-pad) + var(--stand-size,18px)*.215)}
 #plane #backs-left{left:var(--side-rail-inset);top:50%}
@@ -1346,7 +1346,7 @@ body[data-edition="classic"] .inventory-group{background:#2b424c;border-color:#7
 .online-lobby .online-settings-card{border:1px solid #637f76;border-radius:8px;padding:6px;background:#253d3a}
 .online-lobby .online-settings-card>b{color:#ffe2a0;display:block;margin-bottom:4px}
 
-/* v0.65: preserve the v0.65 table height and two-button control row.
+/* v0.66: preserve the v0.66 table height and two-button control row.
    Extra action content must fit existing HUD slots; never enlarge the bottom
    grid track to make room for controls. */
 #actions{display:grid;grid-template-rows:minmax(0,1fr) auto;align-items:stretch;align-content:stretch;justify-content:stretch;gap:3px;padding:0;min-height:0;overflow:hidden}
@@ -1874,7 +1874,7 @@ document.addEventListener('click',e=>{
   lastTitleTap=null;e.preventDefault?.();
   if(classicEdition&&modal==='home'&&!S&&$('panel').dataset.view==='home'){
    try{sessionStorage.setItem('bodojan.titleCycleDraft',JSON.stringify({match:captureHomeDraft(),cpu:cpuAvatarChoices}));}catch{}
-   if(window.bodojanSeries?.open('./plus/?v=065','title-plus'))return;location.href='./plus/?v=065';return;
+   if(window.bodojanSeries?.open('./plus/?v=066','title-plus'))return;location.href='./plus/?v=066';return;
   }
   togglePresentation();if(modal==='home'||modal==='online-setup')playTitleVoice()
  }
@@ -2784,7 +2784,7 @@ if(roleTestParams.get('online')!=='1'&&!roleTestMode&&!layoutMode&&window.Bodoja
   classicEdition=false;lastTitleTap=null;refreshPresentation();home();if(draft?.match)restoreHomeDraft(draft.match);
   window.BodojanSE?.setCV?.(cv);saveAudioSettings()
  }});
- BodojanSeriesBridge.prefetch(['./plus/?v=065&seriesHosted=1','./plus/art.js?v=047','./plus/audio.js?v=061'])
+ BodojanSeriesBridge.prefetch(['./plus/?v=066&seriesHosted=1','./plus/art.js?v=047','./plus/audio.js?v=061'])
 }
 
 </script><script src="../../online/config.js"></script><script src="online-mode.js?v=103"></script><script type="module" src="game-audio.mjs?v=101"></script><script type="module" src="bgm.mjs?v=95"></script></body></html>

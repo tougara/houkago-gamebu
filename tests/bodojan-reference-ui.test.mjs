@@ -49,5 +49,22 @@ test('Plus role readings are display-only and support repeated roles',()=>{
  assert.match(r.rules([0,1,2,3,4,5,6],'roles'),/ドラ・裏ドラは役ではありません/);
  assert.match(r.roleList([0,1,2,3,4,5,6],'dora'),/裏ドラ/);
  assert.match(r.roleList([0,1,2,3,4,5,6],'all'),/トイトイ/);
- assert.match(file('plus/play.html'),/PlusReference\.roleReading\(plusRoleDisplayName\(name\)\)/);
+ assert.match(file('plus/play.html'),/PlusReference\.roleResultReading\(name\)/);
+});
+
+test('role presentation keeps long list labels, formal kanji and compact table names without changing scoring keys',()=>{
+ const ctx=vm.createContext({window:{}});vm.runInContext(file('plus/art.js')+file('plus/reference.js'),ctx);
+ const r=ctx.window.PlusReference;
+ for(const [key,full,short,formal] of [
+  ['一色揃え','チンイツ(一色揃え)','チンイツ','清一色'],
+  ['海底','ハイテイ(最後のツモ)','ハイテイ','海底摸月'],
+  ['河底','ホウテイ(最後のロン)','ホウテイ','河底撈魚'],
+  ['タンヤオ(中の数字)','タンヤオ(中の数字)','タンヤオ','断么九'],
+  ['トイトイ','トイトイ','トイトイ','対々和'],
+  ['ホンイツ','ホンイツ','ホンイツ','混一色'],
+  ['イーペーコー','イーペーコー','イーペーコー','一盃口']
+ ]){assert.equal(r.roleLabel(key),full);assert.equal(r.roleLabel(key,true),short);assert(r.roleNameMarkup(key).includes(formal));assert.equal(r.roleResultReading(key),full.slice(short.length));assert(r.roles.some(row=>row[0]===key))}
+ assert.equal(r.roleKey('対々和'),'トイトイ');assert.equal(r.roleLabel('キャラ刻子×2',true),'キャラ刻子×2');
+ assert.equal(r.roleResultReading('キャラ刻子×2'),'キャラコーツ');
+ assert.match(file('plus/play.html'),/PlusReference\.roleLabel\(r.name,true\)/);
 });
