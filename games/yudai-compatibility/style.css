@@ -293,3 +293,20 @@ body{overflow-wrap:anywhere;line-break:strict}
 .result-actions .action-grid button{white-space:normal;line-height:1.35}
 .adult-context{font-size:11px;color:var(--muted);line-height:1.45;margin:4px 0 0}
 @media(orientation:landscape) and (max-height:500px){.question-card:has(.adult-context:not([hidden])) #q-kicker{display:inline}.adult-context:not([hidden]){display:inline;margin:0 0 0 10px}.question-card:has(.adult-context:not([hidden])){padding-top:6px;padding-bottom:6px}.question-card:has(.adult-context:not([hidden])) .quiz-hint{display:none}}
+
+/* Answer-derived relationship preferences, on the detailed result only. */
+.relationship-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px;align-items:start}
+.relationship-column{min-width:0;background:#f7ece5;border:1px solid #e4d2c5;border-radius:14px;padding:14px}
+.relationship-column.wanted{background:#edf1e8;border-color:#d2dfd2}
+.relationship-label{display:block;font-size:11px;font-weight:800;color:var(--accent);letter-spacing:.05em}
+.relationship-column.wanted .relationship-label{color:#466b5b}
+.relationship-column h3{font-size:17px;line-height:1.45;margin:4px 0 12px;overflow-wrap:anywhere}
+.relationship-list{display:grid;gap:8px}
+.relationship-item{background:var(--white);border-radius:10px;padding:11px;min-width:0}
+.relationship-item-title{display:flex;align-items:flex-start;gap:7px}
+.relationship-index{font-size:11px;font-weight:900;flex:none;color:var(--accent);padding-top:2px}
+.relationship-column.wanted .relationship-index{color:#466b5b}
+.relationship-item h4{font-size:14px;line-height:1.5;margin:0;color:var(--ink);overflow-wrap:anywhere}
+.relationship-item p{font-size:13px;line-height:1.65;margin:6px 0;color:#394d42}
+.relationship-item small{font-size:10px;color:var(--muted)}
+@media(max-width:620px){.relationship-columns{grid-template-columns:1fr;gap:10px}.relationship-column{padding:11px}.relationship-item{padding:10px}}

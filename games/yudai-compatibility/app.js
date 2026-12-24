@@ -32,6 +32,209 @@ function validateData(data){
  if(keys.size!==64||new Set(data.profiles.map(p=>p.group)).size!==8)throw Error('Missing profile');
  return data;
 }
+// Each text corresponds to a particular chosen answer in the unchanged v3 question order.
+// They describe plausible preferences, not factual claims about Yudai or consent.
+const RELATIONSHIP_INSIGHTS={
+ "liked": [
+  [
+   4,
+   [
+    [
+     "何気なく覚えていてくれるところ",
+     "好きな飲み物を覚えていてくれるような、小さな記憶の積み重ね。派手なサプライズより、普段の自分を見てくれていることが心に残るタイプ。"
+    ],
+    [
+     "恩着せがましくない優しさ",
+     "自然な気遣いと、お互いに無理なく返せる関係が魅力。特別扱いより、気楽に助け合えるところに好感を持ちやすそう。"
+    ],
+    [
+     "自分だけの好みを大切にしてくれるところ",
+     "好みを覚えていてくれる瞬間に弱いかも。大げさな褒め言葉よりも「ちゃんと知ってくれている」と感じられる行動が響くタイプ。"
+    ],
+    [
+     "気を張らずにいられるところ",
+     "好意を大きく表現しなくても成り立つ空気感が魅力。素っ気ない返事でも自然に話せるような、気まずくならない優しさに惹かれやすそう。"
+    ]
+   ]
+  ],
+  [
+   7,
+   [
+    [
+     "周りを自然に巻き込める明るさ",
+     "他の人と楽しそうに話している姿を見て、自分も会話に入りたくなる回答。誰かと笑い合える空気の作り方が魅力に映りやすそう。"
+    ],
+    [
+     "お互いの交友関係を大切にできるところ",
+     "仲間と楽しむ自由はお互いにあっていい。いつも同じ相手と行動しなくても続く、のびのびした関係に好感を持ちやすそう。"
+    ],
+    [
+     "声をかけたくなる親しみやすさ",
+     "後で話したいと思えるという回答。グループのにぎやかさの中でも、自分から話題を持っていける気さくさが魅力になりそう。"
+    ],
+    [
+     "みんなと過ごす時の自然な笑顔",
+     "少し寂しくなっても相手の楽しさを大切にする人。自分との時間だけでなく、他の人との自然な笑顔にも魅力を感じるという読み方。"
+    ]
+   ]
+  ],
+  [
+   11,
+   [
+    [
+     "不意にくれる温かい言葉",
+     "『一緒にいると落ち着く』のような、飾らない一言がじわじわ効くタイプ。照れくさくても、その何気ない言葉が印象に残りやすそう。"
+    ],
+    [
+     "対等に、気楽に話せるところ",
+     "質問攻めや大げさな演出は必要なし。普段通りに話せて、落ち着いて気持ちを返せる自然さが魅力になりそう。"
+    ],
+    [
+     "嬉しい気持ちをまっすぐ伝えてくれるところ",
+     "自分の存在を喜んでくれる言葉が響くタイプ。楽しい時間をこれからも続けたいと思える、明るく素直な反応に好感を持ちやすそう。"
+    ],
+    [
+     "距離感を決めつけない落ち着き",
+     "温かい言葉は嬉しくても、自分の気持ちは別に考えたい人。相手に結論を急かされず、自由に関係を続けられる安心感を大切にしそう。"
+    ]
+   ]
+  ],
+  [
+   17,
+   [
+    [
+     "尊敬できる言動や積み重ね",
+     "具体的な感謝が浮かぶ人は、見た目やノリだけでなく、実際に助かったことや尊敬できる言動に価値を感じやすい。"
+    ],
+    [
+     "会いたくなるような存在感",
+     "照れくさい気持ちまで浮かぶのは、一緒にいる時間が印象に残りやすい回答。離れている時にも気にかけたくなる、安心感や楽しさが魅力かも。"
+    ],
+    [
+     "本音を無理に聞き出さないところ",
+     "言う必要がないことは言わなくてもいい。沈黙や自分のペースを尊重してくれる相手には、信頼や居心地のよさを感じやすそう。"
+    ],
+    [
+     "一緒に新しい思い出を作れそうなところ",
+     "今ある関係だけでなく、これから何を楽しめるかを想像しやすい人。二人でいろいろな体験を共有できる可能性が魅力になりそう。"
+    ]
+   ]
+  ]
+ ],
+ "wanted": [
+  [
+   5,
+   [
+    [
+     "いつもの仲間と一緒に遊びたい",
+     "気軽にボドゲやゲームに誘ってほしい。二人きりにこだわるより、みんなで笑える時間を続けたい傾向。"
+    ],
+    [
+     "たまには二人で出かけたい",
+     "普段と違う場所へのお誘いが嬉しそう。気になるお店や景色を、一緒に見つける時間を過ごしてみたいタイプ。"
+    ],
+    [
+     "二人で相談して予定を決めたい",
+     "行き先を一方的に決めるより、何をしたいか聞いてほしい。お互いの好きなことを組み合わせた計画が心地よさそう。"
+    ],
+    [
+     "ゆっくり話せる時間がほしい",
+     "特別なイベントを詰め込むより、落ち着いて話せる場所に誘ってほしいかも。自分の希望も無理なく伝えられる関係が理想。"
+    ]
+   ]
+  ],
+  [
+   8,
+   [
+    [
+     "無理なく、お互いの生活を楽しみたい",
+     "連絡の頻度を義務にせず、忙しい時には待ってほしい。話せる時に自然に話せる関係を大切にしたい傾向。"
+    ],
+    [
+     "ときどき自分から連絡してほしい",
+     "少し間が空いたら、軽く近況を聞いてくれると嬉しそう。急かさない程度に、また話すきっかけを作ってほしいタイプ。"
+    ],
+    [
+     "返事を急かさず、気軽に声をかけてほしい",
+     "『最近どう？』くらいの自然な連絡が合いそう。頻度より、お互いの都合を尊重していることが大切。"
+    ],
+    [
+     "忙しい時でも、ひとこと知らせてほしい",
+     "事情が分かるだけでも安心できるタイプ。無理な返信を求めるより、落ち着いた時にまた話せると嬉しそう。"
+    ]
+   ]
+  ],
+  [
+   13,
+   [
+    [
+     "話せるところまで、そっと聞いてほしい",
+     "弱っている時は、解決策を押しつけるより、言える範囲の本音を聞いてもらいたい。安心して話せる相手が心強そう。"
+    ],
+    [
+     "ひとりの時間を尊重してほしい",
+     "つらい時でもすぐ話せるとは限らない。自分から話したくなるまで待ってくれる気遣いを求めていそう。"
+    ],
+    [
+     "大丈夫？ と気づいてほしい",
+     "無理に元気づけるより、自然に気づき、話を聞く準備をしてくれることが嬉しそう。安心できれば自分から少しずつ話せるタイプ。"
+    ],
+    [
+     "気づいても、踏み込みすぎないでほしい",
+     "強がってしまう時にも、無理に事情を聞かず普段通りに接してほしい。そっとそばにいるような気遣いが心地よさそう。"
+    ]
+   ]
+  ],
+  [
+   16,
+   [
+    [
+     "特別な関係について自然に話してほしい",
+     "友達以上も選択肢に入る回答。冗談や曖昧な態度だけでなく、双方の希望が合うかをゆっくり話せると安心しそう。"
+    ],
+    [
+     "今の友人関係を大切にしてほしい",
+     "恋愛へ進むことより、気楽に付き合える友人でいてほしいという希望。今の関係を無理に変える必要はない。"
+    ],
+    [
+     "結論を急がず、今の関係を楽しんでほしい",
+     "自分でも気持ちを整理している最中かも。答えを迫らず、過ごす時間の中で考えられる余裕が大切。"
+    ],
+    [
+     "お互いの希望を言葉にしてほしい",
+     "今後どうしたいか、勝手に決めずに相談してほしい人。どんな関係を選ぶにしても、双方の希望を確かめられることが理想。"
+    ]
+   ]
+  ],
+  [
+   23,
+   [
+    [
+     "今の距離と自分の自由を守ってほしい",
+     "親密さを増やすことは求めていない回答。心地よい関係を続けるため、恋愛や触れ合いを前提にせず接してほしいタイプ。"
+    ],
+    [
+     "気持ちや温かさを素直に分かち合いたい",
+     "二人が同じ気持ちの時に、飾らず親しさを表現できる関係を望む回答。互いに心地よいと感じる範囲で、自然な時間を楽しみたい。"
+    ],
+    [
+     "自分たちの心地よい距離を相談したい",
+     "雰囲気だけで進めるより、何が心地よいか言葉で確かめてほしい。違う気持ちも素直に伝えられる関係が理想。"
+    ],
+    [
+     "安心できる時間を少しずつ重ねたい",
+     "一緒にいるからといって答えを急ぐ必要はなし。落ち着ける時間を大事にし、自分のペースで距離を決めたいタイプ。"
+    ]
+   ]
+  ]
+ ]
+};
+function relationshipInsights(answers){
+ return Object.fromEntries(Object.entries(RELATIONSHIP_INSIGHTS).map(([key,entries])=>[key,entries.map(([i,options])=>{
+  const [title,body]=options[answers[i]];
+  return {i,title,body};
+ })]));
+}
 function calculate(data,answers){
  if(!Array.isArray(answers)||answers.length!==data.questions.length||answers.some((v,i)=>!Number.isInteger(v)||v<0||v>=data.questions[i].options.length))throw Error('Incomplete answers');
  const picked=data.questions.map((q,i)=>q.options[answers[i]]);
@@ -68,7 +271,7 @@ function calculate(data,answers){
   const i=picked.reduce((best,o,i)=>reasonStrength(o,i)>reasonStrength(picked[best],best)?i:best,0);
   return [k,{q:data.questions[i],o:picked[i],i}];
  }));
- return {...motives,motives,motiveRemarks,x,y,xPct,yPct,axes:{x:xPct,y:yPct,gridX:x,gridY:y},profile,metrics,liking,love:liking,compatibility,bars,remarks,quad:quadFor(x,y),typeNo:keyFor(x,y)+1};
+ return {...motives,motives,motiveRemarks,relationshipInsights:relationshipInsights(answers),x,y,xPct,yPct,axes:{x:xPct,y:yPct,gridX:x,gridY:y},profile,metrics,liking,love:liking,compatibility,bars,remarks,quad:quadFor(x,y),typeNo:keyFor(x,y)+1};
 }
 function crc8(bytes){
  let crc=0;for(const byte of bytes){crc^=byte;for(let bit=0;bit<8;bit++)crc=((crc&128)?(crc<<1)^7:crc<<1)&255}return crc;
@@ -202,6 +405,11 @@ function motivesMarkup(r){
  return '<article class="motive-item"><div class="motive-header"><h3>'+esc(label)+'</h3><strong>'+score+'%</strong></div><p class="motive-desc">'+esc(desc)+'</p><div class="bar-track" aria-hidden="true"><div class="bar-fill" style="--score:'+score+'"></div></div><p class="motive-reading">'+esc(score>=70?'この傾向が強く出た回答パターンです。':score>=45?'この傾向もほどよく見られる回答パターンです。':'この傾向に慎重な、あるいは優先しない回答パターンです。')+'</p>'+(body?'<p>'+esc(body)+'</p>':'')+(remark?'<div class="motive-source"><small>この傾向に関係した回答 ／ Q'+pad(remark.i+1)+'</small><p>'+esc(remark.o.text)+'</p></div>':'')+'</article>';
  }).join('')+'</div><p class="adult-note">友人としての気持ち、恋愛への関心、親密さの好みは別々のものです。距離を置く・拒否する・関心が薄いことも自然です。実際の好意や同意はこの診断から判断できません。この項目は共有画像・共有テキストに含まれません。</p></section>';
 }
+function relationshipMarkup(r){
+ if(!r.relationshipInsights)return '';
+ const groups=[['liked','魅力を感じるポイント',named('雄大のどんなところが好き？')],['wanted','理想の関わり方',named('雄大にどうしてほしい？')]];
+ return '<section class="result-block panel relationship-insights"><span class="section-kicker">YOUR WISHES &amp; ATTRACTION</span><h2>'+namedEsc('雄大への気持ちを深掘り')+'</h2><p class="chart-desc">選んだ回答から考えられる、魅力を感じやすい場面と理想の関係を具体的に解釈しました（娯楽診断）。本人の気持ちや相手の性格を断定するものではありません。</p><div class="relationship-columns">'+groups.map(([k,label,title])=>'<section class="relationship-column '+k+'"><span class="relationship-label">'+esc(label)+'</span><h3>'+esc(title)+'</h3><div class="relationship-list">'+r.relationshipInsights[k].map((item,i)=>'<article class="relationship-item"><div class="relationship-item-title"><span class="relationship-index">'+pad(i+1)+'</span><h4>'+esc(item.title)+'</h4></div><p>'+esc(item.body)+'</p><small>関連する回答：Q'+pad(item.i+1)+'</small></article>').join('')+'</div></section>').join('')+'</div></section>';
+}
 function renderResult(){
  if(!res)return;
  const r=res,p=r.profile;
@@ -213,6 +421,7 @@ function renderResult(){
  '<section class="result-hero"><div class="report-line"><span class="type-id">TYPE '+pad(r.typeNo)+' / 64</span><span class="group-pill">'+esc(p.group)+'</span></div><span class="section-kicker">YOUR COMPATIBILITY REPORT</span><h1>'+esc(p.name)+'</h1><blockquote>「'+esc(clean(p.quote).replace(/^「|」$/g,''))+'」</blockquote><p class="summary">'+esc(p.summary)+'</p></section>'+
  '<div class="scores-grid">'+scoreRing(named('雄大好き度'),r.liking,'※高めに出るネタ仕様','#af594c')+scoreRing(named('雄大との相性度'),r.compatibility,'※架空の相性指標','#54796a')+'</div>'+
  '<div class="chart-grid">'+mapMarkup(r)+radarMarkup(r)+'</div>'+
+ relationshipMarkup(r)+
  '<section class="result-block panel"><span class="section-kicker">TYPE PROXIMITY / 8 GROUPS</span><h2>8系統への近さ</h2><p class="chart-desc">十字マップ上の各系統との近さ。合計100%になる割合ではありません。</p><div class="group-bars">'+r.bars.map(b=>'<div class="bar-row'+(b.current?' current':'')+'"><span class="bar-label">'+esc(b.group)+'</span><div class="bar-track" aria-hidden="true"><div class="bar-fill" style="--score:'+b.value+'"></div></div><strong>'+b.value+'%</strong></div>').join('')+'</div></section>'+
  '<section class="result-block panel"><span class="section-kicker">YOUR KEYWORDS</span><h2>あなたを構成する'+tagSet.length+'つの特徴</h2><div class="tags">'+tagSet.map(t=>'<span class="tag">#'+esc(clean(t).replace(/^#/,'') )+'</span>').join('')+'</div></section>'+
  '<section class="result-block panel"><span class="section-kicker">DEEP PROFILE</span><h2>徹底分析レポート</h2><p>'+namedEsc('架空の分析員が、あなたの回答をこれでもかと雄大寄りに解釈しました。')+'</p><div class="detail-grid">'+details.map(([title,body])=>'<article><h3>'+esc(title)+'</h3><p>'+esc(body)+'</p></article>').join('')+'</div><div class="verdict"><h3>研究員からの最終結論（冗談）</h3><p>'+esc(p.verdict)+'</p></div></section>'+

@@ -89,3 +89,29 @@ test('six adult relationship questions use gentler scenarios without changing ol
  const html=readFileSync(new URL('index.html',root),'utf8');
  assert.match(html,/成人同士を想定した恋愛や親密な距離感の質問/);
 });
+
+test('relationship preferences reflect the selected answers, respect boundaries and preserve code version',()=>{
+ const base=Array(24).fill(0);
+ const baseline=engine.calculate(d,base);
+ const seen=new Set();
+ assert.equal(baseline.relationshipInsights.liked.length,4);
+ assert.equal(baseline.relationshipInsights.wanted.length,5);
+ for(const [key,n] of [['liked',4],['wanted',5]]){
+  for(let k=0;k<n;k++){
+   const item=baseline.relationshipInsights[key][k];
+   assert(!seen.has(item.i));seen.add(item.i);
+   const titles=new Set(),bodies=new Set();
+   for(let v=0;v<4;v++){
+    const a=base.slice();a[item.i]=v;
+    const r=engine.calculate(d,a);
+    titles.add(r.relationshipInsights[key][k].title);bodies.add(r.relationshipInsights[key][k].body);
+    assert.match(engine.encodeAnswers(a),/^YQ3-/);
+   }
+   assert.equal(titles.size,4);assert.equal(bodies.size,4);
+  }
+ }
+ const a=base.slice();a[16]=1;a[23]=0;
+ const r=engine.calculate(d,a);
+ assert.match(r.relationshipInsights.wanted.find(v=>v.i===16).body,/友人/);
+ assert.match(r.relationshipInsights.wanted.find(v=>v.i===23).body,/親密さを増やすことは求めていない/);
+});
