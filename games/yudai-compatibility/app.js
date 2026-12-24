@@ -218,7 +218,7 @@ function renderResult(){
  motivesMarkup(r)+
 
  '<section class="result-block panel"><span class="section-kicker">ANSWER NOTES / PRIVATE</span><h2>回答から読み取った一言</h2><p>各ステージから選んだ個別コメント。ここは共有カードには含まれません。</p><div class="about-answers">'+r.remarks.map(v=>'<article class="answer-remark"><small>'+esc(v.q.stage)+' ／ Q'+pad(v.i+1)+' '+esc(v.q.prompt)+'</small><p>'+esc(v.o.analysis)+'</p></article>').join('')+'</div></section>';
- $('share-status').textContent='';$('include-answer-code').checked=false;
+ $('share-status').textContent='';
 }
 function chooseFont(size,weight=700){
  return weight+' '+size+'px "Hiragino Sans","Yu Gothic",Meiryo,"Noto Sans CJK JP",sans-serif';
@@ -290,7 +290,7 @@ function renderShareCanvas(r,answerCode=null){
 }
 function prepareShare(){
  shareBlob=null;
- const code=$('include-answer-code').checked?encodeAnswers(answers):null;
+ const code=encodeAnswers(answers);
  const pending=new Promise((resolve,reject)=>{
   try{const cv=renderShareCanvas(res,code);cv.toBlob(blob=>blob?resolve(blob):reject(Error('画像の生成に失敗しました')),'image/png')}catch(e){reject(e)}
  }).then(b=>{if(sharePromise===pending)shareBlob=b;return b}).catch(e=>{console.warn(e);return null});
@@ -327,7 +327,7 @@ try{
  rawData=validateData(global.YUDAI_QUIZ_DATA);data=rawData;
  $('start').onclick=start;$('name-form').onsubmit=enterName;$('nickname').oninput=e=>{const el=$('nickname');el.setCustomValidity('');if(!e.isComposing&&Array.from(el.value).length>16)el.value=Array.from(el.value).slice(0,16).join('');};$('name-back').onclick=()=>show('home');$('back').onclick=back;$('next').onclick=advance;
  $('restart').onclick=start;$('edit-answer').onclick=()=>{analyzing++;current=data.questions.length-1;show('quiz',false);renderQuestion();};
- $('share').onclick=share;$('include-answer-code').onchange=()=>{if(res&&screen==='result'){status('');prepareShare()}};
+ $('share').onclick=share;
  $('save').onclick=async()=>{const pending=sharePromise,blob=shareBlob||await pending;if(pending!==sharePromise||screen!=='result')return;status(download(blob)?'結果画像を保存しました。':'画像の保存に失敗しました。')};
  $('copy').onclick=async()=>{status(await copyLink()?'診断リンクをコピーしました。':'コピーできませんでした：'+quizURL())};
  doc.addEventListener('keydown',e=>{
