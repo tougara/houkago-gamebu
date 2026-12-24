@@ -60,7 +60,7 @@ function enterBoardGame(){
 const supplied=(new URLSearchParams(location.search).get('room')||'').toUpperCase();
 if(/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(supplied))$('code').value=supplied;
 const preferred=new URLSearchParams(location.search).get('game');
-if(names[preferred])$('game').value=preferred;
+if(preferred!=='gesture-battle'&&names[preferred])$('game').value=preferred;
 const onlineUI=window.HoukagoOnlineUI;
 function notice(text,good=false){onlineUI.notice('notice',text==='ボド雀は4人までだよ'?'ブラックリスト雀は4人までだよ':text,good)}
 function connected(value,phase='reconnecting'){
@@ -77,6 +77,7 @@ icons.forEach(value=>{
  $('icons').append(b);
 });
 for(const [key,label] of Object.entries(names)){
+ if(key==='gesture-battle')continue; // Offline-only; keep its label for old rooms.
  const option=document.createElement('option');option.value=key;option.textContent=label;$('game-in-room').append(option);
 }
 function stopSocket(){
@@ -155,7 +156,7 @@ function draw(){
  hostStart.hidden=!host||!supported;
  hostStart.textContent=(names[room.gameId]||room.gameId)+' の画面へ進む';
  hostStart.disabled=!room.allReady||room.members.length<minimum||tooMany||ws?.readyState!==WebSocket.OPEN||boardWaiting;
- $('waiting').textContent=tooMany?(room.gameId==='link-burst'?'リンクバースト！は2人専用。ホストが人数を調整してね。':['bodojan','bodojan-plus'].includes(room.gameId)?names[room.gameId]+'は最大4人まで。人数を調整してね。':'このゲームは最大6人まで。ホストが人数を調整してね。'):room.members.length<minimum&&supported?
+ $('waiting').textContent=!supported?'このゲームのオンライン版は準備中だよ。ホストがゲームを変更してね。':tooMany?(room.gameId==='link-burst'?'リンクバースト！は2人専用。ホストが人数を調整してね。':['bodojan','bodojan-plus'].includes(room.gameId)?names[room.gameId]+'は最大4人まで。人数を調整してね。':'このゲームは最大6人まで。ホストが人数を調整してね。'):room.members.length<minimum&&supported?
    'このゲームは'+minimum+'人以上で遊べるよ。友達を招待してね。':
    room.allReady?(supported?'全員準備OK！ ホストが進むと全員同時に移動するよ。':'このゲームのオンライン版は準備中だよ。'):
    '全員が準備OKになったらホストがゲーム画面に進めるよ。';

@@ -39,11 +39,11 @@ async function open(width=390,height=780){
  return {page,context,errors};
 }
 const visibleCards=p=>p.locator('.compact-card-wrap:not([hidden])');
-test('initial page shows exactly 9 real games with clear discovery and a compact featured card',async()=>{
+test('initial page shows exactly 10 real games with clear discovery and a compact featured card',async()=>{
  const {page,context,errors}=await open();
  try{
-  assert.equal(await page.locator('#gameCount').textContent(),'9');
-  assert.equal(await visibleCards(page).count(),9);
+  assert.equal(await page.locator('#gameCount').textContent(),'10');
+  assert.equal(await visibleCards(page).count(),10);
   assert.equal(await page.locator('.games-coming-section').count(),1);
   assert.equal(await page.locator('.coming-card').count(),0);
   const loc=await page.evaluate(()=>{
@@ -67,7 +67,7 @@ test('initial page shows exactly 9 real games with clear discovery and a compact
 test('1/2/3+ person filters count playable games correctly',async()=>{
  const {page,context}=await open();
  try{
-  for(const [filter,total] of [['1','2'],['2','5'],['3','6'],['all','9']]){
+  for(const [filter,total] of [['1','3'],['2','5'],['3','6'],['all','10']]){
    await page.locator('[data-player-filter="'+filter+'"]').click();
    assert.equal(await page.locator('#gameCount').textContent(),total,'filter '+filter);
    assert.equal(await visibleCards(page).count(),Number(total));
@@ -88,7 +88,7 @@ test('genre and game name search can be combined, cleared and restored',async()=
   await page.locator('#gameSearchClear').click();
   assert.equal(await page.locator('#gameCount').textContent(),'3');
   await page.locator('[data-game-filter="all"]').click();
-  assert.equal(await page.locator('#gameCount').textContent(),'9');
+  assert.equal(await page.locator('#gameCount').textContent(),'10');
  }finally{await context.close()}
 });
 test('Sabotage logo also works in featured recommendations',async()=>{
@@ -782,4 +782,32 @@ test('Sabotage card markup contains real newlines, never visible backslash-n tex
    assert.deepEqual(errors,[]);
   }finally{await context.close()}
  }
+});
+
+test('online lobby offers only playable titles and keeps offline gesture unavailable',async()=>{
+ const context=await browser.newContext({viewport:{width:390,height:780}});
+ const page=await context.newPage(),errors=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ try{
+  await page.goto(base+'/online/?game=gesture-battle',{waitUntil:'load'});
+  const choices=await page.locator('#game option').evaluateAll(options=>options.map(o=>o.value));
+  const changeChoices=await page.locator('#game-in-room option').evaluateAll(options=>options.map(o=>o.value));
+  assert.equal(choices.length,11);
+  assert.deepEqual(new Set(changeChoices),new Set(choices));
+  assert.ok(!choices.includes('gesture-battle'));
+  assert.equal(await page.locator('#game').inputValue(),'minna-wa-docchi');
+  assert.match(await page.locator('#entry').textContent(),/業務20種類（86枚）・昇進20件/);
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});
+test('online preview provides the eight promised screens without escaped newline text',async()=>{
+ const context=await browser.newContext({viewport:{width:390,height:780}});
+ const page=await context.newPage(),errors=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ try{
+  await page.goto(base+'/online/preview/',{waitUntil:'load'});
+  assert.equal(await page.locator('.list .game').count(),8);
+  assert.doesNotMatch(await page.locator('body').innerText(),/\\n/);
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
 });

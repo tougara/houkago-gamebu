@@ -9,6 +9,9 @@ on:
       - 'games/index.html'
       - 'games/browser.css'
       - 'games/favorites.js'
+      - 'online/index.html'
+      - 'online/lobby.js'
+      - 'online/preview/index.html'
       - 'tests/games-browser.test.mjs'
       - '.github/workflows/test-game-browser.yml'
 
