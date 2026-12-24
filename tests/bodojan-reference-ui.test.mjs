@@ -14,8 +14,9 @@ test('all 20 Donjara reference examples are physically legal and award the adver
 test('all Plus reference roles, tabs and examples stay aligned with 100-tile rules',()=>{
  const ctx=vm.createContext({window:{}});vm.runInContext(file('plus/art.js')+file('plus/reference.js'),ctx);
  const r=ctx.window.PlusReference,picks=[0,1,2,3,4,5,6],all=r.roleList(picks,'all');
- assert.equal((all.match(/class="pr-card"/g)||[]).length,10);
- for(const [name,points,desc,groups] of r.roles){const tiles=groups.flat();assert(complete(tiles));const got=roleScore({melds:[],reach:name==='リーチ'},tiles,name==='門前ツモ',name==='ドラ'?21:-1);assert(got.roles.some(([n,p])=>name==='ドラ'?n==='ドラ×2'&&p===600:n===name&&p===points),name)}
+ assert.equal((all.match(/class="pr-card"/g)||[]).length,16);
+ assert.equal(r.examples.length,9);
+ for(const [name,points,desc,groups] of r.roles){const tiles=groups.flat();assert(complete(tiles));const got=roleScore({melds:[],reach:['リーチ','一発','裏ドラ'].includes(name),ippatsu:name==='一発'},tiles,['門前ツモ','海底'].includes(name),name==='ドラ'?21:-1,false,{lastWall:['海底','河底'].includes(name),uraDora:name==='裏ドラ'?21:null});assert(got.roles.some(([n,p])=>name==='ドラ'||name==='裏ドラ'?n===name+'×2'&&p===600:n===name&&p===points),name)}
  assert.match(r.rules(picks,'play'),/ポンしていても形がそろえば和了/);
  assert.match(r.rules(picks,'reach'),/山の残りが4枚以上/);
  assert.match(r.rules(picks,'roles'),/25種類が各4枚、合計100枚/);
@@ -36,6 +37,16 @@ test('Plus role readings are display-only and support repeated roles',()=>{
  assert.equal(r.roleReading('対々和'),'トイトイホー');
  assert.equal(r.roleReading('キャラ刻子×2'),'キャラコーツ');
  assert.equal(r.roleReading('ドラ×2'),'');
+ assert.equal(r.roleReading('裏ドラ×2'),'ウラドラ');
+ assert.equal(r.roleReading('混一色'),'ホンイーソー');
+ assert.equal(r.roleReading('一盃口'),'イーペーコー');
+ assert.equal(r.roleReading('一発'),'イッパツ');
+ assert.equal(r.roleReading('海底'),'ハイテイ');
+ assert.equal(r.roleReading('河底'),'ホウテイ');
+ assert(r.roles.some(([name,points])=>name==='タンヤオ(中の数字)'&&points===500));
+ assert.match(r.rules([0,1,2,3,4,5,6],'play'),/最後の捨て牌はポンできません/);
+ assert.match(r.rules([0,1,2,3,4,5,6],'roles'),/ドラ・裏ドラは役ではありません/);
+ assert.match(r.roleList([0,1,2,3,4,5,6],'dora'),/裏ドラ/);
  assert.match(r.roleList([0,1,2,3,4,5,6],'all'),/トイトイホー/);
- assert.match(file('plus/play.html'),/PlusReference\.roleReading\(name\)/);
+ assert.match(file('plus/play.html'),/PlusReference\.roleReading\(plusRoleDisplayName\(name\)\)/);
 });

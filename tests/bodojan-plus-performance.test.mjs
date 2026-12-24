@@ -178,3 +178,32 @@ test('hand reconciliation retains decoded image nodes across reorder, duplicate 
  assert.match(html,/faceMarkup\(t,!river\)/);
  assert.match(html,/img\.decode\?\.\(\)/);
 });
+
+test('all 6 new role scores and strict situational wins agree with the server without revealing ura in a preview',async()=>{
+ const {roleScore:serverScore}=await import('../worker/src/bodojan-plus-engine.js');
+ const c=vm.createContext({});vm.runInContext(cut('const TILE_TYPES=25','function newState('),c);
+ for(const scenario of [
+  {p:{melds:[],reach:true,ippatsu:true},h:[0,1,2,0,1,2,21,21],tsumo:true,dora:0,strict:true,extra:{lastWall:true,uraDora:21}},
+  {p:{melds:[[0,0,0]],reach:false},h:[1,2,3,21,21],tsumo:false,dora:21,strict:true,extra:{uraDora:0}},
+  {p:{melds:[[2,2,2]],reach:false},h:[8,9,7,15,15],tsumo:false,dora:15,strict:true,extra:{lastWall:true}},
+  {p:{melds:[[2,2,2]],reach:false},h:[8,9,7,15,15],tsumo:true,dora:15,strict:true,extra:{lastWall:false}},
+  {p:{melds:[[0,1,2]],reach:false},h:[0,1,2,21,21],tsumo:false,dora:0,strict:false,extra:{}},
+ ]){Object.assign(c,scenario);assert.deepEqual(plain(vm.runInContext('roleScore(p,h,tsumo,dora,strict,extra)',c)),serverScore(scenario.p,scenario.h,scenario.tsumo,scenario.dora,scenario.strict,scenario.extra))}
+ c.S={players:[{melds:[],reach:true,ippatsu:true,drawn:21}],deck:[0],dora:0,uraDora:21,requireYaku:true};
+ const hand=[0,1,2,0,1,2,21,21];c.h=hand;
+ const preview=plain(vm.runInContext('liveWinScore(S.players[0],h,true)',c));
+ const result=plain(vm.runInContext('liveWinScore(S.players[0],h,true,true)',c));
+ assert.equal(result.total-preview.total,600);assert(!preview.roles.some(([n])=>n.startsWith('裏ドラ')));
+ assert(result.roles.some(([n])=>n==='裏ドラ×2'));
+});
+test('local actions clear ippatsu on the following own discard or any accepted Pon; last-wall Pon is blocked',()=>{
+ const c=vm.createContext({plusFlash(){},audio:{play(){}}});
+ vm.runInContext(cut('const TILE_TYPES=25','function newState(')+cut('function applyDiscard(','function cpuWantsPon('),c);
+ const fresh=(hand,reach=false,ippatsu=false)=>({hand,melds:[],meldSources:[],river:[],reach,ippatsu,score:25000,drawn:hand.at(-1),furitenPassed:false});
+ c.S={phase:'turn',turn:0,n:2,players:[fresh([0,1,2,7,8,9,21,23]),fresh([3,3,10,11,12,16,16])],deck:[1,2,3,4],pot:0,requireYaku:false,furiten:false};
+ assert(vm.runInContext('applyDiscard(7,true)',c));assert(c.S.players[0].ippatsu);c.S.phase='turn';c.S.players[0].hand.push(4);
+ assert(vm.runInContext('applyDiscard(7,false)',c));assert(!c.S.players[0].ippatsu);
+ c.S.players[0].ippatsu=true;c.S.last={from:0,t:3,item:{t:3,called:false}};
+ c.S.deck=[];assert.deepEqual(plain(vm.runInContext('reactions().pons',c)),[]);
+ c.S.deck=[1];assert(vm.runInContext('applyPon(1)',c));assert(c.S.players.every(p=>!p.ippatsu));
+});

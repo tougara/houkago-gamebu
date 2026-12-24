@@ -51,7 +51,7 @@ window.leaveBodojanHostedMatch=(child,clear=false)=>{
  location.replace(clear?'?game='+encodeURIComponent(room?.gameId||'bodojan'):'?room='+encodeURIComponent(session.code))
 };
 function enterBoardGame(){
- const url='../games/bodojan/'+(room.gameId==='bodojan-plus'?'plus/play.html?online=1&v=063&room=':'?online=1&v=105&room=')+encodeURIComponent(session.code);
+ const url='../games/bodojan/'+(room.gameId==='bodojan-plus'?'plus/play.html?online=1&v=064&room=':'?online=1&v=106&room=')+encodeURIComponent(session.code);
  if(!audioReady()){location.replace(url);return}
  if(boardFrame)return;
  const frame=document.createElement('iframe');frame.title=names[room.gameId]+' 対局';frame.id='board-online-frame';frame.allow='autoplay';frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#102834;z-index:1000';
@@ -111,7 +111,7 @@ $('create').addEventListener('click',async()=>{
  const name=nameInput();if(!name||!configured)return;
  busy(true);notice('部屋を作成中…',true);
  try{
-  if(['bodojan','bodojan-plus'].includes($('game').value)){const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(!health.ok||health.version<13||$('game').value==='bodojan-plus'&&(!health.bodojanPlus||health.bodojanPlusRules!==3))throw Error(names[$('game').value]+'の通信サーバー更新待ちだよ。')}
+  if(['bodojan','bodojan-plus'].includes($('game').value)){const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(!health.ok||health.version<13||$('game').value==='bodojan-plus'&&(!health.bodojanPlus||health.bodojanPlusRules!==4))throw Error(names[$('game').value]+'の通信サーバー更新待ちだよ。')}
   enter(await post('/api/rooms',{name,icon,gameId:$('game').value}))
  }
  catch(error){notice(error.message);busy(false)}
@@ -212,7 +212,7 @@ $('start-secret').addEventListener('click',async()=>{
  if(isBodojan(room.gameId))unlockBoardAudio();
  if(['bodojan','bodojan-plus'].includes(room.gameId)&&room.members.length>=2&&room.members.length<=4){
   try{const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());
-   if(!health.ok||health.version<13||room.gameId==='bodojan-plus'&&(!health.bodojanPlus||health.bodojanPlusRules!==3)){notice(names[room.gameId]+'の通信サーバー更新待ちだよ。');return}
+   if(!health.ok||health.version<13||room.gameId==='bodojan-plus'&&(!health.bodojanPlus||health.bodojanPlusRules!==4)){notice(names[room.gameId]+'の通信サーバー更新待ちだよ。');return}
   }catch{notice('通信サーバーを確認できないよ。');return}
   send({type:'bodojan-start'});
  }else if(room.gameId==='shusse-race'&&room.members.length>=2&&room.members.length<=6){

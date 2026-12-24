@@ -63,7 +63,7 @@ window.plusOnlineCVChanged=cv=>{if(g?.phase==='setup')send('cv',{cv},false)};
 function mapState(v){
  const n=v.players.length,me=v.players.findIndex(p=>p.id===session.id);if(me<0)return null;
  const local=i=>i===null||i===undefined?null:(i-me+n)%n,order=Array.from({length:n},(_,j)=>(j+me)%n);
- const players=order.map((i,j)=>{const p=v.players[i];return {name:p.name,score:p.score,hand:j===0?p.hand.slice():Array(p.count).fill(null),melds:p.melds.map(m=>m.slice()),meldSources:p.meldSources.map(local),river:p.river.map(x=>({...x})),reach:p.reach,drawn:j===0?p.drawnTile:p.drawn?0:null,furitenPassed:j===0&&!!p.furitenPassed}});
+ const players=order.map((i,j)=>{const p=v.players[i];return {name:p.name,score:p.score,hand:j===0?p.hand.slice():Array(p.count).fill(null),melds:p.melds.map(m=>m.slice()),meldSources:p.meldSources.map(local),river:p.river.map(x=>({...x})),reach:p.reach,ippatsu:!!p.ippatsu,drawn:j===0?p.drawnTile:p.drawn?0:null,furitenPassed:j===0&&!!p.furitenPassed}});
  const last=v.last?{from:local(v.last.from),t:v.last.t,item:players[local(v.last.from)].river[v.last.index]}:null;
  const phase=v.phase==='opening'?'dealing':v.phase==='resolve'||v.phase==='ron'||v.phase==='pon'?(v.myOffer?'decision':'react'):v.phase;
  avatarIds=order.map(i=>v.players[i].avatar);window.plusOnlineVoices=order.map(i=>v.players[i].cv);

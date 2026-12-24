@@ -113,3 +113,33 @@
 }
 
 .rd-breakdown dt .rd-reading{font-size:.65em;color:#d5dfd7;font-weight:600;white-space:normal;line-height:1.1}
+/* An optional revealed ura-dora indicator is shown only for eligible winners. */
+.rd-dora.rd-dora-pair{display:flex;flex-direction:column;align-items:center;gap:4px}
+.rd-dora-pair .rd-dora-item{display:flex;flex-direction:column;align-items:center;gap:2px;white-space:nowrap}
+.rd-dora-pair .rd-ura{border-top:1px solid #a58b55;padding-top:4px;color:#d9d4ff}
+@media(orientation:landscape) and (max-height:300px){
+ .result-details:not(.rd-multi) .rd-dora.rd-dora-pair{flex-direction:row;gap:4px}
+ .result-details:not(.rd-multi) .rd-dora-pair .rd-dora-item{flex-direction:row;font-size:9px;gap:2px}
+ .result-details:not(.rd-multi) .rd-dora-pair .rd-ura{border-top:0;border-left:1px solid #a58b55;padding-top:0;padding-left:3px}
+ .result-details:not(.rd-multi) .rd-dora-pair .tile{width:20px}
+}
+@media(orientation:landscape){
+ .rd-multi:has(>.rd-card:nth-child(3)) .rd-dora.rd-dora-pair{flex-direction:row;gap:3px}
+ .rd-multi:has(>.rd-card:nth-child(3)) .rd-dora-pair .rd-dora-item{font-size:9px}
+ .rd-multi:has(>.rd-card:nth-child(3)) .rd-dora-pair .rd-ura{border-top:0;border-left:1px solid #a58b55;padding-top:0;padding-left:3px}
+}
+/* Up to eight stacked bonuses still fit on the smallest landscape phone;
+   keep the main proceed button visible without hiding any score rows. */
+@media(orientation:landscape) and (max-height:270px){
+ #panel[data-view="result"]:has(.result-details:not(.rd-multi)){padding:3px;gap:2px}
+ #panel[data-view="result"]:has(.result-details:not(.rd-multi))>h2{font-size:18px;line-height:1.1}
+ #panel[data-view="result"]:has(.result-details:not(.rd-multi))>.ron-source,
+ #panel[data-view="result"]:has(.result-details:not(.rd-multi))>.round-result-note{font-size:10px;line-height:1.15;margin:0}
+ #panel[data-view="result"]:has(.result-details:not(.rd-multi))>button{min-height:26px;font-size:12px;padding:3px 10px;margin:1px 0}
+ .result-details:not(.rd-multi) .rd-card{padding:3px;gap:2px 5px}
+ .result-details:not(.rd-multi) .rd-caption{font-size:10px;margin-bottom:1px}
+ .result-details:not(.rd-multi) .rd-tile{width:clamp(16px,min(6cqw,9vh),31px)}
+ .result-details:not(.rd-multi) .rd-breakdown dl{gap:1px}
+ .result-details:not(.rd-multi) .rd-breakdown dl>div{padding:1px 3px;gap:4px}
+ .result-details:not(.rd-multi) .rd-breakdown dt,.result-details:not(.rd-multi) .rd-breakdown dd{font-size:11.5px;line-height:1.1}
+}

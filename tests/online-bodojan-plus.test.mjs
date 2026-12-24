@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createBodojanPlus as create,bodojanPlusAction as action,bodojanPlusView as view,advanceBodojanPlus as advance,complete,waitTiles} from '../worker/src/bodojan-plus-engine.js';
+import {createBodojanPlus as create,bodojanPlusAction as action,bodojanPlusView as view,advanceBodojanPlus as advance,complete,waitTiles,roleScore} from '../worker/src/bodojan-plus-engine.js';
 import service,{OnlineRoom} from '../worker/src/index.js';
 const fresh=(n=4)=>create(Array.from({length:n},(_,i)=>({id:'p'+i,name:'参加'+i})),'p0',1000);
 const act=(g,i,a,extra={},now=g.phaseStart+1,connected=true)=>action(g,'p'+i,{stamp:g.stamp,action:a,...extra},now,connected);
@@ -13,7 +13,7 @@ test('Plus setup, 100 tiles, 8-tile opening, host controls and private views',()
   assert(!act(g,0,'settings',{settings:{...g.settings,seats:n,picks:[0,1,2,3,4,5,5]}}));
   assert(act(g,0,'settings',{settings:{...g.settings,seats:n}}));assert.equal(g.players.length,n);
   assert(!act(g,1,'begin'));assert(!act(g,0,'begin',{},1001,false));assert(act(g,0,'begin',{wall:[0]}));
-  const tiles=g.wall.concat([g.dora],...g.players.map(p=>p.hand));assert.equal(tiles.length,100);
+  const tiles=g.wall.concat([g.dora,g.uraDora],...g.players.map(p=>p.hand));assert.equal(tiles.length,100);
   for(let t=0;t<25;t++)assert.equal(tiles.filter(v=>v===t).length,4);
   assert.equal(g.players[g.dealer].hand.length,8);
   for(let i=0;i<n;i++){const v=view(g,'p'+i);assert.equal(v.players.filter(p=>'hand'in p).length,1);assert.deepEqual(v.players[i].hand,g.players[i].hand);assert(!('wall'in v));assert(!('offers'in v));assert(!('drawnTile'in v.players[(i+1)%n]));}
@@ -21,7 +21,7 @@ test('Plus setup, 100 tiles, 8-tile opening, host controls and private views',()
  }
 });
 const filler=[0,2,4,7,9,11,14];
-function rig(g,from,t,hands){g.turn=from;g.phase='turn';g.phaseStart=10000;g.deadline=45000;g.wall=[20,19,18,17,16,15,14];g.players.forEach((p,i)=>{p.hand=hands[i]?.slice()||filler.slice();p.drawn=i===from?p.hand.at(-1):null;p.reach=false;p.melds=[];p.meldSources=[];p.river=[];p.furitenPassed=false;p.reserve=20000});assert(act(g,from,'discard',{index:g.players[from].hand.length-1,reach:false}));assert.equal(g.last.t,t);step(g)}
+function rig(g,from,t,hands){g.turn=from;g.phase='turn';g.phaseStart=10000;g.deadline=45000;g.wall=[20,19,18,17,16,15,14];g.players.forEach((p,i)=>{p.hand=hands[i]?.slice()||filler.slice();p.drawn=i===from?p.hand.at(-1):null;p.reach=false;p.ippatsu=false;p.melds=[];p.meldSources=[];p.river=[];p.furitenPassed=false;p.reserve=20000});assert(act(g,from,'discard',{index:g.players[from].hand.length-1,reach:false}));assert.equal(g.last.t,t);step(g)}
 test('two Pon calls, direction and authoritative ownership, no hand shrink logic touches server',()=>{
  const g=start();rig(g,0,21,[[...filler,21],[21,21,0,1,5,7,9],filler,filler]);
  assert.equal(g.phase,'pon');assert.equal(view(g,'p1').myOffer,'pon');assert.equal(view(g,'p2').myOffer,null);
@@ -54,7 +54,7 @@ test('declined Ron sets furiten, timeouts charge reserve and pass, next Pon perm
 test('CPU-filled match advances to final, preserves tile counts and point total, rematch resets',()=>{
  for(const n of [2,3,4]){
   const g=fresh(2);assert(act(g,0,'settings',{settings:{...g.settings,seats:n,length:0,limit:5}}));assert(act(g,0,'begin'));
-  let loops=0;while(g.phase!=='result'&&loops++<1000){step(g);const live=g.wall.concat([g.dora],...g.players.map(p=>p.hand.concat(p.melds.flat(),p.river.filter(r=>!r.called).map(r=>r.t))));assert.equal(live.length,100);assert.equal(g.players.reduce((a,p)=>a+p.score,0)+g.pot,n*25000)}
+  let loops=0;while(g.phase!=='result'&&loops++<1000){step(g);const live=g.wall.concat([g.dora,g.uraDora],...g.players.map(p=>p.hand.concat(p.melds.flat(),p.river.filter(r=>!r.called).map(r=>r.t))));assert.equal(live.length,100);assert.equal(g.players.reduce((a,p)=>a+p.score,0)+g.pot,n*25000)}
   assert.equal(g.phase,'result');assert(g.plan.finished);assert(act(g,0,'rematch',{},g.resultReadyAt));assert.equal(g.players.every(p=>p.score===25000),true);
  }
 });
@@ -69,8 +69,8 @@ test('real room dispatcher selects isolated Plus engine; socket views and alarm 
  await object.webSocketMessage(guest,JSON.stringify({type:'bodojan-start'}));assert(!object.room.bodojan);
  await object.webSocketMessage(host,JSON.stringify({type:'bodojan-start'}));assert.equal(object.room.bodojan.phase,'setup');
  const g=object.room.bodojan;await object.webSocketMessage(host,JSON.stringify({type:'bodojan-action',action:'begin',stamp:g.stamp}));assert.equal(g.phase,'opening');assert.equal(storage.alarm,g.deadline);
- for(const s of sockets){const v=s.events.at(-1).room.bodojan;assert.equal(v.players.filter(p=>'hand'in p).length,1);assert.equal(v.wallCount,100-1-7*4-1)}
- const health=await (await service.fetch(new Request('https://api.test/api/health'),{})).json();assert(health.bodojanPlus);assert.equal(health.bodojanPlusRules,3);
+ for(const s of sockets){const v=s.events.at(-1).room.bodojan;assert.equal(v.players.filter(p=>'hand'in p).length,1);assert.equal(v.wallCount,100-2-7*4-1)}
+ const health=await (await service.fetch(new Request('https://api.test/api/health'),{})).json();assert(health.bodojanPlus);assert.equal(health.bodojanPlusRules,4);
 });
 
 // Reference examples use the same tile IDs and winning-hand rules as the engine.
@@ -81,11 +81,11 @@ test('Plus reference tiles, roles and inventory match the authoritative rules',a
  const ctx={window:{}};
  runInNewContext(readFileSync(new URL('art.js',dir),'utf8')+readFileSync(new URL('reference.js',dir),'utf8'),ctx);
  const r=ctx.window.PlusReference,picks=[0,1,3,2,4,5,6];
- assert.equal(r.roles.length,10);
+ assert.equal(r.roles.length,16);
  for(const [name,points,desc,groups,tab] of r.roles){
   const tiles=groups.flat();assert.equal(tiles.length,8,name);assert(complete(tiles),name);
-  const scored=roleScore({melds:[],reach:name==='リーチ'},tiles,name==='門前ツモ',name==='ドラ'?21:-1);
-  assert(scored.roles.some(([n,p])=>name==='ドラ'?n==='ドラ×2'&&p===600:n===name&&p===points),name);
+  const scored=roleScore({melds:[],reach:['リーチ','一発','裏ドラ'].includes(name),ippatsu:name==='一発'},tiles,['門前ツモ','海底'].includes(name),name==='ドラ'?21:-1,false,{lastWall:['海底','河底'].includes(name),uraDora:name==='裏ドラ'?groups.at(-1)[0]:null});
+  assert(scored.roles.some(([n,p])=>name==='ドラ'?n==='ドラ×2'&&p===600:name==='裏ドラ'?n.startsWith('裏ドラ×')&&p>=300:n===name&&p===points),name);
   assert(r.roleList(picks,tab).includes(name));
  }
  const inventory=r.inventory(picks);
@@ -147,8 +147,8 @@ test('new character D has four copies, works in waits, Pon, dora and role points
  assert.equal(view(g,'p1').tileTypes,25);
  const old=fresh();old.settings.picks=old.settings.picks.slice(0,6);
  assert(act(old,0,'begin'));assert.equal(view(old,'p0').tileTypes,24);
- assert.equal(old.wall.concat([old.dora],...old.players.map(p=>p.hand)).length,96);
- assert(old.wall.concat([old.dora],...old.players.map(p=>p.hand)).every(t=>t<24));
+ assert.equal(old.wall.concat([old.dora,old.uraDora],...old.players.map(p=>p.hand)).length,96);
+ assert(old.wall.concat([old.dora,old.uraDora],...old.players.map(p=>p.hand)).every(t=>t<24));
  assert.deepEqual(waitTiles([0,1,2,7,8,9,24],[],24),[]);
  const latest=fresh();assert(!act(latest,0,'settings',{settings:{...latest.settings,picks:latest.settings.picks.slice(0,6)}}));
 });
@@ -170,7 +170,7 @@ test('optional open-yaku mode rejects shape-only ron and tsumo, even with dora, 
  assert(complete([...hand,7],melds));assert(!complete([...hand,7],melds,true));
  assert.equal(roleScore(p,[...hand,7],true,15,true),null);
  assert(roleScore(p,[...hand,7],true,15,false).roles.some(([n])=>n==='ドラ×2'));
- assert(roleScore(p,[...hand,10],false,15,true).roles.some(([n])=>n==='中の数字'));
+ assert(roleScore(p,[...hand,10],false,15,true).roles.some(([n])=>n==='タンヤオ(中の数字)'));
  assert(complete([0,1,2,7,8,9,21,21],[],true),'closed hands retain the introductory rule');
  assert(complete([7,8,9,14,14],[[21,21,21]],true),'character Pon guarantees a role');
  assert(complete([7,7],[[2,2,2],[9,9,9]],true),'two Pon groups guarantee 対々和');
@@ -178,7 +178,7 @@ test('optional open-yaku mode rejects shape-only ron and tsumo, even with dora, 
   const g=start(4,{requireYaku});g.turn=0;g.phase='turn';g.phaseStart=10000;g.deadline=45000;g.dora=15;
   g.players[0].melds=melds;g.players[0].meldSources=[1];g.players[0].hand=[...hand,7];g.players[0].drawn=7;
   assert.equal(act(g,0,'tsumo'),!requireYaku);
-  if(requireYaku){assert.equal(g.phase,'turn');g.players[0].hand=[...hand,10];g.players[0].drawn=10;assert(act(g,0,'tsumo'));assert.equal(g.phase,'result');assert(g.results[0].roles.some(([n])=>n==='中の数字'))}
+  if(requireYaku){assert.equal(g.phase,'turn');g.players[0].hand=[...hand,10];g.players[0].drawn=10;assert(act(g,0,'tsumo'));assert.equal(g.phase,'result');assert(g.results[0].roles.some(([n])=>n==='タンヤオ(中の数字)'))}
   for(const t of [7,10]){
    const r=start(4,{requireYaku});
    r.turn=0;r.phase='turn';r.phaseStart=10000;r.deadline=45000;r.players.forEach((p,i)=>{p.hand=i===0?[...filler,t]:i===1?hand.slice():filler.slice();p.drawn=i===0?t:null;p.reach=false;p.melds=i===1?melds.map(x=>x.slice()):[];p.meldSources=i===1?[2]:[];p.river=[];p.furitenPassed=false;p.reserve=20000});
@@ -201,7 +201,50 @@ test('open-yaku preference defaults off, validates host-only updates and preserv
 test('strict CPU-filled matches preserve tiles and scores and never settle a roleless open win',()=>{
  for(let k=0;k<15;k++){
   const n=2+k%3,g=fresh(2);assert(act(g,0,'settings',{settings:{...g.settings,seats:n,length:0,limit:5,requireYaku:true}}));assert(act(g,0,'begin'));
-  let loops=0;while(g.phase!=='result'&&loops++<1200){step(g);const live=g.wall.concat([g.dora],...g.players.map(p=>p.hand.concat(p.melds.flat(),p.river.filter(r=>!r.called).map(r=>r.t))));assert.equal(live.length,100);assert.equal(g.players.reduce((a,p)=>a+p.score,0)+g.pot,n*25000)}
+  let loops=0;while(g.phase!=='result'&&loops++<1200){step(g);const live=g.wall.concat([g.dora,g.uraDora],...g.players.map(p=>p.hand.concat(p.melds.flat(),p.river.filter(r=>!r.called).map(r=>r.t))));assert.equal(live.length,100);assert.equal(g.players.reduce((a,p)=>a+p.score,0)+g.pot,n*25000)}
   assert.equal(g.phase,'result');for(const win of g.results)if(g.players[win.i].melds.length)assert(win.roles.some(([name])=>name!=='基本の和了'&&!name.startsWith('ドラ')));
  }
+});
+
+test('new shape roles, strict wait and context-only bonuses',()=>{
+ const mixed=[0,0,0,1,2,3,21,21],twin=[0,1,2,0,1,2,21,21];
+ const role=(r,n,v)=>assert(r?.roles.some(([name,p])=>name===n&&p===v),n);
+ role(roleScore({melds:[],reach:false},mixed,false,null),'混一色',1000);
+ role(roleScore({melds:[],reach:false},twin,false,null),'一盃口',1000);
+ const openSeq=roleScore({melds:[[0,1,2]],reach:false},[0,1,2,21,21],false,null);
+ assert(!openSeq.roles.some(([n])=>n==='一盃口'));
+ assert.deepEqual(waitTiles([1,2,3,21],[[0,0,0]],25,true),[21]);
+ const strict={melds:[[2,2,2]],reach:false},shape=[7,8,9,15,15];
+ role(roleScore(strict,shape,true,15,true,{lastWall:true}),'海底',500);
+ role(roleScore(strict,shape,false,15,true,{lastWall:true}),'河底',500);
+ assert.equal(roleScore(strict,shape,false,15,true,{uraDora:15}),null);
+ const closed={melds:[],reach:true,ippatsu:true},score=roleScore(closed,twin,false,null,false,{uraDora:21});
+ role(score,'一発',500);role(score,'裏ドラ×2',600);
+ assert(!roleScore({...closed,reach:false},twin,false,null,false,{uraDora:21}).roles.some(([n])=>n==='一発'||n.startsWith('裏ドラ')));
+});
+test('last wall permits strict no-role ron and tsumo, but no last tile Pon',()=>{
+ for(const tsumo of [false,true]){
+  const g=start(4,{requireYaku:true});g.wall=[];g.turn=0;g.phase='turn';g.phaseStart=10000;g.deadline=45000;
+  const p=g.players[tsumo?0:1];p.melds=[[2,2,2]];p.meldSources=[2];p.hand=tsumo?[8,9,15,15,7]:[8,9,15,15];p.drawn=tsumo?7:null;
+  if(tsumo){assert(act(g,0,'tsumo'));assert(g.results[0].roles.some(([n])=>n==='海底'))}
+  else {g.players[0].hand=[...filler,7];g.players[0].drawn=7;g.players[2].hand=[7,7,1,2,4,6,10];g.players[3].hand=filler.slice();assert(act(g,0,'discard',{index:7,reach:false}));step(g);assert.equal(view(g,'p1').myOffer,'ron');assert(act(g,1,'ron',{accept:true}));assert(g.results[0].roles.some(([n])=>n==='河底'))}
+ }
+ const g=start();g.wall=[];g.turn=0;g.phase='turn';g.phaseStart=10000;g.deadline=45000;
+ g.players.forEach(p=>{p.hand=filler.slice();p.melds=[];p.drawn=null});g.players[0].hand.push(21);g.players[0].drawn=21;
+ g.players[1].hand=[21,21,0,2,4,7,9];assert(act(g,0,'discard',{index:7,reach:false}));step(g);assert.equal(g.phase,'result');
+});
+test('ippatsu and reserved ura lifecycle; old rooms safely omit hidden indicator',()=>{
+ const g=start();g.turn=0;g.phase='turn';g.phaseStart=10000;g.deadline=45000;g.wall=[1,2,3,4,5,6];g.uraDora=21;
+ g.players.forEach(p=>{p.hand=filler.slice();p.melds=[];p.reach=false;p.ippatsu=false;p.drawn=null});
+ const p=g.players[0];p.hand=[0,1,2,7,8,9,21,20];p.drawn=20;
+ assert(act(g,0,'discard',{index:7,reach:true}));assert(p.ippatsu);assert(view(g,'p1').players[0].ippatsu);
+ assert(!('uraDora' in view(g,'p1')));assert.equal(view(g,'p1').results.length,0);
+ g.players[1].hand=[20,20,0,2,4,6,10];step(g);assert.equal(g.phase,'pon');assert(act(g,1,'pon',{accept:true}));assert(g.players.every(q=>!q.ippatsu));
+ for(const legacy of [false,true]){
+  const r=start();r.turn=0;r.phase='turn';r.phaseStart=10000;r.deadline=45000;r.uraDora=21;if(legacy)delete r.uraDora;
+  const q=r.players[0];q.hand=[0,1,2,7,8,9,21,21];q.drawn=21;q.reach=true;q.ippatsu=true;
+  assert(act(r,0,'tsumo'));assert(r.results[0].roles.some(([n])=>n==='一発'));assert.equal('uraDora' in view(r,'p1').results[0],!legacy);
+ }
+ const r=start();r.turn=0;r.phase='turn';r.phaseStart=10000;r.deadline=45000;const q=r.players[0];q.hand=[0,1,2,7,8,9,21,20];q.drawn=20;q.reach=true;q.ippatsu=true;
+ assert(act(r,0,'discard',{index:7,reach:false}));assert(!q.ippatsu);
 });

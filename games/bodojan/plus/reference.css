@@ -76,3 +76,8 @@
 
 /* Furigana-style katakana makes even custom role names easy to read. */
 .pr-card h3 .plus-role-reading{display:block;color:var(--pr-soft);font-size:.65em;line-height:1.25;font-weight:650}
+/* Six equal score tabs on wide layouts, two tidy rows on small phones. */
+.pr-tabs[aria-label="役の加点"]{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:560px){
+ .pr-tabs[aria-label="役の加点"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+}

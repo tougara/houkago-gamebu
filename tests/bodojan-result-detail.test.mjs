@@ -24,3 +24,9 @@ test('optional katakana readings are shown only for provided labels',()=>{
  assert.match(html,/対々和 <small class="rd-reading">トイトイホー<\/small>/);
  assert.doesNotMatch(html,/ドラ×2 <small/);
 });
+
+test('ura-dora indicator is optional and tile ID zero is valid',()=>{
+ const html=make({uraDora:0});
+ assert.match(html,/rd-dora-pair/);assert.match(html,/ドラ牌<\/span><i data-id="3"/);assert.match(html,/裏ドラ牌<\/span><i data-id="0"/);
+ assert.doesNotMatch(make({uraDora:null}),/裏ドラ牌|rd-dora-pair/);
+});
