@@ -201,6 +201,6 @@ syncClock=()=>updateClock();
 expireTurn=()=>{}; // deadlines are authoritative on the server
 goHome=exitMenu;openGameSettings=exitMenu;const closeLocalReference=closePlusReference;closePlusReference=()=>{if(plusReferenceBack==='online-setup'&&!(plusRefPage==='roles'&&plusRefRoleFromRules)){plusRefPage='';plusRefRoleFromRules=false;plusReferenceBack='game';setup()}else closeLocalReference()};confirmExit=exitMenu;closePlusAudio=()=>{audio?.stopPreview();if(g?.phase==='setup')setup();else exitMenu()};
 const localSEEnabled=window.bodojanSEEnabled;window.bodojanSEEnabled=()=>localSEEnabled?.()!==false&&connected()&&!leaving;
-window.bodojanBGMState=()=>({classic:true,phase:g?.phase==='setup'?'setup':S?.phase??null,reach:!!S?.players.some(p=>p.reach),connected:connected(),preview:false});
+window.bodojanBGMState=()=>({classic:true,plus:true,phase:g?.phase==='setup'?'setup':['react','call'].includes(S?.phase)?'resolve':S?.phase==='decision'?'ron':S?.phase??null,reach:!!S?.players.some(p=>p.reach),connected:connected(),preview:false});
 openDialog('<h2>ボド雀＋ オンライン</h2><p>対戦ルームに接続中…</p><button id="plus-return-lobby">ロビーへ</button>','plus-connect');document.body.classList.remove('plus-booting');$('plus-return-lobby').onclick=()=>goLobby();connect();
 })();

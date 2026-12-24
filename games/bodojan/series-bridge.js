@@ -24,7 +24,7 @@ function install({restore,ownTitle}){
  let frame=null,child=null,target=null,inertBefore=[];
  const own={sound:root.bodojanSEEnabled,unlock:root.bodojanSEUnlockEnabled,prefs:root.bodojanAudioSettings,music:root.bodojanBGMState,audioReady:root.onBodojanAudioReady};
  const childCall=(name)=>{try{return child?.[name]?.()}catch{return undefined}};
- const pendingState=()=>({classic:target==='title-plus'||target==='title-classic',phase:'setup',reach:false,connected:true});
+ const pendingState=()=>({classic:target==='title-classic',plus:target==='title-plus',phase:'setup',reach:false,connected:true});
  root.bodojanSEEnabled=()=>childCall('bodojanSEEnabled')??own.sound?.();
  root.bodojanSEUnlockEnabled=()=>childCall('bodojanSEUnlockEnabled')??own.unlock?.();
  root.bodojanAudioSettings=()=>childCall('bodojanAudioSettings')??own.prefs?.();
