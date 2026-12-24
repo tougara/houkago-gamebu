@@ -207,3 +207,12 @@ test('local actions clear ippatsu on the following own discard or any accepted P
  c.S.deck=[];assert.deepEqual(plain(vm.runInContext('reactions().pons',c)),[]);
  c.S.deck=[1];assert(vm.runInContext('applyPon(1)',c));assert(c.S.players.every(p=>!p.ippatsu));
 });
+
+test('own tile and dora digit scaling uses explicit compatible units, including reduced-size Pon sets',()=>{
+ assert.match(html,/#handrow \.handtile\{--plus-digit-w:var\(--fit-tile,24px\)/);
+ assert.match(html,/#handrow \.plus-pon-group \.handtile\{--plus-digit-w:var\(--fit-pon-tile/);
+ for(const selector of ['#handrow .handtile .plus-number','#handrow .handtile[data-suit="1"] .plus-number','.plus-dora-art .plus-number','.plus-dora-art[data-suit="1"] .plus-number']){
+  const i=html.indexOf(selector+'{');assert(i>=0,selector);const rule=html.slice(i,html.indexOf('}',i));
+  assert.match(rule,/font-size:clamp\(/);assert.doesNotMatch(rule,/cqw|cqh/);
+ }
+});
