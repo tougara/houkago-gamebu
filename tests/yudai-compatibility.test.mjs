@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import {createRequire} from 'node:module';
 const root=new URL('../games/yudai-compatibility/',import.meta.url);
 const c={window:{}};
-vm.runInNewContext(readFileSync(new URL('data-v2.js',root),'utf8'),c);
+vm.runInNewContext(readFileSync(new URL('data-v3.js',root),'utf8'),c);
 const d=c.window.YUDAI_QUIZ_DATA;
 const require=createRequire(import.meta.url),engine=require(new URL('app.js',root).pathname);
 test('24 distinct questions, four balanced stages, 64 unique profiles and complete text',()=>{
@@ -44,7 +44,7 @@ test('invalid or incomplete answers do not produce misleading results; site keep
  assert.match(html,/id="share"/);assert.match(html,/id="save"/);assert.match(html,/id="copy"/);
 });
 
-test('v2 includes friendship, romance and intimacy as distinct profile evaluations',()=>{
+test('v3 includes friendship, romance and intimacy as distinct profile evaluations',()=>{
  assert.equal(d.questions.filter(q=>q.prompt.includes('雄大')).length,21);
  for(const p of d.profiles)for(const k of ['friendship','romance','adult'])assert(p[k].length>10);
  const ks=['friendship','romance','intimacy'];
@@ -56,16 +56,36 @@ test('v2 includes friendship, romance and intimacy as distinct profile evaluatio
   assert(r.motives[target]-Math.max(...ks.filter(k=>k!==target).map(k=>r.motives[k]))>=5,target);
  }
 });
-test('versioned opt-in answer code is reversible, protected against transcription errors, and separate from normal sharing',()=>{
+test('versioned answer code is reversible, backward compatible, and disclosed before sharing',()=>{
  for(let n=0;n<128;n++){
   const a=Array.from({length:24},(_,i)=>(n+i*7+Math.floor(n/(i+1)))%4);
   const code=engine.encodeAnswers(a);
-  assert.match(code,/^YQ2-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{2}$/);
+  assert.match(code,/^YQ3-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{2}$/);
   assert.deepEqual(engine.decodeAnswers(code),a);
+  assert.deepEqual(engine.decodeAnswers(code.replace('YQ3-','YQ2-')),a);
   const bad=code.slice(0,-1)+(code.endsWith('0')?'1':'0');assert.throws(()=>engine.decodeAnswers(bad));
  }
  const html=readFileSync(new URL('index.html',root),'utf8');
- assert.match(html,/id="private-confirm" type="checkbox"/);
- assert.match(html,/id="save-private-card" disabled/);
- assert.match(html,/通常の結果共有には含まれません/);
+ assert.match(html,/画像から全24問の回答（恋愛・大人の距離感を含む）を復元できます/);
+ assert.match(html,/data-v3\.js/);
+});
+
+test('six adult relationship questions use gentler scenarios without changing old question mappings or scoring',()=>{
+ const old={window:{}};
+ vm.runInNewContext(readFileSync(new URL('data-v2.js',root),'utf8'),old);
+ const previous=old.window.YUDAI_QUIZ_DATA;
+ assert.equal(JSON.stringify(d.questions.slice(0,18)),JSON.stringify(previous.questions.slice(0,18)));
+ assert.equal(JSON.stringify(d.profiles),JSON.stringify(previous.profiles));
+ for(let i=18;i<24;i++){
+  assert.notEqual(d.questions[i].prompt,previous.questions[i].prompt);
+  assert.equal(d.questions[i].stage,'大人の距離感編');
+  assert.doesNotMatch([d.questions[i].prompt,...d.questions[i].options.map(o=>o.text)].join(' '),/キス|抱きしめ|手をつなぐ|身体的/);
+  for(let k=0;k<4;k++){
+   const {text,analysis,...newScore}=d.questions[i].options[k];
+   const {text:oldText,analysis:oldAnalysis,...oldScore}=previous.questions[i].options[k];
+   assert.equal(JSON.stringify(newScore),JSON.stringify(oldScore));
+  }
+ }
+ const html=readFileSync(new URL('index.html',root),'utf8');
+ assert.match(html,/成人同士を想定した恋愛や親密な距離感の質問/);
 });

@@ -77,10 +77,10 @@ function encodeAnswers(answers){
  if(!Array.isArray(answers)||answers.length!==24||answers.some(n=>!Number.isInteger(n)||n<0||n>3))throw Error('Invalid answers');
  const bytes=Array.from({length:6},(_,i)=>answers.slice(i*4,i*4+4).reduce((v,n)=>(v<<2)|n,0));
  const hex=bytes.map(n=>n.toString(16).padStart(2,'0').toUpperCase()).join('');
- return 'YQ2-'+hex.match(/.{4}/g).join('-')+'-'+crc8(bytes).toString(16).padStart(2,'0').toUpperCase();
+ return 'YQ3-'+hex.match(/.{4}/g).join('-')+'-'+crc8(bytes).toString(16).padStart(2,'0').toUpperCase();
 }
 function decodeAnswers(code){
- const m=/^YQ2-([A-F0-9]{4})-([A-F0-9]{4})-([A-F0-9]{4})-([A-F0-9]{2})$/i.exec(String(code).trim());
+ const m=/^YQ[23]-([A-F0-9]{4})-([A-F0-9]{4})-([A-F0-9]{4})-([A-F0-9]{2})$/i.exec(String(code).trim());
  if(!m)throw Error('Invalid answer code');
  const bytes=(m[1]+m[2]+m[3]).match(/.{2}/g).map(hex=>parseInt(hex,16));
  if(crc8(bytes)!==parseInt(m[4],16))throw Error('Invalid checksum');
@@ -131,6 +131,7 @@ function renderQuestion(){
  $('q-num').textContent=pad(current+1);
  $('q-stage').textContent=q.stage;
  $('q-kicker').textContent='FILE '+pad(current+1)+' / '+q.stage;
+ $('adult-context').hidden=q.stage!=='大人の距離感編';
  $('q-prompt').textContent=q.prompt;
  const progress=answers.filter(v=>v!==null).length;
  $('progress').style.width=(progress/n*100)+'%';

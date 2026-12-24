@@ -291,3 +291,5 @@ body{overflow-wrap:anywhere;line-break:strict}
 .result-actions .action-grid{grid-template-columns:1fr 1fr}
 .result-actions .action-grid #share{grid-column:1/-1}
 .result-actions .action-grid button{white-space:normal;line-height:1.35}
+.adult-context{font-size:11px;color:var(--muted);line-height:1.45;margin:4px 0 0}
+@media(orientation:landscape) and (max-height:500px){.question-card:has(.adult-context:not([hidden])) #q-kicker{display:inline}.adult-context:not([hidden]){display:inline;margin:0 0 0 10px}.question-card:has(.adult-context:not([hidden])){padding-top:6px;padding-bottom:6px}.question-card:has(.adult-context:not([hidden])) .quiz-hint{display:none}}
