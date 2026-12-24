@@ -68,7 +68,7 @@ function roleList(picks,tab='all'){
  const items=roles.filter(r=>tab==='all'||r[4]===tab).map(([name,n,desc,gs,k])=>card('<span>'+roleNameMarkup(name)+'</span><strong>'+(k==='base'?'':'＋')+fmt(n)+'点</strong>','<p>'+desc+'</p>'+grouped(gs,picks,k==='dora'?21:-1)+(k==='dora'?'<p class="pr-note">この例の加点牌は字牌A。2枚あるので＋600点。</p>':['リーチ','門前ツモ','一発','海底','河底'].includes(name)?'<p class="pr-note">完成形の一例。和了時の状況によって成立します。</p>':''))).join('');
  return '<div class="pr-screen">'+head('役一覧')+'<p class="pr-lead">基本1,000点＋13種類の加点役＋ドラ・裏ドラ。役は重複して加算します。</p>'+tabs('roles',roleTabs,tab)+'<div class="pr-scroll" role="region" aria-label="説明・一覧" tabindex="0">'+items+'</div></div>'
 }
-function rules(picks,tab='play',settings={}){
+function rules(picks,tab='play',settings={dealerBonus:true,honbaBonus:true}){
  if(!ruleTabs.some(([id])=>id===tab))tab='play';
  let content='';
  if(tab==='play')content=[
@@ -92,7 +92,7 @@ function rules(picks,tab='play',settings={}){
  if(tab==='points')content=[
  card('点数をもらう','<p>25,000点からスタート。ロンは捨てた人から、ツモは他の全員から受け取ります（支払う人ごとに100点単位で切り上げ）。親倍率なしではツモは均等払いです。リーチの供託は和了した人に渡ります。同時ロンの場合は手番順の最初の和了者に渡ります。</p>'),
  card('親・局・連荘','<p>親が和了するか、流局時に親がテンパイしていると連荘します。流局・連荘で本場が増え、子が和了すると0本場に戻ります。役必須設定でも流局時は形のテンパイを数えます。流局時の罰点はありません。</p>'),
- card('親倍率・本場ボーナス（選択）','<p>親の得点倍率：'+(settings.dealerBonus?'あり':'なし')+' ／ 本場の追加点：'+(settings.honbaBonus?'あり':'なし')+'（現在の設定）</p><p>親倍率ありでは親の和了が基本役点の1.5倍（100点単位で切り上げ）。子のツモは親が他の子の2倍を負担します。本場ボーナスありでは、ロンは1本場につき300点、ツモは他の各プレイヤーが100点ずつ支払います。どちらもなしなら従来の点数計算です。</p>'),
+ card('親倍率・本場ボーナス（選択）','<p>親の得点倍率：'+(settings.dealerBonus?'あり':'なし')+' ／ 本場の追加点：'+(settings.honbaBonus?'あり':'なし')+'（現在の設定）</p><p>親倍率ありでは親の和了が基本役点の1.5倍（100点単位で切り上げ）。子のツモは親が他の子の2倍を負担します。本場ボーナスありでは、ロンは1本場につき300点、ツモは他の各プレイヤーが100点ずつ支払います。初期設定は両方あり。入門向けには個別にオフにできます。</p>'),
  card('対局の終了','<p>1局勝負は1局、東風戦は親1周、半荘戦は親2周。誰かが0点以下になったときも終了します。最後の局で親が首位（同点含む）で連荘条件を満たした場合は終了。残った供託は首位に渡ります。</p>'),
  card('CPU難易度','<p>やさしい：初心者向け。ふつう：これまでの強さ。むずかしい：場に見えている牌も活用して判断します。オンライン対局ではホストが選び、CPUのみの強さに影響します。</p>'),
  card('持ち時間','<p>対局設定で1手番の制限時間を選べます。5〜30秒の場合は使い切りの予備20秒、60秒以上は予備なしです。時間切れでは自動で打牌・見送りになります。</p>')

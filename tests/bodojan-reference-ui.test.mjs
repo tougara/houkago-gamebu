@@ -69,10 +69,11 @@ test('role presentation keeps long list labels, formal kanji and compact table n
  assert.match(file('plus/play.html'),/PlusReference\.roleLabel\(r.name,true\)/);
 });
 
-test('Plus explains current optional dealer and honba bonuses independently and preserves beginner defaults',()=>{
+test('Plus explains current optional dealer and honba bonuses independently and reports the new default and selectable beginner options',()=>{
  const ctx=vm.createContext({window:{}});vm.runInContext(file('plus/art.js')+file('plus/reference.js'),ctx);
  const r=ctx.window.PlusReference,picks=[0,1,2,3,4,5,6];
- assert.match(r.rules(picks,'points'),/親の得点倍率：なし ／ 本場の追加点：なし/);
+ assert.match(r.rules(picks,'points'),/親の得点倍率：あり ／ 本場の追加点：あり/);
+ assert.match(r.rules(picks,'points',{dealerBonus:false,honbaBonus:false}),/親の得点倍率：なし ／ 本場の追加点：なし/);
  assert.match(r.rules(picks,'points',{dealerBonus:true,honbaBonus:false}),/親の得点倍率：あり ／ 本場の追加点：なし/);
  assert.match(r.rules(picks,'points',{dealerBonus:false,honbaBonus:true}),/親の得点倍率：なし ／ 本場の追加点：あり/);
  assert.match(r.rules(picks,'points'),/CPU難易度/);
