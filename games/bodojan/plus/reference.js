@@ -12,6 +12,7 @@ const roles=[
  ['キャラ刻子',500,'字牌（数字なしのキャラ牌）の刻子1組につき加点。2組なら＋1,000点。',[[21,21,21],[0,1,2],[7,7]],'500'],
  ['ホンイツ',1000,'数字牌1色と字牌だけで和了。数字牌と字牌の両方を含み、数字牌だけのチンイツとは重なりません。ポンしても成立。',[[0,1,2],[3,4,5],[21,21]],'1000'],
  ['イーペーコー',1500,'同じ数字色・同じ数字の順子を2組。ポンしていないときだけ成立。',[[1,2,3],[1,2,3],[21,21]],'1500'],
+ ['スートイツ',1000,'四対子。異なる4種類の同じ牌2枚組を4組、ポンせずにそろえる。4枚同じ牌は2組として数えません。面子役とは重複せず、タンヤオ・ホンイツなどと複合できます。',[[0,0],[9,9],[18,18],[21,21]],'1000'],
  ['リーチ',1000,'ポンしていない状態であと1枚で和了できる形を残して宣言。1,000点を供託。',[[0,1,2],[7,8,9],[21,21]],'1000'],
  ['門前ツモ',500,'ポンせず、自分で引いた牌で和了。',[[0,1,2],[7,8,9],[21,21]],'500'],
  ['一発',500,'リーチ成立後、次の自分の打牌までにロン・ツモで和了。途中で誰かがポンすると一発は消えます。',[[0,1,2],[7,8,9],[21,21]],'500'],
@@ -31,6 +32,7 @@ const rolePresentation={
  'トイトイ':['トイトイ','トイトイ','対々和'],
  'ホンイツ':['ホンイツ','ホンイツ','混一色'],
  'イーペーコー':['イーペーコー','イーペーコー','一盃口'],
+ 'スートイツ':['スートイツ','スートイツ','四対子'],
  '一色揃え':['チンイツ(一色揃え)','チンイツ','清一色'],
  '海底':['ハイテイ(最後のツモ)','ハイテイ','海底摸月'],
  '河底':['ホウテイ(最後のロン)','ホウテイ','河底撈魚']
@@ -41,12 +43,12 @@ function roleParts(name){
 }
 function roleKey(name){const {key,suffix}=roleParts(name);return key+suffix}
 function roleLabel(name,compact=false){const {key,suffix,presentation}=roleParts(name);return (presentation?.[compact?1:0]||key)+suffix}
-function roleResultReading(name){const {presentation}=roleParts(name);return presentation?presentation[0].slice(presentation[1].length):roleReading(roleKey(name))}
+function roleResultReading(name){const {presentation}=roleParts(name);return presentation?(presentation[0].slice(presentation[1].length)|| (roleKey(name)==='スートイツ'?'（四対子）':'')):roleReading(roleKey(name))}
 function roleNameMarkup(name){
  const {presentation}=roleParts(name),reading=presentation?.[2]||roleReading(roleKey(name));
  return roleLabel(name)+(reading?' <small class="plus-role-reading">'+reading+'</small>':'')
 }
-const examples=roles.slice(0,9).map(r=>r[3]);
+const examples=roles.slice(0,10).map(r=>r[3]);
 const ruleTabs=[['play','遊び方'],['roles','役・ドラ'],['reach','リーチ'],['points','得点・進行']];
 const roleTabs=[['all','すべて'],['base','基本'],['1500','＋1,500点'],['1000','＋1,000点'],['500','＋500点'],['dora','ドラ・裏ドラ']];
 const themeOptions={tileColor:[['ivory','アイボリー'],['silver','シルバー'],['gold','ゴールド'],['dark','ダーク']],tilePattern:[['plain','無地'],['line','斜線'],['dots','ドット']],boardColor:[['green','緑'],['blue','青'],['red','赤'],['black','黒']],boardPattern:[['plain','無地'],['line','斜線'],['grid','格子'],['dots','ドット']]};
@@ -58,22 +60,22 @@ function tile(t,picks,highlight=false){
  return '<span class="pr-tile'+(honor?' pr-honor':'')+(isPlusHead(n)?' pr-head':'')+(highlight?' pr-dora':'')+'" data-tile="'+t+'" data-suit="'+s+'" aria-label="'+name+'" title="'+name+'" style="--pr-color:'+COLORS[C[n]]+';--pr-art:url(&quot;'+ART[n]+'&quot;)"><span class="pr-face"><i class="pr-art"></i>'+(honor?'':'<b class="pr-number">'+number+'</b>')+'</span></span>'
 }
 function flat(ts,picks,dora=-1){return '<div class="pr-tiles" style="--pr-count:'+ts.length+'">'+ts.map(t=>tile(t,picks,t===dora)).join('')+'</div>'}
-function grouped(gs,picks,dora=-1,labels=false){return '<div class="pr-groups" style="--pr-total:'+gs.flat().length+'">'+gs.map((g,i)=>'<div class="pr-group" style="--pr-length:'+g.length+'">'+flat(g,picks,dora)+(labels?'<small>'+(g.length===2?'雀頭':g[0]===g[1]?'刻子':'順子')+'</small>':'')+'</div>').join('')+'</div>'}
+function grouped(gs,picks,dora=-1,labels=false){return '<div class="pr-groups" style="--pr-total:'+gs.flat().length+'">'+gs.map((g,i)=>'<div class="pr-group" style="--pr-length:'+g.length+'">'+flat(g,picks,dora)+(labels?'<small>'+(g.length===2?(gs.length===4?'対子':'雀頭'):g[0]===g[1]?'刻子':'順子')+'</small>':'')+'</div>').join('')+'</div>'}
 function head(title,back='closePlusReference()'){return '<div class="pr-head"><h2 id="dialog-title">'+title+'</h2><button type="button" onclick="'+back+'">戻る</button></div>'}
 function tabs(page,list,active){return '<div class="pr-tabs" role="tablist" aria-label="'+(page==='roles'?'役の加点':'ルールの項目')+'">'+list.map(([id,n])=>'<button type="button" role="tab" data-pr-tab="'+id+'" aria-selected="'+(active===id)+'" onclick="openPlusReference(\''+page+'\',\''+id+'\')">'+n+'</button>').join('')+'</div>'}
 function card(title,html){return '<section class="pr-card"><h3>'+title+'</h3>'+html+'</section>'}
 function action(page,label,arg=''){return '<button type="button" class="pr-link" onclick="openPlusReference(\''+page+'\',\''+arg+'\')">'+label+'</button>'}
-function roleList(picks,tab='all',scoreRules=6){
+function roleList(picks,tab='all',scoreRules=7){
  if(!roleTabs.some(([id])=>id===tab))tab='all';
- const table=scoreRules===5?roles.map(r=>['二色同刻','イーペーコー'].includes(r[0])?[r[0],1000,r[2],r[3],'1000']:r):roles;
+ const table=roles.filter(r=>scoreRules>=7||r[0]!=='スートイツ').map(r=>scoreRules===5&&['二色同刻','イーペーコー'].includes(r[0])?[r[0],1000,r[2],r[3],'1000']:r);
  const items=table.filter(r=>tab==='all'||r[4]===tab).map(([name,n,desc,gs,k])=>card('<span>'+roleNameMarkup(name)+'</span><strong>'+(k==='base'?'':'＋')+fmt(n)+'点</strong>','<p>'+desc+'</p>'+grouped(gs,picks,k==='dora'?21:-1)+(k==='dora'?'<p class="pr-note">この例の加点牌は字牌A。2枚あるので＋600点。</p>':['リーチ','門前ツモ','一発','海底','河底'].includes(name)?'<p class="pr-note">完成形の一例。和了時の状況によって成立します。</p>':''))).join('');
- return '<div class="pr-screen">'+head('役一覧')+'<p class="pr-lead">基本1,000点＋13種類の加点役＋ドラ・裏ドラ。役は重複して加算します。</p>'+tabs('roles',roleTabs,tab)+'<div class="pr-scroll" role="region" aria-label="説明・一覧" tabindex="0">'+items+'</div></div>'
+ return '<div class="pr-screen">'+head('役一覧')+'<p class="pr-lead">基本1,000点＋'+(scoreRules>=7?14:13)+'種類の加点役＋ドラ・裏ドラ。成立した役を加算します。</p>'+tabs('roles',roleTabs,tab)+'<div class="pr-scroll" role="region" aria-label="説明・一覧" tabindex="0">'+items+'</div></div>'
 }
-function rules(picks,tab='play',settings={dealerBonus:true,honbaBonus:true}){
+function rules(picks,tab='play',settings={dealerBonus:true,honbaBonus:true},scoreRules=7){
  if(!ruleTabs.some(([id])=>id===tab))tab='play';
  let content='';
  if(tab==='play')content=[
- card('8枚で和了しよう！','<p>面子（メンツ）を2組、雀頭（ジャントウ）を1組そろえたら和了です。</p>'+grouped([[0,1,2],[21,21,21],[14,14]],picks,-1,true)+'<p>同じ数字色の連続3枚を「順子」、同じ牌3枚を「刻子」、同じ牌2枚を「雀頭」と呼びます。字牌は刻子・雀頭のみ。</p>'),
+ card('8枚で和了しよう！','<p>面子（メンツ）を2組、雀頭（ジャントウ）を1組そろえたら和了です。</p>'+grouped([[0,1,2],[21,21,21],[14,14]],picks,-1,true)+'<p>同じ数字色の連続3枚を「順子」、同じ牌3枚を「刻子」、同じ牌2枚を「雀頭」と呼びます。字牌は刻子・雀頭にも使えます。</p>'+(scoreRules>=7?'<p>もう一つの和了形はスートイツ（四対子）。異なる4種類の対子を4組そろえます。ポンなしで、同じ牌4枚を2対子とは数えません。</p>'+grouped([[0,0],[9,9],[18,18],[21,21]],picks,-1,true):'')),
  card('1　牌を引く（ツモ）','<p>最初の手牌は7枚。自分の番で1枚引いて8枚になります。</p><div class="pr-equation">7枚 ＋ 1枚 ＝ 8枚</div>'+flat([0,1,2,7,8,9,21,21],picks)),
  card('2　いらない牌を捨てる','<p>牌を2回タップ、または上へスワイプして1枚捨てます。ポンした組も含めて7枚の状態に戻り、次の人の番になります。</p>'),
  card('3　ポンする','<p>他の人が捨てた牌と同じ牌を手元に2枚持っているとき、ポンして刻子を作れます。ポンしたら1枚捨てます。組にした牌は変更できません。</p>'+grouped([[21,21,21]],picks,-1,true)+'<p>ポンは最大2組。ポンするとリーチ・門前ツモはできません。役が不要な設定では形だけで和了できます。ロンが優先されます。最後の捨て牌はポンできません。チー・カンはありません。</p>'),

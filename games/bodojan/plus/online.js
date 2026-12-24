@@ -60,7 +60,7 @@ function setup(){
  $('plus-setup-audio').onclick=openPlusAudio;$('plus-setup-rules').onclick=()=>{plusReferenceBack='online-setup';openPlusReference('rules','play')};$('plus-setup-roles').onclick=()=>{plusReferenceBack='online-setup';openPlusReference('roles','all')};if($('plus-apply'))$('plus-apply').onclick=apply;$('plus-lobby-exit').onclick=exitMenu;
 }
 window.plusOnlineRuleSettings=()=>g?.settings;
-window.plusOnlineScoreRules=()=>g?.scoreRules??6;
+window.plusOnlineScoreRules=()=>g?.scoreRules??7;
 window.plusOnlineCVChanged=cv=>{if(g?.phase==='setup')send('cv',{cv},false)};
 function mapState(v){
  const n=v.players.length,me=v.players.findIndex(p=>p.id===session.id);if(me<0)return null;
@@ -69,7 +69,7 @@ function mapState(v){
  const last=v.last?{from:local(v.last.from),t:v.last.t,item:players[local(v.last.from)].river[v.last.index]}:null;
  const phase=v.phase==='opening'?'dealing':v.phase==='resolve'||v.phase==='ron'||v.phase==='pon'?(v.myOffer?'decision':'react'):v.phase;
  avatarIds=order.map(i=>v.players[i].avatar);window.plusOnlineVoices=order.map(i=>v.players[i].cv);
- activeTileTypes=v.tileTypes===24||v.settings.picks.length===6?24:TILE_TYPES;
+ activeTileTypes=v.tileTypes===24||v.settings.picks.length===6?24:TILE_TYPES;activeScoreRules=v.scoreRules??5;
  if(JSON.stringify(picks)!==JSON.stringify(v.settings.picks)){picks=v.settings.picks.slice();syncPlusArts();$('dora-hud').dataset.dora=''}
  const plan=v.plan?{...v.plan,dealer:local(v.plan.dealer),finalPot:v.plan.finalPot?{...v.plan.finalPot,i:local(v.plan.finalPot.i)}:null}:null;
  return {players,n,scoreRules:v.scoreRules??5,deck:Array(v.wallCount).fill(null),dora:v.dora,round:v.round,pot:v.pot,dealer:local(v.dealer),turn:local(v.turn),length:v.settings.length,multi:v.settings.multi,furiten:v.settings.furiten,requireYaku:v.settings.requireYaku===true,cpuDifficulty:v.settings.cpuDifficulty||'normal',dealerBonus:v.settings.dealerBonus===true,honbaBonus:v.settings.honbaBonus===true,limit:v.settings.limit,honba:v.honba,phase,last,declare:false,pending:v.myOffer?{kind:v.myOffer}:null,results:v.results.map(r=>({...r,i:local(r.i)})),before:order.map(i=>v.before[i]),plan,tenpai:v.tenpai.map(local),winFrom:local(v.winFrom),winWord:v.winWord,dealStep:v.phase==='opening'?0:8}
