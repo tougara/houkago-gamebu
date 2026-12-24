@@ -70,7 +70,7 @@ test('real room dispatcher selects isolated Plus engine; socket views and alarm 
  await object.webSocketMessage(host,JSON.stringify({type:'bodojan-start'}));assert.equal(object.room.bodojan.phase,'setup');
  const g=object.room.bodojan;await object.webSocketMessage(host,JSON.stringify({type:'bodojan-action',action:'begin',stamp:g.stamp}));assert.equal(g.phase,'opening');assert.equal(storage.alarm,g.deadline);
  for(const s of sockets){const v=s.events.at(-1).room.bodojan;assert.equal(v.players.filter(p=>'hand'in p).length,1);assert.equal(v.wallCount,100-2-7*4-1)}
- const health=await (await service.fetch(new Request('https://api.test/api/health'),{})).json();assert(health.bodojanPlus);assert.equal(health.bodojanPlusRules,6);assert.equal(health.version,27);
+ const health=await (await service.fetch(new Request('https://api.test/api/health'),{})).json();assert(health.bodojanPlus);assert.equal(health.bodojanPlusRules,6);assert.equal(health.version,28);
 });
 
 // Reference examples use the same tile IDs and winning-hand rules as the engine.
@@ -103,7 +103,7 @@ test('Plus automatic tile selection minimizes avatar overlap for every 2–4 per
  const ctx={window:{}};
  const config=runInNewContext(readFileSync(new URL('art.js',dir),'utf8')+readFileSync(new URL('selection.js',dir),'utf8')+'\n;({PlusSelection,C})',ctx);
  const {PlusSelection:p,C}=config;
- const all=Array.from({length:14},(_,i)=>i);let seed=831;
+ const all=Array.from(p.avatars);let seed=831;
  const rng=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/2**32};
  let rosters=0;
  function check(roster,start){
@@ -113,9 +113,9 @@ test('Plus automatic tile selection minimizes avatar overlap for every 2–4 per
    assert(p.validPicks(picks));assert(p.isOptimal(picks,roster));
    assert.equal(picks.filter(i=>occupied.has(i)).length,Math.max(0,7-freeColors.size));rosters++;
   }
-  if(roster.length<4)for(let i=start;i<14;i++)check([...roster,i],i+1);
+  if(roster.length<4)for(let i=start;i<all.length;i++)check([...roster,all[i]],i+1);
  }
- check([],0);assert.equal(rosters,1456);
+ check([],0);assert.equal(rosters,2500);
  assert(p.validPicks([0,1,2,3,4,5,6])); // Manual selections can overlap every avatar.
  assert(!p.validPicks([0,1,2,3,4,6,7])); // Tile colors are still distinct.
  const results=new Set(Array.from({length:20},()=>p.randomPicks([0,1,2,3],rng).join(',')));
@@ -284,4 +284,20 @@ test('rare Plus yaku pay 1,500 points in new matches; existing rooms retain thei
   assert.equal(g.results[0].roles.find(([n])=>n===name)[1],legacy?1000:1500);
   assert.equal(g.players.reduce((sum,p)=>sum+p.score,0)+g.pot,50000);
  }
+});
+
+test('Plus-only new avatars are selectable, distinct colors, and preserve the 100-tile rules',async()=>{
+ const {readFileSync}=await import('node:fs'),{runInNewContext}=await import('node:vm');
+ const dir=new URL('../games/bodojan/plus/',import.meta.url);
+ const ls=new Map([['bodojan.avatar','3']]),ctx={window:{},localStorage:{getItem:k=>ls.get(k)??null,setItem:(k,v)=>ls.set(k,v),removeItem:k=>ls.delete(k)}};
+ const {PlusSelection:p,C,NAMES,ART,isPlusHead}=runInNewContext(readFileSync(new URL('art.js',dir),'utf8')+readFileSync(new URL('selection.js',dir),'utf8')+';({PlusSelection,C,NAMES,ART,isPlusHead})',ctx);
+ assert.equal(p.avatars.length,16);assert(!p.validAvatar(14));assert(p.validAvatar(15));assert(p.validAvatar(16));
+ assert.equal(NAMES[15],'きほ');assert.equal(NAMES[16],'いちか');assert(isPlusHead(15)&&isPlusHead(16));assert.notEqual(C[15],C[16]);
+ assert.equal(p.readOwnAvatar(),3);p.saveOwnAvatar(15);assert.equal(p.readOwnAvatar(),15);assert.equal(ls.get('bodojan.avatar'),'3');p.saveOwnAvatar(16);assert.equal(p.readOwnAvatar(),16);p.saveOwnAvatar(1);assert.equal(ls.get('bodojan.avatar'),'1');assert(!ls.has('bodojan.plus.avatar'));
+ const g=fresh(2),picks=[15,0,1,16,2,3,4];
+ assert(act(g,0,'avatar',{avatar:15}));assert(!act(g,1,'avatar',{avatar:15}));assert(act(g,1,'avatar',{avatar:16}));assert(!act(g,0,'avatar',{avatar:14}));
+ assert(p.validPicks(picks));assert(act(g,0,'settings',{settings:{...g.settings,picks,seats:2}}));assert.deepEqual(view(g,'p1').settings.picks,picks);
+ assert(act(g,0,'begin'));assert.equal(view(g,'p1').tileTypes,25);assert.equal(g.wall.concat([g.dora,g.uraDora],...g.players.map(q=>q.hand)).length,100);
+ runInNewContext(readFileSync(new URL('reference.js',dir),'utf8'),ctx);
+ assert.match(ctx.window.PlusReference.tile(0,picks),/pr-head/);assert.match(ctx.window.PlusReference.tile(21,picks),/pr-honor pr-head/);assert.match(ctx.window.PlusReference.inventory(picks),/全25種類・100枚/);
 });

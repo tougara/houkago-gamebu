@@ -1,7 +1,7 @@
 /* Shared tile selection: seven distinct tile colors; avoid participants whenever possible. */
 const PlusSelection=(()=>{
- const avatars=Array.from({length:14},(_,i)=>i);
- const validAvatar=i=>Number.isInteger(i)&&i>=0&&i<14;
+ const avatars=PLUS_AVATARS;
+ const validAvatar=i=>Number.isInteger(i)&&avatars.includes(i);
  const PICK_COUNT=7;
  const validPicks=(a,n=PICK_COUNT)=>Array.isArray(a)&&a.length===n&&a.every(validAvatar)&&new Set(a.map(i=>C[i])).size===n;
  const shuffle=(a,rng)=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -31,5 +31,7 @@ const PlusSelection=(()=>{
   return [...picks,pool[Math.floor(rng()*pool.length)]];
  }
  function readMode(){try{return localStorage.getItem('bodojan.plus.pickMode')==='manual'?'manual':'auto'}catch{return 'auto'}}
- return {PICK_COUNT,validAvatar,validPicks,randomPicks,isOptimal,expandPicks,readMode};
+ function readOwnAvatar(){try{const raw=localStorage.getItem('bodojan.plus.avatar');if(raw!==null&&isPlusHead(Number(raw)))return Number(raw);const base=Number(localStorage.getItem('bodojan.avatar'));if(validAvatar(base)&&!isPlusHead(base))return base}catch{}return 0}
+ function saveOwnAvatar(n){if(!validAvatar(n))return;try{if(isPlusHead(n)){localStorage.setItem('bodojan.plus.avatar',String(n))}else{localStorage.removeItem('bodojan.plus.avatar');localStorage.setItem('bodojan.avatar',String(n))}}catch{}}
+ return {PICK_COUNT,avatars,validAvatar,readOwnAvatar,saveOwnAvatar,validPicks,randomPicks,isOptimal,expandPicks,readMode};
 })();

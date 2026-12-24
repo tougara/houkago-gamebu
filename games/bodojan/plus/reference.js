@@ -55,7 +55,7 @@ const tileColors={ivory:'#e4d7b6',silver:'#b9c7d0',gold:'#d6ae61',dark:'#46565e'
 const fmt=n=>Number(n).toLocaleString('ja-JP');
 function tile(t,picks,highlight=false){
  const honor=t>=21,s=honor?t-18:Math.floor(t/7),n=picks[s],number=honor?'':numbers[s][t%7],name=NAMES[n]+(honor?'（字牌）':' '+number);
- return '<span class="pr-tile'+(honor?' pr-honor':'')+(highlight?' pr-dora':'')+'" data-tile="'+t+'" data-suit="'+s+'" aria-label="'+name+'" title="'+name+'" style="--pr-color:'+COLORS[C[n]]+';--pr-art:url(&quot;'+ART[n]+'&quot;)"><span class="pr-face"><i class="pr-art"></i>'+(honor?'':'<b class="pr-number">'+number+'</b>')+'</span></span>'
+ return '<span class="pr-tile'+(honor?' pr-honor':'')+(isPlusHead(n)?' pr-head':'')+(highlight?' pr-dora':'')+'" data-tile="'+t+'" data-suit="'+s+'" aria-label="'+name+'" title="'+name+'" style="--pr-color:'+COLORS[C[n]]+';--pr-art:url(&quot;'+ART[n]+'&quot;)"><span class="pr-face"><i class="pr-art"></i>'+(honor?'':'<b class="pr-number">'+number+'</b>')+'</span></span>'
 }
 function flat(ts,picks,dora=-1){return '<div class="pr-tiles" style="--pr-count:'+ts.length+'">'+ts.map(t=>tile(t,picks,t===dora)).join('')+'</div>'}
 function grouped(gs,picks,dora=-1,labels=false){return '<div class="pr-groups" style="--pr-total:'+gs.flat().length+'">'+gs.map((g,i)=>'<div class="pr-group" style="--pr-length:'+g.length+'">'+flat(g,picks,dora)+(labels?'<small>'+(g.length===2?'雀頭':g[0]===g[1]?'刻子':'順子')+'</small>':'')+'</div>').join('')+'</div>'}

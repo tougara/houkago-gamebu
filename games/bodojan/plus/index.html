@@ -295,8 +295,18 @@ h1{color:#125367;letter-spacing:.025em}
  .plus-home-play button{min-height:27px;font-size:12px;padding:3px 2px}
  .plus-home-links button{font-size:10px;padding:3px 2px}
 }
-</style><link rel="stylesheet" href="./reference.css?v=075"><link rel="stylesheet" href="../settings-ui.css?v=3"><script src="../cv-juri.js?v=2"></script></head>
-<body><main id="app"><header><div><h1>ボド雀＋ <small>試作 v0.75</small></h1><div class="round">7キャラ・8枚和了</div></div><nav><button id="audio-settings">音量</button><button id="help">遊び方</button></nav></header><section id="home" class="screen plus-home"><div class="plus-home-title"><h1><span data-game-title>ボド雀＋</span></h1><p>7キャラ・8枚和了 ・ v0.75</p></div>
+
+/* Plus-only, 16 selectable portraits. Keep the two-row picker on phones. */
+.char-grid{grid-template-columns:repeat(8,minmax(0,1fr))}
+.avatar.head-only img{width:88%;height:88%;object-fit:contain;object-position:center}
+@media(max-width:400px){.char .char-label{font-size:9px;white-space:normal;min-height:2.2em;line-height:1.1;overflow-wrap:anywhere;text-overflow:clip;overflow:visible;display:grid;place-items:center}.char-grid{gap:3px}}
+@media(orientation:landscape) and (max-height:650px){
+ #setup .char-grid{grid-template-columns:repeat(16,minmax(0,1fr))}
+ .dialog .char-grid{grid-template-columns:repeat(8,minmax(0,1fr))}
+}
+@media(orientation:landscape) and (max-width:650px){#setup .char-label{white-space:normal;line-height:1.1;min-height:2.2em;overflow-wrap:anywhere;overflow:visible;text-overflow:clip}}
+</style><link rel="stylesheet" href="./reference.css?v=076"><link rel="stylesheet" href="../settings-ui.css?v=3"><script src="../cv-juri.js?v=2"></script></head>
+<body><main id="app"><header><div><h1>ボド雀＋ <small>試作 v0.76</small></h1><div class="round">7キャラ・8枚和了</div></div><nav><button id="audio-settings">音量</button><button id="help">遊び方</button></nav></header><section id="home" class="screen plus-home"><div class="plus-home-title"><h1><span data-game-title>ボド雀＋</span></h1><p>7キャラ・8枚和了 ・ v0.76</p></div>
 <div class="plus-home-player"><button id="own-avatar" class="plus-player-button"></button><div id="home-cv"></div></div>
 <div id="cpu-roster" class="plus-roster"></div>
 <button id="match-settings" class="plus-summary"><span>対局設定 <small>変更 ›</small></span><strong id="match-summary"></strong><small id="match-details"></small></button>
@@ -307,7 +317,7 @@ h1{color:#125367;letter-spacing:.025em}
 <section id="setup" class="screen" hidden><h2>使う牌キャラクターを選ぼう</h2><p class="intro">自動では対戦メンバーとの重複をできるだけ避けます。手動では重複OK。同じ背景色の牌は選べません。</p>
 <div id="slots" class="slots"></div><div class="choice-label"><strong id="choice-label">キャラクターを選ぶ</strong><button id="random">自動ランダム</button></div><div class="char-grid" id="chars"></div>
 <div class="intro">全100枚・配牌7枚＋ツモ1枚</div><button id="start" class="gold start">設定を完了</button></section>
-</main><div id="overlay" class="overlay" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" id="dialog"></div></div><script src="../series-bridge.js?v=2"></script><script>window.bodojanAudioProfile="plus";</script><script src="./audio.js?v=075"></script><script src="./art.js?v=047"></script><script src="./selection.js?v=075"></script><script src="./reference.js?v=075"></script><script>
+</main><div id="overlay" class="overlay" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" id="dialog"></div></div><script src="../series-bridge.js?v=2"></script><script>window.bodojanAudioProfile="plus";</script><script src="./audio.js?v=076"></script><script src="./art.js?v=076"></script><script src="./selection.js?v=076"></script><script src="./reference.js?v=076"></script><script>
 'use strict';
 const $=id=>document.getElementById(id), symbols=['1〜7','一〜七','①〜⑦','字牌 A','字牌 B','字牌 C','字牌 D'];
 let picks=[0,1,3,2,4,5,6],activeSlot=0,pickMode=PlusSelection.readMode();
@@ -318,16 +328,16 @@ const plusDifficultyChoices=[['easy','やさしい'],['normal','ふつう'],['ha
 const plusDifficultyName=v=>plusDifficultyChoices.find(x=>x[0]===v)?.[1]||'ふつう';
 function readMatch(){const out={...matchDefaults};try{const v=JSON.parse(localStorage.getItem('bodojan.plus.match')||'{}');for(const [k,opts] of Object.entries({count:[2,3,4],length:[0,1,2],limit:[5,10,15,30,60,300],multi:[true,false],furiten:[true,false],requireYaku:[true,false],cpuDifficulty:['easy','normal','hard'],dealerBonus:[true,false],honbaBonus:[true,false]}))if(opts.includes(v[k]))out[k]=v[k]}catch{}return out}
 const matchSettings=readMatch();
-function validAvatar(n){return Number.isInteger(n)&&n>=0&&n<14}
-function getRoster(){let own=0,cpu=[];try{const a=Number(localStorage.getItem('bodojan.avatar'));if(validAvatar(a))own=a;cpu=JSON.parse(localStorage.getItem('bodojan.plus.cpuAvatars')||'[]');if(!Array.isArray(cpu))cpu=[]}catch{}const out=[own];for(const n of [...cpu,0,1,3,2,4,5,...Array.from({length:14},(_,i)=>i)])if(validAvatar(n)&&!out.includes(n))out.push(n);return out.slice(0,4)}
+const validAvatar=PlusSelection.validAvatar;
+function getRoster(){let own=PlusSelection.readOwnAvatar(),cpu=[];try{cpu=JSON.parse(localStorage.getItem('bodojan.plus.cpuAvatars')||'[]');if(!Array.isArray(cpu))cpu=[]}catch{}const out=[own];for(const n of [...cpu,0,1,3,2,4,5,...PlusSelection.avatars])if(validAvatar(n)&&!out.includes(n))out.push(n);return out.slice(0,4)}
 
 const validPicks=PlusSelection.validPicks;
 function savePicks(){try{localStorage.setItem('bodojan.plus.characters',JSON.stringify(picks));localStorage.setItem('bodojan.plus.pickMode',pickMode)}catch{}}
-function avatar(n){return '<span class="avatar" style="--c:'+COLORS[C[n]]+'"><img src="'+ART[n]+'" alt=""></span>'}
+function avatar(n){return '<span class="avatar'+(isPlusHead(n)?' head-only':'')+'" style="--c:'+COLORS[C[n]]+'"><img src="'+ART[n]+'" alt=""></span>'}
 function drawSetup(){const blocked=new Set(picks.filter((_,i)=>i!==activeSlot).map(n=>C[n]));
  $('slots').innerHTML=picks.map((n,i)=>'<button class="slot '+(activeSlot===i?'active':'')+'" data-slot="'+i+'" aria-pressed="'+(i===activeSlot)+'">'+avatar(n)+'<span><small>'+symbols[i]+'</small><strong>'+NAMES[n]+'</strong></span></button>').join('');
  $('choice-label').textContent=symbols[activeSlot]+' のキャラクター';
- $('chars').innerHTML=NAMES.slice(0,14).map((n,i)=>'<button class="char '+(picks[activeSlot]===i?'selected':'')+'" data-char="'+i+'" '+(blocked.has(C[i])?'disabled title="同じ背景色を使用中"':'')+'>'+avatar(i)+'<span class="char-label">'+n+'</span></button>').join('');
+ $('chars').innerHTML=PlusSelection.avatars.map(i=>'<button class="char '+(picks[activeSlot]===i?'selected':'')+'" data-char="'+i+'" '+(blocked.has(C[i])?'disabled title="同じ背景色を使用中"':'')+'>'+avatar(i)+'<span class="char-label">'+NAMES[i]+'</span></button>').join('');
  $('start').disabled=!validPicks(picks);
 }
 $('slots').onclick=e=>{let b=e.target.closest('[data-slot]');if(b){activeSlot=Number(b.dataset.slot);drawSetup()}};
@@ -345,7 +355,7 @@ if(migratedPicks){picks=migratedPicks;savePicks()}else{pickMode='auto';refreshAu
 const limits=[5,10,15,30,60,300],lengthNames=['1局勝負','東風戦（親1周）','半荘戦（親2周）'];
 const themeOpts=PlusReference.themeOptions;
 let theme={tileColor:'ivory',tilePattern:'plain',boardColor:'green',boardPattern:'line'};try{const t=JSON.parse(localStorage.getItem('bodojan.theme')||'{}');for(const k in themeOpts)if(themeOpts[k].some(o=>o[0]===t[k]))theme[k]=t[k]}catch{}
-function saveMatch(){try{localStorage.setItem('bodojan.plus.match',JSON.stringify(matchSettings));localStorage.setItem('bodojan.plus.cpuAvatars',JSON.stringify(avatars.slice(1)));localStorage.setItem('bodojan.avatar',String(avatars[0]))}catch{}}
+function saveMatch(){try{localStorage.setItem('bodojan.plus.match',JSON.stringify(matchSettings));localStorage.setItem('bodojan.plus.cpuAvatars',JSON.stringify(avatars.slice(1)));PlusSelection.saveOwnAvatar(avatars[0])}catch{}}
 function renderHome(){$('own-avatar').innerHTML=avatar(avatars[0])+'<span><small>使用キャラ</small><strong>'+NAMES[avatars[0]]+'</strong></span><small>変更 ›</small>';
  $('cpu-roster').innerHTML=avatars.slice(1,matchSettings.count).map((n,j)=>'<button data-roster="'+(j+1)+'">'+avatar(n)+'<span><small>CPU '+(j+1)+'</small><strong>'+NAMES[n]+'</strong></span></button>').join('');
  $('match-summary').textContent=matchSettings.count+'人（CPU'+(matchSettings.count-1)+'人） ・ '+lengthNames[matchSettings.length]+' ・ CPU '+plusDifficultyName(matchSettings.cpuDifficulty);$('match-details').textContent=(matchSettings.multi?'全員ロン':'頭ハネ')+' ・ '+matchSettings.limit+'秒＋'+(matchSettings.limit>=60?0:20)+'秒 ・ フリテン'+(matchSettings.furiten?'あり':'なし')+' ・ ポン役'+(matchSettings.requireYaku?'必須':'不要')+(matchSettings.dealerBonus?' ・ 親倍率あり':'')+(matchSettings.honbaBonus?' ・ 本場加点あり':'');
@@ -357,7 +367,7 @@ function closeSetupDialog(){$('overlay').hidden=true;$('dialog').classList.remov
 function options(items,value){return items.map(([v,t])=>'<option value="'+v+'" '+(v===value?'selected':'')+'>'+t+'</option>').join('')}
 function openMatch(){openSetupDialog('<div class="setup-dialog-head"><h2>CPU対局設定</h2><button onclick="closeSetupDialog()">キャンセル</button></div><div class="plus-match-fields"><label>人数<select id="match-count">'+options([2,3,4].map(n=>[n,n+'人（CPU'+(n-1)+'人）']),matchSettings.count)+'</select></label><label>対局<select id="match-length">'+options(lengthNames.map((n,i)=>[i,n]),matchSettings.length)+'</select></label><label>同時ロン<select id="match-multi">'+options([[true,'全員ロン（複数OK）'],[false,'頭ハネ（1人のみ）']],matchSettings.multi)+'</select></label><label>持ち時間<select id="match-limit">'+options(limits.map(n=>[n,n+'秒 ＋ 予備'+(n>=60?0:20)+'秒']),matchSettings.limit)+'</select></label><label>フリテン（ロンの制限）<select id="match-furiten">'+options([[false,'なし'],[true,'あり']],matchSettings.furiten)+'</select></label><label>ポン後の役<select id="match-yaku" aria-label="ポン後の役">'+options([[false,'不要（入門）'],[true,'必須（麻雀寄り）']],matchSettings.requireYaku)+'</select></label><label>CPU難易度<select id="match-cpu">'+options(plusDifficultyChoices,matchSettings.cpuDifficulty)+'</select></label><label>親の得点倍率<select id="match-dealer-bonus">'+options([[false,'なし（入門）'],[true,'あり（親1.5倍）']],matchSettings.dealerBonus)+'</select></label><label>本場の追加点<select id="match-honba-bonus">'+options([[false,'なし（入門）'],[true,'あり（本場ボーナス）']],matchSettings.honbaBonus)+'</select></label></div><button class="gold" onclick="finishMatchSettings()">設定を完了</button>')}
 function finishMatchSettings(){const priorCount=matchSettings.count;Object.assign(matchSettings,{count:+$('match-count').value,length:+$('match-length').value,multi:$('match-multi').value==='true',limit:+$('match-limit').value,furiten:$('match-furiten').value==='true',requireYaku:$('match-yaku').value==='true',cpuDifficulty:$('match-cpu').value,dealerBonus:$('match-dealer-bonus').value==='true',honbaBonus:$('match-honba-bonus').value==='true'});if(priorCount!==matchSettings.count)refreshAutoPicks();saveMatch();closeSetupDialog()}
-function openAvatar(target){avatarTarget=target;openSetupDialog('<div class="setup-dialog-head"><h2>'+(target?'CPU '+target:'使用')+'キャラクター</h2><button onclick="closeSetupDialog()">戻る</button></div><div class="char-grid">'+NAMES.slice(0,14).map((n,i)=>'<button class="char '+(avatars[target]===i?'selected':'')+'" onclick="pickAvatar('+i+')" '+(target>0&&i===avatars[0]?'disabled':'')+'>'+avatar(i)+'<span class="char-label">'+n+'</span></button>').join('')+'</div><p class="intro">既にCPUが使用中のキャラを選ぶと、そのCPUのキャラを入れ替えます。</p>')}
+function openAvatar(target){avatarTarget=target;openSetupDialog('<div class="setup-dialog-head"><h2>'+(target?'CPU '+target:'使用')+'キャラクター</h2><button onclick="closeSetupDialog()">戻る</button></div><div class="char-grid">'+PlusSelection.avatars.map(i=>'<button class="char '+(avatars[target]===i?'selected':'')+'" onclick="pickAvatar('+i+')" '+(target>0&&i===avatars[0]?'disabled':'')+'>'+avatar(i)+'<span class="char-label">'+NAMES[i]+'</span></button>').join('')+'</div><p class="intro">既にCPUが使用中のキャラを選ぶと、そのCPUのキャラを入れ替えます。</p>')}
 function pickAvatar(i){if(!validAvatar(i)||avatarTarget>0&&i===avatars[0])return;const old=avatars[avatarTarget],other=avatars.indexOf(i);avatars[avatarTarget]=i;if(other!==-1&&other!==avatarTarget)avatars[other]=old;if(old!==i)refreshAutoPicks();saveMatch();closeSetupDialog()}
 function choosePlusTheme(k,v){if(!themeOpts[k]?.some(x=>x[0]===v))return;theme[k]=v;try{localStorage.setItem('bodojan.theme',JSON.stringify(theme))}catch{}openPlusReference('themes')}
 let plusRefPage='',plusRefRoleFromRules=false;
@@ -398,11 +408,11 @@ $('match-settings').onclick=openMatch;$('tile-settings').onclick=()=>{$('home').
   // Cancel even an asynchronously decoding title voice before the hosted match starts.
   window.BodojanSE?.stopVoice();
   PlusAudio.gesture();window.BodojanSE?.prepareStart?.(homePrefs().cv);
-  if(!PlusAudio.available()){location.href='play.html?v=075';return}
+  if(!PlusAudio.available()){location.href='play.html?v=076';return}
   const frame=document.createElement('iframe');frame.title='ボド雀＋ 対局';frame.id='plus-match-frame';frame.allow='autoplay';
   frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#102834;z-index:1000';
   matchFrame=frame;$('app').hidden=true;$('app').inert=true;$('overlay').hidden=true;
-  history.pushState({plusMatch:true},'','#match');frame.src='play.html?v=075&hosted=1';document.body.append(frame);window.syncBodojanBGM?.()
+  history.pushState({plusMatch:true},'','#match');frame.src='play.html?v=076&hosted=1';document.body.append(frame);window.syncBodojanBGM?.()
  };
 $('online-start').onclick=()=>{savePicks();saveMatch();if(window.BodojanSeriesBridge)BodojanSeriesBridge.navigate('../../../online/?game=bodojan-plus');else location.href='../../../online/?game=bodojan-plus'};
 // No extra title gate: speak on the first trusted home gesture, except
@@ -424,6 +434,6 @@ $('home-roles').onclick=openRoles;$('home-help').onclick=()=>$('help').click();$
 renderHome();
 if(window.BodojanSeriesBridge){
  window.bodojanSeries=BodojanSeriesBridge.install({ownTitle:'title-plus',restore(){avatars=getRoster();refreshAutoPicks();PlusAudio.reloadPrefs();renderHome();window.plusTitlePlayed=true}});
- BodojanSeriesBridge.prefetch(['play.html?v=075&hosted=1','../result-flow.js?v=1','../dialog-ui.js?v=2','./online.js?v=075','../?from=plus&v=115&seriesHosted=1']);
+ BodojanSeriesBridge.prefetch(['play.html?v=076&hosted=1','../result-flow.js?v=1','../dialog-ui.js?v=2','./online.js?v=076','../?from=plus&v=115&seriesHosted=1']);
 }
 </script><script type="module" src="../game-audio.mjs?v=104"></script><script type="module" src="../bgm.mjs?v=96"></script></body></html>

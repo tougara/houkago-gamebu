@@ -131,13 +131,14 @@ function endRoundPlan({n,length,moves,honba,dealer,scores,pot},winnerSeats,tenpa
 }
 export const BODO_PLUS_ID='bodojan-plus';
 const START=25000, RESERVE=20000, CVS=['ichika','kiho','yudai','momo','juri'];
-const COLORS_BY_AVATAR=[0,1,2,3,4,5,6,6,6,7,7,7,8,8];
+const COLORS_BY_AVATAR=[0,1,2,3,4,5,6,6,6,7,7,7,8,8,9,10,11];
+const PLUS_AVATARS=[...Array.from({length:14},(_,i)=>i),15,16];
 const DEFAULT_PICKS=[0,1,3,2,4,5,6];
 // Old in-progress matches retain their original physical 96-tile wall.
 const gameTileTypes=g=>g.settings.picks.length===6?24:TILE_TYPES;
 function randomIndex(n){const a=new Uint32Array(1),max=2**32-2**32%n;do{crypto.getRandomValues(a)}while(a[0]>=max);return a[0]%n}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=randomIndex(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
-const validAvatar=i=>Number.isInteger(i)&&i>=0&&i<14;
+const validAvatar=i=>Number.isInteger(i)&&PLUS_AVATARS.includes(i);
 const validPicks=a=>Array.isArray(a)&&[6,7].includes(a.length)&&a.every(validAvatar)&&new Set(a.map(i=>COLORS_BY_AVATAR[i])).size===a.length;
 const next=(i,n)=>(i+n-1)%n;
 const ordered=(g,from)=>Array.from({length:g.players.length-1},(_,j)=>(from+g.players.length-j-1)%g.players.length);
@@ -145,7 +146,7 @@ const player=(g,id)=>g.players.find(p=>p.id===id);
 const defaults={seats:4,length:1,multi:true,furiten:false,requireYaku:false,cpuDifficulty:'normal',dealerBonus:true,honbaBonus:true,limit:15,picks:DEFAULT_PICKS};
 function validSettings(s){return s&&[0,1,2].includes(s.length)&&typeof s.multi==='boolean'&&typeof s.furiten==='boolean'&&(s.requireYaku===undefined||typeof s.requireYaku==='boolean')&&(s.cpuDifficulty===undefined||['easy','normal','hard'].includes(s.cpuDifficulty))&&(s.dealerBonus===undefined||typeof s.dealerBonus==='boolean')&&(s.honbaBonus===undefined||typeof s.honbaBonus==='boolean')&&[5,10,15,30,60,300].includes(s.limit)&&Number.isInteger(s.seats)&&validPicks(s.picks)}
 function freshPlayer(id,name,avatar,cpu=false){return {id,name,avatar,cpu,cv:'ichika',score:START,hand:[],melds:[],meldSources:[],river:[],reach:false,ippatsu:false,drawn:null,furitenPassed:false,reserve:RESERVE}}
-function resize(g,n){const humans=g.players.filter(p=>!p.cpu);if(!Number.isInteger(n)||n<humans.length||n>4)return false;const bots=g.players.filter(p=>p.cpu).slice(0,n-humans.length),used=new Set(humans.concat(bots).map(p=>p.avatar));while(humans.length+bots.length<n){let i=bots.length+1,a=Array.from({length:14},(_,j)=>j).filter(j=>!used.has(j));const avatar=a[randomIndex(a.length)];used.add(avatar);bots.push(freshPlayer('cpu:'+i,'CPU '+i,avatar,true))}g.players=humans.concat(bots);return true}
+function resize(g,n){const humans=g.players.filter(p=>!p.cpu);if(!Number.isInteger(n)||n<humans.length||n>4)return false;const bots=g.players.filter(p=>p.cpu).slice(0,n-humans.length),used=new Set(humans.concat(bots).map(p=>p.avatar));while(humans.length+bots.length<n){let i=bots.length+1,a=PLUS_AVATARS.filter(j=>!used.has(j));const avatar=a[randomIndex(a.length)];used.add(avatar);bots.push(freshPlayer('cpu:'+i,'CPU '+i,avatar,true))}g.players=humans.concat(bots);return true}
 export function createBodojanPlus(members,hostId,now=Date.now()){
  if(members.length<2||members.length>4)throw Error('2〜4人専用');
  const g={hostId,scoreRules:6,phase:'setup',stamp:0,phaseStart:now,deadline:null,players:members.map((m,i)=>freshPlayer(m.id,m.name,i)),settings:{...defaults,picks:DEFAULT_PICKS.slice()},serial:0,round:0,honba:0,dealer:0,turn:0,pot:0,wall:[],dora:null,uraDora:null,last:null,offers:null,results:[],before:[],plan:null,tenpai:[],winFrom:null,winWord:'',resultReadyAt:null};

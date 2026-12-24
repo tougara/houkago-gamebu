@@ -81,3 +81,7 @@
 @media(max-width:560px){
  .pr-tabs[aria-label="役の加点"]{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* Head-only reference tiles match the in-game crop. */
+.pr-head .pr-art{inset:2% 5% 51%;background-size:contain;background-position:center}
+.pr-honor.pr-head .pr-art{inset:4% 5%;background-size:contain;background-position:center}

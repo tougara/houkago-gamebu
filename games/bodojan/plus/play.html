@@ -1877,10 +1877,23 @@ body.plus-booting #game{visibility:hidden;pointer-events:none}
  #panel[data-view="result"] .result-details:not(.rd-multi) .rd-dora-pair .tile{width:18px}
  #panel[data-view="result"] .result-details:not(.rd-multi) .rd-amount strong{font-size:22px}
 }
-</style><link rel="stylesheet" href="./reference.css?v=075"><link rel="stylesheet" href="../settings-ui.css?v=3"><link rel="stylesheet" href="../cutin-layout.css?v=1"><link rel="stylesheet" href="../result-detail.css?v=5"><script src="../result-detail.js?v=4"></script>
-<script src="../cv-juri.js?v=2"></script></head><body class="plus-booting"><div id="game"><header><div class="header-brand"><b><span data-game-title>ボド雀＋</span> <small style="font-size:10px;color:#aac1b9">v0.75</small></b><span id="round">対局準備</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay" class="hide"><div class="panel" id="panel"></div></div>
 
-<script>window.bodojanAudioProfile="plus";try{if(window.parent!==window&&new URLSearchParams(location.search).get('hosted')==='1'){const host=window.parent.attachPlusAudioHost?.(window);if(host){window.bodojanAudioHost=host;window.BodojanSE=host.BodojanSE;window.BodojanBGM=host.BodojanBGM;window.syncBodojanBGM=()=>host.syncBodojanBGM?.()}}}catch{}</script><script src="./audio.js?v=075"></script><script src="./art.js?v=047"></script><script src="./selection.js?v=075"></script><script src="./reference.js?v=075"></script><script src="../result-flow.js?v=1"></script><script src="../dialog-ui.js?v=2"></script><script>
+/* Head-only portraits fit the visible upper half of numbered tiles, not the
+   body-art crop. Honor faces keep the full head and accessory uncropped. */
+.plus-artwork.head-only{inset:2% 5% 51%;background-size:contain;background-position:center}
+.plus-honor .plus-artwork.head-only{inset:4% 5%;background-size:contain;background-position:center}
+.tile.plus-face .art img.plus-artwork.head-only,#handrow .handtile .art img.plus-artwork.head-only,.plus-dora-art img.plus-artwork.head-only{
+ inset:2% 5% 51%;width:90%;height:47%;object-fit:contain;object-position:center
+}
+.tile.plus-face.plus-honor .art img.plus-artwork.head-only,#handrow .handtile.plus-honor .art img.plus-artwork.head-only,.plus-dora-art.plus-honor img.plus-artwork.head-only{
+ inset:4% 5%;width:90%;height:92%;object-fit:contain;object-position:center
+}
+.avatar.head-only img{width:88%;height:88%;object-fit:contain;object-position:center}
+.cutin-character img:is([data-character-alt="15"],[data-character-alt="16"]){object-fit:contain;object-position:center}
+</style><link rel="stylesheet" href="./reference.css?v=076"><link rel="stylesheet" href="../settings-ui.css?v=3"><link rel="stylesheet" href="../cutin-layout.css?v=1"><link rel="stylesheet" href="../result-detail.css?v=5"><script src="../result-detail.js?v=4"></script>
+<script src="../cv-juri.js?v=2"></script></head><body class="plus-booting"><div id="game"><header><div class="header-brand"><b><span data-game-title>ボド雀＋</span> <small style="font-size:10px;color:#aac1b9">v0.76</small></b><span id="round">対局準備</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay" class="hide"><div class="panel" id="panel"></div></div>
+
+<script>window.bodojanAudioProfile="plus";try{if(window.parent!==window&&new URLSearchParams(location.search).get('hosted')==='1'){const host=window.parent.attachPlusAudioHost?.(window);if(host){window.bodojanAudioHost=host;window.BodojanSE=host.BodojanSE;window.BodojanBGM=host.BodojanBGM;window.syncBodojanBGM=()=>host.syncBodojanBGM?.()}}}catch{}</script><script src="./audio.js?v=076"></script><script src="./art.js?v=076"></script><script src="./selection.js?v=076"></script><script src="./reference.js?v=076"></script><script src="../result-flow.js?v=1"></script><script src="../dialog-ui.js?v=2"></script><script>
 'use strict';
 const $=id=>document.getElementById(id),next=(i,n=S?.n||4)=>(i+n-1)%n,names=['あなた','CPU 1','CPU 2','CPU 3'];
 function shuffle(a,rng=Math.random){for(let i=a.length-1;i>0;i--){let j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -1893,8 +1906,8 @@ const plusDifficultyChoices=[['easy','やさしい'],['normal','ふつう'],['ha
 const plusDifficultyName=v=>plusDifficultyChoices.find(x=>x[0]===v)?.[1]||'ふつう';
 function readMatch(){const out={...matchDefaults};try{const v=JSON.parse(localStorage.getItem('bodojan.plus.match')||'{}');for(const [k,opts] of Object.entries({count:[2,3,4],length:[0,1,2],limit:[5,10,15,30,60,300],multi:[true,false],furiten:[true,false],requireYaku:[true,false],cpuDifficulty:['easy','normal','hard'],dealerBonus:[true,false],honbaBonus:[true,false]}))if(opts.includes(v[k]))out[k]=v[k]}catch{}return out}
 const matchSettings=readMatch();
-function validAvatar(n){return Number.isInteger(n)&&n>=0&&n<14}
-function getRoster(){let own=0,cpu=[];try{const a=Number(localStorage.getItem('bodojan.avatar'));if(validAvatar(a))own=a;cpu=JSON.parse(localStorage.getItem('bodojan.plus.cpuAvatars')||'[]');if(!Array.isArray(cpu))cpu=[]}catch{}const out=[own];for(const n of [...cpu,0,1,3,2,4,5,...Array.from({length:14},(_,i)=>i)])if(validAvatar(n)&&!out.includes(n))out.push(n);return out.slice(0,4)}
+const validAvatar=PlusSelection.validAvatar;
+function getRoster(){let own=PlusSelection.readOwnAvatar(),cpu=[];try{cpu=JSON.parse(localStorage.getItem('bodojan.plus.cpuAvatars')||'[]');if(!Array.isArray(cpu))cpu=[]}catch{}const out=[own];for(const n of [...cpu,0,1,3,2,4,5,...PlusSelection.avatars])if(validAvatar(n)&&!out.includes(n))out.push(n);return out.slice(0,4)}
 avatarIds=getRoster();
 const pickMode=PlusSelection.readMode(),activeRoster=avatarIds.slice(0,matchSettings.count);
 const migrated=pickMode==='manual'?PlusSelection.expandPicks(savedPicks,activeRoster):null;
@@ -1922,11 +1935,12 @@ function formatPoints(v){return Math.round(v).toLocaleString('ja-JP')}
 function label(t){return isHonor(t)?'':numeralSets[suit(t)][rank(t)-1]}
 function faceTitle(t){return nameOf(t)+(isHonor(t)?'（キャラ牌）':' '+label(t))}
 function faceMarkup(t,stable=true){
- const art=stable?'<img class="plus-artwork" src="'+ART[picks[suit(t)]]+'" alt="" aria-hidden="true" draggable="false" decoding="sync">':'<span class="plus-artwork" aria-hidden="true"></span>';
+ const n=picks[suit(t)],cl=isPlusHead(n)?' head-only':'';
+ const art=stable?'<img class="plus-artwork'+cl+'" src="'+ART[n]+'" alt="" aria-hidden="true" draggable="false" decoding="sync">':'<span class="plus-artwork'+cl+'" aria-hidden="true"></span>';
  return art+(isHonor(t)?'':'<span class="plus-number">'+label(t)+'</span>')
 }
 function nameOf(t){return NAMES[picks[suit(t)]]}
-function avatar(n,cl=''){return '<span class="avatar '+cl+'" style="--ac:'+COLORS[C[n]]+'"><img src="'+ART[n]+'" alt=""></span>'}
+function avatar(n,cl=''){return '<span class="avatar '+cl+(isPlusHead(n)?' head-only':'')+'" style="--ac:'+COLORS[C[n]]+'"><img src="'+ART[n]+'" alt=""></span>'}
 function escapePlusName(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function seatInfo(p,i){return '<div class="info">'+avatar(avatarIds[i])+'<div class="seattext"><span>'+escapePlusName(p.name)+'</span><strong>'+formatPoints(p.score)+'</strong><span class="flags">'+(i===S.dealer?'<b class="flag">親</b>':'')+(p.reach?'<b class="flag reachflag">リーチ</b>':'')+'</span></div></div>'}
 function tile(t,cl='',attr='',river=false){
@@ -2812,7 +2826,7 @@ function openGameSettings(){if(presenting())return;openDialog('<div class="compa
 function openPlusAudio(){if(!audio)return;openDialog(audio.markup(!!S),'plus-audio');audio.update()}
 function closePlusAudio(){audio?.stopPreview();openGameSettings()}
 function confirmExit(){if(!S||presenting())return;openDialog(BodojanDialogs.exitMarkup('cpu'),'exit-confirm');BodojanDialogs.bindExit($('panel'),goHome,closeDialog)}
-function goHome(){serial++;clearTimeout(restartTimer);audio?.stop();stopClock();if(window.bodojanAudioHost){window.bodojanAudioHost.leavePlusHostedMatch(window);return}location.href='./?v=075'}
+function goHome(){serial++;clearTimeout(restartTimer);audio?.stop();stopClock();if(window.bodojanAudioHost){window.bodojanAudioHost.leavePlusHostedMatch(window);return}location.href='./?v=076'}
 // The original game's detail sheet: title/points, condition, completion
 // example, and a return button. In Plus the example uses the current
 // candidate search, including existing calls, rather than an unrelated hand.
@@ -2912,4 +2926,4 @@ document.addEventListener('keydown',()=>audio?.gesture(),{once:true,capture:true
 window.syncBodojanTitleEntryReady=playIntroSE;window.onBodojanAudioReady=playIntroSE;
 if(new URLSearchParams(location.search).get('online')!=='1')startRound(0);
 
-</script><script src="../../../online/config.js"></script><script src="./online.js?v=075"></script><script type="module" src="../game-audio.mjs?v=104"></script><script type="module" src="../bgm.mjs?v=96"></script></body></html>
+</script><script src="../../../online/config.js"></script><script src="./online.js?v=076"></script><script type="module" src="../game-audio.mjs?v=104"></script><script type="module" src="../bgm.mjs?v=96"></script></body></html>
