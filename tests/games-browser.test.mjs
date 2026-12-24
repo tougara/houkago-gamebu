@@ -265,6 +265,8 @@ test('Sabotage offline long-press role, then code, and preserve five visible slo
   await page.locator('.sab-reveal-back-art').evaluate(img=>img.decode());
   await page.locator('[data-reveal-stage="ready"]').waitFor();
   await page.locator('[data-action="next"]').click();
+  // A brief cinematic transition can temporarily hide both playing/result views.
+  await page.locator('.sab-play, .sab-victory').first().waitFor();
   if(await page.locator('.sab-play').count()){
    assert.equal(await page.locator('.sab-slot-opened').count()>0,true);
    assert.equal(await page.locator('.sab-badge').count(),4);
@@ -347,6 +349,8 @@ test('Sabotage online trial has role-first, private peek, five slots and game co
   await page.locator('.sab-reveal-back-art').evaluate(img=>img.decode());
   await page.locator('[data-reveal-stage="ready"]').waitFor();
   await page.locator('[data-action="next"]').click();
+  // A brief cinematic transition can temporarily hide both playing/result views.
+  await page.locator('.sab-play, .sab-victory').first().waitFor();
   if(await page.locator('.sab-play').count()){
    assert.ok(await page.locator('.sab-slot-opened').count()>0);
    assert.equal(await page.locator('.sab-badge').count(),4);

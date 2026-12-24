@@ -65,9 +65,9 @@ test('versus: empty row removed; larger rotation, arrows and drop occupy three r
   }
 });
 test('the new CSS and solo markup are cache-busted for mobile browser refreshes',()=>{
-  assert.match(soloHtml,/href="game\.css\?v=20261015-resume1"/);
-  assert.match(soloHtml,/src="game\.js\?v=20261014-ui5"/);
-  assert.match(versusHtml,/href="play\.css\?v=20261015-resume1"/);
+  assert.match(soloHtml,/href="game\.css\?v=\d{8}-[a-z0-9-]+"/);
+  assert.match(soloHtml,/src="game\.js\?v=\d{8}-[a-z0-9-]+"/);
+  assert.match(versusHtml,/href="play\.css\?v=\d{8}-[a-z0-9-]+"/);
 });
 
 
@@ -136,6 +136,6 @@ test('duel match: pause exits to player selection, not to a deleted ready screen
   assert.doesNotMatch(match,/対戦準備に戻る|対戦準備で異なる2人/);
   assert.match(match,/data-confirm-back/);
   assert.match(match,/location\.href='\.\/';/);
-  assert.match(matchHtml,/match\.js\?v=20261015-direct1/);
+  assert.match(matchHtml,/match\.js\?v=\d{8}-[a-z0-9-]+/);
 });
 

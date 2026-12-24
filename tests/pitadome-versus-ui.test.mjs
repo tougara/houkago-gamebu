@@ -36,6 +36,8 @@ function harness(forcedError=null,options={}){
   vm.runInNewContext(effectsJs,{globalThis:win});
   // Fix the practice target to 50 so immediate-stop KO tests are deterministic.
   const originalProfile=win.PitadomeVersusRules.roundProfile;
+  const originalChooseRandom=win.PitadomeVersusRules.chooseRandom;
+  win.PitadomeVersusRules.chooseRandom=()=>originalChooseRandom(context.Math.random);
   if(options.fixedTarget!==false)win.PitadomeVersusRules.roundProfile=(...args)=>({...originalProfile(...args),target:50});
   if(forcedError!==null){
     const original=win.PitadomeVersusRules.evaluateStop;

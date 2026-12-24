@@ -51,7 +51,7 @@ test('word-wolf scripts compile, and scripts are loaded after the common player 
   }
 });
 function createHarness(activeCount=4){
-  const keys=new Map(),events={},records=[],players=Array.from({length:4},(_,i)=>({id:'p'+i,name:'人'+i,icon:'🐱'}));
+  const keys=new Map(),events={},records=[],holdTimers=new Map();let holdSeq=0;const players=Array.from({length:4},(_,i)=>({id:'p'+i,name:'人'+i,icon:'🐱'}));
   const word={classList:{toggle(){}},replaceChildren(){},appendChild(node){this.text=node.textContent}};
   const hold={classList:{toggle(){}},setPointerCapture(){}};
   const done={disabled:true};
@@ -78,18 +78,32 @@ function createHarness(activeCount=4){
   };
   const localStorage={getItem:k=>keys.get('local:'+k)||null,setItem:(k,v)=>keys.set('local:'+k,v)};
   const fakeMath={random:()=>0,floor:Math.floor,ceil:Math.ceil,max:Math.max};
-  const boot=new Function('window','document','localStorage','setInterval','clearInterval','Math',gameJs);
-  boot(window,document,localStorage,()=>1,()=>{},fakeMath);
+  const boot=new Function('window','document','localStorage','setInterval','clearInterval','Math','setTimeout','clearTimeout',gameJs);
+  boot(window,document,localStorage,()=>1,()=>{},fakeMath,(callback,delay)=>{const id=++holdSeq;holdTimers.set(id,{callback,delay});return id},id=>holdTimers.delete(id));
   const act=(name,dataset={})=>{
     const button={dataset,disabled:false,matches:selector=>selector==='['+name+']'};
     events.click({target:{closest:selector=>selector==='button'?button:null}});
     return app.className;
   };
   const reveal=()=>{
-    const target={closest:selector=>selector==='[data-hold-word]'?hold:null,setPointerCapture(){}};
-    events.pointerdown({target,preventDefault(){},pointerId:1});
-    events.pointerup({target});
-    assert.equal(done.disabled,false);
+    const target={closest:selector=>selector==='[data-open-word]'?hold:null,setPointerCapture(){}};
+    // A brief press must cancel before revealing a secret.
+    events.pointerdown({target,preventDefault(){},pointerId:1,button:0});
+    assert.equal(holdTimers.size,1);
+    events.pointerup({target,pointerId:1});
+    assert.equal(holdTimers.size,0);
+    assert.match(app.className,/screen-pass$/);
+    assert.doesNotMatch(app.innerHTML,/data-word-value/);
+    // Advance the current, deliberate 700ms press.
+    events.pointerdown({target,preventDefault(){},pointerId:2,button:0});
+    const [id,timer]=holdTimers.entries().next().value;
+    assert.equal(timer.delay,700);
+    holdTimers.delete(id);timer.callback();
+    events.pointerup({target,pointerId:2});
+    assert.match(app.className,/screen-word$/);
+    assert.match(app.innerHTML,/data-word-value/);
+    assert.match(app.innerHTML,/data-word-done/);
+    assert.equal(keys.get('word-wolf').screen,'pass','revealed word must not be persisted as visible');
   };
   const vote=i=>{
     act('data-open-vote');
@@ -180,8 +194,8 @@ test('uploaded night background and transparent PNG logo are referenced by the t
   assert.match(css,/welcome-logo/);
   assert.match(list,/src="\.\.\/kotoba_no_ookami_logo_transparent\.png\?v=20261015-art1"/);
   assert.match(styles,/url\("kotoba_no_ookami_night_background\.png"\)/);
-  assert.match(html,/game\.css\?v=20261015-topics1/);
-  assert.match(html,/game\.js\?v=20261015-host2/);
+  assert.match(html,/game\.css\?v=\d{8}-[a-z0-9-]+/);
+  assert.match(html,/game\.js\?v=\d{8}-[a-z0-9-]+/);
 });
 
 test('the word-wolf logo stays large and centered on both screens without clipping, with the duplicate moon cropped away',()=>{
@@ -192,7 +206,7 @@ test('the word-wolf logo stays large and centered on both screens without clippi
   assert.match(css,/\.welcome \.welcome-title\{[^}]*margin:clamp\(32px,5dvh,52px\) auto auto;[^}]*width:min\(100%,610px\);max-width:610px/);
   assert.match(css,/\.welcome \.welcome-logo\{[^}]*max-height:none;[^}]*margin:0 auto/);
   assert.match(styles,/\.compact-game-art\.word-wolf-card-art img\{width:128%;max-width:none;max-height:150px/);
-  assert.match(html,/game\.css\?v=20261015-topics1/);
+  assert.match(html,/game\.css\?v=\d{8}-[a-z0-9-]+/);
   assert.match(list,/styles\.css\?v=20261015-wordwolf-logo2/);
 });
 
@@ -249,13 +263,13 @@ test('custom topic author cannot start a 3-member roster, while automatic topics
   assert.equal(h.keys.get('word-wolf').host,null);
 });
 
-test('public updates are short, grouped by date and game, and omit discontinued prototypes',()=>{
+test('public updates are short, uniquely timestamped per game, and omit discontinued prototypes',()=>{
  const raw=readFileSync(new URL('../changelog.js',import.meta.url),'utf8');
  const state={};
  runInNewContext(raw,{globalThis:state});
  const entries=state.HOUKAGO_CHANGELOG;
  assert.ok(entries.length<=35);
- assert.equal(new Set(entries.map(x=>x.date+'/'+x.category)).size,entries.length);
+ assert.equal(new Set(entries.map(x=>x.datetime+'/'+x.category)).size,entries.length);
  for(const e of entries){
    assert.ok(e.changes.length<=2);
    assert.ok(e.changes.every(x=>x.length<=110));

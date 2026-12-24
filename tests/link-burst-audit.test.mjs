@@ -9,9 +9,9 @@ const solo=load('games/link-burst/game.js');
 const versus=load('games/link-burst/versus/match.js');
 const engineCode=load('games/link-burst/versus/engine.js');
 const versusCSS=load('games/link-burst/versus/play.css');
-const readyScreenSource=load('games/link-burst/versus/versus.js');
+const guideSource=solo.slice(solo.indexOf('  function versusRulesHtml(){'),solo.indexOf('  function rulesScreen(){'));
 const gameCatalog=load('games/index.html');
-const readyScreenCSS=load('games/link-burst/versus/versus.css');
+const guideCSS=load('games/link-burst/game.css');
 const scope={window:{}};
 vm.runInNewContext(engineCode,scope);
 const engine=scope.window.LinkBurstVersusEngine;
@@ -32,33 +32,33 @@ test('Solo and versus share LINK-weighted score formula',()=>{
   assert.ok(soloScore(4,1,1)+soloScore(4,2,1)>soloScore(8,1,2));
 });
 
-test('Ready-screen JAM guide matches the actual attack table and overtime rules',()=>{
+test('Current versus rules-tab JAM guide matches the actual attack table and overtime rules',()=>{
   for(const [link,attack] of [[2,4],[3,11],[4,24]]){
     assert.equal(engine.attackFor(link,1),attack);
-    assert.ok(readyScreenSource.includes(link+' LINKで'+attack+'個'));
+    assert.ok(guideSource.includes(link+' LINKで'+attack+'個'));
   }
   assert.equal(engine.attackFor(1,2),3);
-  assert.ok(readyScreenSource.includes('1 LINKでも2 COMBOなら3個'));
-  assert.ok(readyScreenSource.includes('3 COMBO以上なら＋6個'));
+  assert.ok(guideSource.includes('1 LINKの基本攻撃は0個でも、2 COMBOなら3個'));
+  assert.ok(guideSource.includes('3 COMBO以上は＋6個'));
   const guideWaves=[
-    [0,'1回14個'],
-    [90000,'1分30秒〜：21個'],
-    [180000,'3分〜：28個'],
-    [240000,'4分〜：30個']
+    [0,'開始〜1分29秒が14個'],
+    [90000,'1分30秒から21個'],
+    [180000,'3分から28個'],
+    [240000,'4分から30個']
   ];
   for(const [ms,label] of guideWaves){
-    assert.ok(readyScreenSource.includes(label));
+    assert.ok(guideSource.includes(label));
     assert.equal(engine.jamWaveSize({elapsedMs:ms}),[14,21,28,30][guideWaves.findIndex(x=>x[0]===ms)]);
   }
   assert.equal(engine.attackFor(4,1,180000),30);
   assert.equal(engine.attackFor(4,1,240000),36);
-  assert.ok(readyScreenSource.includes('1.25倍'));
-  assert.ok(readyScreenSource.includes('1.5倍'));
-  assert.ok(readyScreenSource.includes('最大90個'));
-  assert.ok(readyScreenSource.includes('中央に新しいペアを出せなくなった方が負け'));
-  assert.ok(readyScreenSource.includes('安全な区切りで着弾'));
-  assert.ok(readyScreenCSS.includes('.versus-rules-card .versus-jam-rules'));
-  assert.ok(!readyScreenSource.includes('最大7個ずつ着弾'));
+  assert.ok(guideSource.includes('1.25倍'));
+  assert.ok(guideSource.includes('1.5倍'));
+  assert.ok(guideSource.includes('最大90個'));
+  assert.ok(guideSource.includes('中央から次のペアを出せなくなった人の負け'));
+  assert.ok(guideSource.includes('操作中のペアを置いて連鎖が終わったタイミングで着弾'));
+  assert.ok(guideCSS.includes('.rule-card'));
+  assert.ok(!guideSource.includes('最大7個ずつ着弾'));
 });
 
 test('Game-selection and solo rules no longer advertise unfinished versus mode',()=>{

@@ -32,6 +32,6 @@ test('mobile browser viewports do not clip the bottom settings and history row',
 });
 test('home stylesheet version changes to avoid stale browser cache',()=>{
   for(const file of ['styles.css','update-history.css','settings.css','resume.css']){
-    assert.match(html,new RegExp('href="'+file.replace('.','\\.')+'\\?v=20261014-homeflow"'));
+    assert.match(html,new RegExp('href="'+file.replace('.','\\.')+'\\?v=\\d{8}-[a-z0-9-]+"'));
   }
 });

@@ -97,7 +97,7 @@ test('shared timing & vibrate API preserves existing stronger PERFECT feedback',
   const fired=[];
   for(const tier of ['perfect','excellent','great','good','out'])w.PitadomeEffects.vibrate(tier,{vibrate:x=>fired.push(x)});
   assert.equal(fired.length,3);
-  assert.deepEqual(fired[0],[28,22,70]);
+  assert.deepEqual(Array.from(fired[0]),[28,22,70]);
   assert.equal(fired[2],24);
 });
 test('both modes load the same effects module and style sheet',()=>{
