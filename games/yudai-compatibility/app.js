@@ -8,7 +8,7 @@ const clamp=(n,lo=0,hi=100)=>Math.max(lo,Math.min(hi,n));
 const percent=n=>clamp(Math.round(n));
 const keyFor=(x,y)=>y*8+x;
 const quadFor=(x,y)=>(y>=4?2:0)+(x>=4?1:0);
-const markerWithin=(pct,cell)=>clamp(pct,cell*12.5+2,(cell+1)*12.5-2);
+const markerWithin=(_pct,cell)=>(cell+.5)*12.5;
 const gridIndex=mean=>clamp(Math.floor(mean*8/3),0,7);
 const clean=s=>String(s??'');
 const esc=s=>clean(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -60,24 +60,72 @@ function calculate(data,answers){
   });
   return choices[0];
  }).filter(Boolean);
- return {x,y,xPct,yPct,axes:{x:xPct,y:yPct,gridX:x,gridY:y},profile,metrics,liking,love:liking,compatibility,bars,remarks,quad:quadFor(x,y),typeNo:keyFor(x,y)+1};
+ const motiveWeight=(k,i)=>((k==='friendship'&&i<9)||(k==='romance'&&i>=3&&i<18)||(k==='intimacy'&&i>=18))?5:1;
+ const motives=Object.fromEntries(['friendship','romance','intimacy'].map(k=>[k,picked.every(o=>finite(o.metrics[k])&&o.metrics[k]>=0&&o.metrics[k]<=100)?percent(picked.reduce((sum,o,i)=>sum+o.metrics[k]*motiveWeight(k,i),0)/picked.reduce((sum,_o,i)=>sum+motiveWeight(k,i),0)):null]));
+ const motiveRemarks=Object.fromEntries(Object.entries(motives).filter(([,v])=>v!==null).map(([k,v])=>{
+  // Cite a real selected choice that best represents the observed direction.
+  const reasonStrength=(o,i)=>(v>=50?o.metrics[k]:100-o.metrics[k])*motiveWeight(k,i);
+  const i=picked.reduce((best,o,i)=>reasonStrength(o,i)>reasonStrength(picked[best],best)?i:best,0);
+  return [k,{q:data.questions[i],o:picked[i],i}];
+ }));
+ return {...motives,motives,motiveRemarks,x,y,xPct,yPct,axes:{x:xPct,y:yPct,gridX:x,gridY:y},profile,metrics,liking,love:liking,compatibility,bars,remarks,quad:quadFor(x,y),typeNo:keyFor(x,y)+1};
 }
-const api={validateData,calculate,gridIndex,METRICS,QUADS};
+function crc8(bytes){
+ let crc=0;for(const byte of bytes){crc^=byte;for(let bit=0;bit<8;bit++)crc=((crc&128)?(crc<<1)^7:crc<<1)&255}return crc;
+}
+function encodeAnswers(answers){
+ if(!Array.isArray(answers)||answers.length!==24||answers.some(n=>!Number.isInteger(n)||n<0||n>3))throw Error('Invalid answers');
+ const bytes=Array.from({length:6},(_,i)=>answers.slice(i*4,i*4+4).reduce((v,n)=>(v<<2)|n,0));
+ const hex=bytes.map(n=>n.toString(16).padStart(2,'0').toUpperCase()).join('');
+ return 'YQ2-'+hex.match(/.{4}/g).join('-')+'-'+crc8(bytes).toString(16).padStart(2,'0').toUpperCase();
+}
+function decodeAnswers(code){
+ const m=/^YQ2-([A-F0-9]{4})-([A-F0-9]{4})-([A-F0-9]{4})-([A-F0-9]{2})$/i.exec(String(code).trim());
+ if(!m)throw Error('Invalid answer code');
+ const bytes=(m[1]+m[2]+m[3]).match(/.{2}/g).map(hex=>parseInt(hex,16));
+ if(crc8(bytes)!==parseInt(m[4],16))throw Error('Invalid checksum');
+ return bytes.flatMap(n=>[6,4,2,0].map(shift=>(n>>shift)&3));
+}
+const api={validateData,calculate,gridIndex,METRICS,QUADS,encodeAnswers,decodeAnswers};
 if(typeof module==='object'&&module.exports)module.exports=api;
 if(!global.document)return;
 global.YudaiQuiz=Object.freeze({...api,score:answers=>calculate(global.YUDAI_QUIZ_DATA,answers),shareCanvas:result=>renderShareCanvas(result)});
 const doc=global.document,$=id=>doc.getElementById(id);
-let data,answers=[],current=0,res=null,screen='home',analyzing=0,shareBlob=null,sharePromise=null;
-const screens=['home','quiz','loading','result','error'];
+let data,rawData,nickname='雄大',hasNickname=false,answers=[],current=0,res=null,screen='home',analyzing=0,shareBlob=null,sharePromise=null;
+const screens=['home','name','quiz','loading','result','error'];
 function show(id,focus=true){
  screen=id;
  screens.forEach(s=>$(s).hidden=s!==id);
  window.scrollTo(0,0);
  if(focus&&id!=='quiz')$('app').focus({preventScroll:true});
 }
-function start(){
- analyzing++;answers=Array(data.questions.length).fill(null);current=0;res=null;shareBlob=null;sharePromise=null;show('quiz',false);renderQuestion();
+const named=text=>clean(text).replaceAll('雄大',()=>nickname);
+const namedEsc=text=>esc(named(text));
+const normalizeName=text=>Array.from(clean(text).replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,'').trim()).slice(0,16).join('');
+function updateName(value){
+ nickname=value;hasNickname=true;
+ data=JSON.parse(JSON.stringify(rawData),(_key,v)=>typeof v==='string'?named(v):v);
+ $('hero-name').textContent=nickname+'との';
+ $('hero-intro').textContent='24問で、あなたと'+nickname+'の関係を徹底的に分析します。';
+ doc.querySelector('.brand').setAttribute('aria-label',nickname+'との相性診断 トップ');
+ doc.querySelector('.brand b').textContent=nickname+' MATCH';
+ doc.querySelector('.footer > span:first-child').firstChild.textContent=nickname+' MATCH ';
+ doc.title=nickname+'との相性診断 ～あなたの深層心理、全部バレてます。～';
 }
+function askName(){
+ show('name',false);$('nickname').value=hasNickname?nickname:'';$('nickname').focus({preventScroll:true});$('nickname').select();
+}
+function start(){
+ analyzing++;answers=Array(rawData.questions.length).fill(null);current=0;res=null;shareBlob=null;sharePromise=null;askName();
+}
+function enterName(e){
+ e.preventDefault();
+ const value=normalizeName($('nickname').value);
+ if(!value){$('nickname').setCustomValidity('呼び方を入力してください。');$('nickname').reportValidity();return}
+ $('nickname').setCustomValidity('');updateName(value);
+ show('quiz',false);renderQuestion();
+}
+
 function renderQuestion(){
  const q=data.questions[current],n=data.questions.length;
  $('q-num').textContent=pad(current+1);
@@ -91,7 +139,7 @@ function renderQuestion(){
  $('stage-steps').innerHTML=stages.map((s,i)=>'<span class="'+(i===idx?'active':i<idx?'done':'')+'">'+esc(s)+'</span>').join('');
  $('options').innerHTML=q.options.map((o,i)=>'<button type="button" class="option" data-answer="'+i+'" aria-pressed="'+(answers[current]===i)+'"><span class="key" aria-hidden="true">'+String.fromCharCode(65+i)+'</span><span class="option-text">'+esc(o.text)+'</span><span class="check" aria-hidden="true">✓</span></button>').join('');
  $('options').querySelectorAll('button').forEach(b=>b.onclick=()=>select(Number(b.dataset.answer)));
- $('back').innerHTML=current===0?'← トップ':'← 戻る';
+ $('back').innerHTML=current===0?'← 呼び方':'← 戻る';
  $('next').innerHTML=current===n-1?'診断結果を見る <span>→</span>':'次へ <span>→</span>';
  $('next').disabled=answers[current]===null;
  $('q-prompt').focus({preventScroll:true});
@@ -106,7 +154,7 @@ function select(i){
  doc.querySelector('.progress-track').setAttribute('aria-valuenow',String(count));
 }
 function back(){
- if(current>0){current--;renderQuestion()}else{show('home');$('start').focus({preventScroll:true})}
+ if(current>0){current--;renderQuestion()}else askName()
 }
 function advance(){
  if(screen!=='quiz'||answers[current]===null)return;
@@ -118,7 +166,7 @@ function analyze(){
  $('scan-message').textContent='回答から好意の痕跡を検出しています。';
  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  if(!reduced)setTimeout(()=>{if(token===analyzing)$('scan-message').textContent='64タイプの相性マップを照合しています。'},550);
- setTimeout(()=>{if(token!==analyzing)return;try{res=calculate(data,answers);renderResult();show('result');prepareShare()}catch(e){console.error(e);show('error')}},reduced?30:1380);
+ setTimeout(()=>{if(token!==analyzing)return;try{res=JSON.parse(JSON.stringify(calculate(rawData,answers)),(_key,v)=>typeof v==='string'?named(v):v);renderResult();show('result');prepareShare()}catch(e){console.error(e);show('error')}},reduced?30:1380);
 }
 function scoreRing(title,value,caption,color){
  return '<article class="metric-card"><h2>'+esc(title)+'</h2><div class="score-ring" style="--v:'+value+';--circle:'+color+'" aria-label="'+esc(title)+' '+value+'パーセント"><strong>'+value+'<small>%</small></strong></div><p class="caption">'+esc(caption)+'</p></article>';
@@ -127,18 +175,31 @@ function mapMarkup(r){
  let cells='';
  for(let y=7;y>=0;y--)for(let x=0;x<8;x++){const p=data.profiles.find(t=>t.x===x&&t.y===y),q=quadFor(x,y);cells+='<div class="map-cell q'+q+(x===r.x&&y===r.y?' current':'')+'" title="'+esc(p.name)+'">'+pad(keyFor(x,y)+1)+'</div>'}
  const qOrder=[2,3,0,1];
- return '<article class="chart-card"><span class="section-kicker">TYPE MAP / 64</span><h2>雄大との相性マップ</h2><p class="chart-desc">縦は心の動き、横は好意の表し方。十字のどの先にも、結局そこには雄大がいます。</p><div class="map-wrap"><div class="axis-y"><span>感情で動く</span><i aria-hidden="true">↕</i><span>理性で考える</span></div><div class="map-plot" role="img" aria-label="8掛ける8の相性マップ。好意の表現 '+r.xPct+'パーセント、感情 '+r.yPct+'パーセント。タイプ '+esc(r.profile.name)+'"><div class="map-cells" aria-hidden="true">'+cells+'</div><span class="cross-x"></span><span class="cross-y"></span><span class="map-marker" style="--mx:'+markerWithin(r.xPct,r.x)+';--my:'+markerWithin(r.yPct,r.y)+'" aria-hidden="true"></span></div><div class="axis-x"><span>好意を隠す</span><i></i><span>好意を全開</span></div></div><div class="quad-grid">'+qOrder.map(q=>'<div class="'+QUADS[q][1]+(q===r.quad?' active':'')+'">'+esc(QUADS[q][0])+'</div>').join('')+'</div><p class="map-readout">現在地：'+esc(QUADS[r.quad][0])+'<br>好意の表現 '+r.xPct+'% ／ 感情の動き '+r.yPct+'%</p></article>';
+ return '<article class="chart-card"><span class="section-kicker">TYPE MAP / 64</span><h2>'+namedEsc('雄大との相性マップ')+'</h2><p class="chart-desc">'+namedEsc('縦は心の動き、横は好意の表し方。十字のどの先にも、結局そこには雄大がいます。')+'</p><div class="map-wrap"><div class="axis-y-top">↑ 感情で動く</div><div class="map-plot" role="img" aria-label="8掛ける8の相性マップ。好意の表現 '+r.xPct+'パーセント、感情 '+r.yPct+'パーセント。タイプ '+esc(r.profile.name)+'"><div class="map-cells" aria-hidden="true">'+cells+'</div><span class="cross-x"></span><span class="cross-y"></span><span class="map-marker" style="--mx:'+markerWithin(r.xPct,r.x)+';--my:'+markerWithin(r.yPct,r.y)+'" aria-hidden="true"></span></div><div class="axis-y-bottom">↓ 理性で考える</div><div class="axis-x"><span>← 好意を隠す</span><i></i><span>好意を全開 →</span></div></div><div class="quad-grid">'+qOrder.map(q=>'<div class="'+QUADS[q][1]+(q===r.quad?' active':'')+'">'+esc(QUADS[q][0])+'</div>').join('')+'</div><p class="map-readout">現在地：'+esc(QUADS[r.quad][0])+'<br>好意の表現 '+r.xPct+'% ／ 感情の動き '+r.yPct+'%</p></article>';
 }
 const polar=(i,n,rad,cx,cy)=>[cx+Math.cos(-Math.PI/2+i*Math.PI*2/n)*rad,cy+Math.sin(-Math.PI/2+i*Math.PI*2/n)*rad];
 function radarMarkup(r){
- const cx=170,cy=137,rad=92;
+ const cx=170,cy=128,rad=80;
  const pts=vals=>vals.map((v,i)=>polar(i,6,rad*v/100,cx,cy).map(x=>x.toFixed(2)).join(',')).join(' ');
  const levels=[25,50,75,100].map(l=>'<polygon points="'+pts(Array(6).fill(l))+'" fill="none" stroke="#d8cdc0" stroke-width="1"/>').join('');
  const axes=METRICS.map((m,i)=>{const [x,y]=polar(i,6,rad,cx,cy);return '<line x1="'+cx+'" y1="'+cy+'" x2="'+x+'" y2="'+y+'" stroke="#d8cdc0" stroke-width="1"/>'}).join('');
- const labels=METRICS.map(([k,label],i)=>{const [x,y]=polar(i,6,rad+23,cx,cy);return '<text x="'+x+'" y="'+(y+4)+'" font-size="11" font-weight="800" text-anchor="middle" fill="#40584a">'+esc(label)+'</text>'}).join('');
+ const labels=METRICS.map(([k,label],i)=>{const [x,y]=polar(i,6,rad+29,cx,cy);return '<text x="'+x+'" y="'+(y-3)+'" font-size="13" font-weight="800" text-anchor="middle" fill="#40584a">'+esc(label)+'</text><text x="'+x+'" y="'+(y+12)+'" font-size="12" font-weight="800" text-anchor="middle" fill="#af594c">'+r.metrics[k]+'%</text>'}).join('');
  const values=METRICS.map(([k])=>r.metrics[k]);
  const dots=values.map((v,i)=>{const [x,y]=polar(i,6,rad*v/100,cx,cy);return '<circle cx="'+x+'" cy="'+y+'" r="3.3" stroke="#fffaf4" stroke-width="1.4" fill="#af594c"/>'}).join('');
- return '<article class="chart-card"><span class="section-kicker">RADAR / 6 AXES</span><h2>好意の性質</h2><p class="chart-desc">回答から、6つの架空の傾向を分析。高低に正解・不正解はありません。</p><svg class="radar-svg" viewBox="0 0 340 275" role="img" aria-label="'+esc(METRICS.map(([k,l])=>l+' '+r.metrics[k]+'パーセント').join('、'))+'"><polygon points="'+pts(Array(6).fill(100))+'" fill="#f5eee7"/>'+levels+axes+'<polygon points="'+pts(values)+'" fill="#b86b5c50" stroke="#a75145" stroke-width="2.4" stroke-linejoin="round"/>'+dots+labels+'</svg><div class="radar-legend" aria-hidden="true">'+METRICS.map(([k,l])=>'<span>'+l+' <b>'+r.metrics[k]+'%</b></span>').join('')+'</div></article>';
+ return '<article class="chart-card"><span class="section-kicker">RADAR / 6 AXES</span><h2>好意の性質</h2><p class="chart-desc">回答から、6つの架空の傾向を分析。高低に正解・不正解はありません。</p><svg class="radar-svg" viewBox="0 0 340 260" role="img" aria-label="'+esc(METRICS.map(([k,l])=>l+' '+r.metrics[k]+'パーセント').join('、'))+'"><polygon points="'+pts(Array(6).fill(100))+'" fill="#f5eee7"/>'+levels+axes+'<polygon points="'+pts(values)+'" fill="#b86b5c50" stroke="#a75145" stroke-width="2.4" stroke-linejoin="round"/>'+dots+labels+'</svg><div class="radar-legend" aria-hidden="true">'+METRICS.map(([k,l])=>'<span>'+l+' <b>'+r.metrics[k]+'%</b></span>').join('')+'</div></article>';
+}
+function motivesMarkup(r){
+ const rows=[['friendship','友情としての好意','一緒にいて楽しい・信頼できる',r.profile.friendship],['romance','恋愛としての好意','特別な関係や恋人への憧れ',r.profile.romance],['intimacy','大人の距離感','親密な距離やふたりの空気感',r.profile.adult]].filter(([k])=>r.motives?.[k]!==null&&r.motives?.[k]!==undefined);
+ if(!rows.length)return '';
+ const ranked=rows.slice().sort((a,b)=>r.motives[b[0]]-r.motives[a[0]]);
+ const first=ranked[0],second=ranked[1];
+ const mixed=!!second&&r.motives[first[0]]-r.motives[second[0]]<5;
+ const judgement=mixed?'混合型':({friendship:'友情優位',romance:'恋愛優位',intimacy:'大人の距離感優位'})[first[0]];
+ const intro=mixed?'回答では複数の理由が同じくらい強く表れています。':first[1]+'が、今回の回答ではいちばん強く表れました。';
+ return '<section class="result-block panel adult-card"><span class="section-kicker">WHY YOU LIKE / PRIVATE</span><h2>好意の理由</h2><p class="chart-desc">友情・恋愛・大人の距離感を別々に分析。それぞれ関連性の高い質問を重視した架空の指標で、合計100%にはなりません。</p><div class="motive-judgement">'+esc(judgement)+'</div><p class="motives-intro">'+esc(intro)+'</p><div class="motive-list">'+rows.map(([k,label,desc,body])=>{
+ const score=r.motives[k],remark=r.motiveRemarks[k];
+ return '<article class="motive-item"><div class="motive-header"><h3>'+esc(label)+'</h3><strong>'+score+'%</strong></div><p class="motive-desc">'+esc(desc)+'</p><div class="bar-track" aria-hidden="true"><div class="bar-fill" style="--score:'+score+'"></div></div><p class="motive-reading">'+esc(score>=70?'この傾向が強く出た回答パターンです。':score>=45?'この傾向もほどよく見られる回答パターンです。':'この傾向に慎重な、あるいは優先しない回答パターンです。')+'</p>'+(body?'<p>'+esc(body)+'</p>':'')+(remark?'<div class="motive-source"><small>この傾向に関係した回答 ／ Q'+pad(remark.i+1)+'</small><p>'+esc(remark.o.text)+'</p></div>':'')+'</article>';
+ }).join('')+'</div><p class="adult-note">友人としての気持ち、恋愛への関心、親密さの好みは別々のものです。距離を置く・拒否する・関心が薄いことも自然です。実際の好意や同意はこの診断から判断できません。この項目は共有画像・共有テキストに含まれません。</p></section>';
 }
 function renderResult(){
  if(!res)return;
@@ -146,16 +207,18 @@ function renderResult(){
  const descriptors={closeness:['自分時間も大切','一緒に過ごしたい'],trust:['慎重な信頼','背中を預けられる'],honesty:['本音は秘密','気持ちが顔に出る'],rivalry:['調和優先','負けず嫌い'],observation:['直感を大切に','細部まで見ている'],attachment:['自立した距離感','心に占める存在感']};
  const metricTags=METRICS.slice().sort((a,b)=>Math.abs(r.metrics[b[0]]-50)-Math.abs(r.metrics[a[0]]-50)).map(([k])=>descriptors[k][Number(r.metrics[k]>=50)]);
  const tagSet=[...new Set([...p.tags,...metricTags,r.x<4?'口に出さない派':'言葉で伝える派',r.y<4?'理性派':'感情派'])].slice(0,8);
- const details=[['行動予測',p.behavior],['あえて言うなら弱点',p.weakness],['隠れた本音',p.hidden],['雄大からの取扱説明書',p.advice],['5年後の二人（妄想予測）',p.future]];
+ const details=[['行動予測',p.behavior],['あえて言うなら弱点',p.weakness],['隠れた本音',p.hidden],[named('雄大からの取扱説明書'),p.advice],['5年後の二人（妄想予測）',p.future]];
  $('result-content').innerHTML=
  '<section class="result-hero"><div class="report-line"><span class="type-id">TYPE '+pad(r.typeNo)+' / 64</span><span class="group-pill">'+esc(p.group)+'</span></div><span class="section-kicker">YOUR COMPATIBILITY REPORT</span><h1>'+esc(p.name)+'</h1><blockquote>「'+esc(clean(p.quote).replace(/^「|」$/g,''))+'」</blockquote><p class="summary">'+esc(p.summary)+'</p></section>'+
- '<div class="scores-grid">'+scoreRing('雄大好き度',r.liking,'※高めに出るネタ仕様','#af594c')+scoreRing('雄大との相性度',r.compatibility,'※架空の相性指標','#54796a')+'</div>'+
+ '<div class="scores-grid">'+scoreRing(named('雄大好き度'),r.liking,'※高めに出るネタ仕様','#af594c')+scoreRing(named('雄大との相性度'),r.compatibility,'※架空の相性指標','#54796a')+'</div>'+
  '<div class="chart-grid">'+mapMarkup(r)+radarMarkup(r)+'</div>'+
  '<section class="result-block panel"><span class="section-kicker">TYPE PROXIMITY / 8 GROUPS</span><h2>8系統への近さ</h2><p class="chart-desc">十字マップ上の各系統との近さ。合計100%になる割合ではありません。</p><div class="group-bars">'+r.bars.map(b=>'<div class="bar-row'+(b.current?' current':'')+'"><span class="bar-label">'+esc(b.group)+'</span><div class="bar-track" aria-hidden="true"><div class="bar-fill" style="--score:'+b.value+'"></div></div><strong>'+b.value+'%</strong></div>').join('')+'</div></section>'+
  '<section class="result-block panel"><span class="section-kicker">YOUR KEYWORDS</span><h2>あなたを構成する'+tagSet.length+'つの特徴</h2><div class="tags">'+tagSet.map(t=>'<span class="tag">#'+esc(clean(t).replace(/^#/,'') )+'</span>').join('')+'</div></section>'+
- '<section class="result-block panel"><span class="section-kicker">DEEP PROFILE</span><h2>徹底分析レポート</h2><p>架空の分析員が、あなたの回答をこれでもかと雄大寄りに解釈しました。</p><div class="detail-grid">'+details.map(([title,body])=>'<article><h3>'+esc(title)+'</h3><p>'+esc(body)+'</p></article>').join('')+'</div><div class="verdict"><h3>研究員からの最終結論（冗談）</h3><p>'+esc(p.verdict)+'</p></div></section>'+
+ '<section class="result-block panel"><span class="section-kicker">DEEP PROFILE</span><h2>徹底分析レポート</h2><p>'+namedEsc('架空の分析員が、あなたの回答をこれでもかと雄大寄りに解釈しました。')+'</p><div class="detail-grid">'+details.map(([title,body])=>'<article><h3>'+esc(title)+'</h3><p>'+esc(body)+'</p></article>').join('')+'</div><div class="verdict"><h3>研究員からの最終結論（冗談）</h3><p>'+esc(p.verdict)+'</p></div></section>'+
+ motivesMarkup(r)+
+
  '<section class="result-block panel"><span class="section-kicker">ANSWER NOTES / PRIVATE</span><h2>回答から読み取った一言</h2><p>各ステージから選んだ個別コメント。ここは共有カードには含まれません。</p><div class="about-answers">'+r.remarks.map(v=>'<article class="answer-remark"><small>'+esc(v.q.stage)+' ／ Q'+pad(v.i+1)+' '+esc(v.q.prompt)+'</small><p>'+esc(v.o.analysis)+'</p></article>').join('')+'</div></section>';
- $('share-status').textContent='';
+ $('share-status').textContent='';resetPrivateReport();
 }
 function chooseFont(size,weight=700){
  return weight+' '+size+'px "Hiragino Sans","Yu Gothic",Meiryo,"Noto Sans CJK JP",sans-serif';
@@ -181,15 +244,15 @@ function cardRing(ctx,cx,cy,r,v,label,color){
  ctx.lineWidth=17;ctx.strokeStyle='#e9dfd3';ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke();
  ctx.strokeStyle=color;ctx.lineCap='round';ctx.beginPath();ctx.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+Math.PI*2*v/100);ctx.stroke();ctx.lineCap='butt';
  drawTextFit(ctx,v+'%',cx,cy+14,r*1.65,55,35,900,color,'center');
- drawTextFit(ctx,label,cx,cy+r+40,260,27,21,800,'#273c35','center');
+ drawTextFit(ctx,label,cx,cy+r+40,430,27,18,800,'#273c35','center');
 }
 function renderShareCanvas(r){
  const canvas=doc.createElement('canvas');canvas.width=1080;canvas.height=1350;const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');
  ctx.fillStyle='#f5eee3';ctx.fillRect(0,0,1080,1350);
  const bg=ctx.createLinearGradient(0,0,1080,1350);bg.addColorStop(0,'#f9efe5');bg.addColorStop(1,'#e9ece1');ctx.fillStyle=bg;ctx.fillRect(0,0,1080,1350);
  ctx.textBaseline='alphabetic';
- drawTextFit(ctx,'YUDAI MATCH  ✦',54,76,800,27,22,900,'#273c35');
- drawTextFit(ctx,'雄大との相性診断',54,123,970,29,24,800,'#586f60');
+ drawTextFit(ctx,'COMPATIBILITY REPORT  ✦',54,76,800,27,22,900,'#273c35');
+ drawTextFit(ctx,named('雄大との相性診断'),54,123,970,29,24,800,'#586f60');
  cardBox(ctx,45,151,990,284,'#fff8ef');
  drawTextFit(ctx,'TYPE '+pad(r.typeNo)+' / 64',72,198,260,24,20,800,'#77877b');
  drawTextFit(ctx,r.profile.group,1004,198,570,25,19,800,'#af594c','right');
@@ -197,8 +260,8 @@ function renderShareCanvas(r){
  const nameLines=ctx.measureText(r.profile.name).width>930?2:1;
  ctx.font=chooseFont(29,800);wrapText(ctx,'「'+clean(r.profile.quote).replace(/^「|」$/g,'')+'」',74,nameLines===2?367:330,930,37,2,'#273c35');
  cardBox(ctx,45,452,488,237);cardBox(ctx,547,452,488,237);
- cardRing(ctx,289,555,70,r.liking,'雄大好き度','#af594c');
- cardRing(ctx,791,555,70,r.compatibility,'雄大との相性度','#54796a');
+ cardRing(ctx,289,555,70,r.liking,named('雄大好き度'),'#af594c');
+ cardRing(ctx,791,555,70,r.compatibility,named('雄大との相性度'),'#54796a');
  cardBox(ctx,45,706,488,527);cardBox(ctx,547,706,488,527);
  drawTextFit(ctx,'相性マップ',68,749,440,28,24,900);
  drawTextFit(ctx,'好意の性質',570,749,440,28,24,900);
@@ -222,7 +285,7 @@ function renderShareCanvas(r){
  polygon(METRICS.map(([k])=>r.metrics[k]),'#b86b5c55','#a75145',3);
  METRICS.forEach(([k,label],i)=>{const [x,y]=polar(i,6,rad+30,cx,cy);drawTextFit(ctx,label,x,y+4,130,20,16,800,'#40584a','center');drawTextFit(ctx,r.metrics[k]+'%',x,y+25,100,18,15,700,'#af594c','center')});
  drawTextFit(ctx,'※娯楽・ジョーク診断',54,1292,970,23,18,800,'#657468');
- drawTextFit(ctx,'YUDAI MATCH / 64 TYPES',1024,1292,450,19,15,700,'#657468','right');
+ drawTextFit(ctx,'COMPATIBILITY / 64 TYPES',1024,1292,450,19,15,700,'#657468','right');
  return canvas;
 }
 function prepareShare(){
@@ -231,21 +294,50 @@ function prepareShare(){
  }).then(b=>{shareBlob=b;return b}).catch(e=>{console.warn(e);return null});
 }
 const quizURL=()=>new URL('./',window.location.href).href;
-function download(blob){
+function download(blob,filename='yudai-match-type-'+pad(res.typeNo)+'.png'){
  if(!blob)return false;
- const url=URL.createObjectURL(blob),a=doc.createElement('a');a.href=url;a.download='yudai-match-type-'+pad(res.typeNo)+'.png';a.style.display='none';doc.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);return true;
+ const url=URL.createObjectURL(blob),a=doc.createElement('a');a.href=url;a.download=filename;a.style.display='none';doc.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);return true;
 }
 async function copyLink(){
  try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(quizURL());return true}}catch{}
  const el=doc.createElement('textarea');el.value=quizURL();el.readOnly=true;el.style.position='fixed';el.style.opacity='0';doc.body.append(el);el.focus();el.select();let ok=false;try{ok=doc.execCommand('copy')}catch{}el.remove();return ok;
 }
-function shareText(){return '雄大との相性診断：'+res.profile.name+'\n'+res.profile.quote+'\n雄大好き度 '+res.liking+'% ／ 相性度 '+res.compatibility+'%\n（娯楽診断）\n診断はこちら：'+quizURL()}
+function resetPrivateReport(){
+ $('private-report').hidden=true;$('show-private-report').setAttribute('aria-expanded','false');
+ $('private-confirm').checked=false;$('save-private-report').disabled=true;$('save-private-card').disabled=true;$('private-report-preview').replaceChildren();
+}
+function privateReportText(){
+ if(!res)return '';
+ const lines=[named('雄大との相性診断 — 回答付きレポート（非公開情報を含む）'),'このファイルには本人が入力した呼び方・全回答を含みます。共有する際は本人が内容を確認してください。','娯楽・ジョーク診断。実際の好意や同意を判定するものではありません。','', '呼び方：'+nickname,'診断タイプ：TYPE '+pad(res.typeNo)+' / 64 '+res.profile.name,'系統：'+res.profile.group,'好き度：'+res.liking+'%','相性度：'+res.compatibility+'%', ...METRICS.map(([k,l])=>l+'：'+res.metrics[k]+'%')];
+ for(const [k,l] of [['friendship','友情としての好意'],['romance','恋愛としての好意'],['intimacy','大人の距離感']])if(res.motives[k]!==null)lines.push(l+'：'+res.motives[k]+'%');
+ lines.push('','全回答（24問）：');
+ data.questions.forEach((q,i)=>lines.push('Q'+pad(i+1)+' ［'+q.stage+'］ '+q.prompt,'回答：'+q.options[answers[i]].text,''));
+ return lines.join('\n');
+}
+function togglePrivateReport(){
+ if(!res)return;
+ if(!$('private-report').hidden){resetPrivateReport();return}
+ $('private-report').hidden=false;$('show-private-report').setAttribute('aria-expanded','true');
+ const out=doc.createElement('pre');out.textContent=privateReportText();$('private-report-preview').replaceChildren(out);
+}
+function savePrivateCard(){
+ if(!res||$('private-report').hidden||!$('private-confirm').checked)return;
+ const base=renderShareCanvas(res),out=doc.createElement('canvas');out.width=base.width;out.height=base.height+70;const ctx=out.getContext('2d');ctx.fillStyle='#f5eee3';ctx.fillRect(0,0,out.width,out.height);ctx.drawImage(base,0,0);
+ drawTextFit(ctx,encodeAnswers(answers),54,1396,972,28,25,800,'#40584a');
+ out.toBlob(blob=>status(download(blob,'compatibility-answer-code.png')?'回答コード付き画像を保存しました。':'画像を保存できませんでした。'),'image/png');
+}
+function savePrivateReport(){
+ if(!res||$('private-report').hidden||!$('private-confirm').checked)return;
+ const blob=new Blob([privateReportText()],{type:'text/plain;charset=utf-8'});
+ status(download(blob,'compatibility-answers.txt')?'回答付きレポートを保存しました。':'保存できませんでした。');
+}
+function shareText(){return named('雄大との相性診断：')+res.profile.name+'\n'+res.profile.quote+'\n'+named('雄大好き度 ')+res.liking+'% ／ 相性度 '+res.compatibility+'%\n（娯楽診断）\n診断はこちら：'+quizURL()}
 function status(t){$('share-status').textContent=t}
 async function share(){
  if(!res)return;
  const b=shareBlob||await sharePromise;
  if(!b){status('画像を作れなかったため、診断リンクをコピーしてください。');return}
- const title='雄大との相性診断',text=shareText();
+ const title=named('雄大との相性診断'),text=shareText();
  try{
   const file=new File([b],'yudai-match-type-'+pad(res.typeNo)+'.png',{type:'image/png'});
   const payload={title,text,files:[file]};
@@ -257,10 +349,10 @@ async function share(){
  status((saved?'結果画像を保存しました。':'画像を保存できませんでした。')+(copied?' 診断リンクもコピーしました。':' リンクは「リンクをコピー」から共有できます。'));
 }
 try{
- data=validateData(global.YUDAI_QUIZ_DATA);
- $('start').onclick=start;$('back').onclick=back;$('next').onclick=advance;
+ rawData=validateData(global.YUDAI_QUIZ_DATA);data=rawData;
+ $('start').onclick=start;$('name-form').onsubmit=enterName;$('nickname').oninput=e=>{const el=$('nickname');el.setCustomValidity('');if(!e.isComposing&&Array.from(el.value).length>16)el.value=Array.from(el.value).slice(0,16).join('');};$('name-back').onclick=()=>show('home');$('back').onclick=back;$('next').onclick=advance;
  $('restart').onclick=start;$('edit-answer').onclick=()=>{analyzing++;current=data.questions.length-1;show('quiz',false);renderQuestion();};
- $('share').onclick=share;
+ $('share').onclick=share;$('show-private-report').onclick=togglePrivateReport;$('private-confirm').onchange=()=>{$('save-private-report').disabled=!$('private-confirm').checked;$('save-private-card').disabled=!$('private-confirm').checked};$('save-private-card').onclick=savePrivateCard;$('save-private-report').onclick=savePrivateReport;
  $('save').onclick=async()=>{const blob=shareBlob||await sharePromise;status(download(blob)?'結果画像を保存しました。':'画像の保存に失敗しました。')};
  $('copy').onclick=async()=>{status(await copyLink()?'診断リンクをコピーしました。':'コピーできませんでした：'+quizURL())};
  doc.addEventListener('keydown',e=>{

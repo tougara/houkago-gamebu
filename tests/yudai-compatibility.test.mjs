@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import {createRequire} from 'node:module';
 const root=new URL('../games/yudai-compatibility/',import.meta.url);
 const c={window:{}};
-vm.runInNewContext(readFileSync(new URL('data.js',root),'utf8'),c);
+vm.runInNewContext(readFileSync(new URL('data-v2.js',root),'utf8'),c);
 const d=c.window.YUDAI_QUIZ_DATA;
 const require=createRequire(import.meta.url),engine=require(new URL('app.js',root).pathname);
 test('24 distinct questions, four balanced stages, 64 unique profiles and complete text',()=>{
@@ -42,4 +42,30 @@ test('invalid or incomplete answers do not produce misleading results; site keep
  assert.match(html,/娯楽・ジョーク目的/);assert.match(html,/外部に送信されません/);
  assert.doesNotMatch(js,/fetch\(|XMLHttpRequest|sendBeacon/);
  assert.match(html,/id="share"/);assert.match(html,/id="save"/);assert.match(html,/id="copy"/);
+});
+
+test('v2 includes friendship, romance and intimacy as distinct profile evaluations',()=>{
+ assert.equal(d.questions.filter(q=>q.prompt.includes('雄大')).length,21);
+ for(const p of d.profiles)for(const k of ['friendship','romance','adult'])assert(p[k].length>10);
+ const ks=['friendship','romance','intimacy'];
+ function weight(k,i){return (k==='friendship'?i<9:k==='romance'?i>=3&&i<18:i>=18)?5:1}
+ for(const target of ks){
+  const a=Array.from(d.questions,(q,i)=>q.options.map(o=>o.metrics[target]*weight(target,i)-Math.max(...ks.filter(k=>k!==target).map(k=>o.metrics[k]*weight(k,i)))).reduce((best,v,j,arr)=>v>arr[best]?j:best,0));
+  const r=engine.calculate(d,a);
+  for(const k of ks)assert(Number.isInteger(r.motives[k])&&r.motives[k]>=0&&r.motives[k]<=100);
+  assert(r.motives[target]-Math.max(...ks.filter(k=>k!==target).map(k=>r.motives[k]))>=5,target);
+ }
+});
+test('versioned opt-in answer code is reversible, protected against transcription errors, and separate from normal sharing',()=>{
+ for(let n=0;n<128;n++){
+  const a=Array.from({length:24},(_,i)=>(n+i*7+Math.floor(n/(i+1)))%4);
+  const code=engine.encodeAnswers(a);
+  assert.match(code,/^YQ2-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{2}$/);
+  assert.deepEqual(engine.decodeAnswers(code),a);
+  const bad=code.slice(0,-1)+(code.endsWith('0')?'1':'0');assert.throws(()=>engine.decodeAnswers(bad));
+ }
+ const html=readFileSync(new URL('index.html',root),'utf8');
+ assert.match(html,/id="private-confirm" type="checkbox"/);
+ assert.match(html,/id="save-private-card" disabled/);
+ assert.match(html,/通常の結果共有には含まれません/);
 });
