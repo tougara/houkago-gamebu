@@ -175,7 +175,7 @@ test('Plus raises the actor-specific Pon voice and preserves the same online pre
  assert.match(online,/plusFlash\('ポン！',S.turn,!wasResync\)/);
  assert.match(adapter,/window\.plusOnlineVoices\?\.\[i\]/);
  assert.match(home,/window\.plusTitlePlayed=PlusAudio\.titleVoice\(\)/);
- assert.match(play,/plusTitlePlayed\?null:'title-plus'/);
+
 });
 
 test('Kiho revised recordings replace the shared assets and have new cache keys in both editions',()=>{
@@ -224,4 +224,34 @@ test('partial Juri CV loads exactly the supplied clips, with Kan and Chi preview
  assert.equal(f.engine.playVoice('kan',false),false);assert.equal(f.engine.playVoice('chi',false),false);assert.equal(f.engine.playVoice('reach',true),false);
  assert.equal(f.engine.playVoice('pon',false),true);
  assert.equal(f.engine.playVoice('title-classic',false),true);assert.equal(f.engine.playVoice('title-blacklist',false),false);
+});
+
+test('Plus 勝負 plays only its introduction SE; title is limited to the home screen and explicit preview',()=>{
+ const home=readFileSync(new URL('../games/bodojan/plus/index.html',import.meta.url),'utf8');
+ const play=readFileSync(new URL('../games/bodojan/plus/play.html',import.meta.url),'utf8');
+ const intro=play.slice(play.indexOf('function playIntroSE(){'),play.indexOf('function showPlusIntro(){'));
+ assert.match(intro,/audio\.play\('start'\)/);
+ assert.doesNotMatch(intro,/title-plus|plusTitlePlayed/);
+ assert.match(home,/stopVoice\(\);\s*PlusAudio\.gesture\(\);window\.BodojanSE\?\.prepareStart/);
+ assert.match(home,/window\.plusTitlePlayed=PlusAudio\.titleVoice\(\)/);
+ assert.match(play,/S\.phase='ready';render\(\);plusFlash\('対局開始'\)/);
+});
+
+test('title allowed at request and decode only on title screen; explicit previews and start voice remain valid',async()=>{
+ let onTitle=true,resolve;
+ const heard=[],finished=[];
+ const ctx={state:'running',currentTime:0,createGain(){return {gain:{value:1},connect(){},disconnect(){}}},createBufferSource(){return {connect(){},disconnect(){},start(){heard.push(this.buffer.id);this.onended?.()},stop(){}}}};
+ const player={context:ctx,gain:{},stop(){}};
+ const voice={load:id=>new Promise(r=>{resolve=()=>r({id})})};
+ const game=new GameAudio({player,voices:voice,now:()=>0,titleAllowed:()=>onTitle});
+ assert.equal(game.playVoice('title-plus',false,null,v=>finished.push(v)),true);
+ onTitle=false;resolve();await Promise.resolve();
+ assert.deepEqual(heard,[]);assert.deepEqual(finished,[false]);
+ assert.equal(game.playVoice('title-plus'),false);
+ assert.equal(game.playVoice('title-classic'),false);
+ assert.equal(game.playVoice('title-blacklist'),false);
+ assert.equal(game.playVoice('title-plus',true),true);resolve();await Promise.resolve();
+ assert.equal(game.playVoice('start'),true);resolve();await Promise.resolve();
+ onTitle=true;assert.equal(game.playVoice('title-plus'),true);resolve();await Promise.resolve();
+ assert.deepEqual(heard,['title-plus','start','title-plus']);
 });

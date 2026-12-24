@@ -41,8 +41,8 @@ export class VoiceBank {
 }
 
 export class GameAudio {
- constructor({player=new SEPlayer(),enabled=()=>true,unlockEnabled=enabled,visible=()=>true,now=()=>performance.now(),onStateChange=()=>{},voices=null}={}){
-  this.player=player;this.enabled=enabled;this.unlockEnabled=unlockEnabled;this.visible=visible;this.now=now;this.onStateChange=onStateChange;
+ constructor({player=new SEPlayer(),enabled=()=>true,unlockEnabled=enabled,visible=()=>true,titleAllowed=()=>true,now=()=>performance.now(),onStateChange=()=>{},voices=null}={}){
+  this.player=player;this.enabled=enabled;this.unlockEnabled=unlockEnabled;this.visible=visible;this.titleAllowed=titleAllowed;this.now=now;this.onStateChange=onStateChange;
   this.voices=voices;this.voiceToken=0;this.voiceSource=null;this.voiceGain=null;
   this.levels={master:55,tiles:100,scene:100,timer:100,voice:100};this.generation=0;this.unlocking=null;this.gestureAt=-Infinity;this.last=new Map();
  }
@@ -68,10 +68,13 @@ export class GameAudio {
  stop(){this.generation++;this.last.clear();this.stopVoice();try{this.player.stop()}catch{}}
  playVoice(id,preview=false,cv=null,onComplete=null){
   const bank=cv?this.getCVBank?.(cv)||this.voices:this.voices;
-  if(![...VOICE_IDS,...PLUS_VOICE_IDS,...(preview?PLUS_PREVIEW_ONLY:[])].includes(id)||!bank||(bank.urls&&!bank.urls.has(id))||bank.failed?.has(id)||!this.allowed(preview)||!this.levels.master||!this.levels.voice)return false;
+  // A delayed title decode must not cross the home-to-match boundary.
+  // Explicit user previews remain available even during a match.
+  const allowed=()=>this.allowed(preview)&&(preview||!id?.startsWith?.('title-')||this.titleAllowed());
+  if(![...VOICE_IDS,...PLUS_VOICE_IDS,...(preview?PLUS_PREVIEW_ONLY:[])].includes(id)||!bank||(bank.urls&&!bank.urls.has(id))||bank.failed?.has(id)||!allowed()||!this.levels.master||!this.levels.voice)return false;
   let completed=false;const finish=ok=>{if(!completed){completed=true;onComplete?.(ok)}};
   const at=this.now(),maxAge=preview?5000:id.startsWith('title-')?3000:id==='start'?2500:500;this.stopVoice();const token=this.voiceToken,generation=this.generation;
-  const valid=()=>token===this.voiceToken&&generation===this.generation&&this.allowed(preview)&&this.levels.master&&this.levels.voice&&this.ready()&&this.now()-at<=maxAge;
+  const valid=()=>token===this.voiceToken&&generation===this.generation&&allowed()&&this.levels.master&&this.levels.voice&&this.ready()&&this.now()-at<=maxAge;
   const run=async()=>{
    if(!valid()){finish(false);return}
    try{
@@ -120,7 +123,7 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
  const changed=()=>{window.refreshBodojanSEButtons?.();window.onBodojanAudioReady?.()};
  const staged=window.bodojanAudioProfile==='plus';
  const hosted=window.bodojanAudioHost?.BodojanSE;
- const game=hosted||new GameAudio({voices:new VoiceBank(undefined,'ichika',staged,true),enabled:()=>window.bodojanSEEnabled?.()!==false,unlockEnabled:()=>window.bodojanSEUnlockEnabled?.()!==false,visible:()=>!document.hidden,onStateChange:changed});
+ const game=hosted||new GameAudio({voices:new VoiceBank(undefined,'ichika',staged,true),enabled:()=>window.bodojanSEEnabled?.()!==false,unlockEnabled:()=>window.bodojanSEUnlockEnabled?.()!==false,visible:()=>!document.hidden,titleAllowed:()=>{const state=window.bodojanBGMState?.();return !state||(!state.preview&&state.connected!==false&&(state.phase==null||state.phase==='setup'))},onStateChange:changed});
  window.BodojanSE=game;
  if(!hosted){
  game.deferVoiceWarm=staged;
