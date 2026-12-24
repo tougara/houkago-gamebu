@@ -218,7 +218,7 @@ function renderResult(){
  motivesMarkup(r)+
 
  '<section class="result-block panel"><span class="section-kicker">ANSWER NOTES / PRIVATE</span><h2>回答から読み取った一言</h2><p>各ステージから選んだ個別コメント。ここは共有カードには含まれません。</p><div class="about-answers">'+r.remarks.map(v=>'<article class="answer-remark"><small>'+esc(v.q.stage)+' ／ Q'+pad(v.i+1)+' '+esc(v.q.prompt)+'</small><p>'+esc(v.o.analysis)+'</p></article>').join('')+'</div></section>';
- $('share-status').textContent='';resetPrivateReport();
+ $('share-status').textContent='';$('include-answer-code').checked=false;
 }
 function chooseFont(size,weight=700){
  return weight+' '+size+'px "Hiragino Sans","Yu Gothic",Meiryo,"Noto Sans CJK JP",sans-serif';
@@ -246,7 +246,7 @@ function cardRing(ctx,cx,cy,r,v,label,color){
  drawTextFit(ctx,v+'%',cx,cy+14,r*1.65,55,35,900,color,'center');
  drawTextFit(ctx,label,cx,cy+r+40,430,27,18,800,'#273c35','center');
 }
-function renderShareCanvas(r){
+function renderShareCanvas(r,answerCode=null){
  const canvas=doc.createElement('canvas');canvas.width=1080;canvas.height=1350;const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');
  ctx.fillStyle='#f5eee3';ctx.fillRect(0,0,1080,1350);
  const bg=ctx.createLinearGradient(0,0,1080,1350);bg.addColorStop(0,'#f9efe5');bg.addColorStop(1,'#e9ece1');ctx.fillStyle=bg;ctx.fillRect(0,0,1080,1350);
@@ -285,13 +285,16 @@ function renderShareCanvas(r){
  polygon(METRICS.map(([k])=>r.metrics[k]),'#b86b5c55','#a75145',3);
  METRICS.forEach(([k,label],i)=>{const [x,y]=polar(i,6,rad+30,cx,cy);drawTextFit(ctx,label,x,y+4,130,20,16,800,'#40584a','center');drawTextFit(ctx,r.metrics[k]+'%',x,y+25,100,18,15,700,'#af594c','center')});
  drawTextFit(ctx,'※娯楽・ジョーク診断',54,1292,970,23,18,800,'#657468');
- drawTextFit(ctx,'COMPATIBILITY / 64 TYPES',1024,1292,450,19,15,700,'#657468','right');
+ drawTextFit(ctx,answerCode||'COMPATIBILITY / 64 TYPES',1024,1292,450,20,18,700,'#657468','right');
  return canvas;
 }
 function prepareShare(){
- shareBlob=null;sharePromise=new Promise((resolve,reject)=>{
-  try{const cv=renderShareCanvas(res);cv.toBlob(blob=>blob?resolve(blob):reject(Error('画像の生成に失敗しました')),'image/png')}catch(e){reject(e)}
- }).then(b=>{shareBlob=b;return b}).catch(e=>{console.warn(e);return null});
+ shareBlob=null;
+ const code=$('include-answer-code').checked?encodeAnswers(answers):null;
+ const pending=new Promise((resolve,reject)=>{
+  try{const cv=renderShareCanvas(res,code);cv.toBlob(blob=>blob?resolve(blob):reject(Error('画像の生成に失敗しました')),'image/png')}catch(e){reject(e)}
+ }).then(b=>{if(sharePromise===pending)shareBlob=b;return b}).catch(e=>{console.warn(e);return null});
+ sharePromise=pending;
 }
 const quizURL=()=>new URL('./',window.location.href).href;
 function download(blob,filename='yudai-match-type-'+pad(res.typeNo)+'.png'){
@@ -302,40 +305,12 @@ async function copyLink(){
  try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(quizURL());return true}}catch{}
  const el=doc.createElement('textarea');el.value=quizURL();el.readOnly=true;el.style.position='fixed';el.style.opacity='0';doc.body.append(el);el.focus();el.select();let ok=false;try{ok=doc.execCommand('copy')}catch{}el.remove();return ok;
 }
-function resetPrivateReport(){
- $('private-report').hidden=true;$('show-private-report').setAttribute('aria-expanded','false');
- $('private-confirm').checked=false;$('save-private-report').disabled=true;$('save-private-card').disabled=true;$('private-report-preview').replaceChildren();
-}
-function privateReportText(){
- if(!res)return '';
- const lines=[named('雄大との相性診断 — 回答付きレポート（非公開情報を含む）'),'このファイルには本人が入力した呼び方・全回答を含みます。共有する際は本人が内容を確認してください。','娯楽・ジョーク診断。実際の好意や同意を判定するものではありません。','', '呼び方：'+nickname,'診断タイプ：TYPE '+pad(res.typeNo)+' / 64 '+res.profile.name,'系統：'+res.profile.group,'好き度：'+res.liking+'%','相性度：'+res.compatibility+'%', ...METRICS.map(([k,l])=>l+'：'+res.metrics[k]+'%')];
- for(const [k,l] of [['friendship','友情としての好意'],['romance','恋愛としての好意'],['intimacy','大人の距離感']])if(res.motives[k]!==null)lines.push(l+'：'+res.motives[k]+'%');
- lines.push('','全回答（24問）：');
- data.questions.forEach((q,i)=>lines.push('Q'+pad(i+1)+' ［'+q.stage+'］ '+q.prompt,'回答：'+q.options[answers[i]].text,''));
- return lines.join('\n');
-}
-function togglePrivateReport(){
- if(!res)return;
- if(!$('private-report').hidden){resetPrivateReport();return}
- $('private-report').hidden=false;$('show-private-report').setAttribute('aria-expanded','true');
- const out=doc.createElement('pre');out.textContent=privateReportText();$('private-report-preview').replaceChildren(out);
-}
-function savePrivateCard(){
- if(!res||$('private-report').hidden||!$('private-confirm').checked)return;
- const base=renderShareCanvas(res),out=doc.createElement('canvas');out.width=base.width;out.height=base.height+70;const ctx=out.getContext('2d');ctx.fillStyle='#f5eee3';ctx.fillRect(0,0,out.width,out.height);ctx.drawImage(base,0,0);
- drawTextFit(ctx,encodeAnswers(answers),54,1396,972,28,25,800,'#40584a');
- out.toBlob(blob=>status(download(blob,'compatibility-answer-code.png')?'回答コード付き画像を保存しました。':'画像を保存できませんでした。'),'image/png');
-}
-function savePrivateReport(){
- if(!res||$('private-report').hidden||!$('private-confirm').checked)return;
- const blob=new Blob([privateReportText()],{type:'text/plain;charset=utf-8'});
- status(download(blob,'compatibility-answers.txt')?'回答付きレポートを保存しました。':'保存できませんでした。');
-}
 function shareText(){return named('雄大との相性診断：')+res.profile.name+'\n'+res.profile.quote+'\n'+named('雄大好き度 ')+res.liking+'% ／ 相性度 '+res.compatibility+'%\n（娯楽診断）\n診断はこちら：'+quizURL()}
 function status(t){$('share-status').textContent=t}
 async function share(){
  if(!res)return;
- const b=shareBlob||await sharePromise;
+ const pending=sharePromise,b=shareBlob||await pending;
+ if(pending!==sharePromise||screen!=='result')return;
  if(!b){status('画像を作れなかったため、診断リンクをコピーしてください。');return}
  const title=named('雄大との相性診断'),text=shareText();
  try{
@@ -352,8 +327,8 @@ try{
  rawData=validateData(global.YUDAI_QUIZ_DATA);data=rawData;
  $('start').onclick=start;$('name-form').onsubmit=enterName;$('nickname').oninput=e=>{const el=$('nickname');el.setCustomValidity('');if(!e.isComposing&&Array.from(el.value).length>16)el.value=Array.from(el.value).slice(0,16).join('');};$('name-back').onclick=()=>show('home');$('back').onclick=back;$('next').onclick=advance;
  $('restart').onclick=start;$('edit-answer').onclick=()=>{analyzing++;current=data.questions.length-1;show('quiz',false);renderQuestion();};
- $('share').onclick=share;$('show-private-report').onclick=togglePrivateReport;$('private-confirm').onchange=()=>{$('save-private-report').disabled=!$('private-confirm').checked;$('save-private-card').disabled=!$('private-confirm').checked};$('save-private-card').onclick=savePrivateCard;$('save-private-report').onclick=savePrivateReport;
- $('save').onclick=async()=>{const blob=shareBlob||await sharePromise;status(download(blob)?'結果画像を保存しました。':'画像の保存に失敗しました。')};
+ $('share').onclick=share;$('include-answer-code').onchange=()=>{if(res&&screen==='result'){status('');prepareShare()}};
+ $('save').onclick=async()=>{const pending=sharePromise,blob=shareBlob||await pending;if(pending!==sharePromise||screen!=='result')return;status(download(blob)?'結果画像を保存しました。':'画像の保存に失敗しました。')};
  $('copy').onclick=async()=>{status(await copyLink()?'診断リンクをコピーしました。':'コピーできませんでした：'+quizURL())};
  doc.addEventListener('keydown',e=>{
   if(screen!=='quiz'||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;

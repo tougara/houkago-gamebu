@@ -7,9 +7,9 @@
 <meta name="description" content="24問・64タイプ。雄大との相性を、やたらと細かく分析する娯楽診断。">
 <title>雄大との相性診断 ～あなたの深層心理、全部バレてます。～</title>
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./style.css?v=2">
+<link rel="stylesheet" href="./style.css?v=2.2">
 <script defer src="./data-v2.js?v=2"></script>
-<script defer src="./app.js?v=2"></script>
+<script defer src="./app.js?v=2.2"></script>
 </head>
 <body>
 <header class="masthead"><a class="brand" href="./" aria-label="雄大との相性診断 トップ"><span class="brand-mark" aria-hidden="true">Y<span>♡</span></span><span><b>YUDAI MATCH</b><small>相性分析研究室</small></span></a><span class="edition">64 TYPES <span>✦</span></span></header>
@@ -62,23 +62,14 @@
     <div id="result-content"></div>
     <section class="result-actions panel">
       <span class="section-kicker">SHARE YOUR TYPE</span><h2>この結果、共有する？</h2>
-      <p>タイプ名・グラフ・相性マップをまとめた結果カード。個別回答や深層心理の詳細は含みません。</p>
+      <p>タイプ名・グラフ・相性マップをまとめた結果カード。</p>
+      <label class="privacy-confirm"><input id="include-answer-code" type="checkbox" aria-describedby="code-note" autocomplete="off"> 画像に回答コードを含める（任意）</label>
+      <p id="code-note" class="code-note">コードから全24問の回答（恋愛・大人の距離感を含む）が復元できます。共有相手に回答を伝えてよい場合だけオンにしてください。</p>
       <div class="action-grid"><button class="primary" id="share">↗ 結果をシェア</button><button class="secondary" id="save">↓ 画像を保存</button><button class="secondary" id="copy">リンクをコピー</button></div>
       <p id="share-status" role="status" class="share-status" aria-live="polite"></p>
-      <section class="private-export">
-        <h3>回答も確認したい場合</h3>
-        <button class="secondary" id="show-private-report" aria-expanded="false" aria-controls="private-report">回答付きレポートを見る</button>
-        <div id="private-report" hidden>
-          <p class="privacy-warning">このレポートには全24問の回答（恋愛・大人の距離感に関する回答も含む）が含まれ、共有相手に読まれます。必要な場合だけ内容を自分で確認して保存してください。回答コードを読める人は全回答を復元できます。了承した相手にだけ送ってください。通常の結果共有には含まれません。</p>
-          <div id="private-report-preview"></div>
-          <label class="privacy-confirm"><input id="private-confirm" type="checkbox"> 全回答が含まれることを理解し、自分で確認しました。</label>
-          <div class="private-downloads"><button class="primary" id="save-private-report" disabled>回答付きレポートを保存（TXT）</button><button class="secondary" id="save-private-card" disabled>回答コード付き画像を保存</button></div>
-          <p class="name-hint">DoTなどに読み込ませたい場合は、保存したファイルを自分で選択して添付してください。自動送信は行いません。</p>
-        </div>
-      </section>
       <div class="restart-row"><button class="text-button" id="edit-answer">回答を修正する</button><button class="text-button" id="restart">もう一度診断する ↻</button></div>
     </section>
-    <p class="result-disclaimer">これは娯楽・ジョークとして作られた診断です。結果や数値は架空の演出であり、実際の性格、心理状態、好意、将来を判定するものではありません。回答は外部へ送信されません。</p>
+    <p class="result-disclaimer">これは娯楽・ジョークとして作られた診断です。結果や数値は架空の演出であり、実際の性格、心理状態、好意、将来を判定するものではありません。回答は自動送信されません。</p>
   </section>
   <section id="error" class="screen panel" hidden><h2>診断を読み込めませんでした。</h2><p>ページを再読み込みしてください。</p><button class="primary" id="reload">再読み込み</button></section>
 </main>
