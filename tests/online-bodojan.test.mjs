@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {webcrypto} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {BODO_ID,createBodojan,bodojanAction,bodojanView,advanceBodojan,deck,evaluate,waits,sortHand,isFuriten,ronWin,endRoundPlan,winPayments,winAmount,DORA_TILES,doraCount,doraPayout,POINT_TABLE,START_POINTS,RIICHI_POINTS} from '../worker/src/bodojan-engine.js';
+import {BODO_ID,createBodojan,bodojanAction,bodojanView,advanceBodojan,cpuChoice,deck,evaluate,waits,sortHand,isFuriten,ronWin,endRoundPlan,winPayments,winAmount,DORA_TILES,doraCount,doraPayout,POINT_TABLE,START_POINTS,RIICHI_POINTS} from '../worker/src/bodojan-engine.js';
 import {OnlineRoom} from '../worker/src/index.js';
 if(!globalThis.crypto)globalThis.crypto=webcrypto;
 const fresh=(n=4)=>createBodojan(Array.from({length:n},(_,i)=>({id:'p'+i,name:'人'+i})),'p0',1000);
@@ -526,6 +526,8 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  for(let i=0;i<4;i++){const b=browsers[i];b.send(g);assert.ok(b.get('panel').innerHTML.includes('ブラックリスト雀</span><small>オンライン</small>'));assert.equal(b.get('panel').dataset.view,'online-setup')}
  assert.match(browsers[0].get('panel').innerHTML,/id="bodo-furiten"><option value="0" selected>なし/);
  assert.match(browsers[1].get('panel').innerHTML,/select disabled onchange="bodoSettings\(\)" id="bodo-furiten"/);
+ assert.match(browsers[0].get('panel').innerHTML,/id="bodo-cpu-difficulty">[^<]*<option value="easy"[^>]*>やさしい/);
+ assert.match(browsers[1].get('panel').innerHTML,/select disabled onchange="bodoSettings\(\)" id="bodo-cpu-difficulty"/);
  assert.ok(act(g,0,'settings',{settings:{length:1,multi:true,limit:15,furiten:true}}));
  for(const b of browsers){b.send(g);assert.match(b.get('panel').innerHTML,/value="1" selected>あり/)}
 
@@ -610,12 +612,12 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  assert.match(hostBrowser.get('panel').innerHTML,/3人対戦（CPU 1人追加）/);
  assert.match(hostBrowser.get('panel').innerHTML,/4人対戦（CPU 2人追加）/);
  assert.match(guestBrowser.get('panel').innerHTML,/<select disabled[^>]*id="bodo-seats">/);
- for(const [name,value] of Object.entries({'bodo-seats':'4','bodo-length':'1','bodo-limit':'15','bodo-multi':'1','bodo-furiten':'0'}))hostBrowser.get(name).value=value;
- hostBrowser.run('window.bodoSettings()');assert.equal(hostBrowser.sent().at(-1).settings.seats,4);
- assert.ok(act(mixed,0,'settings',{settings:{length:1,multi:true,limit:15,furiten:false,seats:4}}));
+ for(const [name,value] of Object.entries({'bodo-seats':'4','bodo-length':'1','bodo-limit':'15','bodo-multi':'1','bodo-furiten':'0','bodo-cpu-difficulty':'hard'}))hostBrowser.get(name).value=value;
+ hostBrowser.run('window.bodoSettings()');assert.equal(hostBrowser.sent().at(-1).settings.seats,4);assert.equal(hostBrowser.sent().at(-1).settings.cpuDifficulty,'hard');
+ assert.ok(act(mixed,0,'settings',{settings:{length:1,multi:true,limit:15,furiten:false,seats:4,cpuDifficulty:'hard'}}));
  hostBrowser.send(mixed);guestBrowser.send(mixed);
  assert.match(hostBrowser.get('panel').innerHTML,/人間 2人・CPU 2人/);
- assert.match(guestBrowser.get('panel').innerHTML,/CPU 2/);
+ assert.match(guestBrowser.get('panel').innerHTML,/CPU 2/);assert.match(guestBrowser.get('panel').innerHTML,/value="hard" selected>むずかしい/);
  const pickHost=browser('p0'),pickGuest=browser('p1');pickHost.send(mixed);pickGuest.send(mixed);
  assert.match(pickHost.get('panel').innerHTML,/bodoOpenAvatar\(2\)/);
  assert.doesNotMatch(pickGuest.get('panel').innerHTML,/bodoOpenAvatar\(2\)/);
@@ -951,4 +953,35 @@ test('partial Juri voice is selectable by humans, but CPU uses completed voices 
  const g=fresh(2);assert(act(g,0,'cv',{cv:'juri'}));assert(act(g,0,'begin'));
  assert.equal(bodojanView(g,'p0').players[0].cv,'juri');
  assert(g.players.filter(p=>p.cpu).every(p=>p.cv!=='juri'));
+});
+
+test('CPU difficulty uses shared decisions, keeps default, and cannot see hidden tiles',()=>{
+ const html=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8');
+ const context={module:{exports:{}}};vm.createContext(context);vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],context);
+ const cpu=context.module.exports;
+ const h=[0,0,0,1,1,1,2,2,8],opt={rng:()=>0};
+ assert.deepEqual(cpuChoice(h),{i:8,ready:true});assert.deepEqual(cpuChoice(h,[],'normal'),cpuChoice(h));
+ assert.deepEqual(cpuChoice(h,[],'easy',opt),{i:0,ready:false});
+ const other=[0,1,0,14,3,2,2,5,13],visible=[0,0,0,0,0,0,0,1,1,1,1,1];
+ assert.notDeepEqual(cpuChoice(other,visible,'hard'),cpuChoice(other,visible,'normal'));
+ for(const d of ['easy','normal','hard'])for(const [hand,seen] of [[h,[]],[other,visible]])assert.deepEqual(JSON.parse(JSON.stringify(cpu.cpuChoice(hand,seen,d,opt))),cpuChoice(hand,seen,d,opt));
+ assert.equal(cpu.normalizeCpuDifficulty('not-a-level'),'normal');
+ assert.match(html,/cpuChoice\(p.h,S.players.flatMap\(q=>q.d.map\(x=>x.t\)\),S.cpuDifficulty/);
+});
+test('CPU difficulty is host-only, persists, defaults for legacy rooms, and every mode plays legitimate moves',()=>{
+ const opts={seats:4,length:0,multi:true,limit:15,furiten:false};
+ for(const d of ['easy','normal','hard']){
+  const g=fresh(2);assert.equal(g.settings.cpuDifficulty,'normal');
+  assert.equal(act(g,1,'settings',{settings:{...opts,cpuDifficulty:d}}),false);
+  assert.equal(act(g,0,'settings',{settings:{...opts,cpuDifficulty:'invalid'}}),false);
+  assert.ok(act(g,0,'settings',{settings:{...opts,cpuDifficulty:d}}));
+  assert.equal(bodojanView(g,'p1').settings.cpuDifficulty,d);
+  assert.ok(act(g,0,'settings',{settings:opts}));assert.equal(g.settings.cpuDifficulty,d);
+  assert.ok(act(g,0,'begin'));g.players.forEach(p=>p.cpu=true);
+  let ticks=0;
+  while(g.phase!=='result'){assert.ok(++ticks<1000);step(g)}
+  assert.equal(g.players.reduce((n,p)=>n+p.score,0)+g.pot,100000);
+  assert.equal(g.settings.cpuDifficulty,d);
+ }
+ const legacy=fresh(2);delete legacy.settings.cpuDifficulty;assert.equal(bodojanView(legacy,'p0').settings.cpuDifficulty,'normal');
 });

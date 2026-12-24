@@ -70,7 +70,7 @@ test('real room dispatcher selects isolated Plus engine; socket views and alarm 
  await object.webSocketMessage(host,JSON.stringify({type:'bodojan-start'}));assert.equal(object.room.bodojan.phase,'setup');
  const g=object.room.bodojan;await object.webSocketMessage(host,JSON.stringify({type:'bodojan-action',action:'begin',stamp:g.stamp}));assert.equal(g.phase,'opening');assert.equal(storage.alarm,g.deadline);
  for(const s of sockets){const v=s.events.at(-1).room.bodojan;assert.equal(v.players.filter(p=>'hand'in p).length,1);assert.equal(v.wallCount,100-2-7*4-1)}
- const health=await (await service.fetch(new Request('https://api.test/api/health'),{})).json();assert(health.bodojanPlus);assert.equal(health.bodojanPlusRules,4);
+ const health=await (await service.fetch(new Request('https://api.test/api/health'),{})).json();assert(health.bodojanPlus);assert.equal(health.bodojanPlusRules,5);assert.equal(health.version,25);
 });
 
 // Reference examples use the same tile IDs and winning-hand rules as the engine.
@@ -252,4 +252,21 @@ test('ippatsu and reserved ura lifecycle; old rooms safely omit hidden indicator
 test('partial Juri voice is selectable, shared in Plus views, and not randomly assigned to CPUs yet',()=>{
  const g=fresh(2);assert(act(g,0,'cv',{cv:'juri'}));assert(act(g,0,'begin'));
  assert.equal(view(g,'p1').players[0].cv,'juri');assert(g.players.filter(p=>p.cpu).every(p=>p.cv!=='juri'));
+});
+
+test('Plus host settings validate CPU difficulty and independent bonuses, retain defaults for legacy clients and synchronize guests',()=>{
+ const g=fresh(2),initial=view(g,'p0').settings;
+ assert.deepEqual([initial.cpuDifficulty,initial.dealerBonus,initial.honbaBonus],['normal',false,false]);
+ for(const field of [{cpuDifficulty:'expert'},{cpuDifficulty:1},{dealerBonus:1},{honbaBonus:'true'}])
+  assert(!act(g,0,'settings',{settings:{...g.settings,...field}}));
+ assert(!act(g,1,'settings',{settings:{...g.settings,cpuDifficulty:'hard',dealerBonus:true,honbaBonus:true}}));
+ for(const [cpuDifficulty,dealerBonus,honbaBonus] of [['easy',true,false],['hard',false,true],['normal',true,true]]){
+  assert(act(g,0,'settings',{settings:{...g.settings,cpuDifficulty,dealerBonus,honbaBonus}}));
+  const s=view(g,'p1').settings;assert.deepEqual([s.cpuDifficulty,s.dealerBonus,s.honbaBonus],[cpuDifficulty,dealerBonus,honbaBonus]);
+ }
+ const legacy={...g.settings};for(const k of ['cpuDifficulty','dealerBonus','honbaBonus'])delete legacy[k];
+ assert(act(g,0,'settings',{settings:legacy}));assert.deepEqual([g.settings.cpuDifficulty,g.settings.dealerBonus,g.settings.honbaBonus],['normal',true,true]);
+ assert(act(g,0,'begin'));assert(!act(g,0,'settings',{settings:{...g.settings,cpuDifficulty:'easy'}}));
+ for(const k of ['cpuDifficulty','dealerBonus','honbaBonus'])delete g.settings[k];
+ const old=view(g,'p1').settings;assert.deepEqual([old.cpuDifficulty,old.dealerBonus,old.honbaBonus],['normal',false,false]);
 });

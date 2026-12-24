@@ -44,9 +44,57 @@ function ronWin(p,t,furiten=true){
 }
 
 function choices(h){return h.map((_,i)=>waits(h.filter((_,j)=>i!==j)))}
-function cpuChoice(h,visible=[]){let opts=choices(h),best=-Infinity,idx=0,counts=Array(TYPES.length).fill(0);h.concat(visible).forEach(t=>counts[t]++);for(let i=0;i<h.length;i++){let r=h.filter((_,j)=>j!==i),cs=Array(9).fill(0),ns=Array(15).fill(0),w=0;for(let t of r){if(t===W)w++;else{cs[TYPES[t].c]++;ns[TYPES[t].n]++}}let value=opts[i].length?500+opts[i].reduce((a,x)=>a+Math.max(0,copies[x.t]-counts[x.t])*(10+x.score/90),0):w*5+cs.reduce((s,n)=>s+Math.floor(n/3)*7+(n%3===2?4:n%3===1?0.5:0),0)+ns.reduce((s,n)=>s+Math.floor(n/3)*1.1+(n%3===2?.8:0),0)+new Set(r.filter(t=>t!==W).map(t=>TYPES[t].c)).size*.45;
- if(value>best){best=value;idx=i}}
- return {i:idx,ready:opts[idx].length>0};}
+const CPU_DIFFICULTIES=[['easy','やさしい'],['normal','ふつう'],['hard','むずかしい']];
+const normalizeCpuDifficulty=v=>CPU_DIFFICULTIES.some(([id])=>id===v)?v:'normal';
+// Non-ready hard CPU evaluates all legal colour shapes and the number of still
+// unseen tiles that advance the closest feasible shapes. Only public discards
+// and this CPU's own hand enter these calculations (never another hand or wall).
+const cpuColourTargets=(()=>{const out=[{target:Array(9).fill(1),bonus:0}];for(let a=0;a<9;a++)for(let b=a;b<9;b++)for(let c=b;c<9;c++){const target=Array(9).fill(0);for(const k of [a,b,c])target[k]+=3;out.push({target,bonus:a===c?6:a===b||b===c?3:1})}return out})();
+function cpuAdvancedShape(cs,w,left,wildLeft){
+ let closest=Infinity,outs=0,bonus=0;
+ for(const {target,bonus:weight} of cpuColourTargets){let missing=0,shortfall=0,mask=0;for(let c=0;c<9;c++){const need=Math.max(0,target[c]-cs[c]);missing+=need;shortfall+=Math.max(0,need-left[c]);if(need)mask|=1<<c}
+  if(shortfall>w+wildLeft)continue;
+  const d=Math.max(0,missing-w);
+  if(d<closest){closest=d;outs=mask;bonus=weight}else if(d===closest){outs|=mask;bonus=Math.max(bonus,weight)}
+ }
+ if(!Number.isFinite(closest))return -5000;
+ const advances=left.reduce((n,k,c)=>n+((outs&(1<<c))?k:0),wildLeft);
+ return 420-closest*100+advances*1.1+bonus;
+}
+function cpuChoice(h,visible=[],difficulty='normal',info={}){
+ difficulty=normalizeCpuDifficulty(difficulty);const opts=choices(h),counts=Array(TYPES.length).fill(0),rows=[];
+ h.concat(visible).forEach(t=>counts[t]++);
+ const leftByColor=Array(9).fill(0);if(difficulty==='hard')for(let t=0;t<W;t++)leftByColor[TYPES[t].c]+=Math.max(0,copies[t]-counts[t]);
+ const wildLeft=Math.max(0,copies[W]-counts[W]);
+ for(let i=0;i<h.length;i++){
+  const r=h.filter((_,j)=>j!==i),cs=Array(9).fill(0),ns=Array(15).fill(0);let w=0;
+  for(const t of r){if(t===W)w++;else{cs[TYPES[t].c]++;ns[TYPES[t].n]++}}
+  // The old CPU stays exactly the same at normal difficulty.
+  const value=opts[i].length?500+opts[i].reduce((a,x)=>a+Math.max(0,copies[x.t]-counts[x.t])*(10+x.score/90),0):w*5+cs.reduce((s,n)=>s+Math.floor(n/3)*7+(n%3===2?4:n%3===1?0.5:0),0)+ns.reduce((s,n)=>s+Math.floor(n/3)*1.1+(n%3===2?.8:0),0)+new Set(r.filter(t=>t!==W).map(t=>TYPES[t].c)).size*.45;
+  let advanced=value;
+  if(difficulty==='hard'){
+   const live=opts[i].reduce((a,x)=>a+Math.max(0,copies[x.t]-counts[x.t]),0);
+   // A furiten hand can win by tsumo but not ron. Use the prospective
+   // discard and past own discards, and regard a known furiten colour of a
+   // reached opponent as safe only with the optional furiten rule enabled.
+   const waitColors=new Set(opts[i].map(x=>TYPES[x.t].c)),color=TYPES[h[i]].c;
+   const blocked=info.furiten&&(waitColors.has(color)||(info.ownDiscards||[]).some(t=>waitColors.has(TYPES[t].c)));
+   const safe=info.furiten?(info.reachedRivers||[]).reduce((n,river)=>n+(river.some(t=>TYPES[t].c===color)?1:0),0):0;
+   advanced=live?1000+live*(blocked?9:20)+opts[i].reduce((n,x)=>n+Math.max(0,copies[x.t]-counts[x.t])*x.score/100,0)+safe*6:cpuAdvancedShape(cs,w,leftByColor,wildLeft)+safe*9+Math.min(value,50)/10;
+  }
+  rows.push({i,ready:opts[i].length>0,value,advanced});
+ }
+ let best=rows.reduce((a,b)=>(difficulty==='hard'?b.advanced>a.advanced:b.value>a.value)?b:a);
+ if(difficulty==='easy'){
+  // Still always take offered wins; choose a sensible but less optimized
+  // discard, occasionally missing a ready shape instead of cheating/lowering
+  // the human's score. Randomize only among distinct visible candidates.
+  const rng=info.rng||Math.random,distinct=rows.filter((q,i)=>rows.findIndex(x=>h[x.i]===h[q.i])===i);
+  const near=distinct.filter(q=>best.ready?(q.ready||q.value>=12):q.value>=best.value-5);
+  if(near.length>1&&rng()<.55){const alternatives=near.filter(q=>q.i!==best.i);if(alternatives.length)best=alternatives[Math.min(alternatives.length-1,Math.floor(rng()*alternatives.length))]}
+ }
+ return {i:best.i,ready:best.ready};
+}
 
 export const BODO_ID='bodojan', BODO_MAX=4;
 // v0.41: each role retains its existing strength key; these are actual mahjong-style payouts.
@@ -114,15 +162,15 @@ function endRoundPlan({n,length,moves,honba,dealer,scores,pot},winnerSeats,tenpa
  }
  return {repeat,dealer:repeat?dealer:(dealer+n-1)%n,moves:nextMoves,honba:repeat||draw?(honba??0)+1:0,finished:!!finishReason,finishReason,finalPot};
 }
-export {NAMES,roles,deck,DORA_TILES,doraCount,doraPayout,evaluate,waits,sortHand,isFuriten,ronWin,endRoundPlan,winPayments,winAmount,POINT_TABLE,START_POINTS,RIICHI_POINTS,initialPoints,reachCost};
-const SETUP_DEFAULT={length:1,multi:true,limit:15,furiten:false};
+export {NAMES,roles,deck,cpuChoice,normalizeCpuDifficulty,DORA_TILES,doraCount,doraPayout,evaluate,waits,sortHand,isFuriten,ronWin,endRoundPlan,winPayments,winAmount,POINT_TABLE,START_POINTS,RIICHI_POINTS,initialPoints,reachCost};
+const SETUP_DEFAULT={length:1,multi:true,limit:15,furiten:false,cpuDifficulty:"normal"};
 // Rooms started under v0.36 keep their original rule for the rest of the match.
 const furitenEnabled=g=>g.settings.furiten??(g.phase!=='setup');
 const RESERVE=20000, OPENING=4500, AUTO_TSUMOGIRI=850;
 const player=(g,id)=>g.players.find(p=>p.id===id);
 const randomIndex=n=>{const a=new Uint32Array(1);const max=2**32-2**32%n;do{crypto.getRandomValues(a)}while(a[0]>=max);return a[0]%n};
 function secureShuffle(a){for(let i=a.length-1;i>0;i--){let j=randomIndex(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
-function validSettings(s){return !!s&&[0,1,2].includes(s.length)&&typeof s.multi==='boolean'&&[5,10,15,30,60,300].includes(s.limit)&&(s.furiten===undefined||typeof s.furiten==='boolean')}
+function validSettings(s){return !!s&&[0,1,2].includes(s.length)&&typeof s.multi==='boolean'&&[5,10,15,30,60,300].includes(s.limit)&&(s.furiten===undefined||typeof s.furiten==='boolean')&&(s.cpuDifficulty===undefined||CPU_DIFFICULTIES.some(([id])=>s.cpuDifficulty===id))}
 export function createBodojan(members,hostId,now=Date.now()){
  if(members.length<2||members.length>BODO_MAX)throw Error('2〜4人専用');
  const g={hostId,scoreVersion:2,phase:'setup',stamp:0,phaseStart:now,deadline:null,players:members.map((m,i)=>({id:m.id,name:m.name,avatar:i,score:START_POINTS,h:[],d:[],reach:false,reserve:RESERVE})),settings:{...SETUP_DEFAULT,seats:BODO_MAX},dealer:0,turn:0,moves:0,honba:0,roundHonba:0,roundMoves:0,serial:0,pot:0,wall:[],last:null,initialDealer:false,result:null,finished:false,ron:null};
@@ -212,7 +260,7 @@ export function advanceBodojan(g,now=Date.now()){
   const i=g.turn,p=g.players[i];
   if(!p.cpu)return drop(g,8,false,now);
   const r=ownWin(g,i);if(r){settle(g,[{i,r}],null,null,now);return true}
-  const choice=p.reach?{i:8,ready:false}:cpuChoice(p.h,g.players.flatMap(q=>q.d.map(d=>d.t)));
+  const choice=p.reach?{i:8,ready:false}:cpuChoice(p.h,g.players.flatMap(q=>q.d.map(d=>d.t)),g.settings.cpuDifficulty,{furiten:furitenEnabled(g),ownDiscards:p.d.map(d=>d.t),reachedRivers:g.players.filter(q=>q!==p&&q.reach).map(q=>q.d.map(d=>d.t))});
   return drop(g,choice.i,choice.ready&&!p.reach&&p.score>=reachCost(g),now);
  }
  if(g.phase==='resolve'){
@@ -246,7 +294,7 @@ export function bodojanAction(g,id,data,now=Date.now(),allConnected=true){
   if(data.action==='settings'&&id===g.hostId&&validSettings(data.settings)){
    const seats=data.settings.seats??g.players.length;
    if(!resizeCpuSeats(g,seats))return false;
-   g.settings={length:data.settings.length,multi:data.settings.multi,limit:data.settings.limit,furiten:data.settings.furiten??g.settings.furiten??false,seats};return true;
+   g.settings={length:data.settings.length,multi:data.settings.multi,limit:data.settings.limit,furiten:data.settings.furiten??g.settings.furiten??false,cpuDifficulty:normalizeCpuDifficulty(data.settings.cpuDifficulty??g.settings.cpuDifficulty),seats};return true;
   }
   if(data.action==='begin'&&id===g.hostId&&allConnected){g.settings.furiten=furitenEnabled(g);g.dealer=randomIndex(g.players.length);assignCpuCVs(g);opening(g,now);return true}
   return false;
@@ -279,7 +327,7 @@ export function bodojanView(g,id,now=Date.now()){
  const myWin=mine?ownWin(g,i):null;
  const clock=mine&&!autoTsumogiri(g,i)?{start:g.phaseStart,deadline:g.deadline,reserve:p.reserve}:offer?{start:g.phaseStart,deadline:offer.deadline,reserve:p.reserve}:null;
  return {rematchSupported:true,phase:g.phase,stamp:g.stamp,phaseStart:g.phaseStart,serverNow:now,deadline:g.phase==='opening'||g.phase==='draw'?g.deadline:null,
-  scoreVersion:g.scoreVersion??1,settings:{...g.settings,furiten:furitenEnabled(g)},dealer:g.dealer,turn:g.turn,moves:g.moves,honba:g.honba??0,roundHonba:g.roundHonba??0,roundMoves:g.roundMoves,serial:g.serial,dora:g.dora??null,pot:g.pot,wallCount:g.wall.length,initialDealer:g.initialDealer,finished:g.finished,last:g.last?{...g.last}:null,
+  scoreVersion:g.scoreVersion??1,settings:{...g.settings,furiten:furitenEnabled(g),cpuDifficulty:normalizeCpuDifficulty(g.settings.cpuDifficulty)},dealer:g.dealer,turn:g.turn,moves:g.moves,honba:g.honba??0,roundHonba:g.roundHonba??0,roundMoves:g.roundMoves,serial:g.serial,dora:g.dora??null,pot:g.pot,wallCount:g.wall.length,initialDealer:g.initialDealer,finished:g.finished,last:g.last?{...g.last}:null,
   players:g.players.map((q,j)=>({id:q.id,name:q.name,cpu:!!q.cpu,avatar:q.avatar,cv:q.cv||'ichika',score:q.score,count:q.h.length,d:q.d.map(x=>({...x})),reach:q.reach,drawn:q.drawn, ...(j===i?{hand:q.h.slice(),first:!!q.first,initial:!!q.initial}:won.has(j)?{hand:won.get(j).slice()}: {})})),
   myReserve:p.reserve,myFuritenPassed:furitenEnabled(g)&&!!p.furitenPassed,myClock:clock,myWin,myRon:offer?offer.r:null,result:g.result?{wins:g.result.wins.map(({i,r,amount,baseAmount,doraCount,doraBonus})=>({i,r,amount,baseAmount,doraCount,doraBonus})),from:g.result.from,t:g.result.t,before:g.result.before.slice(),word:g.result.word,roundDealer:g.result.roundDealer,winPot:g.result.winPot,tenpai:g.result.tenpai?.slice(),repeat:g.result.repeat,finishReason:g.result.finishReason,finalPot:g.result.finalPot?{...g.result.finalPot}:null}:null,resultReadyAt:g.resultReadyAt||null};
 }
