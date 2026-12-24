@@ -248,3 +248,8 @@ test('ippatsu and reserved ura lifecycle; old rooms safely omit hidden indicator
  const r=start();r.turn=0;r.phase='turn';r.phaseStart=10000;r.deadline=45000;const q=r.players[0];q.hand=[0,1,2,7,8,9,21,20];q.drawn=20;q.reach=true;q.ippatsu=true;
  assert(act(r,0,'discard',{index:7,reach:false}));assert(!q.ippatsu);
 });
+
+test('partial Juri voice is selectable, shared in Plus views, and not randomly assigned to CPUs yet',()=>{
+ const g=fresh(2);assert(act(g,0,'cv',{cv:'juri'}));assert(act(g,0,'begin'));
+ assert.equal(view(g,'p1').players[0].cv,'juri');assert(g.players.filter(p=>p.cpu).every(p=>p.cv!=='juri'));
+});

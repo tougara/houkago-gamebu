@@ -946,3 +946,9 @@ test('online double ron settles dora separately by winner, preserving the pot an
  assert.deepEqual(v.result.wins.map(w=>[w.i,w.doraCount,w.doraBonus,w.amount]),[[3,1,expect3.doraBonus,expect3.amount],[1,3,expect1.doraBonus,expect1.amount]]);
  assert.equal(v.result.winPot,1000);assert.equal(g.players.reduce((a,p)=>a+p.score,g.pot),100000);
 });
+
+test('partial Juri voice is selectable by humans, but CPU uses completed voices until further recordings arrive',()=>{
+ const g=fresh(2);assert(act(g,0,'cv',{cv:'juri'}));assert(act(g,0,'begin'));
+ assert.equal(bodojanView(g,'p0').players[0].cv,'juri');
+ assert(g.players.filter(p=>p.cpu).every(p=>p.cv!=='juri'));
+});

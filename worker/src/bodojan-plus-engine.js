@@ -74,7 +74,7 @@ function endRoundPlan({n,length,moves,honba,dealer,scores,pot},winnerSeats,tenpa
  return {repeat,dealer:repeat?dealer:(dealer+n-1)%n,moves:nextMoves,honba:repeat||draw?(honba??0)+1:0,finished:!!finishReason,finishReason,finalPot};
 }
 export const BODO_PLUS_ID='bodojan-plus';
-const START=25000, RESERVE=20000, CVS=['ichika','kiho','yudai','momo'];
+const START=25000, RESERVE=20000, CVS=['ichika','kiho','yudai','momo','juri'];
 const COLORS_BY_AVATAR=[0,1,2,3,4,5,6,6,6,7,7,7,8,8];
 const DEFAULT_PICKS=[0,1,3,2,4,5,6];
 // Old in-progress matches retain their original physical 96-tile wall.
@@ -96,7 +96,7 @@ export function createBodojanPlus(members,hostId,now=Date.now()){
  resize(g,4);return g
 }
 function stage(g,phase,now,delay=null){g.phase=phase;g.stamp++;g.phaseStart=now;g.deadline=delay===null?null:now+delay}
-function assignVoices(g){const voices=shuffle(CVS.filter(cv=>!g.players.some(p=>!p.cpu&&p.cv===cv)));g.players.filter(p=>p.cpu).forEach((p,i)=>{p.cv=voices[i%voices.length]||'ichika'})}
+function assignVoices(g){const voices=shuffle(CVS.filter(cv=>cv!=='juri'&&!g.players.some(p=>!p.cpu&&p.cv===cv)));g.players.filter(p=>p.cpu).forEach((p,i)=>{p.cv=voices[i%voices.length]||'ichika'})}
 function opening(g,now){
  g.serial++;g.wall=shuffle(Array.from({length:gameTileTypes(g)*COPIES},(_,i)=>Math.floor(i/COPIES)));g.dora=g.wall.pop();g.uraDora=g.wall.pop();g.turn=g.dealer;g.last=null;g.offers=null;g.results=[];g.plan=null;g.winFrom=null;g.winWord='';g.tenpai=[];g.before=g.players.map(p=>p.score);
  for(const p of g.players){p.hand=g.wall.splice(0,REST_SIZE).sort((a,b)=>a-b);p.melds=[];p.meldSources=[];p.river=[];p.reach=false;p.ippatsu=false;p.drawn=null;p.furitenPassed=false;p.reserve=g.settings.limit>=60?0:RESERVE}

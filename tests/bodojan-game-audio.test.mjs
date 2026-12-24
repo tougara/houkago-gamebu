@@ -211,3 +211,16 @@ test('every published CV file including each title and Plus preview uses the new
   }
  }
 });
+
+test('partial Juri CV loads exactly the supplied clips, with Kan and Chi preview-only',async()=>{
+ const bank=new VoiceBank(async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(12)}),'juri',true,true);
+ assert.deepEqual([...bank.urls.keys()],['pon','kan','chi']);
+ for(const id of bank.urls.keys()){
+  const url=bank.urls.get(id);assert(url.pathname.endsWith('/voices/plus/juri/'+id+'.m4a'));
+  assert.equal(readFileSync(url).subarray(4,8).toString(),'ftyp');
+ }
+ assert.equal(await bank.prefetch('reach'),null);
+ const f=fixture();f.engine.voices=bank;f.engine.gesture();
+ assert.equal(f.engine.playVoice('kan',false),false);assert.equal(f.engine.playVoice('chi',false),false);assert.equal(f.engine.playVoice('reach',true),false);
+ assert.equal(f.engine.playVoice('pon',false),true);
+});

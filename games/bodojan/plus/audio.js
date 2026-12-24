@@ -3,21 +3,22 @@
 (function(){
 'use strict';
 const defaults={master:55,bgm:60,tiles:30,scene:100,voice:100,timer:100};
-const choices=[['ichika','いちか'],['kiho','きほ'],['yudai','雄大'],['momo','もも']];
+const choices=[['ichika','いちか'],['kiho','きほ'],['yudai','雄大'],['momo','もも'],['juri','じゅり？']];
 const labels=[['master','全体の音量','discard'],['bgm','BGM音量',null],['tiles','牌・操作音','discard'],['scene','演出・結果音','role'],['voice','ボイス','reach'],['timer','時間警告音','clock']];
 let prefs={...defaults,enabled:true,bgmEnabled:true,cv:'ichika'},sample=0,sampleBusy=false,sampleEpoch=0,sampleTimer=null,matchCV='',cpu=[];
 function readPrefs(){try{const stored=JSON.parse(localStorage.getItem('bodojan.audio')||'{}');for(const k of Object.keys(defaults))if(Number.isFinite(stored[k]))prefs[k]=Math.max(0,Math.min(100,Math.round(stored[k])));for(const k of ['enabled','bgmEnabled'])if(typeof stored[k]==='boolean')prefs[k]=stored[k];if(choices.some(x=>x[0]===stored.cv))prefs.cv=stored.cv}catch{}}
 readPrefs();
-const lines=()=>[['reach','リーチ'],['ron','ロン'],['tsumo','ツモ'],...(['ichika','yudai','kiho'].includes(prefs.cv)?[['pon','ポン'],['kan','カン'],['chi','チー'],['title-plus','ボド雀＋']]:[]),['title-classic','ボド雀'],['title-blacklist','ブラックリスト雀'],['first-place','勝利'],...(prefs.cv==='momo'?[['first-place-high','高得点勝利']]:[]),['start','対局開始']];
+const juriAvailable=id=>(window.BodojanJuriVoiceIds||['pon','kan','chi']).includes(id);
+const lines=()=>[['reach','リーチ'],['ron','ロン'],['tsumo','ツモ'],...(['ichika','yudai','kiho','juri'].includes(prefs.cv)?[['pon','ポン'],['kan','カン'],['chi','チー'],['title-plus','ボド雀＋']]:[]),['title-classic','ボド雀'],['title-blacklist','ブラックリスト雀'],['first-place','勝利'],...(['momo','juri'].includes(prefs.cv)?[['first-place-high','高得点勝利']]:[]),['start','対局開始']].filter(([id])=>prefs.cv!=='juri'||juriAvailable(id));
 function save(){try{localStorage.setItem('bodojan.audio',JSON.stringify(prefs))}catch{}window.BodojanSE?.setLevels(prefs);window.BodojanBGM?.setSettings(prefs)}
 function gesture(){window.BodojanSE?.gesture();window.BodojanBGM?.gesture()}
 function update(){document.querySelectorAll('[data-plus-cv]').forEach(e=>e.value=prefs.cv);for(const k of ['enabled','bgmEnabled'])document.querySelectorAll('[data-plus-toggle="'+k+'"]').forEach(b=>{b.textContent=(k==='enabled'?'SE':'BGM')+' '+(prefs[k]?'ON':'OFF');b.setAttribute('aria-pressed',String(prefs[k]))});document.querySelectorAll('[data-plus-sample]').forEach(b=>{b.disabled=sampleBusy||!prefs.enabled||!prefs.master||!prefs.voice;b.title=lines()[sample%lines().length][1]+(sampleBusy?'を再生中':'を試聴');b.setAttribute('aria-label',b.title)});document.querySelectorAll('[data-plus-preview]').forEach(b=>b.disabled=!prefs.enabled||!prefs.master||!prefs[b.dataset.plusCategory]);document.querySelectorAll('[data-plus-cv-status]').forEach(e=>e.textContent=!prefs.enabled||!prefs.master||!prefs.voice?'SE・全体音量・ボイス音量を確認':(sampleBusy?'再生中：':'次の試聴：')+lines()[sample%lines().length][1])}
-function assign(){if(matchCV===prefs.cv)return;matchCV=prefs.cv;cpu=choices.map(x=>x[0]).filter(v=>v!==matchCV);for(let i=cpu.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cpu[i],cpu[j]]=[cpu[j],cpu[i]]}}
+function assign(){if(matchCV===prefs.cv)return;matchCV=prefs.cv;cpu=choices.map(x=>x[0]).filter(v=>v!==matchCV&&v!=='juri');for(let i=cpu.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cpu[i],cpu[j]]=[cpu[j],cpu[i]]}}
 function playerCV(i){assign();return i>0?(window.plusOnlineVoices?.[i]||cpu[i-1]):prefs.cv}
-function play(id,step=null,voice=null,i=0){if(!prefs.enabled)return;if(voice&&prefs.voice&&prefs.master)window.BodojanBGM?.duck();window.BodojanSE?.play(id,step,false,voice,playerCV(i))}
-function preview(id){if(!prefs.enabled)return;gesture();if(id==='reach')sampleVoice('reach');else window.BodojanSE?.play(id,null,true)}
+function play(id,step=null,voice=null,i=0){if(!prefs.enabled)return;const who=playerCV(i);if(who==='juri'&&voice&&!juriAvailable(voice))voice=null;if(voice&&prefs.voice&&prefs.master)window.BodojanBGM?.duck();window.BodojanSE?.play(id,step,false,voice,who)}
+function preview(id){if(!prefs.enabled)return;gesture();if(id==='reach')sampleVoice(prefs.cv==='juri'&&!juriAvailable('reach')?lines()[0][0]:'reach');else window.BodojanSE?.play(id,null,true)}
 function sampleVoice(id,onComplete=null){if(!prefs.enabled||!prefs.voice||!prefs.master)return false;gesture();const ok=window.BodojanSE?.playVoice(id,true,prefs.cv,onComplete);if(ok)window.BodojanBGM?.duck(1800);return !!ok}
-function titleVoice(){if(!prefs.enabled||!prefs.voice||!prefs.master||!['ichika','yudai','kiho'].includes(prefs.cv))return false;gesture();const ok=window.BodojanSE?.playVoice('title-plus',false,prefs.cv);if(ok)window.BodojanBGM?.duck(2400);return !!ok}
+function titleVoice(){if(!prefs.enabled||!prefs.voice||!prefs.master||!(['ichika','yudai','kiho'].includes(prefs.cv)||prefs.cv==='juri'&&juriAvailable('title-plus')))return false;gesture();const ok=window.BodojanSE?.playVoice('title-plus',false,prefs.cv);if(ok)window.BodojanBGM?.duck(2400);return !!ok}
 function clearSample(){sampleEpoch++;sampleBusy=false;clearTimeout(sampleTimer);sampleTimer=null}
 function nextSample(){
  if(sampleBusy)return;
@@ -32,7 +33,7 @@ function nextSample(){
  sampleTimer=setTimeout(()=>done(false),12000);
  if(!sampleVoice(row[0],done))done(false);
 }
-function setCV(v){if(!choices.some(x=>x[0]===v))return;prefs.cv=v;clearSample();sample=0;assign();window.BodojanSE?.setCV(v);save();sampleVoice('start');update();window.plusOnlineCVChanged?.(v)}
+function setCV(v){if(!choices.some(x=>x[0]===v))return;prefs.cv=v;clearSample();sample=0;assign();window.BodojanSE?.setCV(v);save();sampleVoice(prefs.cv==='juri'&&!juriAvailable('start')?lines()[0][0]:'start');update();window.plusOnlineCVChanged?.(v)}
 function toggle(k){if(!['enabled','bgmEnabled'].includes(k))return;prefs[k]=!prefs[k];if(k==='enabled'&&!prefs.enabled){clearSample();window.BodojanSE?.stop()}save();if(prefs[k])gesture();update()}
 function setLevel(k,v){if(!(k in defaults))return;prefs[k]=Math.max(0,Math.min(100,Math.round(Number(v)||0)));save();document.querySelectorAll('[data-plus-level="'+k+'"]').forEach(x=>x.textContent=prefs[k]+'%');update()}
 function reloadPrefs(){readPrefs();assign();clearSample();sample=0;window.BodojanSE?.setCV(prefs.cv);save();update()}

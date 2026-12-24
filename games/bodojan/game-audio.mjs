@@ -1,6 +1,8 @@
 // Game-only adapter for the approved v2 effects and supplied voices. No sound can change
 // a game state or delay a move. The same renderer is used in both editions.
 import {SEPlayer,DEAL_INTERVAL,SE_ITEMS} from './sfx-v2.mjs?v=4';
+import './cv-juri.js?v=1';
+const JURI_VOICES=globalThis.BodojanJuriVoiceIds;
 
 export const VOICE_IDS=Object.freeze(['start','reach','ron','tsumo','title-blacklist','title-classic','first-place','first-place-high']);
 export const PLUS_VOICE_IDS=Object.freeze(['pon','title-plus']);
@@ -11,16 +13,19 @@ export class VoiceBank {
  constructor(fetcher=url=>fetch(url),cv="ichika",lazy=false,series=false){
   this.fetcher=fetcher;this.plusWarm=lazy;this.urls=new Map();this.bytes=new Map();this.decoded=new Map();this.failed=new Set();
   for(const id of VOICE_IDS){
+   if(cv==='juri'&&!JURI_VOICES.includes(id))continue;
    const names={"kiho":["対局開始きほ","リーチきほ","ロンきほ","ツモきほ","ブラックリスト雀きほ","ボド雀きほ","みんなに自慢しちゃおうきほ"],"yudai":["対局開始！ゆ","リーチゆ","ロンゆ","ツモゆ","ブラックリスト雀！ゆ","ボド雀ゆ","当然の結果だ…ゆ"]};
-   if(id==='first-place-high'&&cv!=='momo')continue;
-   const url=new URL(cv==='momo'?'./voices/momo/'+id+'.m4a':names[cv]?'../../'+encodeURIComponent(names[cv][VOICE_IDS.indexOf(id)])+'.m4a':'./voices/'+id+'.mp3?v=55',import.meta.url);
+   if(id==='first-place-high'&&cv!=='momo'&&cv!=='juri')continue;
+   const url=new URL(cv==='juri'?'./voices/juri/'+id+'.m4a':cv==='momo'?'./voices/momo/'+id+'.m4a':names[cv]?'../../'+encodeURIComponent(names[cv][VOICE_IDS.indexOf(id)])+'.m4a':'./voices/'+id+'.mp3?v=55',import.meta.url);
    // All supplied CV recordings were checked and their pre-speech silence trimmed.
-   url.searchParams.set('v','100');
+   url.searchParams.set('v',cv==='juri'?'1':'100');
    this.urls.set(id,url);if(!lazy)this.prefetch(id);
   }
   // Only Plus has these recordings. Kan/chi are available only through explicit voice preview.
   if((lazy||series)&&['ichika','yudai','kiho'].includes(cv))for(const id of [...PLUS_VOICE_IDS,...PLUS_PREVIEW_ONLY])
    this.urls.set(id,new URL('./voices/plus/'+cv+'/'+id+'.m4a?v=100',import.meta.url));
+  if(cv==='juri'&&(lazy||series))for(const id of [...PLUS_VOICE_IDS,...PLUS_PREVIEW_ONLY])if(JURI_VOICES.includes(id))
+   this.urls.set(id,new URL('./voices/plus/juri/'+id+'.m4a?v=1',import.meta.url));
  }
  prefetch(id){
   if(!this.urls.has(id))return Promise.resolve(null);
@@ -120,10 +125,10 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
  if(!hosted){
  game.deferVoiceWarm=staged;
  const banks=new Map([['ichika',game.voices]]);
- game.getCVBank=cv=>{if(!['ichika','kiho','yudai','momo'].includes(cv))cv='ichika';if(!banks.has(cv))banks.set(cv,new VoiceBank(undefined,cv,staged,true));return banks.get(cv)};
- game.setCV=cv=>{if(!['ichika','kiho','yudai','momo'].includes(cv))cv='ichika';if(!banks.has(cv))banks.set(cv,new VoiceBank(undefined,cv,staged,true));if(game.voices!==banks.get(cv)){game.stopVoice();game.voices=banks.get(cv)}game.voices.prefetch('start');game.voices.prefetch('title-plus');game.voices.prefetch('title-classic');game.voices.prefetch('title-blacklist');if(game.ready()){game.voices.load('start',game.player.context);game.voices.load('title-plus',game.player.context);if(!staged)game.voices.warm(game.player.context)}};
+ game.getCVBank=cv=>{if(!['ichika','kiho','yudai','momo','juri'].includes(cv))cv='ichika';if(!banks.has(cv))banks.set(cv,new VoiceBank(undefined,cv,staged,true));return banks.get(cv)};
+ game.setCV=cv=>{if(!['ichika','kiho','yudai','momo','juri'].includes(cv))cv='ichika';if(!banks.has(cv))banks.set(cv,new VoiceBank(undefined,cv,staged,true));if(game.voices!==banks.get(cv)){game.stopVoice();game.voices=banks.get(cv)}game.voices.prefetch('start');game.voices.prefetch('title-plus');game.voices.prefetch('title-classic');game.voices.prefetch('title-blacklist');if(game.ready()){game.voices.load('start',game.player.context);game.voices.load('title-plus',game.player.context);if(!staged)game.voices.warm(game.player.context)}};
  game.prepareStart=(cv=window.bodojanAudioSettings?.()?.cv)=>{const bank=game.getCVBank(cv);return game.ready()?bank.load('start',game.player.context):bank.prefetch('start')};
- for(const cv of ['ichika','kiho','yudai','momo'])game.getCVBank(cv);
+ for(const cv of ['ichika','kiho','yudai','momo','juri'])game.getCVBank(cv);
  let warmed=false;
  game.warmCVs=()=>{
   if(warmed||!game.ready())return;

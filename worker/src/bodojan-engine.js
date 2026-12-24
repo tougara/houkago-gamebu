@@ -139,11 +139,11 @@ function resizeCpuSeats(g,seats){
  }
  g.players=people.concat(bots);return true;
 }
-const BODO_CVS=['ichika','kiho','yudai','momo'];
+const BODO_CVS=['ichika','kiho','yudai','momo','juri'];
 // Presentation-only: reserve all active human voices before assigning CPU voices.
 function assignCpuCVs(g){
  const humanVoices=new Set(g.players.filter(p=>!p.cpu).map(p=>p.cv||'ichika'));
- const voices=secureShuffle(BODO_CVS.filter(id=>!humanVoices.has(id)));
+ const voices=secureShuffle(BODO_CVS.filter(id=>id!=='juri'&&!humanVoices.has(id)));
  g.players.filter(p=>p.cpu).forEach((p,i)=>{p.cv=voices[i]});
 }
 function stage(g,phase,now,delay=null){g.phase=phase;g.stamp++;g.phaseStart=now;g.deadline=delay===null?null:now+delay}
