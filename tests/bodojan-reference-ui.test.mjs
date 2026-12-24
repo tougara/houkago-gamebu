@@ -40,6 +40,7 @@ test('Plus role readings are display-only and support repeated roles',()=>{
  assert.equal(r.roleReading('裏ドラ×2'),'ウラドラ');
  assert.equal(r.roleReading('混一色'),'ホンイーソー');
  assert.equal(r.roleReading('一盃口'),'イーペーコー');
+ for(const name of ['トイトイ','ホンイツ','イーペーコー']){assert.equal(r.roleReading(name),'');assert(r.roles.some(([n,pts])=>n===name&&pts===1000))}
  assert.equal(r.roleReading('一発'),'イッパツ');
  assert.equal(r.roleReading('海底'),'ハイテイ');
  assert.equal(r.roleReading('河底'),'ホウテイ');
@@ -47,6 +48,6 @@ test('Plus role readings are display-only and support repeated roles',()=>{
  assert.match(r.rules([0,1,2,3,4,5,6],'play'),/最後の捨て牌はポンできません/);
  assert.match(r.rules([0,1,2,3,4,5,6],'roles'),/ドラ・裏ドラは役ではありません/);
  assert.match(r.roleList([0,1,2,3,4,5,6],'dora'),/裏ドラ/);
- assert.match(r.roleList([0,1,2,3,4,5,6],'all'),/トイトイホー/);
+ assert.match(r.roleList([0,1,2,3,4,5,6],'all'),/トイトイ/);
  assert.match(file('plus/play.html'),/PlusReference\.roleReading\(plusRoleDisplayName\(name\)\)/);
 });

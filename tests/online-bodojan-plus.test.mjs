@@ -173,7 +173,7 @@ test('optional open-yaku mode rejects shape-only ron and tsumo, even with dora, 
  assert(roleScore(p,[...hand,10],false,15,true).roles.some(([n])=>n==='タンヤオ(中の数字)'));
  assert(complete([0,1,2,7,8,9,21,21],[],true),'closed hands retain the introductory rule');
  assert(complete([7,8,9,14,14],[[21,21,21]],true),'character Pon guarantees a role');
- assert(complete([7,7],[[2,2,2],[9,9,9]],true),'two Pon groups guarantee 対々和');
+ assert(complete([7,7],[[2,2,2],[9,9,9]],true),'two Pon groups guarantee トイトイ');
  for(const requireYaku of [false,true]){
   const g=start(4,{requireYaku});g.turn=0;g.phase='turn';g.phaseStart=10000;g.deadline=45000;g.dora=15;
   g.players[0].melds=melds;g.players[0].meldSources=[1];g.players[0].hand=[...hand,7];g.players[0].drawn=7;
@@ -209,10 +209,10 @@ test('strict CPU-filled matches preserve tiles and scores and never settle a rol
 test('new shape roles, strict wait and context-only bonuses',()=>{
  const mixed=[0,0,0,1,2,3,21,21],twin=[0,1,2,0,1,2,21,21];
  const role=(r,n,v)=>assert(r?.roles.some(([name,p])=>name===n&&p===v),n);
- role(roleScore({melds:[],reach:false},mixed,false,null),'混一色',1000);
- role(roleScore({melds:[],reach:false},twin,false,null),'一盃口',1000);
+ role(roleScore({melds:[],reach:false},mixed,false,null),'ホンイツ',1000);
+ role(roleScore({melds:[],reach:false},twin,false,null),'イーペーコー',1000);
  const openSeq=roleScore({melds:[[0,1,2]],reach:false},[0,1,2,21,21],false,null);
- assert(!openSeq.roles.some(([n])=>n==='一盃口'));
+ assert(!openSeq.roles.some(([n])=>n==='イーペーコー'));
  assert.deepEqual(waitTiles([1,2,3,21],[[0,0,0]],25,true),[21]);
  const strict={melds:[[2,2,2]],reach:false},shape=[7,8,9,15,15];
  role(roleScore(strict,shape,true,15,true,{lastWall:true}),'海底',500);
