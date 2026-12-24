@@ -7,11 +7,11 @@ const roles=[
  ['トイトイ',1000,'同じ牌3枚の刻子が2組。数字牌・字牌どちらでも可。',[[0,0,0],[7,7,7],[21,21]],'1000'],
  ['一色揃え',1500,'雀頭も含めて、8枚すべてが同じ数字色。字牌は含めない。',[[0,1,2],[3,4,5],[6,6]],'1500'],
  ['二色同順',1000,'異なる数字色で、同じ数字の並びの順子を2組。ボド雀＋独自の役（麻雀では三色同順）。',[[1,2,3],[8,9,10],[21,21]],'1000'],
- ['二色同刻',1000,'異なる数字色で、同じ数字の刻子を2組。ボド雀＋独自の役（麻雀では三色同刻）。',[[1,1,1],[8,8,8],[21,21]],'1000'],
+ ['二色同刻',1500,'異なる数字色で、同じ数字の刻子を2組。ボド雀＋独自の役（麻雀では三色同刻）。',[[1,1,1],[8,8,8],[21,21]],'1500'],
  ['タンヤオ(中の数字)',500,'雀頭も含めて、8枚すべてが2〜6の数字牌。',[[1,2,3],[10,11,12],[15,15]],'500'],
  ['キャラ刻子',500,'字牌（数字なしのキャラ牌）の刻子1組につき加点。2組なら＋1,000点。',[[21,21,21],[0,1,2],[7,7]],'500'],
  ['ホンイツ',1000,'数字牌1色と字牌だけで和了。数字牌と字牌の両方を含み、数字牌だけのチンイツとは重なりません。ポンしても成立。',[[0,1,2],[3,4,5],[21,21]],'1000'],
- ['イーペーコー',1000,'同じ数字色・同じ数字の順子を2組。ポンしていないときだけ成立。',[[1,2,3],[1,2,3],[21,21]],'1000'],
+ ['イーペーコー',1500,'同じ数字色・同じ数字の順子を2組。ポンしていないときだけ成立。',[[1,2,3],[1,2,3],[21,21]],'1500'],
  ['リーチ',1000,'ポンしていない状態であと1枚で和了できる形を残して宣言。1,000点を供託。',[[0,1,2],[7,8,9],[21,21]],'1000'],
  ['門前ツモ',500,'ポンせず、自分で引いた牌で和了。',[[0,1,2],[7,8,9],[21,21]],'500'],
  ['一発',500,'リーチ成立後、次の自分の打牌までにロン・ツモで和了。途中で誰かがポンすると一発は消えます。',[[0,1,2],[7,8,9],[21,21]],'500'],
@@ -63,9 +63,10 @@ function head(title,back='closePlusReference()'){return '<div class="pr-head"><h
 function tabs(page,list,active){return '<div class="pr-tabs" role="tablist" aria-label="'+(page==='roles'?'役の加点':'ルールの項目')+'">'+list.map(([id,n])=>'<button type="button" role="tab" data-pr-tab="'+id+'" aria-selected="'+(active===id)+'" onclick="openPlusReference(\''+page+'\',\''+id+'\')">'+n+'</button>').join('')+'</div>'}
 function card(title,html){return '<section class="pr-card"><h3>'+title+'</h3>'+html+'</section>'}
 function action(page,label,arg=''){return '<button type="button" class="pr-link" onclick="openPlusReference(\''+page+'\',\''+arg+'\')">'+label+'</button>'}
-function roleList(picks,tab='all'){
+function roleList(picks,tab='all',scoreRules=6){
  if(!roleTabs.some(([id])=>id===tab))tab='all';
- const items=roles.filter(r=>tab==='all'||r[4]===tab).map(([name,n,desc,gs,k])=>card('<span>'+roleNameMarkup(name)+'</span><strong>'+(k==='base'?'':'＋')+fmt(n)+'点</strong>','<p>'+desc+'</p>'+grouped(gs,picks,k==='dora'?21:-1)+(k==='dora'?'<p class="pr-note">この例の加点牌は字牌A。2枚あるので＋600点。</p>':['リーチ','門前ツモ','一発','海底','河底'].includes(name)?'<p class="pr-note">完成形の一例。和了時の状況によって成立します。</p>':''))).join('');
+ const table=scoreRules===5?roles.map(r=>['二色同刻','イーペーコー'].includes(r[0])?[r[0],1000,r[2],r[3],'1000']:r):roles;
+ const items=table.filter(r=>tab==='all'||r[4]===tab).map(([name,n,desc,gs,k])=>card('<span>'+roleNameMarkup(name)+'</span><strong>'+(k==='base'?'':'＋')+fmt(n)+'点</strong>','<p>'+desc+'</p>'+grouped(gs,picks,k==='dora'?21:-1)+(k==='dora'?'<p class="pr-note">この例の加点牌は字牌A。2枚あるので＋600点。</p>':['リーチ','門前ツモ','一発','海底','河底'].includes(name)?'<p class="pr-note">完成形の一例。和了時の状況によって成立します。</p>':''))).join('');
  return '<div class="pr-screen">'+head('役一覧')+'<p class="pr-lead">基本1,000点＋13種類の加点役＋ドラ・裏ドラ。役は重複して加算します。</p>'+tabs('roles',roleTabs,tab)+'<div class="pr-scroll" role="region" aria-label="説明・一覧" tabindex="0">'+items+'</div></div>'
 }
 function rules(picks,tab='play',settings={dealerBonus:true,honbaBonus:true}){

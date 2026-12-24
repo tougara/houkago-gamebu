@@ -70,7 +70,7 @@ test('real room dispatcher selects isolated Plus engine; socket views and alarm 
  await object.webSocketMessage(host,JSON.stringify({type:'bodojan-start'}));assert.equal(object.room.bodojan.phase,'setup');
  const g=object.room.bodojan;await object.webSocketMessage(host,JSON.stringify({type:'bodojan-action',action:'begin',stamp:g.stamp}));assert.equal(g.phase,'opening');assert.equal(storage.alarm,g.deadline);
  for(const s of sockets){const v=s.events.at(-1).room.bodojan;assert.equal(v.players.filter(p=>'hand'in p).length,1);assert.equal(v.wallCount,100-2-7*4-1)}
- const health=await (await service.fetch(new Request('https://api.test/api/health'),{})).json();assert(health.bodojanPlus);assert.equal(health.bodojanPlusRules,5);assert.equal(health.version,26);
+ const health=await (await service.fetch(new Request('https://api.test/api/health'),{})).json();assert(health.bodojanPlus);assert.equal(health.bodojanPlusRules,6);assert.equal(health.version,27);
 });
 
 // Reference examples use the same tile IDs and winning-hand rules as the engine.
@@ -210,7 +210,7 @@ test('new shape roles, strict wait and context-only bonuses',()=>{
  const mixed=[0,0,0,1,2,3,21,21],twin=[0,1,2,0,1,2,21,21];
  const role=(r,n,v)=>assert(r?.roles.some(([name,p])=>name===n&&p===v),n);
  role(roleScore({melds:[],reach:false},mixed,false,null),'ホンイツ',1000);
- role(roleScore({melds:[],reach:false},twin,false,null),'イーペーコー',1000);
+ role(roleScore({melds:[],reach:false},twin,false,null),'イーペーコー',1500);
  const openSeq=roleScore({melds:[[0,1,2]],reach:false},[0,1,2,21,21],false,null);
  assert(!openSeq.roles.some(([n])=>n==='イーペーコー'));
  assert.deepEqual(waitTiles([1,2,3,21],[[0,0,0]],25,true),[21]);
@@ -269,4 +269,19 @@ test('Plus host settings validate CPU difficulty and independent bonuses, retain
  assert(act(g,0,'begin'));assert(!act(g,0,'settings',{settings:{...g.settings,cpuDifficulty:'easy'}}));
  for(const k of ['cpuDifficulty','dealerBonus','honbaBonus'])delete g.settings[k];
  const old=view(g,'p1').settings;assert.deepEqual([old.cpuDifficulty,old.dealerBonus,old.honbaBonus],['normal',false,false]);
+});
+
+test('rare Plus yaku pay 1,500 points in new matches; existing rooms retain their scoring until rematch',()=>{
+ const rare=[['二色同刻',[1,1,1,8,8,8,21,21]],['イーペーコー',[1,2,3,1,2,3,21,21]]];
+ for(const [name,hand] of rare)for(const legacy of [false,true]){
+  const g=start(2,{dealerBonus:false,honbaBonus:false});
+  if(legacy)delete g.scoreRules;
+  g.phase='turn';g.turn=0;g.players[0].hand=hand.slice();g.players[0].drawn=hand.at(-1);g.players[0].reach=false;g.players[0].melds=[];g.dora=20;g.uraDora=null;
+  assert.equal(view(g,'p0').scoreRules,legacy?5:6);
+  const sc=roleScore(g.players[0],hand,true,g.dora,false,{scoreRules:legacy?5:6});
+  assert(sc.roles.some(([n,points])=>n===name&&points===(legacy?1000:1500)));
+  assert(act(g,0,'tsumo'));
+  assert.equal(g.results[0].roles.find(([n])=>n===name)[1],legacy?1000:1500);
+  assert.equal(g.players.reduce((sum,p)=>sum+p.score,0)+g.pot,50000);
+ }
 });

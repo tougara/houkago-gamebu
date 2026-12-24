@@ -95,7 +95,9 @@ function cpuDiscardPlan(h,melds,tileTypes=TILE_TYPES,requireYaku=false,level='no
  candidates.sort((a,b)=>b.hardQ-a.hardQ||b.q-a.q||a.i-b.i);
  const c=candidates[0];return {i:c.i,q:c.q,w:c.w,live:c.live,ronBlocked:c.ronBlocked};
 }
-const bonusDefs=[['トイトイ',1000,'刻子（同じ牌3枚）が2組'],['一色揃え',1500,'雀頭を含め全8枚が同じ数字色'],['二色同順',1000,'異なる数字色で同じ並びの順子2組'],['二色同刻',1000,'異なる数字色で同じ数字の刻子2組'],['タンヤオ(中の数字)',500,'雀頭を含め全8枚が2〜6の数字'],['キャラ刻子',500,'数字のないキャラ牌の刻子（1組につき）'],['ホンイツ',1000,'数字色1種類とキャラ牌の両方'],['イーペーコー',1000,'門前で同じ数字色の同じ順子2組']];
+const bonusDefs=[['トイトイ',1000,'刻子（同じ牌3枚）が2組'],['一色揃え',1500,'雀頭を含め全8枚が同じ数字色'],['二色同順',1000,'異なる数字色で同じ並びの順子2組'],['二色同刻',1500,'異なる数字色で同じ数字の刻子2組'],['タンヤオ(中の数字)',500,'雀頭を含め全8枚が2〜6の数字'],['キャラ刻子',500,'数字のないキャラ牌の刻子（1組につき）'],['ホンイツ',1000,'数字色1種類とキャラ牌の両方'],['イーペーコー',1500,'門前で同じ数字色の同じ順子2組']];
+// In-progress legacy online rounds retain the scoring table they began with.
+const bonusPoints=(i,scoreRules=6)=>scoreRules===5&&(i===3||i===7)?1000:bonusDefs[i][1];
 function groupRoles(gs,closed=true){const all=gs.flat(),ms=gs.filter(g=>g.length===3),trip=ms.every(triplet),seq=ms.every(sequence),same=ms.every(g=>!isHonor(g[0]))&&suit(ms[0][0])!==suit(ms[1][0])&&rank(ms[0][0])===rank(ms[1][0]);return [Number(trip),Number(all.every(t=>!isHonor(t)&&suit(t)===suit(all[0]))),Number(seq&&same),Number(trip&&same),Number(all.every(t=>!isHonor(t)&&rank(t)>1&&rank(t)<7)),ms.filter(g=>triplet(g)&&isHonor(g[0])).length,Number(all.some(isHonor)&&all.some(t=>!isHonor(t))&&new Set(all.filter(t=>!isHonor(t)).map(suit)).size===1),Number(closed&&seq&&ms[0][0]===ms[1][0])]}
 // When just one numeric Pon is open, the role requirement restricts possible
 // completions. Cache compact target counts; two Pons or a character Pon already guarantee a role.
@@ -109,7 +111,7 @@ function qualityFor(h,melds,requireYaku=false,tileTypes=TILE_TYPES){
  }if(yakuQualityTargets.size>=64)yakuQualityTargets.clear();yakuQualityTargets.set(key,targets)}
  const a=counts(h);let best=0;for(const target of targets){let score=0;for(const [t,n] of target)score+=Math.min(a[t],n);if(score>best)best=score;if(best===Math.min(h.length,5))break}return best;
 }
-function roleScore(p,full,tsumo,dora,requireYaku=false,extra={}){if(!complete(full,p.melds,requireYaku&&!extra.lastWall))return null;let best=null;for(const part of partitions(full)){const gs=[...p.melds,...part],yaku=groupRoles(gs,!p.melds.length);if(requireYaku&&!extra.lastWall&&p.melds.length&&!yaku.some(Boolean))continue;const all=gs.flat(),roles=[['基本の和了',1000]];if(p.reach){roles.push(['リーチ',1000]);if(p.ippatsu)roles.push(['一発',500])}if(extra.lastWall)roles.push([tsumo?'海底':'河底',500]);if(tsumo&&!p.melds.length)roles.push(['門前ツモ',500]);yaku.forEach((v,i)=>{if(v)roles.push([bonusDefs[i][0]+(v>1?'×'+v:''),bonusDefs[i][1]*v])});let dc=all.filter(t=>t===dora).length;if(dc)roles.push(['ドラ×'+dc,dc*300]);if(p.reach&&validTile(extra.uraDora)){const uc=all.filter(t=>t===extra.uraDora).length;if(uc)roles.push(['裏ドラ×'+uc,uc*300])}let total=roles.reduce((sum,r)=>sum+r[1],0);if(!best||total>best.total)best={roles,total,groups:gs}}return best}
+function roleScore(p,full,tsumo,dora,requireYaku=false,extra={}){if(!complete(full,p.melds,requireYaku&&!extra.lastWall))return null;let best=null;for(const part of partitions(full)){const gs=[...p.melds,...part],yaku=groupRoles(gs,!p.melds.length);if(requireYaku&&!extra.lastWall&&p.melds.length&&!yaku.some(Boolean))continue;const all=gs.flat(),roles=[['基本の和了',1000]];if(p.reach){roles.push(['リーチ',1000]);if(p.ippatsu)roles.push(['一発',500])}if(extra.lastWall)roles.push([tsumo?'海底':'河底',500]);if(tsumo&&!p.melds.length)roles.push(['門前ツモ',500]);yaku.forEach((v,i)=>{if(v)roles.push([bonusDefs[i][0]+(v>1?'×'+v:''),bonusPoints(i,extra.scoreRules)*v])});let dc=all.filter(t=>t===dora).length;if(dc)roles.push(['ドラ×'+dc,dc*300]);if(p.reach&&validTile(extra.uraDora)){const uc=all.filter(t=>t===extra.uraDora).length;if(uc)roles.push(['裏ドラ×'+uc,uc*300])}let total=roles.reduce((sum,r)=>sum+r[1],0);if(!best||total>best.total)best={roles,total,groups:gs}}return best}
 
 function endRoundPlan({n,length,moves,honba,dealer,scores,pot},winnerSeats,tenpai=[]){
  const draw=winnerSeats.length===0;
@@ -146,7 +148,7 @@ function freshPlayer(id,name,avatar,cpu=false){return {id,name,avatar,cpu,cv:'ic
 function resize(g,n){const humans=g.players.filter(p=>!p.cpu);if(!Number.isInteger(n)||n<humans.length||n>4)return false;const bots=g.players.filter(p=>p.cpu).slice(0,n-humans.length),used=new Set(humans.concat(bots).map(p=>p.avatar));while(humans.length+bots.length<n){let i=bots.length+1,a=Array.from({length:14},(_,j)=>j).filter(j=>!used.has(j));const avatar=a[randomIndex(a.length)];used.add(avatar);bots.push(freshPlayer('cpu:'+i,'CPU '+i,avatar,true))}g.players=humans.concat(bots);return true}
 export function createBodojanPlus(members,hostId,now=Date.now()){
  if(members.length<2||members.length>4)throw Error('2〜4人専用');
- const g={hostId,phase:'setup',stamp:0,phaseStart:now,deadline:null,players:members.map((m,i)=>freshPlayer(m.id,m.name,i)),settings:{...defaults,picks:DEFAULT_PICKS.slice()},serial:0,round:0,honba:0,dealer:0,turn:0,pot:0,wall:[],dora:null,uraDora:null,last:null,offers:null,results:[],before:[],plan:null,tenpai:[],winFrom:null,winWord:'',resultReadyAt:null};
+ const g={hostId,scoreRules:6,phase:'setup',stamp:0,phaseStart:now,deadline:null,players:members.map((m,i)=>freshPlayer(m.id,m.name,i)),settings:{...defaults,picks:DEFAULT_PICKS.slice()},serial:0,round:0,honba:0,dealer:0,turn:0,pot:0,wall:[],dora:null,uraDora:null,last:null,offers:null,results:[],before:[],plan:null,tenpai:[],winFrom:null,winWord:'',resultReadyAt:null};
  resize(g,4);return g
 }
 function stage(g,phase,now,delay=null){g.phase=phase;g.stamp++;g.phaseStart=now;g.deadline=delay===null?null:now+delay}
@@ -188,7 +190,7 @@ function plusPaymentPlan({base,n,winner,dealer,from,honba=0,dealerBonus=false,ho
 }
 function settle(g,winners,from,now){
  const n=g.players.length;g.winFrom=from;g.results=[];
- for(const i of winners){const p=g.players[i],score=roleScore(p,from===null?p.hand:[...p.hand,g.last.t],from===null,g.dora,g.settings.requireYaku===true,{lastWall:g.wall.length===0&&(from!==null||p.drawn!==null),uraDora:g.uraDora});if(!score)throw Error('invalid win');
+ for(const i of winners){const p=g.players[i],score=roleScore(p,from===null?p.hand:[...p.hand,g.last.t],from===null,g.dora,g.settings.requireYaku===true,{lastWall:g.wall.length===0&&(from!==null||p.drawn!==null),uraDora:g.uraDora,scoreRules:g.scoreRules??5});if(!score)throw Error('invalid win');
  const payment=plusPaymentPlan({base:score.total,n,winner:i,dealer:g.dealer,from,honba:g.honba,dealerBonus:g.settings.dealerBonus,honbaBonus:g.settings.honbaBonus});
  for(const {i:j,amount} of payment.payments){g.players[j].score-=amount;p.score+=amount}
  g.results.push({i,points:payment.points,roles:score.roles,groups:score.groups,winningTile:from===null?p.drawn:g.last.t,adjustments:payment.adjustments,...(payment.paymentShares?{paymentShares:payment.paymentShares}:{}),...(p.reach&&validTile(g.uraDora)?{uraDora:g.uraDora}:{})})
@@ -234,7 +236,7 @@ export function bodojanPlusAction(g,id,data,now=Date.now(),allConnected=true){
   if(data.action==='cv'&&CVS.includes(data.cv)){p.cv=data.cv;return true}
   if(data.action==='avatar'||data.action==='cpu-avatar'){const q=data.action==='avatar'?p:id===g.hostId?player(g,data.cpuId):null;if(!q||data.action==='cpu-avatar'&&!q.cpu||!validAvatar(data.avatar))return false;const other=g.players.find(x=>x!==q&&x.avatar===data.avatar);if(other&&!other.cpu)return false;const old=q.avatar;q.avatar=data.avatar;if(other)other.avatar=old;return true}
   if(data.action==='settings'&&id===g.hostId&&validSettings(data.settings)&&(data.settings.picks.length===7||g.settings.picks.length===6)&&resize(g,data.settings.seats)){const {seats,length,multi,furiten,limit,picks}=data.settings,requireYaku=data.settings.requireYaku??(g.settings.requireYaku===true),cpuDifficulty=data.settings.cpuDifficulty??g.settings.cpuDifficulty??'normal',dealerBonus=data.settings.dealerBonus??(g.settings.dealerBonus===true),honbaBonus=data.settings.honbaBonus??(g.settings.honbaBonus===true);g.settings={seats,length,multi,furiten,requireYaku,cpuDifficulty,dealerBonus,honbaBonus,limit,picks:picks.slice()};return true}
-  if(data.action==='begin'&&id===g.hostId&&allConnected){g.dealer=randomIndex(g.players.length);assignVoices(g);opening(g,now);return true}
+  if(data.action==='begin'&&id===g.hostId&&allConnected){g.scoreRules=6;g.dealer=randomIndex(g.players.length);assignVoices(g);opening(g,now);return true}
   return false
  }
  if(g.deadline!==null&&now>=g.deadline)return false;
@@ -242,14 +244,14 @@ export function bodojanPlusAction(g,id,data,now=Date.now(),allConnected=true){
  if((g.phase==='ron'||g.phase==='pon')&&data.action===g.phase&&typeof data.accept==='boolean'){const o=g.offers.find(o=>g.players[o.i]===p&&o.answer===null);if(!o||now>=o.deadline)return false;o.answer=data.accept;if(!data.accept&&g.phase==='ron'&&g.settings.furiten)p.furitenPassed=true;charge(g,p,now);if(g.offers.every(o=>o.answer!==null))finishOffers(g,now);else updateDeadline(g);return true}
  if(g.phase==='result'&&id===g.hostId&&now>=g.resultReadyAt&&allConnected){
   if(data.action==='next'&&!g.plan.finished){g.round=g.plan.moves;g.honba=g.plan.honba;g.dealer=g.plan.dealer;opening(g,now);return true}
-  if(data.action==='rematch'&&g.plan.finished){g.round=0;g.honba=0;g.pot=0;g.dealer=randomIndex(g.players.length);for(const p of g.players)p.score=START;assignVoices(g);opening(g,now);return true}
+  if(data.action==='rematch'&&g.plan.finished){g.scoreRules=6;g.round=0;g.honba=0;g.pot=0;g.dealer=randomIndex(g.players.length);for(const p of g.players)p.score=START;assignVoices(g);opening(g,now);return true}
  }
  return false
 }
 export function bodojanPlusView(g,id,now=Date.now()){
  if(!g)return null;const i=g.players.findIndex(p=>p.id===id);if(i<0)return null;const p=g.players[i],offer=(g.phase==='ron'||g.phase==='pon')?g.offers.find(o=>o.i===i&&o.answer===null):null,ownTurn=g.phase==='turn'&&g.turn===i;
  const myClock=offer?{start:g.phaseStart,deadline:offer.deadline,reserve:p.reserve}:ownTurn&&!autoDrop(p)?{start:g.phaseStart,deadline:g.deadline,reserve:p.reserve}:null;
- return {tileTypes:gameTileTypes(g),phase:g.phase,stamp:g.stamp,phaseStart:g.phaseStart,serverNow:now,settings:{...g.settings,requireYaku:g.settings.requireYaku===true,cpuDifficulty:g.settings.cpuDifficulty||'normal',dealerBonus:g.settings.dealerBonus===true,honbaBonus:g.settings.honbaBonus===true,picks:g.settings.picks.slice()},serial:g.serial,round:g.round,honba:g.honba,dealer:g.dealer,turn:g.turn,pot:g.pot,dora:g.dora,wallCount:g.wall.length,last:g.last?{...g.last}:null,
+ return {tileTypes:gameTileTypes(g),scoreRules:g.phase==='setup'?6:g.scoreRules??5,phase:g.phase,stamp:g.stamp,phaseStart:g.phaseStart,serverNow:now,settings:{...g.settings,requireYaku:g.settings.requireYaku===true,cpuDifficulty:g.settings.cpuDifficulty||'normal',dealerBonus:g.settings.dealerBonus===true,honbaBonus:g.settings.honbaBonus===true,picks:g.settings.picks.slice()},serial:g.serial,round:g.round,honba:g.honba,dealer:g.dealer,turn:g.turn,pot:g.pot,dora:g.dora,wallCount:g.wall.length,last:g.last?{...g.last}:null,
  players:g.players.map((q,j)=>({id:q.id,name:q.name,cpu:q.cpu,avatar:q.avatar,cv:q.cv,score:q.score,count:q.hand.length,drawn:q.drawn!==null,river:q.river.map(x=>({...x})),melds:q.melds.map(m=>m.slice()),meldSources:q.meldSources.slice(),reach:q.reach,ippatsu:q.ippatsu===true,...(i===j?{hand:q.hand.slice(),drawnTile:q.drawn,furitenPassed:q.furitenPassed}: {})})),
  myOffer:offer?g.phase:null,myClock,myReserve:p.reserve,results:g.results.map(r=>({...r,roles:r.roles.map(x=>x.slice()),groups:r.groups.map(x=>x.slice())})),before:g.before.slice(),plan:g.plan?{...g.plan}:null,tenpai:g.tenpai.slice(),winFrom:g.winFrom,winWord:g.winWord,resultReadyAt:g.resultReadyAt}
 }

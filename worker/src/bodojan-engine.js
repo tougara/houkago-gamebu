@@ -11,9 +11,9 @@ function nextSeat(i,steps,n){return (i-(steps%n)+n)%n}
 function deck(){return copies.flatMap((k,t)=>Array(k).fill(t))}
 function sortHand(a){return a.sort((a,b)=>TYPES[a].c-TYPES[b].c||TYPES[a].n-TYPES[b].n||a-b)}
 const cache=new Map();
-function evaluate(hand,initial=false){if(hand.length!==9)return null;let key=hand.slice().sort((a,b)=>a-b).join(',');let best;if(cache.has(key))best=cache.get(key);else{
+function evaluate(hand,initial=false,collect=null){if(hand.length!==9)return null;let key=hand.slice().sort((a,b)=>a-b).join(',');let best;if(!collect&&cache.has(key))best=cache.get(key);else{
   let real=hand.filter(t=>t!==W),w=9-real.length, counts=Array(9).fill(0);for(let t of real)counts[TYPES[t].c]++;
-  let rank=-1,score=0,groups=null;function offer(i,g){let p=roles[i][1],named=i!==0&&i!==6&&i!==18&&i!==19;let old=rank!==0&&rank!==6&&rank!==18&&rank!==19;if(p>score||(p===score&&named&&!old)){rank=i;score=p;groups=g?.map(x=>x.tiles.slice())||null}}
+  let rank=-1,score=0,groups=null;function offer(i,g){if(collect)collect.add(i);let p=roles[i][1],named=i!==0&&i!==6&&i!==18&&i!==19;let old=rank!==0&&rank!==6&&rank!==18&&rank!==19;if(p>score||(p===score&&named&&!old)){rank=i;score=p;groups=g?.map(x=>x.tiles.slice())||null}}
   if(new Set(real.map(t=>TYPES[t].c)).size===real.length&&w<=copies[W])offer(19,null);
   // Every ordinary set contains at least two real tiles of a single colour.
   if(w<=copies[W]&&counts.every(x=>x===0||x>=2)){
@@ -27,8 +27,15 @@ function evaluate(hand,initial=false){if(hand.length!==9)return null;let key=han
       }
     }walk(real,w,[]);
   }
-  best=rank<0?null:{i:rank,name:roles[rank][0],score,groups};if(cache.size>80000)cache.clear();cache.set(key,best);
-}return initial&&best&&best.score<=300?{...best,i:7,name:roles[7][0],score:300}:best}
+  best=rank<0?null:{i:rank,name:roles[rank][0],score,groups};if(!collect){if(cache.size>80000)cache.clear();cache.set(key,best)}
+}if(collect&&initial&&best)collect.add(7);return initial&&best&&best.score<=300?{...best,i:7,name:roles[7][0],score:300}:best}
+// Collect only on a confirmed win. The normal cached evaluator and its
+// highest-role tie-break are unchanged; all offered roles across legal
+// groupings are reference-only and are never fed into payout or CPU choice.
+function secondaryRoleIds(hand,initial=false,primary=null){
+ const eligible=new Set(),best=evaluate(hand,initial,eligible);
+ return best?[...eligible].filter(i=>i!==(primary??best.i)).sort((a,b)=>roles[b][1]-roles[a][1]||a-b):[];
+}
 function waits(h){if(h.length!==8)return [];let ct=Array(TYPES.length).fill(0);h.forEach(t=>ct[t]++);return TYPES.map((_,t)=>ct[t]<copies[t]?evaluate(h.concat(t)):null).map((r,t)=>r?{t,...r}:null).filter(Boolean)}
 // Furiten: any current winning colour in one's own discards blocks ALL ron waits.
 // List has its own colour; named roles still require the actual winning tile.
@@ -162,7 +169,7 @@ function endRoundPlan({n,length,moves,honba,dealer,scores,pot},winnerSeats,tenpa
  }
  return {repeat,dealer:repeat?dealer:(dealer+n-1)%n,moves:nextMoves,honba:repeat||draw?(honba??0)+1:0,finished:!!finishReason,finishReason,finalPot};
 }
-export {NAMES,roles,deck,cpuChoice,normalizeCpuDifficulty,DORA_TILES,doraCount,doraPayout,evaluate,waits,sortHand,isFuriten,ronWin,endRoundPlan,winPayments,winAmount,POINT_TABLE,START_POINTS,RIICHI_POINTS,initialPoints,reachCost};
+export {NAMES,roles,deck,cpuChoice,normalizeCpuDifficulty,secondaryRoleIds,DORA_TILES,doraCount,doraPayout,evaluate,waits,sortHand,isFuriten,ronWin,endRoundPlan,winPayments,winAmount,POINT_TABLE,START_POINTS,RIICHI_POINTS,initialPoints,reachCost};
 const SETUP_DEFAULT={length:1,multi:true,limit:15,furiten:false,cpuDifficulty:"normal"};
 // Rooms started under v0.36 keep their original rule for the rest of the match.
 const furitenEnabled=g=>g.settings.furiten??(g.phase!=='setup');
@@ -222,7 +229,7 @@ function settle(g,wins,from,t,now){
  const {repeat,finishReason,finalPot}=plan;
  g.dealer=plan.dealer;g.moves=plan.moves;g.honba=plan.honba;g.finished=plan.finished;
  if(finalPot){g.players[finalPot.i].score+=finalPot.amount;g.pot=0}
- g.result={wins:wins.map(w=>({i:w.i,r:w.r,amount:w.amount,baseAmount:w.baseAmount,doraCount:w.doraCount,doraBonus:w.doraBonus,hand:g.players[w.i].h.slice()})),from,t,before,tenpai,repeat,finishReason,finalPot,roundDealer,winPot,word:!wins.length?'流局':from===null?'ツモ！':wins.length===3?'トリプルロン！':wins.length===2?'ダブロン！':'ロン！'};
+ g.result={wins:wins.map(w=>({i:w.i,r:w.r,amount:w.amount,baseAmount:w.baseAmount,doraCount:w.doraCount,doraBonus:w.doraBonus,secondaryRoles:secondaryRoleIds(from===null?g.players[w.i].h:g.players[w.i].h.concat(t),from===null&&g.initialDealer&&w.i===roundDealer,w.r.i),hand:g.players[w.i].h.slice()})),from,t,before,tenpai,repeat,finishReason,finalPot,roundDealer,winPot,word:!wins.length?'流局':from===null?'ツモ！':wins.length===3?'トリプルロン！':wins.length===2?'ダブロン！':'ロン！'};
  g.ron=null;stage(g,'result',now);
  // Do not let even the host jump over the shared win reveal.
  g.resultReadyAt=now+(!wins.length?1200:(wins.some(w=>w.r.score===600)?3100:2500)+(from===null?0:1000)+2400)+1000;
@@ -329,5 +336,5 @@ export function bodojanView(g,id,now=Date.now()){
  return {rematchSupported:true,phase:g.phase,stamp:g.stamp,phaseStart:g.phaseStart,serverNow:now,deadline:g.phase==='opening'||g.phase==='draw'?g.deadline:null,
   scoreVersion:g.scoreVersion??1,settings:{...g.settings,furiten:furitenEnabled(g),cpuDifficulty:normalizeCpuDifficulty(g.settings.cpuDifficulty)},dealer:g.dealer,turn:g.turn,moves:g.moves,honba:g.honba??0,roundHonba:g.roundHonba??0,roundMoves:g.roundMoves,serial:g.serial,dora:g.dora??null,pot:g.pot,wallCount:g.wall.length,initialDealer:g.initialDealer,finished:g.finished,last:g.last?{...g.last}:null,
   players:g.players.map((q,j)=>({id:q.id,name:q.name,cpu:!!q.cpu,avatar:q.avatar,cv:q.cv||'ichika',score:q.score,count:q.h.length,d:q.d.map(x=>({...x})),reach:q.reach,drawn:q.drawn, ...(j===i?{hand:q.h.slice(),first:!!q.first,initial:!!q.initial}:won.has(j)?{hand:won.get(j).slice()}: {})})),
-  myReserve:p.reserve,myFuritenPassed:furitenEnabled(g)&&!!p.furitenPassed,myClock:clock,myWin,myRon:offer?offer.r:null,result:g.result?{wins:g.result.wins.map(({i,r,amount,baseAmount,doraCount,doraBonus})=>({i,r,amount,baseAmount,doraCount,doraBonus})),from:g.result.from,t:g.result.t,before:g.result.before.slice(),word:g.result.word,roundDealer:g.result.roundDealer,winPot:g.result.winPot,tenpai:g.result.tenpai?.slice(),repeat:g.result.repeat,finishReason:g.result.finishReason,finalPot:g.result.finalPot?{...g.result.finalPot}:null}:null,resultReadyAt:g.resultReadyAt||null};
+  myReserve:p.reserve,myFuritenPassed:furitenEnabled(g)&&!!p.furitenPassed,myClock:clock,myWin,myRon:offer?offer.r:null,result:g.result?{wins:g.result.wins.map(({i,r,amount,baseAmount,doraCount,doraBonus,secondaryRoles})=>({i,r,amount,baseAmount,doraCount,doraBonus,...(Array.isArray(secondaryRoles)?{secondaryRoles:secondaryRoles.slice()}: {})})),from:g.result.from,t:g.result.t,before:g.result.before.slice(),word:g.result.word,roundDealer:g.result.roundDealer,winPot:g.result.winPot,tenpai:g.result.tenpai?.slice(),repeat:g.result.repeat,finishReason:g.result.finishReason,finalPot:g.result.finalPot?{...g.result.finalPot}:null}:null,resultReadyAt:g.resultReadyAt||null};
 }

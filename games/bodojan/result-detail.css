@@ -185,3 +185,26 @@
 @media(orientation:portrait) and (min-width:660px) and (max-height:1100px){
  .rd-multi:has(>.rd-card:nth-child(3)) .rd-card:has(.rd-breakdown dl>div:nth-child(7)) .rd-person .heroavatar{width:44px;height:44px}
 }
+
+/* Other fulfilled roles are educational references, not additive payments. */
+.rd-secondary{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 5px;padding:3px 5px 1px;margin-top:2px;min-width:0;line-height:1.2;color:#d0dcd5;font-size:clamp(10px,2.7vmin,13px);background:#0e211f4d;border-radius:3px;overflow-wrap:anywhere}
+.rd-secondary-label{font-weight:700;color:#c7cab2;font-size:.91em}
+.rd-secondary-names{font-weight:600;min-width:0}
+.rd-secondary-more{display:block}
+.rd-secondary-more>summary{cursor:pointer;min-width:0;font-weight:600}
+.rd-secondary-preview{margin-left:4px;color:#bcd0c8;font-weight:500}
+.rd-secondary-more[open] .rd-secondary-preview{display:none}
+.rd-secondary-more ul{margin:4px 0 1px;padding-left:17px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px}
+@media(orientation:landscape) and (max-height:450px){.rd-secondary{font-size:10px;margin-top:1px;padding:2px 4px;gap:1px 4px}.rd-secondary-more ul{margin-top:2px}}
+@media(orientation:landscape) and (max-height:300px){.rd-secondary-more:not([open]) .rd-secondary-preview{display:none}}
+/* Very narrow landscape windows cannot fit three complete nine-tile hands
+   across. Use two columns and a centered final winner; scroll vertically
+   rather than clipping a card or its reference roles horizontally. */
+@media(orientation:landscape) and (max-width:560px){
+ .rd-multi:has(>.rd-card:nth-child(3)){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rd-multi:has(>.rd-card:nth-child(3))>.rd-card:last-child{grid-column:1/-1;justify-self:center;width:calc((100% - 7px)/2)}
+}
+@media(orientation:landscape) and (max-width:340px){
+ .rd-multi:has(>.rd-card:nth-child(3)){grid-template-columns:minmax(0,1fr)}
+ .rd-multi:has(>.rd-card:nth-child(3))>.rd-card:last-child{width:100%}
+}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {webcrypto} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {BODO_ID,createBodojan,bodojanAction,bodojanView,advanceBodojan,cpuChoice,deck,evaluate,waits,sortHand,isFuriten,ronWin,endRoundPlan,winPayments,winAmount,DORA_TILES,doraCount,doraPayout,POINT_TABLE,START_POINTS,RIICHI_POINTS} from '../worker/src/bodojan-engine.js';
+import {BODO_ID,createBodojan,bodojanAction,bodojanView,advanceBodojan,cpuChoice,secondaryRoleIds,deck,evaluate,waits,sortHand,isFuriten,ronWin,endRoundPlan,winPayments,winAmount,DORA_TILES,doraCount,doraPayout,POINT_TABLE,START_POINTS,RIICHI_POINTS} from '../worker/src/bodojan-engine.js';
 import {OnlineRoom} from '../worker/src/index.js';
 if(!globalThis.crypto)globalThis.crypto=webcrypto;
 const fresh=(n=4)=>createBodojan(Array.from({length:n},(_,i)=>({id:'p'+i,name:'人'+i})),'p0',1000);
@@ -74,7 +74,8 @@ test('simultaneous ron responses are private until resolved; multi-ron and head 
   assert.equal(act(g,3,'ron',{accept:true}),true);
   assert.equal(g.phase,'result');
   assert.deepEqual(g.result.wins.map(w=>w.i),multi?[3,2]:[3]);
-  const v=bodojanView(g,'p0');assert.equal(v.players.filter(p=>p.hand).length,multi?3:2);
+  for(const win of g.result.wins){assert.equal(win.r.score,180);assert.deepEqual(win.secondaryRoles,[15,18]);assert.equal(win.amount,180)}
+  const v=bodojanView(g,'p0');assert.deepEqual(v.result.wins.map(w=>w.secondaryRoles),multi?[[15,18],[15,18]]:[[15,18]]);assert.equal(v.players.filter(p=>p.hand).length,multi?3:2);
   assert.equal(v.players[1].hand,undefined);assert.equal(v.players[3].hand.length,8);
   assert.equal(g.players.reduce((s,p)=>s+p.score,0)+g.pot,4000);
   assert.equal(act(g,0,'next',{},g.phaseStart+1),false);
@@ -390,6 +391,7 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
   b.fireTimer(cut);assert.equal(b.get('ronbeam').className,'strike');
   assert.equal(b.audioLog.filter(x=>x[0]==='ron-beam').length,1);
   b.fireTimer(1000);assert.equal(b.audioLog.at(-1)[0],'reveal');
+  b.run('showWinResult()');assert.equal((b.get('panel').innerHTML.match(/参考役（加点なし）/g)||[]).length,2);assert.match(b.get('panel').innerHTML,/秘密の共謀・三勢力同盟/);
  }
  const restoreBeam=browser('p0');restoreBeam.enableBeam();restoreBeam.run('sound=true');
  restoreBeam.send(beamGame,cut+250);restoreBeam.fireTimer(0);
@@ -594,7 +596,7 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  g.players[2].h=Array(9).fill(0);g.initialDealer=true;assert.equal(act(g,2,'tsumo'),true);
  for(let i=0;i<4;i++){const b=browsers[i];b.send(g,i===0?5900:8000);assert.equal(b.run('S.phase'),'result');assert.equal(b.run('roundResult.wins[0].i'),(2-i+4)%4);
   if(i===0){assert.equal(b.run('modal'),'role-cutin');assert.match(b.get('panel').innerHTML,/完全支配<\/strong>/);b.fireTimer(2000)}
-  assert.equal(b.run('modal'),'result');assert.match(b.get('panel').innerHTML,/ツモ！/);assert.ok(b.get('panel').innerHTML.includes(i===1?'独壇場</dt>':'完全支配</dt>'));assert.equal(b.run('winHandsRevealed'),true);const backs=['backs-own','backs-left','backs-top','backs-right'][(2-i+4)%4];assert.ok(b.get(backs).classSet.has('opened'));assert.equal((b.get(backs).innerHTML.match(/openface/g)||[]).length,9)}
+  assert.equal(b.run('modal'),'result');assert.match(b.get('panel').innerHTML,/ツモ！/);assert.ok(b.get('panel').innerHTML.includes(i===1?'独壇場</dt>':'完全支配</dt>'));assert.ok(b.get('panel').innerHTML.includes(i===1?'サプライズパーティー</span>':'電撃制圧</span>'));assert.equal(b.run('winHandsRevealed'),true);const backs=['backs-own','backs-left','backs-top','backs-right'][(2-i+4)%4];assert.ok(b.get(backs).classSet.has('opened'));assert.equal((b.get(backs).innerHTML.match(/openface/g)||[]).length,9)}
  // Final draw metadata is seat-rotated for each client; only own hand is sent.
  const drawn=drawFixture({moves:3,dealer:2,scores:[1000,990,1000,1000],pot:10,tenpai:[2,3]});
  drawn.stamp=g.stamp+1;drawn.serial=g.serial+1;
@@ -984,4 +986,31 @@ test('CPU difficulty is host-only, persists, defaults for legacy rooms, and ever
   assert.equal(g.settings.cpuDifficulty,d);
  }
  const legacy=fresh(2);delete legacy.settings.cpuDifficulty;assert.equal(bodojanView(legacy,'p0').settings.cpuDifficulty,'normal');
+});
+
+
+test('all other legally offered roles are reference-only, unique, and share CPU/worker evaluator',()=>{
+ const html=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8');
+ const context={module:{exports:{}}};vm.createContext(context);vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],context);
+ const cpu=context.module.exports;
+ const cases=[
+  {hand:[0,0,0,1,1,1,2,2,2],initial:false,primary:13,refs:[15,18]}, // equal-scoring and lower role
+  {hand:[0,0,0,1,1,1,2,2,2],initial:true,primary:7,refs:[13,15,18]},
+  {hand:Array(9).fill(0),initial:true,primary:0,refs:[7]}, // first dealer win does not downgrade a high role
+  {hand:[4,4,4,9,9,9,10,10,10],initial:false,primary:1,refs:[6]},
+  {hand:[0,0,0,7,7,14,12,12,12],initial:false,primary:17,refs:[18]}, // wildcard only legal group
+  {hand:[0,1,2,3,4,5,6,9,12],initial:true,primary:7,refs:[19]},
+  {hand:[9,9,9,11,11,11,5,5,5],initial:false,primary:8,refs:[6]}
+ ];
+ for(const {hand,initial,primary,refs} of cases){
+  const best=evaluate(hand,initial);assert.equal(best.i,primary);
+  const cached=evaluate(hand);
+  assert.deepEqual(secondaryRoleIds(hand,initial,primary),refs);
+  assert.deepEqual([...cpu.secondaryRoleIds(hand,initial,primary)],refs);
+  assert.deepEqual(secondaryRoleIds(hand.slice().reverse(),initial,primary),refs);
+  assert.strictEqual(evaluate(hand),cached); // collecting did not replace cached group/tie choice
+  assert.equal(evaluate(hand,initial).score,best.score);
+ }
+ assert.deepEqual(secondaryRoleIds([0,1,2,3,4,5,6,6,6]),[]);
+ assert.deepEqual(secondaryRoleIds([0,0,0,1,1,1,2,2]),[]);
 });

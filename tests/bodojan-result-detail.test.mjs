@@ -39,3 +39,19 @@ test('single-winner art grows responsively without reducing the hand or score ty
  assert.match(css,/max-height:300px\)\{\s*\.result-details:not\(\.rd-multi\) \.rd-card:has\(\.rd-breakdown dl>div:nth-child\(7\)\)/);
  assert.match(css,/\.rd-person \.heroavatar img\{display:block;[^}]*object-fit:contain/);
 });
+
+
+test('other fulfilled roles are visibly reference-only; no additional score rows or amount changes',()=>{
+ const short=make({secondaryRoles:['役A','役B','役A']});
+ assert.match(short,/参考役（加点なし）/);
+ assert.match(short,/役A・役B/);
+ assert.doesNotMatch(short,/<dt>役A|<dt>役B/);
+ assert.match(short,/3,600/);
+ const long=make({secondaryRoles:['役A','役B','<役C>','役D']});
+ assert.match(long,/<details class="rd-secondary rd-secondary-more"/);
+ assert.match(long,/参考役 4件（加点なし）/);
+ assert.match(long,/<li>&lt;役C&gt;<\/li>/);
+ assert.doesNotMatch(long,/<dt>役A/);
+ assert.match(long,/3,600/);
+ assert.doesNotMatch(make(),/rd-secondary|参考役/); // Plus remains unchanged unless explicitly supplied
+});
