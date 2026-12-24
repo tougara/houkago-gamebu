@@ -30,3 +30,12 @@ test('ura-dora indicator is optional and tile ID zero is valid',()=>{
  assert.match(html,/rd-dora-pair/);assert.match(html,/ドラ牌<\/span><i data-id="3"/);assert.match(html,/裏ドラ牌<\/span><i data-id="0"/);
  assert.doesNotMatch(make({uraDora:null}),/裏ドラ牌|rd-dora-pair/);
 });
+
+test('single-winner art grows responsively without reducing the hand or score type sizes',()=>{
+ const css=fs.readFileSync(new URL('../games/bodojan/result-detail.css',import.meta.url),'utf8');
+ assert.match(css,/--rd-hero-size:clamp\(78px,min\(31vmin,18vh\),170px\)/);
+ assert.match(css,/grid-template-columns:var\(--rd-hero-size\) minmax\(0,1fr\)/);
+ assert.match(css,/height:clamp\(96px,42vh,255px\)/);
+ assert.match(css,/max-height:300px\)\{\s*\.result-details:not\(\.rd-multi\) \.rd-card:has\(\.rd-breakdown dl>div:nth-child\(7\)\)/);
+ assert.match(css,/\.rd-person \.heroavatar img\{display:block;[^}]*object-fit:contain/);
+});
