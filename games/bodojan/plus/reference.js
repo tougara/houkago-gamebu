@@ -14,6 +14,10 @@ const roles=[
  ['門前ツモ',500,'ポンせず、自分で引いた牌で和了。',[[0,1,2],[7,8,9],[21,21]],'500'],
  ['ドラ',300,'役ではなく加点。和了した8枚の中のドラと同じ牌1枚につき＋300点。',[[0,1,2],[7,8,9],[21,21]],'dora']
 ];
+// Readings are display-only; score identifiers and table labels stay unchanged.
+const readings={'基本の和了':'キホンノホーラ','対々和':'トイトイホー','一色揃え':'イッショクゾロエ','二色同順':'ニショクドウジュン','二色同刻':'ニショクドウコウ','中の数字':'ナカノスウジ','キャラ刻子':'キャラコーツ','門前ツモ':'メンゼンツモ'};
+function roleReading(name){return readings[String(name).replace(/×\d+$/,'')]||''}
+function roleNameMarkup(name){const reading=roleReading(name);return name+(reading?' <small class="plus-role-reading">'+reading+'</small>':'')}
 const examples=roles.slice(0,7).map(r=>r[3]);
 const ruleTabs=[['play','遊び方'],['roles','役・ドラ'],['reach','リーチ'],['points','得点・進行']];
 const roleTabs=[['all','すべて'],['base','基本'],['1500','＋1,500点'],['1000','＋1,000点'],['500','＋500点'],['dora','ドラ']];
@@ -33,7 +37,7 @@ function card(title,html){return '<section class="pr-card"><h3>'+title+'</h3>'+h
 function action(page,label,arg=''){return '<button type="button" class="pr-link" onclick="openPlusReference(\''+page+'\',\''+arg+'\')">'+label+'</button>'}
 function roleList(picks,tab='all'){
  if(!roleTabs.some(([id])=>id===tab))tab='all';
- const items=roles.filter(r=>tab==='all'||r[4]===tab).map(([name,n,desc,gs,k])=>card('<span>'+name+'</span><strong>'+(k==='base'?'':'＋')+fmt(n)+'点</strong>','<p>'+desc+'</p>'+grouped(gs,picks,k==='dora'?21:-1)+(k==='dora'?'<p class="pr-note">この例のドラは字牌A。2枚あるので＋600点。</p>':''))).join('');
+ const items=roles.filter(r=>tab==='all'||r[4]===tab).map(([name,n,desc,gs,k])=>card('<span>'+roleNameMarkup(name)+'</span><strong>'+(k==='base'?'':'＋')+fmt(n)+'点</strong>','<p>'+desc+'</p>'+grouped(gs,picks,k==='dora'?21:-1)+(k==='dora'?'<p class="pr-note">この例のドラは字牌A。2枚あるので＋600点。</p>':''))).join('');
  return '<div class="pr-screen">'+head('役一覧')+'<p class="pr-lead">基本1,000点＋8種類の加点役＋ドラ。役は重複して加算します。</p>'+tabs('roles',roleTabs,tab)+'<div class="pr-scroll" role="region" aria-label="説明・一覧" tabindex="0">'+items+'</div></div>'
 }
 function rules(picks,tab='play',settings={}){
@@ -78,5 +82,5 @@ function updateTab(root,page,html){
  if(!next||!active)return false;
  scroll.innerHTML=next.innerHTML;current.querySelectorAll('[data-pr-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.prTab===active.dataset.prTab)));scroll.scrollTop=0;return true;
 }
-window.PlusReference={roles,examples,themeOptions,tile,grouped,roleList,rules,inventory,themes,updateTab};
+window.PlusReference={roles,examples,roleReading,roleNameMarkup,themeOptions,tile,grouped,roleList,rules,inventory,themes,updateTab};
 })();

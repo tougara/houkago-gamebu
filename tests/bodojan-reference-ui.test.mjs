@@ -30,3 +30,12 @@ test('settings and reference share consistent routes and compact styles',()=>{
  assert.match(plus,/キャンセル/);assert.match(online,/plus-setup-audio/);assert.match(online,/plus-setup-roles/);
  assert.match(file('plus/audio.js'),/data-plus-cv-status/);
 });
+test('Plus role readings are display-only and support repeated roles',()=>{
+ const ctx=vm.createContext({window:{}});vm.runInContext(file('plus/art.js')+file('plus/reference.js'),ctx);
+ const r=ctx.window.PlusReference;
+ assert.equal(r.roleReading('対々和'),'トイトイホー');
+ assert.equal(r.roleReading('キャラ刻子×2'),'キャラコーツ');
+ assert.equal(r.roleReading('ドラ×2'),'');
+ assert.match(r.roleList([0,1,2,3,4,5,6],'all'),/トイトイホー/);
+ assert.match(file('plus/play.html'),/PlusReference\.roleReading\(name\)/);
+});

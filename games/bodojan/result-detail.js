@@ -16,7 +16,7 @@
    '<header class="rd-person">'+avatar+'<div><strong>'+esc(name)+'</strong><span>'+esc(character)+(dealer?' <b>親</b>':'')+'</span></div></header>'+
    '<section class="rd-hand"><div class="rd-caption">和了した手牌'+(openGroups?'（下線：ポン）':'')+(marked?'<span class="rd-key">'+esc(drawLabel)+'牌</span>':'')+'</div><div class="rd-tiles">'+tiles+'</div></section>'+
    (dora!=null?'<section class="rd-dora"><span>ドラ牌</span>'+tile(dora,'dora-result')+'</section>':'')+
-   '<section class="rd-breakdown"><div class="rd-caption">得点の内訳</div><dl>'+rows.map(([label,v])=>'<div><dt>'+esc(label)+'</dt><dd>'+score(v)+'</dd></div>').join('')+'</dl></section>'+
+   '<section class="rd-breakdown"><div class="rd-caption">得点の内訳</div><dl>'+rows.map(([label,v,reading])=>'<div><dt>'+esc(label)+(reading?' <small class="rd-reading">'+esc(reading)+'</small>':'')+'</dt><dd>'+score(v)+'</dd></div>').join('')+'</dl></section>'+
    '<footer class="rd-totals">'+(pot?'<div class="rd-subtotal"><span>和了点</span><b>'+score(amount)+'</b><span>供託（リーチ棒）</span><b>＋'+score(pot)+'</b></div>':'')+
    '<div class="rd-amount"><span>'+(pot?'獲得点（供託込み）':'和了点')+'</span><strong>'+score(amount+pot)+'</strong></div></footer></article>';
  }

@@ -95,3 +95,21 @@
  .result-details:not(.rd-multi) .rd-subtotal{font-size:10px;gap:1px 4px}
 }
 @media(orientation:landscape) and (max-height:300px){#panel[data-view="result"]:has(.result-details){padding:4px}}
+/* A portrait tablet has room for two readable winner cards side by side.
+   Keep their complete hands/score breakdowns instead of scaling text down. */
+@media(orientation:portrait) and (min-width:660px){
+ .rd-multi{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rd-multi:has(>.rd-card:nth-child(3))>.rd-card:last-child{grid-column:1/-1;justify-self:center;width:calc((100% - 7px)/2)}
+ .rd-multi .rd-tile{width:clamp(16px,9.1cqw,50px)}
+ .rd-multi .rd-person .heroavatar{width:50px;height:50px}
+}
+@media(orientation:portrait) and (min-width:660px) and (max-height:1100px){
+ .rd-multi .rd-card{padding:8px;gap:5px 7px}
+ .rd-multi .rd-person .heroavatar{width:44px;height:44px}
+ .rd-multi .rd-person strong{font-size:19px}
+ .rd-multi .rd-breakdown dt{font-size:14px}
+ .rd-multi .rd-breakdown dd{font-size:15px}
+ .rd-multi .rd-amount strong{font-size:34px}
+}
+
+.rd-breakdown dt .rd-reading{font-size:.65em;color:#d5dfd7;font-weight:600;white-space:normal;line-height:1.1}

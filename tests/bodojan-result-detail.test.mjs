@@ -19,3 +19,8 @@ test('missing winning tile and no deposit do not fabricate extra information',()
  assert.doesNotMatch(html,/rd-winning|rd-key|rd-dora|供託/);
  assert.match(html,/1,600/);
 });
+test('optional katakana readings are shown only for provided labels',()=>{
+ const html=make({rows:[['対々和',1000,'トイトイホー'],['ドラ×2',600]]});
+ assert.match(html,/対々和 <small class="rd-reading">トイトイホー<\/small>/);
+ assert.doesNotMatch(html,/ドラ×2 <small/);
+});

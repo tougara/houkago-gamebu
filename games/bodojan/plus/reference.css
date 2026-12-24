@@ -73,3 +73,6 @@
  :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) :is(.plus-audio-row,.plus-audio-cv,.plus-audio-switches>div){padding:5px}
 }
 @media(max-width:359px){.pr-tabs button{font-size:10px}.pr-tiles{gap:2px}.pr-tile{padding:1px}.pr-theme-group button{font-size:10px}.pr-swatch{width:9px;height:9px;flex-basis:9px}}
+
+/* Furigana-style katakana makes even custom role names easy to read. */
+.pr-card h3 .plus-role-reading{display:block;color:var(--pr-soft);font-size:.65em;line-height:1.25;font-weight:650}

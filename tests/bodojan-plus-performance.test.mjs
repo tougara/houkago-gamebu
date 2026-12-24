@@ -163,3 +163,18 @@ test('strict and introductory wait caches are isolated, and browser scoring agre
  assert(!vm.runInContext('tenpaiDiscards(p,true)[4].includes(7)',c));
  assert(vm.runInContext('tenpaiDiscards(p,false)[4].includes(7)',c));
 });
+
+test('hand reconciliation retains decoded image nodes across reorder, duplicate tiles and discard',()=>{
+ const node=html=>({html,parent:null,get nextElementSibling(){return this.parent?.children[this.parent.children.indexOf(this)+1]||null},remove(){this.parent.children.splice(this.parent.children.indexOf(this),1);this.parent=null}});
+ const root={children:[],insertBefore(n,before){if(n.parent)n.remove();const i=before===null?this.children.length:this.children.indexOf(before);assert(i>=0);this.children.splice(i,0,n);n.parent=this}};
+ const seat=node('seat');root.insertBefore(seat,null);
+ const c={document:{createElement(){return {content:{firstElementChild:null},set innerHTML(x){this.content.firstElementChild=node(x)}}}}};
+ run(cut('const markupByNode=','function paintDora()'),c);
+ const first=c.patchHandChildren(root,['a','b','a','c','pon'],seat);
+ assert.deepEqual(c.patchHandChildren(root,['a','b','a','c','pon'],seat),first);
+ const next=c.patchHandChildren(root,['c','a','a','pon'],seat);
+ assert.equal(next[0],first[3]);assert.equal(next[1],first[0]);assert.equal(next[2],first[2]);assert.equal(next[3],first[4]);
+ assert.deepEqual(root.children,[seat,...next]);assert.equal(first[1].parent,null);
+ assert.match(html,/faceMarkup\(t,!river\)/);
+ assert.match(html,/img\.decode\?\.\(\)/);
+});
