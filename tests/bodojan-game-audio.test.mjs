@@ -149,14 +149,14 @@ test('Plus recordings are registered only for their actual CV, kan/chi are previ
  for(const cv of ['ichika','yudai','kiho','momo']){
   const seen=[];
   const bank=new VoiceBank(async url=>{seen.push(url.pathname);return {ok:true,arrayBuffer:async()=>new ArrayBuffer(12)}},cv,true);
-  const has=['ichika','yudai','kiho'].includes(cv);
+  const has=['ichika','yudai','kiho','momo'].includes(cv);
   for(const id of ['pon','title-plus'])assert.equal(bank.urls.has(id),has);
   for(const id of ['kan','chi'])assert.equal(bank.urls.has(id),has);
   const audio=new GameAudio({voices:bank});
   for(const id of ['kan','chi'])assert.equal(audio.playVoice(id,false),false);
   await Promise.all(['pon','title-plus'].map(id=>bank.prefetch(id)));
   assert.equal(seen.length,has?2:0);
-  bank.warm({decodeAudioData:async()=>({duration:1})});await new Promise(r=>setTimeout(r,0));assert.ok(seen.every(x=>!/(?:kan|chi)\.m4a$/.test(x)));
+  bank.warm({decodeAudioData:async()=>({duration:1})});await new Promise(r=>setTimeout(r,0));assert.ok(seen.every(x=>!/(?:kan2?|chi)\.m4a$/.test(x)));
   const base=new VoiceBank(async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(12)}),cv,false);
   assert.equal(base.urls.has('pon'),false);assert.equal(base.urls.has('title-plus'),false);
   if(has)for(const id of ['pon','title-plus','kan','chi']){
@@ -204,9 +204,9 @@ test('voice completion callback distinguishes finished and interrupted playback'
 test('every published CV file including each title and Plus preview uses the new asset revision',()=>{
  for(const cv of ['ichika','kiho','yudai','momo']){
   const bank=new VoiceBank(async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(12)}),cv,true);
-  assert.equal(bank.urls.size,cv==='momo'?8:11);
+  assert.equal(bank.urls.size,cv==='momo'?13:11);
   for(const [id,url] of bank.urls){
-   assert.equal(url.searchParams.get('v'),'100',cv+':'+id);
+   assert.equal(url.searchParams.get('v'),cv==='momo'&&['pon','kan','kan2','chi','title-plus'].includes(id)?'105':'100',cv+':'+id);
    assert.ok(readFileSync(url).length>1000,cv+':'+id);
   }
  }
@@ -254,4 +254,26 @@ test('title allowed at request and decode only on title screen; explicit preview
  assert.equal(game.playVoice('start'),true);resolve();await Promise.resolve();
  onTitle=true;assert.equal(game.playVoice('title-plus'),true);resolve();await Promise.resolve();
  assert.deepEqual(heard,['title-plus','start','title-plus']);
+});
+
+test('Momo extra recordings are shared across editions, and the two Kan takes are randomized only in preview',async()=>{
+ const ctx={state:'running',currentTime:0,createGain(){return {gain:{value:1},connect(){},disconnect(){}}},createBufferSource(){return {connect(){},disconnect(){},start(){heard.push(this.buffer.id)},stop(){this.onended?.()}}}};
+ const heard=[],momo=new VoiceBank(async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(12)}),'momo',false,true);
+ for(const id of ['pon','chi','kan','kan2','title-plus']){
+  assert(momo.urls.has(id));const file=readFileSync(momo.urls.get(id));assert.equal(file.subarray(4,8).toString(),'ftyp');
+ }
+ assert.equal(momo.assetId('kan',()=>0.1),'kan');assert.equal(momo.assetId('kan',()=>0.9),'kan2');assert.equal(momo.assetId('pon',()=>0.9),'pon');
+ momo.failed.add('kan2');assert.equal(momo.assetId('kan',()=>0.9),'kan');momo.failed.clear();
+ const pick=momo.assetId.bind(momo);let rng=0.1;momo.assetId=id=>pick(id,()=>rng);momo.load=async id=>({id,duration:1});
+ const engine=new GameAudio({player:{context:ctx,gain:{}},voices:momo});
+ assert.equal(engine.playVoice('kan',false),false);assert.equal(engine.playVoice('chi',false),false);assert.equal(engine.playVoice('kan2',false),false);
+ assert(engine.playVoice('kan',true));await Promise.resolve();rng=0.9;assert(engine.playVoice('kan',true));await Promise.resolve();
+ assert.deepEqual(heard,['kan','kan2']);
+ assert(engine.playVoice('title-plus',false));await Promise.resolve();assert(engine.playVoice('pon',false));await Promise.resolve();
+ assert.deepEqual(heard.slice(-2),['title-plus','pon']);
+ const base=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8');
+ const plus=readFileSync(new URL('../games/bodojan/plus/audio.js',import.meta.url),'utf8');
+ assert.match(base,/function cvPreviewLines\(\)\{if\(cv==='juri'\|\|cv==='momo'\)/);
+ assert.match(plus,/\['ichika','yudai','kiho','momo','juri'\]\.includes\(prefs.cv\)/);
+ assert.match(plus,/function titleVoice\(\).*\['ichika','yudai','kiho','momo'\]/);
 });

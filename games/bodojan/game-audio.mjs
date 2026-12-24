@@ -6,7 +6,7 @@ const JURI_VOICES=globalThis.BodojanJuriVoiceIds;
 
 export const VOICE_IDS=Object.freeze(['start','reach','ron','tsumo','title-blacklist','title-classic','first-place','first-place-high']);
 export const PLUS_VOICE_IDS=Object.freeze(['pon','title-plus']);
-const PLUS_PREVIEW_ONLY=Object.freeze(['kan','chi']);
+const PLUS_PREVIEW_ONLY=Object.freeze(['kan','chi','kan2']);
 // Fetch small, locally hosted recordings ahead of the first gesture. Decode
 // after the same trusted Web Audio activation used for the original effects.
 export class VoiceBank {
@@ -21,12 +21,16 @@ export class VoiceBank {
    url.searchParams.set('v',cv==='juri'?'1':'100');
    this.urls.set(id,url);if(!lazy)this.prefetch(id);
   }
-  // Only Plus has these recordings. Kan/chi are available only through explicit voice preview.
-  if((lazy||series)&&['ichika','yudai','kiho'].includes(cv))for(const id of [...PLUS_VOICE_IDS,...PLUS_PREVIEW_ONLY])
-   this.urls.set(id,new URL('./voices/plus/'+cv+'/'+id+'.m4a?v=100',import.meta.url));
+  // Extra recordings are shared for series previews. Kan/chi remain preview-only
+  // until those calls are added to gameplay. Momo has two recorded Kan takes.
+  if((lazy||series)&&['ichika','yudai','kiho','momo'].includes(cv))for(const id of [...PLUS_VOICE_IDS,'kan','chi',...(cv==='momo'?['kan2']:[])])
+   this.urls.set(id,new URL('./voices/plus/'+cv+'/'+id+'.m4a?v='+(cv==='momo'?'105':'100'),import.meta.url));
   if(cv==='juri'&&(lazy||series))for(const id of [...PLUS_VOICE_IDS,...PLUS_PREVIEW_ONLY])if(JURI_VOICES.includes(id))
    this.urls.set(id,new URL('./voices/plus/juri/'+id+'.m4a?v=1',import.meta.url));
  }
+ // Logical Kan chooses between the supplied takes. A known failed take is
+ // skipped so a preview cannot get stuck on an unavailable recording.
+ assetId(id,rng=Math.random){if(id!=='kan'||!this.urls.has('kan2'))return id;const a=['kan','kan2'].filter(x=>!this.failed.has(x));return a.length?a[Math.min(a.length-1,Math.floor(rng()*a.length))]:id}
  prefetch(id){
   if(!this.urls.has(id))return Promise.resolve(null);
   if(!this.bytes.has(id))this.bytes.set(id,Promise.resolve().then(()=>this.fetcher(this.urls.get(id))).then(r=>{if(!r.ok)throw Error('Voice unavailable');return r.arrayBuffer()}).catch(()=>{this.failed.add(id);return null}));
@@ -71,14 +75,15 @@ export class GameAudio {
   // A delayed title decode must not cross the home-to-match boundary.
   // Explicit user previews remain available even during a match.
   const allowed=()=>this.allowed(preview)&&(preview||!id?.startsWith?.('title-')||this.titleAllowed());
-  if(![...VOICE_IDS,...PLUS_VOICE_IDS,...(preview?PLUS_PREVIEW_ONLY:[])].includes(id)||!bank||(bank.urls&&!bank.urls.has(id))||bank.failed?.has(id)||!allowed()||!this.levels.master||!this.levels.voice)return false;
+  const asset=bank?.assetId?.(id)||id;
+  if(![...VOICE_IDS,...PLUS_VOICE_IDS,...(preview?PLUS_PREVIEW_ONLY:[])].includes(id)||!bank||(bank.urls&&!bank.urls.has(asset))||bank.failed?.has(asset)||!allowed()||!this.levels.master||!this.levels.voice)return false;
   let completed=false;const finish=ok=>{if(!completed){completed=true;onComplete?.(ok)}};
   const at=this.now(),maxAge=preview?5000:id.startsWith('title-')?3000:id==='start'?2500:500;this.stopVoice();const token=this.voiceToken,generation=this.generation;
   const valid=()=>token===this.voiceToken&&generation===this.generation&&allowed()&&this.levels.master&&this.levels.voice&&this.ready()&&this.now()-at<=maxAge;
   const run=async()=>{
    if(!valid()){finish(false);return}
    try{
-    const p=this.player,buffer=await bank.load(id,p.context);if(!buffer||!valid()){finish(false);return}
+    const p=this.player,buffer=await bank.load(asset,p.context);if(!buffer||!valid()){finish(false);return}
     const source=p.context.createBufferSource(),gain=p.context.createGain();
     source.buffer=buffer;gain.gain.value=this.levels.voice/100;source.connect(gain);gain.connect(p.gain);
     this.voiceSource=source;this.voiceGain=gain;
