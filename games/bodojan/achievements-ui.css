@@ -69,3 +69,99 @@
 .achievement-sheet .achievement-card h3{color:#fff0cf!important}
 .achievement-banner-title{z-index:1}
 @media(orientation:landscape) and (max-height:420px){.achievement-banner-title{background:#1b3135b8;border-radius:8px;padding:2px 3px}.achievement-banner-prizes{opacity:.74}}
+/* Full-screen pickup hall, separate from title and table styling. */
+#overlay:has(.achievement-full){position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-height:none!important;padding:0!important;background:#3d284a!important}
+.panel[data-view="achievements"]:has(.achievement-full),.dialog:has(.achievement-full){width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;display:block!important;background:radial-gradient(ellipse at 60% 35%,#9c5c98 0%,#64406e 40%,#322b4b 100%)!important;color:#fff6eb!important;overflow:hidden!important}
+.achievement-sheet.achievement-full{width:100%;height:100%;max-height:none!important;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:0;padding:0;overflow:hidden;position:relative}
+.achievement-full .achievement-head{padding:max(5px,env(safe-area-inset-top)) max(9px,env(safe-area-inset-right)) 5px max(9px,env(safe-area-inset-left));display:flex;gap:9px;background:linear-gradient(90deg,#2c2345ef,#422951df,#302645ed);border-bottom:1px solid #d8b8a466}
+.achievement-full .achievement-head h2{font-size:clamp(15px,3.8vw,24px);color:#fff0cb!important}
+.achievement-full .achievement-head small{color:#e2cddf!important;font-size:10px}
+.achievement-full .achievement-head button.gold{flex:0 0 auto;min-width:64px;min-height:44px;padding:5px 8px!important;background:#efe1c5!important;color:#432d55!important;border-color:#fff0d1!important}
+.achievement-full .achievement-head>div:nth-child(2){flex:1;min-width:0}
+.achievement-full .achievement-ticket{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;min-width:max-content;padding:3px 8px;background:#1b1834b8;border:1px solid #bfa4b5;border-radius:9px;line-height:1.15}
+.achievement-full .achievement-ticket b{font-size:clamp(16px,4vw,21px);color:#fff1ce}
+.achievement-full .achievement-tabs{display:flex;justify-content:center;gap:5px;padding:3px 9px;background:#382947bf}
+.achievement-full .achievement-tabs button{min-height:35px;flex:0 1 200px;background:#513961!important;border-color:#b99ab9!important;color:#f5e5ec!important}
+.achievement-full .achievement-tabs button[aria-selected=true]{background:linear-gradient(135deg,#f9e1a4,#cda269)!important;color:#372649!important;border-color:#ffefc0!important}
+.achievement-full .achievement-scroll{min-height:0;height:100%;padding:0;overflow:hidden;display:block}
+.achievement-full[data-achievement-mode="list"] .achievement-scroll{overflow-y:auto}
+.achievement-full .achievement-pane-gacha{height:100%;display:block;gap:0}
+.achievement-full .achievement-pane-list{max-width:950px;margin:auto;padding:10px;gap:9px}
+.achievement-full .achievement-pane-list .achievement-card{background:#372d49;border-color:#b99ab9}
+.achievement-full .achievement-pane-list .is-unlocked{background:#65516b;border-color:#f4d09b}
+.achievement-full .achievement-gacha{height:100%;position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:0;overflow:hidden;padding:0;background:transparent;border:0;border-radius:0}
+.achievement-full .achievement-banner{min-height:0!important;max-height:none;position:relative;isolation:isolate;overflow:hidden;width:100%;height:100%;border:0;border-radius:0;padding:clamp(7px,2vmin,18px);box-shadow:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);grid-template-rows:minmax(0,1fr) auto;gap:5px;background:radial-gradient(ellipse at 29% 50%,#5134679c,transparent 65%),radial-gradient(ellipse at 58% 50%,#9ec7eb8f,transparent 30%),radial-gradient(ellipse at 79% 50%,#ffaccd91,transparent 30%),repeating-conic-gradient(from 7deg at 55% 50%,#ffffff05 0 9deg,transparent 9deg 20deg),linear-gradient(135deg,#754a91 0%,#9a68a4 38%,#b878a8 65%,#644e90)}
+.achievement-full .achievement-banner:before,.achievement-full .achievement-banner:after{content:"✦";position:absolute;line-height:1;color:#fff4bd;font-size:clamp(38px,11vw,140px);text-shadow:0 0 32px #ffe9b2;opacity:.20;pointer-events:none;z-index:-1}
+.achievement-full .achievement-banner:before{top:3%;right:4%;transform:rotate(18deg)}
+.achievement-full .achievement-banner:after{bottom:8%;left:12%;transform:rotate(-12deg)}
+.achievement-full .achievement-banner-title{min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:clamp(4px,1vmin,10px);position:relative;z-index:2;padding:clamp(7px,3vmin,24px);background:transparent;text-align:left}
+.achievement-full .achievement-banner-title small{color:#ffe9bd!important;font-size:clamp(10px,1.6vmin,17px);font-weight:800;letter-spacing:.06em;text-shadow:0 1px 6px #2e1d41}
+.achievement-full .achievement-banner-title b{color:#fff1c9;font-size:clamp(25px,6.4vmin,90px);line-height:.98;letter-spacing:.03em;text-shadow:0 2px 0 #846140,0 4px 10px #2a173c,-1px 0 #fff2be}
+.achievement-full .achievement-banner-title span{font-size:clamp(11px,1.9vmin,21px);background:#3d2a5cbb;border:1px solid #ffdfb08c;padding:5px 8px;border-radius:20px;color:#fff0c0}
+.achievement-full .achievement-banner-title p{font-size:clamp(12px,2.2vmin,20px);line-height:1.4;color:#fff1ed!important;text-shadow:0 2px 4px #342441}
+.achievement-full .achievement-pickup{position:relative;z-index:1;display:flex;align-content:center;align-items:stretch;justify-content:center;min-height:0;gap:clamp(4px,2vmin,26px);padding:clamp(3px,2vmin,16px) 0}
+.achievement-full .pickup-card{flex:1;min-width:0;width:auto;min-height:0;border:0;box-shadow:none;background:transparent;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:3px;padding:0;align-content:center;position:relative}
+.achievement-full .pickup-card:before{content:"";position:absolute;inset:12% 5% 10%;border-radius:48%;background:radial-gradient(ellipse,#bcecffac 0%,#73c8ec55 45%,transparent 70%);filter:blur(10px);z-index:-1;pointer-events:none}
+.achievement-full .pickup-ichika:before{background:radial-gradient(ellipse,#ffbde0ae 0%,#f693c477 45%,transparent 70%)}
+.achievement-full .pickup-card span{color:#fff3bd!important;font-size:clamp(10px,2vmin,21px);background:linear-gradient(90deg,#513761aa,#7d416eaa);border:1px solid #f9dd9a;border-radius:999px;line-height:1.1;padding:4px 9px;text-shadow:0 1px 3px #513b39;white-space:nowrap;z-index:1}
+.achievement-full .pickup-card.pickup-owned span{color:#d9ffe9!important;border-color:#acd5bd;background:#456d65}
+.achievement-full .pickup-card img{align-self:center;justify-self:center;width:100%;height:100%;max-width:440px;min-height:0;max-height:100%;object-fit:contain;filter:drop-shadow(0 8px 10px #3f265f88) drop-shadow(0 0 15px #ffebf688)}
+.achievement-full .pickup-card b{font-size:clamp(17px,3.6vmin,38px);line-height:1;text-shadow:0 2px 5px #2e1d41;color:#ddf8ff}
+.achievement-full .pickup-ichika b{color:#ffe1f0}
+.achievement-full .pickup-card small{font-size:clamp(9px,1.5vmin,15px);color:#fff1df!important;text-shadow:0 1px 4px #281e40}
+.achievement-full .achievement-banner-note{grid-column:1/-1;background:#3c2d537d;border:1px solid #d9b2c65e;border-radius:6px;padding:4px 7px;font-size:clamp(10px,1.8vmin,16px);z-index:2;text-shadow:none}
+.achievement-full .achievement-banner-prizes{z-index:0;position:absolute;inset:0;opacity:.80;overflow:hidden}
+.achievement-full .gacha-floating-prize{position:absolute;display:flex;align-items:center;flex-direction:column;justify-content:center;gap:4px;pointer-events:none;color:#fff3ca;text-shadow:0 2px 4px #321f49;transform:rotate(-12deg);min-width:0}
+.achievement-full .gacha-floating-prize i{position:relative;inset:auto;width:clamp(28px,6vmin,70px);height:auto;aspect-ratio:.72;border:2px solid #f4e2bd;border-radius:6px;background:linear-gradient(135deg,#e5d8bf,#8788ab);box-shadow:0 4px 0 #412b57,0 0 16px #ffe3c133;transform:none}
+.achievement-full .gacha-floating-prize .gacha-board{width:clamp(35px,8vmin,90px);aspect-ratio:1.25;background:#363453}
+.achievement-full .gacha-floating-prize i[data-prize="dark"],.achievement-full .gacha-floating-prize i[data-prize="black"]{background:#292d43}
+.achievement-full .gacha-floating-prize i[data-prize="dots"]:after{background:radial-gradient(circle,#f1d6f6 1px,transparent 2px);background-size:8px 8px}
+.achievement-full .gacha-floating-prize i[data-prize="grid"]:after{content:"";background:linear-gradient(#efcae25d 1px,transparent 1px),linear-gradient(90deg,#efcae25d 1px,transparent 1px);background-size:8px 8px}
+.achievement-full .gacha-floating-prize i[data-prize="plain"]:after{content:"";background:none}
+.achievement-full .gacha-floating-prize span{font-size:clamp(9px,1.3vmin,14px);white-space:nowrap;background:#34234db0;padding:2px 4px;border-radius:4px}
+.achievement-full .gacha-prize-0{left:31%;top:4%;transform:rotate(-19deg)}
+.achievement-full .gacha-prize-1{right:4%;top:8%;transform:rotate(13deg)}
+.achievement-full .gacha-prize-2{left:2%;bottom:7%;transform:rotate(17deg)}
+.achievement-full .gacha-prize-3{left:35%;bottom:10%;transform:rotate(-14deg)}
+.achievement-full .gacha-prize-4{right:1%;bottom:12%;transform:rotate(21deg)}
+.achievement-full .gacha-prize-5{left:1%;top:5%;transform:rotate(-15deg)}
+.achievement-full .gacha-prize-6{right:33%;top:2%;transform:rotate(17deg)}
+.achievement-full .gacha-prize-7{right:31%;bottom:12%;transform:rotate(-14deg)}
+.achievement-full .achievement-gacha-footer{display:grid;gap:4px;padding:6px max(10px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));background:linear-gradient(#322443ee,#201b36);border-top:1px solid #e4c0b888;text-align:center;position:relative;z-index:2}
+.achievement-full .achievement-gacha-note{font-size:clamp(11px,2.1vmin,16px);color:#ffe9ab!important;min-height:1.3em;line-height:1.25;white-space:normal}
+.achievement-full .achievement-gacha-action{display:flex;justify-content:center;align-items:center;gap:clamp(8px,3vw,25px)}
+.achievement-full .achievement-gacha-action .gacha-rate-button{min-height:44px;min-width:105px;background:#594466!important;color:#fff2da!important;border-color:#b79abd!important;padding:5px 9px}
+.achievement-full .achievement-gacha-action .gacha-draw-button{min-height:44px;width:min(65vw,350px);font-size:clamp(16px,3vmin,25px);padding:5px 20px!important;background:linear-gradient(120deg,#fff0b7,#edc77d 55%,#ba8754)!important;border:2px solid #ffecb3!important;color:#51314a!important;box-shadow:0 2px 0 #99714b}
+.achievement-full .achievement-gacha-footer>small{font-size:clamp(9px,1.45vmin,13px);color:#f0d9e3!important;line-height:1.1}
+.achievement-full .achievement-rate-modal{position:fixed;inset:0;background:#170f2bdc;z-index:100;display:grid;place-items:center;padding:10px}
+.achievement-full .achievement-rate-modal[hidden]{display:none!important}
+.achievement-full .achievement-rate-card{width:min(570px,100%);max-height:calc(100dvh - 20px);display:flex;flex-direction:column;gap:7px;overflow:hidden;border:1px solid #f6d49e;background:#352742;border-radius:12px;padding:10px;color:#fff3e8}
+.achievement-full .achievement-rate-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex:none;color:#ffe5b5}
+.achievement-full .achievement-rate-head button{min-height:44px;padding:6px 12px;background:#eddbb5!important;color:#352742!important}
+.achievement-full .achievement-rate-card ul{min-height:0;overflow:auto;display:grid;gap:4px;padding:0;list-style:none;margin:0}
+.achievement-full .achievement-rate-card li{display:flex;justify-content:space-between;align-items:center;gap:6px;border-bottom:1px solid #aa88a861;padding:6px 2px;font-size:13px}
+.achievement-full .achievement-rate-card li b{white-space:nowrap}
+.achievement-full .achievement-rate-card p{font-size:11px;line-height:1.4;color:#e4cedc!important;margin:0;flex:none}
+.achievement-full .gacha-result-reveal{animation:gacha-result-pop .35s ease-out}
+@keyframes gacha-result-pop{from{transform:scale(.96);opacity:.5}to{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.achievement-full .gacha-result-reveal{animation:none}}
+@media(orientation:portrait){.achievement-full .achievement-banner{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto;padding:5px 9px}.achievement-full .achievement-banner-title{align-items:center;text-align:center;gap:4px;padding:4px 6px}.achievement-full .achievement-banner-title b{font-size:clamp(24px,7vw,53px);line-height:1.05}.achievement-full .achievement-banner-title b br{display:none}.achievement-full .achievement-banner-title p{display:none}.achievement-full .achievement-banner-title span{padding:3px 8px}.achievement-full .achievement-pickup{padding:4px 0}.achievement-full .pickup-card img{max-height:100%;max-width:100%}.achievement-full .gacha-prize-0{left:1%;top:24%}.achievement-full .gacha-prize-1{right:1%;top:26%}.achievement-full .gacha-prize-2{left:6%;bottom:8%}.achievement-full .gacha-prize-3{left:30%;bottom:13%}.achievement-full .gacha-prize-4{right:4%;bottom:10%}.achievement-full .gacha-prize-5{left:2%;top:2%}.achievement-full .gacha-prize-6{right:4%;top:4%}.achievement-full .gacha-prize-7{right:30%;bottom:11%}}
+@media(orientation:landscape) and (max-height:420px){.achievement-full{grid-template-rows:48px 30px minmax(0,1fr)!important}.achievement-full .achievement-head{padding:2px 8px}.achievement-full .achievement-head button.gold{min-height:44px}.achievement-full .achievement-head h2{font-size:16px}.achievement-full .achievement-tabs{padding:1px 8px}.achievement-full .achievement-tabs button{min-height:28px;padding:2px 10px}.achievement-full .achievement-banner{padding:2px 7px;gap:1px;grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-rows:minmax(0,1fr) 16px}.achievement-full .achievement-banner-title{gap:2px;padding:3px 5px}.achievement-full .achievement-banner-title b{font-size:clamp(22px,6.8vh,32px)}.achievement-full .achievement-banner-title span{padding:2px 5px;font-size:10px}.achievement-full .achievement-banner-title p{display:none}.achievement-full .achievement-banner-note{font-size:9px;line-height:1.1;padding:2px}.achievement-full .achievement-pickup{padding:0;gap:3px}.achievement-full .pickup-card{gap:1px}.achievement-full .pickup-card span{font-size:9px;padding:2px 4px}.achievement-full .pickup-card b{font-size:13px}.achievement-full .pickup-card small{font-size:8px}.achievement-full .gacha-floating-prize{gap:2px;opacity:.7}.achievement-full .gacha-floating-prize span{display:none}.achievement-full .achievement-gacha-footer{grid-template-columns:minmax(90px,1fr) minmax(0,2.5fr);align-items:center;padding:3px 6px;gap:2px 6px}.achievement-full .achievement-gacha-note{font-size:10px}.achievement-full .achievement-gacha-action{gap:6px}.achievement-full .achievement-gacha-action .gacha-draw-button{width:min(43vw,260px);min-height:44px;font-size:15px;padding:3px 9px!important}.achievement-full .achievement-gacha-action .gacha-rate-button{min-width:90px;min-height:44px;font-size:11px;padding:4px}.achievement-full .achievement-gacha-footer>small{grid-column:1/-1;font-size:9px}}
+/* No track may use its intrinsic button width to expand beyond the viewport. */
+.achievement-full .achievement-scroll,.achievement-full .achievement-pane-gacha,.achievement-full .achievement-gacha,.achievement-full .achievement-banner,.achievement-full .achievement-gacha-footer{min-width:0;width:100%;max-width:100%}
+.achievement-full .achievement-gacha{grid-template-columns:minmax(0,1fr)}
+.achievement-full .achievement-gacha-action{width:100%;max-width:530px;min-width:0;margin-inline:auto;gap:7px}
+.achievement-full .achievement-gacha-action .gacha-rate-button{flex:0 1 125px;min-width:94px;font-size:12px;white-space:nowrap;padding-inline:5px}
+.achievement-full .achievement-gacha-action .gacha-draw-button{flex:1 1 150px;min-width:0;width:auto;max-width:350px;white-space:nowrap;padding-inline:8px!important}
+@media(orientation:landscape) and (max-height:420px){.achievement-full .achievement-gacha-footer{grid-template-columns:minmax(80px,1fr) minmax(0,2.5fr)}.achievement-full .achievement-gacha-action .gacha-rate-button{min-width:90px;font-size:11px}.achievement-full .achievement-gacha-action .gacha-draw-button{max-width:260px}}
+.achievement-full .achievement-banner,.achievement-full .achievement-banner-prizes{overflow:clip;contain:paint}
+@media(orientation:portrait) and (max-width:520px){.achievement-full .gacha-floating-prize span{display:none}.achievement-full .gacha-prize-3{left:1%;bottom:14%}.achievement-full .gacha-prize-7{right:1%;bottom:14%}.achievement-full .gacha-prize-2{left:4%;bottom:26%}.achievement-full .gacha-prize-4{right:4%;bottom:26%}}
+/* Three former achievement designs join the free gacha. */
+.achievement-full .gacha-floating-prize i[data-prize="gold"]{background:linear-gradient(135deg,#fff1ad,#d4a243);border-color:#fff1bd}
+.achievement-full .gacha-floating-prize i[data-prize="blue"]{background:linear-gradient(145deg,#4587c9,#265a9b)}
+.achievement-full .gacha-floating-prize i[data-prize="red"]{background:linear-gradient(145deg,#ca6578,#8c354f)}
+.achievement-full .gacha-prize-8{left:23%;top:3%;transform:rotate(12deg)}
+.achievement-full .gacha-prize-9{right:17%;top:3%;transform:rotate(-13deg)}
+.achievement-full .gacha-prize-10{left:18%;bottom:4%;transform:rotate(21deg)}
+@media(orientation:portrait){.achievement-full .gacha-prize-8{left:17%;top:19%}.achievement-full .gacha-prize-9{right:14%;top:18%}.achievement-full .gacha-prize-10{left:20%;bottom:3%}}
+@media(orientation:portrait) and (max-width:520px){.achievement-full .gacha-prize-8{left:1%;top:14%}.achievement-full .gacha-prize-9{right:1%;top:14%}.achievement-full .gacha-prize-10{left:1%;bottom:3%}}

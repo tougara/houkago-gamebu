@@ -12,24 +12,26 @@ const defs=[
  ['first-win','初めての和了','初めて和了','wins',1],
  ['five-win','和了の楽しさ','5回和了','wins',5],
  ['ten-win','和了の達人','10回和了','wins',10],
- ['first-place','頂点へ','対局で1位になる（同率含む）','firsts',1,'theme:board:blue','青の卓'],
+ ['first-place','頂点へ','対局で1位になる（同率含む）','firsts',1],
  ['first-pon','初めてのポン','初めてポン','pons',1],
- ['five-pon','鳴きの名手','5回ポン','pons',5,'theme:tile:gold','金の牌'],
- ['ten-role','役コレクター','異なる役10種類で和了','roles',10,'theme:board:red','赤の卓']
+ ['five-pon','鳴きの名手','5回ポン','pons',5],
+ ['ten-role','役コレクター','異なる役10種類で和了','roles',10]
 ];
 const pool=[
- ['theme:tile:silver','銀の牌'],['theme:tile:dark','黒の牌'],
+ ['theme:tile:silver','銀の牌'],['theme:tile:gold','金の牌'],['theme:tile:dark','黒の牌'],
  ['theme:tilePattern:line','牌の斜線柄'],['theme:tilePattern:dots','牌のドット柄'],
- ['theme:board:black','黒の卓'],['theme:boardPattern:plain','卓の無地'],
+ ['theme:board:blue','青の卓'],['theme:board:red','赤の卓'],['theme:board:black','黒の卓'],['theme:boardPattern:plain','卓の無地'],
  ['theme:boardPattern:grid','卓の格子柄'],['theme:boardPattern:dots','卓のドット柄'],
  ['plus-char:15','＋ きほ（キャラ・牌セット）','jackpot'],['plus-char:16','＋ いちか（キャラ・牌セット）','jackpot']
 ].map(([key,label,rarity='normal'])=>({key,label,rarity,weight:rarity==='jackpot'?1:2}));
 const rewardKeys=new Set([...defs.map(d=>d[5]).filter(Boolean),...pool.map(x=>x.key)]);
 const pendingLegacy=new Set();
+const legacyAllowed=k=>rewardKeys.has(k)&&!k.startsWith('theme:');
 const number=n=>Number.isSafeInteger(n)&&n>=0;
 function read(){
  try{const raw=global.localStorage.getItem(KEY);if(raw===null)return {state:fresh(),ok:true};const s=JSON.parse(raw);
  if(s.version!==1||!['matches','wins','firsts','pons'].every(k=>number(s[k]))||!['roles','recorded','legacy'].every(k=>Array.isArray(s[k])&&s[k].every(x=>typeof x==='string')))return {state:fresh(),ok:false};
+ s.legacy=s.legacy.filter(legacyAllowed);
  if(s.tickets===undefined)s.tickets=0;if(s.gacha===undefined)s.gacha=[];
  if(!number(s.tickets)||!Array.isArray(s.gacha)||s.gacha.some(x=>typeof x!=='string'))return {state:fresh(),ok:false};
  return {state:s,ok:true}}catch{return {state:fresh(),ok:false}}
@@ -44,7 +46,7 @@ function synchronized(change){
 const progress=(s,k)=>k==='roles'?s.roles.length:s[k];
 function list(){const s=read().state;return defs.map(([id,title,description,k,target,key,label])=>({id,title,description,progress:progress(s,k),target,unlocked:progress(s,k)>=target,reward:key?{key,label}:null,legacy:key?s.legacy.includes(key):false}))}
 function isUnlocked(key){if(!rewardKeys.has(key))return true;const s=read().state;return pendingLegacy.has(key)||s.legacy.includes(key)||s.gacha.includes(key)||list().some(x=>x.reward?.key===key&&x.unlocked)}
-function grantLegacy(keys){const a=Array.from(new Set((Array.isArray(keys)?keys:[]).filter(k=>rewardKeys.has(k))));a.forEach(k=>pendingLegacy.add(k));return synchronized(s=>{const n=a.filter(k=>!s.legacy.includes(k));if(!n.length)return false;s.legacy.push(...n);return true})}
+function grantLegacy(keys){const a=Array.from(new Set((Array.isArray(keys)?keys:[]).filter(legacyAllowed)));a.forEach(k=>pendingLegacy.add(k));return synchronized(s=>{const n=a.filter(k=>!s.legacy.includes(k));if(!n.length)return false;s.legacy.push(...n);return true})}
 function newId(){try{return [...global.crypto.getRandomValues(new Uint32Array(4))].map(v=>v.toString(16).padStart(8,'0')).join('')}catch{return null}}
 function validRole(r){return typeof r==='string'&&/^(classic|blacklist|plus):.{1,80}$/.test(r)}
 function plusRoles(rows){return (Array.isArray(rows)?rows:[]).map(x=>String(x[0]).replace(/×\d+$/,'')).filter(n=>n!=='基本の和了'&&!/^(裏)?ドラ$/.test(n)).map(n=>'plus:'+n)}

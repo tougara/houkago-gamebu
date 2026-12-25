@@ -20,15 +20,15 @@ test('real completion only, persistent dedup, 1 ticket per finished match, no pr
  assert.equal(a.gachaInfo().tickets,2);assert(a.isUnlocked('theme:board:green'));assert(!a.isUnlocked('theme:board:black'));
 });
 test('legacy selections, distinct editions, actual roles and repeated wins',async()=>{
- const {a}=harness();assert(!a.isUnlocked('plus-char:15'));await a.grantLegacy(['plus-char:15','theme:board:black']);assert(a.isUnlocked('plus-char:15'));assert(a.isUnlocked('theme:board:black'));
+ const {a}=harness();assert(!a.isUnlocked('plus-char:15'));await a.grantLegacy(['plus-char:15','theme:board:black']);assert(a.isUnlocked('plus-char:15'));assert(!a.isUnlocked('theme:board:black'));
  assert.deepEqual([...a.plusRoles([['基本の和了',1000],['ドラ×2',600],['裏ドラ×1',300],['スートイツ',1500],['キャラ刻子×2',1000]])],['plus:スートイツ','plus:キャラ刻子']);
  await a.recordOnline(match('remote1',{wins:1,roles:['base:2']}),'classic');await a.recordOnline(match('remote1',{wins:1,roles:['base:2']}),'blacklist');
  await a.recordOnline(match('remote2',{wins:1,roles:['base:2']}),'blacklist');assert.equal(a.list().find(x=>x.id==='ten-role').progress,2);
 });
 test('free gacha serialized and all unique; failure and unsupported locks cannot spend',async()=>{
- const h=harness(),a=h.a;for(let i=0;i<30;i++)await a.recordMatch(match('m'+i));
- h.setFail(true);assert.equal(await a.drawGacha(),null);assert.equal(a.gachaInfo().tickets,30);h.setFail(false);
- const won=await Promise.all(Array.from({length:10},()=>a.drawGacha()));assert.equal(won.filter(Boolean).length,10);assert.equal(new Set(won.filter(Boolean).map(x=>x.key)).size,10);assert.equal(won.filter(x=>x?.rarity==='jackpot').length,2);assert(a.isUnlocked('plus-char:15'));assert(a.isUnlocked('plus-char:16'));assert.equal(a.gachaInfo().remaining,0);assert.equal(a.gachaInfo().tickets,0);
+ const h=harness(),a=h.a;for(let i=0;i<39;i++)await a.recordMatch(match('m'+i));
+ h.setFail(true);assert.equal(await a.drawGacha(),null);assert.equal(a.gachaInfo().tickets,39);h.setFail(false);
+ const won=await Promise.all(Array.from({length:13},()=>a.drawGacha()));assert.equal(won.filter(Boolean).length,13);assert.equal(new Set(won.filter(Boolean).map(x=>x.key)).size,13);assert.equal(won.filter(x=>x?.rarity==='jackpot').length,2);assert(a.isUnlocked('plus-char:15'));assert(a.isUnlocked('plus-char:16'));assert.equal(a.gachaInfo().remaining,0);assert.equal(a.gachaInfo().tickets,0);
  assert.equal(await a.drawGacha(),null);const no=harness({locks:false}).a;for(let i=0;i<3;i++)await no.recordMatch(match('n'+i));assert.equal(await no.drawGacha(),null);assert.equal(no.gachaInfo().tickets,3);
 });
 test('invalid existing storage never overwritten',async()=>{const h=harness({initial:'not json'});assert(!await h.a.recordMatch(match('x')));assert.equal(h.read(),'not json')});
@@ -46,8 +46,18 @@ test('server issues own definitive result once, stable across reconnect and rema
 
 test('jackpots are weighted and legacy-set ownership removes both character and tile from pool',async()=>{
  const {a}=harness(),pool=a.gachaInfo().pool;
- assert.equal(pool.length,10);assert.equal(pool.find(x=>x.key==='plus-char:15').probability,1/18);assert.equal(pool.find(x=>x.rarity==='normal').probability,2/18);
+ assert.equal(pool.length,13);assert.equal(pool.find(x=>x.key==='plus-char:15').probability,1/24);assert.equal(pool.find(x=>x.rarity==='normal').probability,2/24);
  for(let i=0;i<5;i++)await a.recordMatch(match('a'+i,{wins:1}));assert(!a.isUnlocked('plus-char:15'));assert(!a.isUnlocked('plus-char:16'));
- await a.grantLegacy(['plus-char:15']);assert(a.isUnlocked('plus-char:15'));const remain=a.gachaInfo().pool;assert.equal(remain.length,9);assert.equal(remain.find(x=>x.key==='plus-char:16').probability,1/17);
- await a.grantLegacy(remain.filter(x=>x.rarity==='normal').map(x=>x.key));assert.equal(a.gachaInfo().pool[0].probability,1);const final=await a.drawGacha();assert.equal(final.key,'plus-char:16');assert.equal(final.rarity,'jackpot');assert(a.isUnlocked('plus-char:16'));assert.equal(a.gachaInfo().remaining,0);
+ await a.grantLegacy(['plus-char:15']);assert(a.isUnlocked('plus-char:15'));const remain=a.gachaInfo().pool;assert.equal(remain.length,12);assert.equal(remain.find(x=>x.key==='plus-char:16').probability,1/23);
+ const state={version:1,tickets:3,gacha:remain.filter(x=>x.rarity==='normal').map(x=>x.key),matches:0,wins:0,firsts:0,pons:0,roles:[],recorded:[],legacy:['plus-char:15']};const b=harness({initial:JSON.stringify(state)}).a;assert.equal(b.gachaInfo().pool[0].probability,1);const final=await b.drawGacha();assert.equal(final.key,'plus-char:16');assert.equal(final.rarity,'jackpot');assert(b.isUnlocked('plus-char:16'));assert.equal(b.gachaInfo().remaining,0);
+});
+
+test('standard design only: all 11 nonstandard theme rewards are draw-only; old theme legacy is not ownership',async()=>{
+ const groups={tile:['ivory','silver','gold','dark'],tilePattern:['plain','line','dots'],board:['green','blue','red','black'],boardPattern:['line','plain','grid','dots']};
+ const state={version:1,tickets:6,gacha:['theme:tile:gold'],matches:50,wins:50,firsts:10,pons:10,roles:Array.from({length:12},(_,i)=>'plus:r'+i),recorded:[],legacy:['theme:tile:silver','theme:board:red','plus-char:15']};
+ const fresh=harness().a;for(const [group,items] of Object.entries(groups))assert.deepEqual(items.filter(x=>fresh.isUnlocked('theme:'+group+':'+x)),[items[0]]);
+ assert.equal(fresh.gachaInfo().pool.filter(x=>x.key.startsWith('theme:')).length,11);
+ const {a}=harness({initial:JSON.stringify(state)});assert(a.isUnlocked('theme:tile:gold'));assert(a.isUnlocked('plus-char:15'));assert(!a.isUnlocked('theme:tile:silver'));assert(!a.isUnlocked('theme:board:red'));assert(!a.isUnlocked('theme:board:blue'));
+ await a.grantLegacy(['theme:board:red','theme:tile:silver']);assert(!a.isUnlocked('theme:board:red'));assert(!a.isUnlocked('theme:tile:silver'));
+ assert.equal(a.gachaInfo().pool.length,11);assert.equal(a.gachaInfo().tickets,6);
 });

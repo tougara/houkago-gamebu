@@ -14,7 +14,7 @@ const fixture=(saved={},grantOK=true)=>{
 test('legacy migration grants only existing explicit selections, not old automatic tile picks',async()=>{
  const f=fixture({'bodojan.plus.avatar':'15','bodojan.plus.characters':'[16,0,1,2,3,4,5]','bodojan.plus.pickMode':'auto','bodojan.audio':'{"cv":"momo"}','bodojan.theme':'{"boardColor":"blue"}'});
  assert.equal(f.api.can('plus-char:15'),true);assert.equal(f.api.can('plus-char:16'),false);
- assert.equal(f.api.can('cv:momo'),true);assert.equal(f.api.can('theme:board:blue'),true);
+ assert.equal(f.api.can('cv:momo'),true);assert.equal(f.api.can('theme:board:blue'),false);
  await Promise.resolve();assert.equal(f.storage.get('bodojan.achievements.legacy.v1'),'1');
  f.storage.set('bodojan.plus.avatar','16');f.api.migrateLegacy();assert.equal(f.calls.length,1);assert.equal(f.api.can('plus-char:16'),false);
 });
@@ -48,4 +48,17 @@ test('random picks never include locked character; seven distinct colors preserv
 test('legacy marker is not committed when persistence fails but pending unlock is available',async()=>{
  const f=fixture({'bodojan.plus.avatar':'15'},false);await Promise.resolve();
  assert.equal(f.api.can('plus-char:15'),true);assert.equal(f.storage.has('bodojan.achievements.legacy.v1'),false);
+});
+
+test('full-screen pickup is the default with ticket, rate dialog and no paid purchases',()=>{
+ const {api,owned}=fixture();const h=api.markup('close()');
+ assert.match(h,/achievement-full/);assert.match(h,/data-gacha-ticket>🎟 3 枚/);
+ assert.match(h,/data-achievement-tab="gacha"/);assert.match(h,/提供割合・詳細/);
+ assert.match(h,/role="dialog" aria-label="提供割合" hidden/);
+ assert.match(h,/大当たりは＋限定キャラ・牌/);assert.match(h,/全シリーズ共通/);
+ assert.match(h,/alt="きほ"/);assert.match(h,/alt="いちか"/);
+ assert.doesNotMatch(h,/10連|購入する|料金を支払う/);
+ const css=fs.readFileSync(new URL('../games/bodojan/achievements-ui.css',import.meta.url),'utf8');
+ assert.match(css,/\.achievement-sheet\.achievement-full\{width:100%;height:100%/);
+ assert.match(css,/\.achievement-full \.achievement-rate-modal\[hidden\]\{display:none!important\}/);
 });

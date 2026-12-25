@@ -220,15 +220,18 @@ test('CPU and online definitions match exactly on deck and sampled roles',()=>{
  const cpu=context.module.exports;
  assert.deepEqual([...cpu.deck()],deck());
  const samples=[Array(9).fill(0),[0,0,0,7,7,14,12,12,12],[4,4,4,5,5,5,12,12,12],[0,1,2,3,4,5,6,9,12]];
- for(let i=0;i<200;i++){let d=deck();samples.push(Array.from({length:9},()=>d.splice(Math.floor(Math.random()*d.length),1)[0]))}
- for(const h of samples){assert.deepEqual(JSON.parse(JSON.stringify(cpu.evaluate(h))),evaluate(h));assert.deepEqual(JSON.parse(JSON.stringify(cpu.waits(h.slice(0,8)))),waits(h.slice(0,8)))}
+ let seed=0x49ac136f;const sampleRandom=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>0)/2**32};
+ for(let i=0;i<200;i++){let d=deck();samples.push(Array.from({length:9},()=>d.splice(Math.floor(sampleRandom()*d.length),1)[0]))}
+ const canon=r=>r?{...r,groups:r.groups?.map(g=>g.slice().sort((a,b)=>a-b)).sort((a,b)=>a.join(',').localeCompare(b.join(',')))??null}:r;
+ for(const h of samples){assert.deepEqual(canon(JSON.parse(JSON.stringify(cpu.evaluate(h)))),canon(evaluate(h)));assert.deepEqual(JSON.parse(JSON.stringify(cpu.waits(h.slice(0,8)))).map(canon),waits(h.slice(0,8)).map(canon))}
 });
 
 test('shared browser renderer rotates each real seat to own hand, sends only actions and displays private/public state',()=>{
  const html=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8'),online=readFileSync(new URL('../games/bodojan/online-mode.js',import.meta.url),'utf8');
  const cpu=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n');
- function browser(id,isOnline=true,search=isOnline?'?online=1&room=ABCD2345':''){
+ function browser(id,isOnline=true,search=isOnline?'?online=1&room=ABCD2345':'',editionSetup=null){
   const nodes=new Map(),timers=[],listeners=new Map(),storage=new Map(),audioLog=[];
+  if(editionSetup==='classic')storage.set('bodojan.displayEdition','classic');
   let riverTiles=[],handTiles=[],audioReady=false,beamSource=null;
   function inspectionTiles(ids){return ids.map(t=>Object.assign(new El(),{dataset:{tile:String(t)}}))}
   function queryTiles(selector){return selector==='#plane .river .tile'?riverTiles:['.handtile','#handrow .handtile'].includes(selector)?handTiles:[]}
@@ -239,14 +242,14 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
    insertBefore(child){child.parentElement=this;return child}
    remove(){if(this.id)nodes.delete(this.id);if(this.id==='titleGate')nodes.delete('titleEnter');this.parentElement=null}focus(){}addEventListener(){}setAttribute(){}removeAttribute(){}
   }
-  const get=id=>{if(['titleGate','titleEnter'].includes(id))return nodes.get(id)||null;if(!nodes.has(id))nodes.set(id,new El());return nodes.get(id)};
+  const get=id=>{if(['titleGate','titleEnter','seriesHub'].includes(id))return nodes.get(id)||null;if(!nodes.has(id))nodes.set(id,new El());return nodes.get(id)};
   let socket=null;
   class Socket{static OPEN=1;constructor(){socket=this;this.readyState=1;this.sent=[]}send(x){this.sent.push(JSON.parse(x))}close(){}}
   const context={console,document:{getElementById:get,createElement:()=>new El(),body:Object.assign(new El(),{dataset:{}}),addEventListener(name,fn){listeners.set(name,fn)},querySelectorAll:queryTiles,querySelector:s=>s==='#plane .tile.last'?beamSource:s==='.header-brand'||s.startsWith('header button')?get(s):null},window:{addEventListener(){},HOUKAGO_ONLINE_API_URL:'https://example.com',BodojanBGM:{gesture(){},duck(){},setSettings(){}},BodojanSE:{stopVoice(){},playVoice:id=>audioLog.push(['voice',id]),play:(id,step,preview,voice)=>audioLog.push([id,step,voice]),stop(){},gesture(){audioReady=true},ready(){return audioReady}}},localStorage:{getItem(){return null}},sessionStorage:{getItem(k){return k==='houkago-online-session-v1'?JSON.stringify({code:'ABCD2345',id,token:'a'.repeat(64)}):storage.get(k)||null},setItem(k,v){storage.set(k,v)},removeItem(k){storage.delete(k)}},location:{search,replace(){}},URLSearchParams,WebSocket:Socket,matchMedia:()=>({matches:true}),setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},clearTimeout(){},setInterval:()=>1,clearInterval(){},innerWidth:688,innerHeight:294,confirm:()=>true};
-  vm.createContext(context);vm.runInContext(readFileSync(new URL('../games/bodojan/result-flow.js',import.meta.url),'utf8'),context);vm.runInContext(readFileSync(new URL('../games/bodojan/dialog-ui.js',import.meta.url),'utf8'),context);vm.runInContext(readFileSync(new URL('../games/bodojan/result-detail.js',import.meta.url),'utf8'),context);vm.runInContext(cpu,context);if(isOnline)vm.runInContext(online,context);vm.runInContext('sound=false',context);
+  vm.createContext(context);vm.runInContext(readFileSync(new URL('../games/bodojan/result-flow.js',import.meta.url),'utf8'),context);vm.runInContext(readFileSync(new URL('../games/bodojan/dialog-ui.js',import.meta.url),'utf8'),context);vm.runInContext(readFileSync(new URL('../games/bodojan/result-detail.js',import.meta.url),'utf8'),context);vm.runInContext(readFileSync(new URL('../games/bodojan/series-home.js',import.meta.url),'utf8'),context);context.BodojanSeriesHome=context.window.BodojanSeriesHome;context.BodojanAchievements={gachaInfo:()=>({tickets:0})};vm.runInContext(cpu,context);if(isOnline)vm.runInContext(online,context);vm.runInContext('sound=false',context);
   if(!search.includes('entryTest=1')){vm.runInContext("if($('titleGate'))enterTitle()",context);audioLog.length=0}
   const title=new El();title.closest=()=>title;
-  return {audioLog,enableBeam(){beamSource=new El();beamSource.getBoundingClientRect=()=>({left:320,top:140,width:20,height:24})},disconnect(){socket.onclose({code:1006})},inspection(hand,river){handTiles=inspectionTiles(hand);riverTiles=inspectionTiles(river)},matches:()=>riverTiles.filter(el=>el.classSet.has('match-discard')).map(el=>+el.dataset.tile),inspected:()=>handTiles.filter(el=>el.classSet.has('inspect-color')).map(el=>+el.dataset.tile),tapTitle:()=>listeners.get('click')({target:title}),storage,get,run:expression=>vm.runInContext(expression,context),fireTimer(ms){const j=timers.findLastIndex(t=>t.ms===ms);assert.ok(j>=0,'missing timer '+ms);timers.splice(j,1)[0].fn()},send:(g,elapsed=g.phase==='result'?8000:0)=>socket.onmessage({data:JSON.stringify({type:'room',room:{code:'ABCD2345',phase:'bodojan',hostId:'p0',members:g.players.filter(p=>!p.cpu).map(p=>({id:p.id,name:p.name,connected:true})),bodojan:bodojanView(g,id,g.phaseStart+elapsed)}})}),sent:()=>socket.sent};
+  return {audioLog,enableBeam(){beamSource=new El();beamSource.getBoundingClientRect=()=>({left:320,top:140,width:20,height:24})},disconnect(){socket.onclose({code:1006})},inspection(hand,river){handTiles=inspectionTiles(hand);riverTiles=inspectionTiles(river)},matches:()=>riverTiles.filter(el=>el.classSet.has('match-discard')).map(el=>+el.dataset.tile),inspected:()=>handTiles.filter(el=>el.classSet.has('inspect-color')).map(el=>+el.dataset.tile),tapTitle:()=>listeners.get('click')?.({target:title}),storage,get,run:expression=>vm.runInContext(expression,context),fireTimer(ms){const j=timers.findLastIndex(t=>t.ms===ms);assert.ok(j>=0,'missing timer '+ms);timers.splice(j,1)[0].fn()},send:(g,elapsed=g.phase==='result'?8000:0)=>socket.onmessage({data:JSON.stringify({type:'room',room:{code:'ABCD2345',phase:'bodojan',hostId:'p0',members:g.players.filter(p=>!p.cpu).map(p=>({id:p.id,name:p.name,connected:true})),bodojan:bodojanView(g,id,g.phaseStart+elapsed)}})}),sent:()=>socket.sent};
  }
  // The first-touch splash is one action, opens the actual home in place,
  // and only entry / edition switches request a title voice.
@@ -263,9 +266,12 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  assert.equal(entry.run('window.bodojanBGMState().entry'),false);
  const titleVoices=()=>entry.audioLog.filter(x=>x[0]==='voice').map(x=>x[1]);
  assert.deepEqual(titleVoices(),['title-blacklist']);
- entry.tapTitle();assert.deepEqual(titleVoices(),['title-blacklist']);
- entry.tapTitle();assert.equal(entry.run('gameTitle()'),'ボド雀');
- entry.tapTitle();entry.tapTitle();assert.match(entry.run('location.href'),/^\.\/plus\/\?v=\d+$/);
+ assert.match(entry.get('seriesHub').innerHTML,/data-series-choice="classic"/);
+ assert.match(entry.get('seriesHub').innerHTML,/data-series-choice="blacklist"/);
+ assert.match(entry.get('seriesHub').innerHTML,/data-series-choice="plus"/);
+ entry.tapTitle();entry.tapTitle();assert.equal(entry.run('gameTitle()'),'ブラックリスト雀');assert.deepEqual(titleVoices(),['title-blacklist']);
+ entry.run("chooseSeriesHome('classic')");assert.equal(entry.run('gameTitle()'),'ボド雀');
+ entry.run("showSeriesHub();chooseSeriesHome('plus')");assert.match(entry.run('location.href'),/^\.\/plus\/\?v=\d+&hubSetup=1$/);
  assert.ok(entry.storage.has('bodojan.titleCycleDraft'));
  assert.deepEqual(titleVoices(),['title-blacklist','title-classic']);
  const returned=browser('local',false,'?from=plus&v=095');
@@ -533,9 +539,12 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  assert.ok(act(g,0,'settings',{settings:{length:1,multi:true,limit:15,furiten:true}}));
  for(const b of browsers){b.send(g);assert.match(b.get('panel').innerHTML,/value="1" selected>あり/)}
 
- // Selecting the hidden edition is local and changes no game commands.
- browsers[1].tapTitle();assert.equal(browsers[1].run('gameTitle()'),'ブラックリスト雀');
- browsers[1].tapTitle();
+ // Title tapping is no longer a navigation gesture; the selected home edition
+ // is persisted before entering a room and presentation sends no game command.
+ browsers[1].tapTitle();browsers[1].tapTitle();
+ assert.equal(browsers[1].run('gameTitle()'),'ブラックリスト雀');
+ assert.equal(browsers[1].sent().length,0);
+ browsers[1]=browser('p1',true,'?online=1&room=ABCD2345','classic');browsers[1].send(g);
  assert.equal(browsers[1].storage.get('bodojan.displayEdition'),'classic');
  assert.equal(browsers[1].run('gameTitle()'),'ボド雀');
  assert.equal(browsers[1].run('displayName(0)'),'雄大');
@@ -543,10 +552,6 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  assert.equal(browsers[1].run('roleDescription(2,roles[2])'),'雄大3枚＋けんすけ3枚＋トミー3枚。');
  assert.equal(browsers[0].run('gameTitle()'),'ブラックリスト雀');
  assert.equal(browsers[1].sent().length,0);
- browsers[1].tapTitle();browsers[1].tapTitle();
- assert.equal(browsers[1].run('gameTitle()'),'ブラックリスト雀');
- assert.equal(browsers[1].storage.has('bodojan.displayEdition'),false);
- browsers[1].tapTitle();browsers[1].tapTitle();
  act(g,0,'begin');g.turn=g.dealer=2;
  // Give the owner an ordinary non-winning hand so the simulated double tap can discard.
  g.players[2].h=[0,1,2,3,4,5,6,7,8];for(let i of [0,1,3])g.players[i].h=[0,0,1,1,2,2,9,10];
