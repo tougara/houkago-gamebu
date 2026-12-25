@@ -2000,16 +2000,18 @@ const CV_PREVIEW_LINES=Object.freeze([
 let cvPreviewIndex=0,cvPreviewBusy=false,cvPreviewEpoch=0,cvPreviewTimer=null;
 function clearCVPreview(){cvPreviewEpoch++;cvPreviewBusy=false;clearTimeout(cvPreviewTimer);cvPreviewTimer=null}
 function juriVoiceAvailable(id){return (window.BodojanJuriVoiceIds||['pon','kan','chi']).includes(id)}
-function cvPreviewLines(){const lines=rawCVPreviewLines().filter(([id])=>window.BodojanAchievements?.voiceAllowed(id,cv)!==false);return lines.length?lines:[['title-classic','ボド雀']]}
-function rawCVPreviewLines(){if(cv==='juri'||cv==='momo')return [...CV_PREVIEW_LINES.slice(0,3),['pon','ポン'],['kan','カン'],['chi','チー'],['title-plus','ボド雀＋'],...CV_PREVIEW_LINES.slice(3)].filter(([id])=>cv!=='juri'||juriVoiceAvailable(id));return CV_PREVIEW_LINES.filter(([id])=>id!=='first-place-high')}
+let previewCV=null;
+function previewCVId(){return previewCV||cv}
+function cvPreviewLines(){const v=previewCVId();return [...CV_PREVIEW_LINES.slice(0,3),['pon','ポン'],['kan','カン'],['chi','チー'],['title-plus','ボド雀＋'],...CV_PREVIEW_LINES.slice(3)].filter(([id])=>(v!=='juri'||juriVoiceAvailable(id))&&(id!=='first-place-high'||v==='momo'||v==='juri')&&window.BodojanAchievements?.voiceAllowed(id,v)!==false)}
+function selectPreviewCV(v){previewCV=v;clearCVPreview();cvPreviewIndex=0;window.BodojanSE?.stopVoice();if(window.BodojanAchievementUI?.can('cv:'+v)!==false)setCV(v);refreshCVPreviewButtons()}
 function cvPreviewEnabled(){return sound&&audioPrefs.master>0&&audioPrefs.voice>0}
 function cvPreviewLabel(){
- const name=CV_CHOICES.find(([id])=>id===cv)?.[1]||'CV';
+ const name=CV_CHOICES.find(([id])=>id===previewCVId())?.[1]||'CV';
  const lines=cvPreviewLines();
  return name+'：'+lines[cvPreviewIndex%lines.length][1]+(cvPreviewBusy?'を再生中':'を試聴');
 }
 function cvPickerMarkup(id){
- return '<div class="cv-picker"><select id="'+id+'" aria-label="CV変更" onchange="setCV(this.value)">'+CV_CHOICES.map(([v,n])=>(window.BodojanAchievementUI?.option(v,n,'cv:'+v,cv)||'<option value="'+v+'" '+(cv===v?'selected':'')+'>'+n+'</option>')).join('')+'</select><button type="button" class="cv-preview" data-cv-preview aria-label="'+cvPreviewLabel()+'" title="'+cvPreviewLabel()+'" onclick="previewNextCV()" '+(cvPreviewEnabled()?'':'disabled')+'><span aria-hidden="true">♪</span></button></div>';
+ return '<div class="cv-picker"><select id="'+id+'" aria-label="CV変更" onchange="selectPreviewCV(this.value)">'+CV_CHOICES.map(([v,n])=>(window.BodojanAchievementUI?.option(v,n,'cv:'+v,previewCVId()).replace('disabled ','')||'<option value="'+v+'" '+(cv===v?'selected':'')+'>'+n+'</option>')).join('')+'</select><button type="button" class="cv-preview" data-cv-preview aria-label="'+cvPreviewLabel()+'" title="'+cvPreviewLabel()+'" onclick="previewNextCV()" '+(cvPreviewEnabled()?'':'disabled')+'><span aria-hidden="true">♪</span></button></div>';
 }
 function refreshCVPreviewButtons(){
  document.querySelectorAll('[data-cv-preview]').forEach(b=>{
@@ -2022,13 +2024,13 @@ function playCVSample(id,onComplete=null){
  if(!cvPreviewEnabled())return false;
  const audio=window.BodojanSE;if(!audio)return false;
  audio.gesture();audio.stopVoice();
- const accepted=audio.playVoice(id,true,cv,onComplete);
+ const accepted=audio.playVoice(id,true,previewCVId(),onComplete);
  if(accepted)window.BodojanBGM?.duck(1800);
  return accepted;
 }
 function previewNextCV(){
  if(!cvPreviewEnabled()||cvPreviewBusy)return;
- const lines=cvPreviewLines(),idx=cvPreviewIndex%lines.length,id=lines[idx][0],epoch=++cvPreviewEpoch,bank=window.BodojanSE?.getCVBank?.(cv);
+ const lines=cvPreviewLines(),idx=cvPreviewIndex%lines.length,id=lines[idx][0],epoch=++cvPreviewEpoch,bank=window.BodojanSE?.getCVBank?.(previewCVId());
  for(const retryId of id==='kan'?['kan','kan2']:[id])if(bank?.failed?.has(retryId)){bank.failed.delete(retryId);bank.bytes?.delete(retryId);bank.decoded?.delete(retryId)}
  cvPreviewBusy=true;refreshCVPreviewButtons();
  const done=ok=>{if(epoch!==cvPreviewEpoch)return;clearCVPreview();if(ok)cvPreviewIndex=(idx+1)%lines.length;refreshCVPreviewButtons()};
@@ -2053,7 +2055,7 @@ window.bodojanBGMState=()=>({classic:classicEdition,phase:S?.phase??null,reach:!
 function saveAudioSettings(){try{localStorage.setItem('bodojan.audio',JSON.stringify({...audioPrefs,enabled:sound,bgmEnabled,cv}))}catch{}window.BodojanSE?.setLevels?.(audioPrefs);window.BodojanBGM?.setSettings(window.bodojanAudioSettings());refreshCVPreviewButtons()}
 function setCV(value){
  if(!CV_IDS.includes(value)||window.BodojanAchievementUI?.can('cv:'+value)===false){for(const id of ['homeCV','cvSelect','onlineCV'])if($(id))$(id).value=cv;return;}
- cv=value;clearCVPreview();cvPreviewIndex=0;
+ cv=value;previewCV=value;clearCVPreview();cvPreviewIndex=0;
  for(const id of ['homeCV','cvSelect','onlineCV'])if($(id))$(id).value=cv;
  saveAudioSettings();window.BodojanSE?.setCV?.(cv);
  // Selecting a CV plays its greeting, but the note's first tap still
