@@ -24,7 +24,7 @@ const pool=[
  ['theme:boardPattern:grid','卓の格子柄'],['theme:boardPattern:dots','卓のドット柄'],
  ['cv:kiho','CV きほ','jackpot'],['cv:ichika','CV いちか','jackpot'],
  ['plus-char:15','＋ きほ（キャラ・牌セット）','jackpot'],['plus-char:16','＋ いちか（キャラ・牌セット）','jackpot']
-,...['ichika','kiho','yudai','momo','juri'].flatMap((cv,i)=>{const name=['いちか','きほ','ゆ','もも','じゅり'][i];return [...(cv==='juri'?[]:[['voice:win:'+cv,name+' 勝利ボイスセット']]),['voice:call:'+cv,name+' ポン・カン・チーセット']]})
+,...['ichika','kiho','yudai','momo','juri'].flatMap((cv,i)=>{const name=['いちか','きほ','雄大','もも','じゅり'][i];return [...(cv==='juri'?[]:[['voice:win:'+cv,name+' 勝利ボイスセット']]),['voice:call:'+cv,name+' ポン・カン・チーセット']]})
 ].map(([key,label,rarity='normal'])=>({key,label,rarity:key.startsWith('voice:')?'hit':rarity,weight:rarity==='jackpot'?33:key.startsWith('voice:')?44:72}));
 const rewardKeys=new Set([...defs.map(d=>d[5]).filter(Boolean),...pool.map(x=>x.key)]);
 const pendingLegacy=new Set();
