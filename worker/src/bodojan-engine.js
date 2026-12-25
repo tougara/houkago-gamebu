@@ -170,7 +170,7 @@ function endRoundPlan({n,length,moves,honba,dealer,scores,pot},winnerSeats,tenpa
  return {repeat,dealer:repeat?dealer:(dealer+n-1)%n,moves:nextMoves,honba:repeat||draw?(honba??0)+1:0,finished:!!finishReason,finishReason,finalPot};
 }
 export {NAMES,roles,deck,cpuChoice,normalizeCpuDifficulty,secondaryRoleIds,DORA_TILES,doraCount,doraPayout,evaluate,waits,sortHand,isFuriten,ronWin,endRoundPlan,winPayments,winAmount,POINT_TABLE,START_POINTS,RIICHI_POINTS,initialPoints,reachCost};
-const SETUP_DEFAULT={length:1,multi:true,limit:15,furiten:false,cpuDifficulty:"normal"};
+const SETUP_DEFAULT={length:1,multi:true,limit:30,furiten:false,cpuDifficulty:"normal"};
 // Rooms started under v0.36 keep their original rule for the rest of the match.
 const furitenEnabled=g=>g.settings.furiten??(g.phase!=='setup');
 const RESERVE=20000, OPENING=4500, AUTO_TSUMOGIRI=850;
