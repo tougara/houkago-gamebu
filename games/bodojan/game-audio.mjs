@@ -11,7 +11,7 @@ const PLUS_PREVIEW_ONLY=Object.freeze(['kan','chi','kan2']);
 // after the same trusted Web Audio activation used for the original effects.
 export class VoiceBank {
  constructor(fetcher=url=>fetch(url),cv="ichika",lazy=false,series=false){
-  this.fetcher=fetcher;this.plusWarm=lazy;this.urls=new Map();this.bytes=new Map();this.decoded=new Map();this.failed=new Set();
+  this.cv=cv;this.fetcher=fetcher;this.plusWarm=lazy;this.urls=new Map();this.bytes=new Map();this.decoded=new Map();this.failed=new Set();
   for(const id of VOICE_IDS){
    if(cv==='juri'&&!JURI_VOICES.includes(id))continue;
    const names={"kiho":["対局開始きほ","リーチきほ","ロンきほ","ツモきほ","ブラックリスト雀きほ","ボド雀きほ","みんなに自慢しちゃおうきほ"],"yudai":["対局開始！ゆ","リーチゆ","ロンゆ","ツモゆ","ブラックリスト雀！ゆ","ボド雀ゆ","当然の結果だ…ゆ"]};
@@ -74,7 +74,7 @@ export class GameAudio {
   const bank=cv?this.getCVBank?.(cv)||this.voices:this.voices;
   // A delayed title decode must not cross the home-to-match boundary.
   // Explicit user previews remain available even during a match.
-  const allowed=()=>this.allowed(preview)&&(preview||!id?.startsWith?.('title-')||this.titleAllowed());
+  const allowed=()=>globalThis.BodojanAchievements?.voiceAllowed(id,cv||bank?.cv||'ichika')!==false&&this.allowed(preview)&&(preview||!id?.startsWith?.('title-')||this.titleAllowed());
   const asset=bank?.assetId?.(id)||id;
   if(![...VOICE_IDS,...PLUS_VOICE_IDS,...(preview?PLUS_PREVIEW_ONLY:[])].includes(id)||!bank||(bank.urls&&!bank.urls.has(asset))||bank.failed?.has(asset)||!allowed()||!this.levels.master||!this.levels.voice)return false;
   let completed=false;const finish=ok=>{if(!completed){completed=true;onComplete?.(ok)}};
