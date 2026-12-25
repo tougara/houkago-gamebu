@@ -24,10 +24,11 @@ const pool=[
  ['theme:boardPattern:grid','卓の格子柄'],['theme:boardPattern:dots','卓のドット柄'],
  ['cv:kiho','CV きほ','jackpot'],['cv:ichika','CV いちか','jackpot'],
  ['plus-char:15','＋ きほ（キャラ・牌セット）','jackpot'],['plus-char:16','＋ いちか（キャラ・牌セット）','jackpot']
+,...['ichika','kiho','yudai','momo','juri'].flatMap((cv,i)=>{const name=['いちか','きほ','ゆ','もも','じゅり'][i];return [...(cv==='juri'?[]:[['voice:win:'+cv,name+' 勝利ボイスセット']]),['voice:call:'+cv,name+' ポン・カン・チーセット']]})
 ].map(([key,label,rarity='normal'])=>({key,label,rarity,weight:rarity==='jackpot'?1:2}));
 const rewardKeys=new Set([...defs.map(d=>d[5]).filter(Boolean),...pool.map(x=>x.key)]);
 const pendingLegacy=new Set();
-const legacyAllowed=k=>rewardKeys.has(k)&&!k.startsWith('theme:')&&!['plus-char:15','plus-char:16','cv:kiho','cv:ichika'].includes(k);
+const legacyAllowed=k=>!k.startsWith('voice:')&&rewardKeys.has(k)&&!k.startsWith('theme:')&&!['plus-char:15','plus-char:16','cv:kiho','cv:ichika'].includes(k);
 const number=n=>Number.isSafeInteger(n)&&n>=0;
 function read(){
  try{const raw=global.localStorage.getItem(KEY);if(raw===null)return {state:fresh(),ok:true};const s=JSON.parse(raw);
@@ -66,5 +67,6 @@ async function drawGacha(){if(!global.navigator?.locks?.request)return null;let 
  s.tickets-=COST;const duplicate=isUnlocked(chosen.key);if(duplicate)s.medals+=10;else s.gacha.push(chosen.key);chosen={...chosen,duplicate,medals:duplicate?10:0};return true
  });return ok?chosen:null}
 function exchange(key){return synchronized(s=>{if(s.medals<100||!pool.some(x=>x.key===key)||isUnlocked(key))return false;s.medals-=100;s.gacha.push(key);return true})}
-global.BodojanAchievements=Object.freeze({KEY,list,isUnlocked,grantLegacy,recordMatch,newMatch,recordOnline,plusRoles,gachaInfo,drawGacha,exchange});
+function voiceAllowed(id,cv){const group=/^first-place/.test(id)?'win':['pon','kan','kan2','chi'].includes(id)?'call':null;return !group||isUnlocked('voice:'+group+':'+cv)}
+global.BodojanAchievements=Object.freeze({KEY,list,isUnlocked,grantLegacy,recordMatch,newMatch,recordOnline,plusRoles,gachaInfo,drawGacha,exchange,voiceAllowed});
 })(typeof window==='undefined'?globalThis:window);
