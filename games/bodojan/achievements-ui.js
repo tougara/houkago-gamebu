@@ -15,7 +15,7 @@
  const lockedText=key=>can(key)?'': ' 🔒';
  const lockAttr=key=>can(key)?'':' aria-disabled="true" data-achievement-lock="'+esc(key)+'" title="'+esc(condition(key))+'"';
  const lockMark=key=>can(key)?'':'<small class="achievement-lock-mark" aria-hidden="true">🔒 未解放</small>';
- const option=(value,label,key,current,allowCurrent=false)=>'<option value="'+esc(value)+'" '+(String(value)===String(current)?'selected ':'')+(!can(key)&&!(allowCurrent&&String(value)===String(current))?'disabled ':'')+'>'+esc(label+(can(key)?'': ' 🔒 解放待ち'))+'</option>';
+ const option=(value,label,key,current,allowCurrent=false)=>'<option value="'+esc(value)+'" '+(String(value)===String(current)?'selected ':'')+(!can(key)&&!(allowCurrent&&String(value)===String(current))?'disabled ':'')+'>'+esc(label+(key.startsWith('cv:')?(can(key)&&core().gachaInfo().pool.filter(x=>x.key.startsWith('voice:')&&x.key.endsWith(':'+key.slice(3))).every(x=>x.owned)?' 全解放':''):(can(key)?'':' 🔒 解放待ち')))+'</option>';
  function migrateLegacy(){
    const api=core();if(!api?.grantLegacy)return;
    try{
