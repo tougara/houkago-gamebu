@@ -611,8 +611,8 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  // The host can fill empty seats in the UI; guest sees choices but cannot edit.
  const mixed=fresh(2),hostBrowser=browser('p0'),guestBrowser=browser('p1');
  hostBrowser.send(mixed);guestBrowser.send(mixed);
- assert.match(hostBrowser.get('panel').innerHTML,/3人対戦（CPU 1人追加）/);
- assert.match(hostBrowser.get('panel').innerHTML,/4人対戦（CPU 2人追加）/);
+ assert.match(hostBrowser.get('panel').innerHTML,/3人（CPU1人）/);
+ assert.match(hostBrowser.get('panel').innerHTML,/4人（CPU2人）/);
  assert.match(guestBrowser.get('panel').innerHTML,/<select disabled[^>]*id="bodo-seats">/);
  for(const [name,value] of Object.entries({'bodo-seats':'4','bodo-length':'1','bodo-limit':'15','bodo-multi':'1','bodo-furiten':'0','bodo-cpu-difficulty':'hard'}))hostBrowser.get(name).value=value;
  hostBrowser.run('window.bodoSettings()');assert.equal(hostBrowser.sent().at(-1).settings.seats,4);assert.equal(hostBrowser.sent().at(-1).settings.cpuDifficulty,'hard');

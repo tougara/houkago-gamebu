@@ -22,3 +22,86 @@ button.primary,.entry-part button,.game-change button{min-height:47px;padding:9p
 }
 #nickname:focus,#code:focus{outline:3px solid #7ed4ff;outline-offset:2px}
 html{scroll-padding-bottom:25vh}
+
+/* The three Bodojan editions share a compact online lobby. Keep the direct
+   game entry focused on creating/joining a room, not the all-game catalogue. */
+body.bodojan-lobby{background:radial-gradient(ellipse at 50% 0,#204d58 0,#112f3c 42%,#101c2a 100%)}
+.bodojan-lobby .online-page{max-width:1060px;padding:8px 10px max(12px,env(safe-area-inset-bottom))}
+.bodojan-lobby .top-nav{gap:8px}
+.bodojan-lobby .top-nav a{padding:10px 13px;min-height:44px;display:flex;align-items:center}
+.bodojan-lobby .hero{display:grid;grid-template-columns:minmax(76px,106px) minmax(0,1fr);gap:1px 10px;text-align:left;padding:8px 4px 10px;align-content:center;align-items:center;text-shadow:none}
+.bodojan-lobby .hero .brand{width:100%;max-height:72px;grid-column:1;grid-row:1/4}
+.bodojan-lobby .hero .eyebrow{grid-column:2;line-height:1.25;margin:0;font-size:10px}
+.bodojan-lobby .hero h1{grid-column:2;font-size:clamp(18px,4vw,25px);line-height:1.2;margin:0}
+.bodojan-lobby .hero p:last-child{grid-column:2;font-size:11px;line-height:1.35}
+.bodojan-lobby .notice{padding:6px 10px;margin-bottom:7px;line-height:1.35}
+.bodojan-lobby .panel{padding:10px;border-radius:16px;border-color:#507984;background:linear-gradient(150deg,#173a49,#142b3b)}
+.bodojan-lobby .entry-profile{min-width:0}
+.bodojan-lobby .icons{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-bottom:10px}
+.bodojan-lobby .icon-option{width:100%;height:44px;min-width:0;font-size:24px}
+.bodojan-lobby .label-row{margin:9px 0 5px}
+.bodojan-lobby input,.bodojan-lobby select{min-height:44px;padding:7px 9px}
+.bodojan-lobby .entry-part{padding:9px;background:#102936;border-color:#3d6776}
+.bodojan-lobby .entry-part h2{font-size:14px;margin:0 0 7px;line-height:1.35}
+.bodojan-lobby .entry-part label{font-size:11px;margin-bottom:5px}
+.bodojan-lobby .entry-part button{min-height:44px;padding:7px 6px;margin-top:7px;font-size:13px}
+.bodojan-lobby #entry>.hint{display:none}
+.bodojan-lobby .room-controls,.bodojan-lobby .room-players{min-width:0}
+.bodojan-lobby .room-caption{margin:6px 0 0}
+.bodojan-lobby .room-code{font-size:clamp(32px,8vw,43px);line-height:1.15;margin:0 0 6px}
+.bodojan-lobby .room-commands button{min-height:44px;padding:5px}
+.bodojan-lobby .room-game{margin:8px 0;padding:7px 9px;gap:5px;background:#102936;border-color:#3d6776}
+.bodojan-lobby .room-game strong{font-size:14px;overflow-wrap:anywhere}
+.bodojan-lobby .room-game button{min-height:44px;flex-shrink:0}
+.bodojan-lobby .room-game small{margin-bottom:2px}
+.bodojan-lobby .member-head h2{font-size:15px}
+.bodojan-lobby .members{margin-top:6px;gap:4px}
+.bodojan-lobby .member{padding:5px 6px;gap:5px;min-height:45px;min-width:0;background:#1b3b4b;border-color:#3d6776}
+.bodojan-lobby .member-icon{font-size:21px}
+.bodojan-lobby .member strong{font-size:13px;line-height:1.3}
+.bodojan-lobby .member em{font-size:9px}
+.bodojan-lobby .member-status{white-space:nowrap;font-size:10px}
+.bodojan-lobby .member button{min-height:44px;padding:4px 5px;font-size:10px;flex-shrink:0;max-width:74px;white-space:normal}
+.bodojan-lobby .room-bottom{margin-top:9px;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.bodojan-lobby .room-bottom .primary{font-size:14px;min-height:44px;padding:6px}
+.bodojan-lobby .room-bottom:has(#start-secret[hidden]) #ready,.bodojan-lobby .room-bottom .hint,.bodojan-lobby .room-bottom .leave{grid-column:1/-1}
+.bodojan-lobby .room-bottom .hint{font-size:11px;line-height:1.4}
+.bodojan-lobby .room-bottom .leave{font-size:12px}
+@media(min-width:360px){
+ .bodojan-lobby .split{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+}
+@media(min-width:560px){
+ .bodojan-lobby #entry{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:10px}
+ .bodojan-lobby #entry .split{grid-template-columns:1fr}
+ .bodojan-lobby #room-panel{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:12px}
+ .bodojan-lobby .room-players{align-self:start}
+}
+@media(min-width:780px){
+ .bodojan-lobby #entry .split{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .bodojan-lobby .members{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .bodojan-lobby .room-players:has(.member:nth-child(5)) .members{grid-template-columns:1fr}
+}
+@media(orientation:landscape) and (min-width:560px) and (max-height:550px){
+ .bodojan-lobby .online-page{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-content:start}
+ .bodojan-lobby .top-nav{grid-row:1;grid-column:2;align-items:center;justify-content:flex-end}
+ .bodojan-lobby .hero{grid-row:1;grid-column:1;grid-template-columns:minmax(65px,82px) minmax(0,1fr);padding:3px 0;gap:1px 6px}
+ .bodojan-lobby .hero .brand{max-height:50px}
+ .bodojan-lobby .hero h1{font-size:17px}
+ .bodojan-lobby .hero p:last-child{font-size:10px}
+ .bodojan-lobby .top-nav a{font-size:11px;padding:7px}
+ .bodojan-lobby #notice,.bodojan-lobby #entry,.bodojan-lobby #room-panel{grid-column:1/-1}
+ .bodojan-lobby #notice{margin:0}
+}
+
+@media(min-width:600px) and (max-width:779px){
+ .bodojan-lobby #entry .split{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .bodojan-lobby #entry .split select{font-size:14px;padding-inline:5px}
+}
+@media(min-width:360px) and (min-height:700px){
+ .bodojan-lobby .icon-option{height:48px;font-size:25px}
+}
+@media(orientation:landscape) and (min-width:560px) and (max-height:550px){
+ .bodojan-lobby .online-page{padding-block:5px;gap:3px}
+ .bodojan-lobby .notice{padding-block:4px}
+ .bodojan-lobby .panel{padding-block:6px}
+}

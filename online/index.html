@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#111d38"><title>オンラインルーム | 放課後ゲーム部</title><link rel="stylesheet" href="./lobby.css?v=20261016-ime1"><link rel="stylesheet" href="../games/sabotage/settings.css?v=20261025-sabroles1"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#111d38"><title>オンラインルーム | 放課後ゲーム部</title><link rel="stylesheet" href="./lobby.css?v=20261226-bodo-ui1"><link rel="stylesheet" href="../games/sabotage/settings.css?v=20261025-sabroles1"></head>
 <body>
 <main class="online-page">
  <nav class="top-nav"><a href="../games/">← ゲームをえらぶ</a><a href="../">トップへ</a></nav>
@@ -9,8 +9,8 @@
    <p>招待コードで集まるオンラインルーム。会員登録はいらないよ。</p></header>
  <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
  <section id="entry" class="panel" aria-label="部屋への入室">
-  <label for="nickname">表示する名前（16文字まで）</label><input id="nickname" type="text" inputmode="text" enterkeyhint="done" maxlength="16" autocomplete="nickname" placeholder="名前を入力">
-  <div class="label-row">アイコンを選ぶ</div><div id="icons" class="icons" role="group" aria-label="アイコン"></div>
+  <div class="entry-profile"><label for="nickname">表示する名前（16文字まで）</label><input id="nickname" type="text" inputmode="text" enterkeyhint="done" maxlength="16" autocomplete="nickname" placeholder="名前を入力">
+  <div class="label-row">アイコンを選ぶ</div><div id="icons" class="icons" role="group" aria-label="アイコン"></div></div>
   <div class="split">
    <div class="entry-part"><h2>新しい部屋をつくる</h2><label for="game">遊びたいゲーム</label>
     <select id="game">
@@ -22,7 +22,7 @@
      <option value="nise-transfer-student">ニセ転校生を探せ！</option>
      <option value="word-wolf">ことばのオオカミ</option>
      <option value="sabotage">サボタージュ</option>
-     <option value="bodojan">ブラックリスト雀（2〜4人）</option><option value="bodojan-plus">ボド雀＋（2〜4人）</option>
+     <option value="bodojan" aria-label="ボド雀／ブラックリスト雀（2〜4人）">ボド雀／BL雀</option><option value="bodojan-plus">ボド雀＋</option>
      <option value="shusse-race">副長を目指せ！（オンライン試作・2〜6人）</option>
     </select><button id="create" type="button" class="primary">部屋をつくる</button></div>
    <div class="entry-part"><h2>友達の部屋に参加する</h2><label for="code">4桁の招待コード</label>
@@ -35,7 +35,7 @@
   <p class="hint" style="padding:12px 14px;border-radius:12px;background:#e7f2ff;border:1px solid #9bbce3"><a href="./preview/" style="font-weight:950;text-decoration:underline;font-size:16px">オンライン画面を1人でテストプレイする →</a><br>オンライン対応8作品の画面を、部屋作成・通信なしで確認できるよ。</p>
  </section>
  <section id="room-panel" class="panel" aria-label="オンラインルーム" hidden>
-  <div class="room-head"><span id="connection" class="online-status">接続中…</span><span class="room-expiry">部屋の期限：作成から2時間</span></div>
+  <div class="room-controls"><div class="room-head"><span id="connection" class="online-status">接続中…</span><span class="room-expiry">部屋の期限：作成から2時間</span></div>
   <p class="room-caption">招待コード</p><div id="room-code" class="room-code">----</div>
   <div class="room-commands"><button id="copy" type="button">招待URLをコピー</button><button id="share" type="button">友達に共有</button></div>
   <div class="room-game"><div><small>選択中のゲーム</small><strong id="game-name">みんなはどっち？</strong></div>
@@ -43,16 +43,16 @@
   <div id="game-change" class="game-change" hidden><label for="game-in-room">ゲームを選び直す（準備完了は解除されるよ）</label><select id="game-in-room"></select>
    <button type="button" id="apply-game">変更する</button></div>
   <div id="sabotage-settings" class="sab-lobby-settings" hidden></div>
-  <div class="member-head"><h2>参加メンバー</h2><span id="member-count">0 / 10人</span></div>
+  </div><div class="room-players"><div class="member-head"><h2>参加メンバー</h2><span id="member-count">0 / 10人</span></div>
   <div id="members" class="members"></div>
   <div class="room-bottom">
    <button id="ready" type="button" class="primary" disabled>準備完了にする</button>
    <button id="start-secret" type="button" class="primary" hidden disabled>みんなはどっち？ の画面へ進む</button>
    <p id="waiting" class="hint">全員準備OKになったらホストがゲーム画面に進めるよ。</p>
-   <button id="leave" type="button" class="leave">部屋から退出</button></div>
+   <button id="leave" type="button" class="leave">部屋から退出</button></div></div>
  </section>
 </main>
 <script src="../player-registry.js?v=20261024-sabtitle1"></script><script src="./config.js"></script>
 <script src="./shared-ui.js?v=20261018-shared2"></script>
-<script type="module" src="./lobby.js?v=125"></script>
+<script type="module" src="./lobby.js?v=126"></script>
 </body></html>
