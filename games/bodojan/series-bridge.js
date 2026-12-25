@@ -42,17 +42,17 @@ function install({restore,ownTitle}){
   if(announce)speak(ownTitle);
   if(useHistory&&root.location.hash==='#series'){try{root.history.back()}catch{}}
  }
- root.returnFromSeries=(w,title)=>{if(frame?.contentWindow!==w)return false;close(true,!title);if(title)root.bodojanSelectFromBridge?.(title);return true};
+ root.returnFromSeries=w=>{if(frame?.contentWindow!==w)return false;close();return true};
  root.addEventListener('popstate',()=>{if(frame&&root.location.hash!=='#series')close(false,false)});
  if(!parentHost&&root.location.hash==='#series')root.history.replaceState(null,'',root.location.pathname+root.location.search);
  return {
   hosted:!!parentHost,
   open(url,title){
-   if(parentHost)return !!parentHost.returnFromSeries?.(root,title);
+   if(parentHost)return !!parentHost.returnFromSeries?.(root);
    if(frame||!root.BodojanSE||!root.BodojanBGM)return false;
    const u=new URL(url,root.location.href);if(u.origin!==root.location.origin)return false;
    u.searchParams.set('seriesHosted','1');
-   const f=root.document.createElement('iframe');f.title=title==='title-plus'?'ボド雀＋':title==='title-classic'?'ボド雀':'ブラックリスト雀';f.id='bodojan-series-frame';f.allow='autoplay';
+   const f=root.document.createElement('iframe');f.title=title==='title-plus'?'ボド雀＋':'ブラックリスト雀';f.id='bodojan-series-frame';f.allow='autoplay';
    f.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;z-index:8000;background:'+(title==='title-plus'?'#edf8fa':'#10221e');
    target=title;frame=f;child=null;f.src=u.href;
    // The source game is not running: only the title screen exists underneath.

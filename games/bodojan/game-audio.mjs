@@ -11,7 +11,7 @@ const PLUS_PREVIEW_ONLY=Object.freeze(['kan','chi','kan2']);
 // after the same trusted Web Audio activation used for the original effects.
 export class VoiceBank {
  constructor(fetcher=url=>fetch(url),cv="ichika",lazy=false,series=false){
-  this.cv=cv;this.fetcher=fetcher;this.plusWarm=lazy;this.urls=new Map();this.bytes=new Map();this.decoded=new Map();this.failed=new Set();
+  this.fetcher=fetcher;this.plusWarm=lazy;this.urls=new Map();this.bytes=new Map();this.decoded=new Map();this.failed=new Set();
   for(const id of VOICE_IDS){
    if(cv==='juri'&&!JURI_VOICES.includes(id))continue;
    const names={"kiho":["対局開始きほ","リーチきほ","ロンきほ","ツモきほ","ブラックリスト雀きほ","ボド雀きほ","みんなに自慢しちゃおうきほ"],"yudai":["対局開始！ゆ","リーチゆ","ロンゆ","ツモゆ","ブラックリスト雀！ゆ","ボド雀ゆ","当然の結果だ…ゆ"]};
@@ -33,12 +33,12 @@ export class VoiceBank {
  assetId(id,rng=Math.random){if(id!=='kan'||!this.urls.has('kan2'))return id;const a=['kan','kan2'].filter(x=>!this.failed.has(x));return a.length?a[Math.min(a.length-1,Math.floor(rng()*a.length))]:id}
  prefetch(id){
   if(!this.urls.has(id))return Promise.resolve(null);
-  if(!this.bytes.has(id))this.bytes.set(id,Promise.resolve().then(()=>this.fetcher(this.urls.get(id))).then(r=>{if(!r.ok)throw Error('Voice unavailable');return r.arrayBuffer()}).catch(()=>{this.bytes.delete(id);return null}));
+  if(!this.bytes.has(id))this.bytes.set(id,Promise.resolve().then(()=>this.fetcher(this.urls.get(id))).then(r=>{if(!r.ok)throw Error('Voice unavailable');return r.arrayBuffer()}).catch(()=>{this.failed.add(id);return null}));
   return this.bytes.get(id);
  }
  load(id,context){
   if(!this.urls.has(id))return Promise.resolve(null);
-  if(!this.decoded.has(id))this.decoded.set(id,this.prefetch(id).then(bytes=>bytes?context.decodeAudioData(bytes.slice(0)):null).catch(()=>null).then(buffer=>{if(!buffer){this.decoded.delete(id);this.bytes.delete(id)}return buffer}));
+  if(!this.decoded.has(id))this.decoded.set(id,this.prefetch(id).then(bytes=>bytes?context.decodeAudioData(bytes.slice(0)):null).catch(()=>{this.failed.add(id);return null}));
   return this.decoded.get(id);
  }
  warm(context){for(const id of this.urls.keys())if(!PLUS_PREVIEW_ONLY.includes(id)&&(this.plusWarm||!PLUS_VOICE_IDS.includes(id)))this.load(id,context)}
@@ -74,11 +74,11 @@ export class GameAudio {
   const bank=cv?this.getCVBank?.(cv)||this.voices:this.voices;
   // A delayed title decode must not cross the home-to-match boundary.
   // Explicit user previews remain available even during a match.
-  const allowed=()=>globalThis.BodojanAchievements?.voiceAllowed(id,cv||bank?.cv||'ichika')!==false&&this.allowed(preview)&&(preview||!id?.startsWith?.('title-')||this.titleAllowed());
+  const allowed=()=>this.allowed(preview)&&(preview||!id?.startsWith?.('title-')||this.titleAllowed());
   const asset=bank?.assetId?.(id)||id;
   if(![...VOICE_IDS,...PLUS_VOICE_IDS,...(preview?PLUS_PREVIEW_ONLY:[])].includes(id)||!bank||(bank.urls&&!bank.urls.has(asset))||bank.failed?.has(asset)||!allowed()||!this.levels.master||!this.levels.voice)return false;
   let completed=false;const finish=ok=>{if(!completed){completed=true;onComplete?.(ok)}};
-  const at=this.now(),maxAge=preview?5000:id.startsWith('title-')?3000:id==='start'?4000:2000;this.stopVoice();const token=this.voiceToken,generation=this.generation;
+  const at=this.now(),maxAge=preview?5000:id.startsWith('title-')?3000:id==='start'?2500:500;this.stopVoice();const token=this.voiceToken,generation=this.generation;
   const valid=()=>token===this.voiceToken&&generation===this.generation&&allowed()&&this.levels.master&&this.levels.voice&&this.ready()&&this.now()-at<=maxAge;
   const run=async()=>{
    if(!valid()){finish(false);return}
@@ -92,7 +92,7 @@ export class GameAudio {
    }catch{finish(false)/* A failed recording has no effect on play. */}
   };
   if(this.ready()){void run();return true}
-  if(this.unlocking&&at-this.gestureAt<((id==='start'||id.startsWith('title-'))?4000:2000)){this.unlocking.then(run);return true}
+  if(this.unlocking&&at-this.gestureAt<((id==='start'||id.startsWith('title-'))?2500:350)){this.unlocking.then(run);return true}
   return false;
  }
  play(id,dealStep=null,preview=false,voice=null,cv=null){
