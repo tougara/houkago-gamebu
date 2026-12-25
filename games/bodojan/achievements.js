@@ -1,7 +1,7 @@
 /* Local progress shared by all three Bodojan editions. No accounts/network writes. */
 (function(global){
 'use strict';
-const KEY='bodojan.achievements.v1',fresh=()=>({version:1,tickets:0,medals:0,gacha:[],matches:0,wins:0,firsts:0,pons:0,roles:[],recorded:[],legacy:[]});
+const KEY='bodojan.achievements.v1',fresh=()=>({version:1,tickets:3,medals:0,gacha:[],matches:0,wins:0,firsts:0,pons:0,roles:[],recorded:[],legacy:[]});
 const defs=[
  ['first-match','はじめの一局','初めて対局を完走','matches',1],
  ['three-match','対局の仲間','対局を3回完走','matches',3],
@@ -67,6 +67,8 @@ async function drawGacha(){if(!global.navigator?.locks?.request)return null;let 
  s.tickets-=COST;const duplicate=isUnlocked(chosen.key);if(duplicate)s.medals+=10;else s.gacha.push(chosen.key);chosen={...chosen,duplicate,medals:duplicate?10:0};return true
  });return ok?chosen:null}
 function exchange(key){return synchronized(s=>{if(s.medals<100||!pool.some(x=>x.key===key)||isUnlocked(key))return false;s.medals-=100;s.gacha.push(key);return true})}
+function claimDaily(){const day=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Tokyo'});return synchronized(s=>{if(typeof s.lastLoginDay==='string'&&s.lastLoginDay>=day)return false;s.lastLoginDay=day;s.tickets++;return true})}
 function voiceAllowed(id,cv){const group=/^first-place/.test(id)?'win':['pon','kan','kan2','chi'].includes(id)?'call':null;return !group||isUnlocked('voice:'+group+':'+cv)}
-global.BodojanAchievements=Object.freeze({KEY,list,isUnlocked,grantLegacy,recordMatch,newMatch,recordOnline,plusRoles,gachaInfo,drawGacha,exchange,voiceAllowed});
+global.BodojanAchievements=Object.freeze({KEY,list,isUnlocked,grantLegacy,recordMatch,newMatch,recordOnline,plusRoles,gachaInfo,drawGacha,exchange,voiceAllowed,claimDaily});
+if(typeof window!=='undefined'){void claimDaily();window.addEventListener('pageshow',()=>void claimDaily());document.addEventListener('visibilitychange',()=>{if(!document.hidden)void claimDaily()});}
 })(typeof window==='undefined'?globalThis:window);
