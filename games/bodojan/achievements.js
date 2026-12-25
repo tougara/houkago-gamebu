@@ -27,7 +27,7 @@ const pool=[
 ].map(([key,label,rarity='normal'])=>({key,label,rarity,weight:rarity==='jackpot'?1:2}));
 const rewardKeys=new Set([...defs.map(d=>d[5]).filter(Boolean),...pool.map(x=>x.key)]);
 const pendingLegacy=new Set();
-const legacyAllowed=k=>rewardKeys.has(k)&&!k.startsWith('theme:');
+const legacyAllowed=k=>rewardKeys.has(k)&&!k.startsWith('theme:')&&!['plus-char:15','plus-char:16','cv:kiho','cv:ichika'].includes(k);
 const number=n=>Number.isSafeInteger(n)&&n>=0;
 function read(){
  try{const raw=global.localStorage.getItem(KEY);if(raw===null)return {state:fresh(),ok:true};const s=JSON.parse(raw);
