@@ -305,7 +305,7 @@ h1{color:#125367;letter-spacing:.025em}
  .dialog .char-grid{grid-template-columns:repeat(8,minmax(0,1fr))}
 }
 @media(orientation:landscape) and (max-width:650px){#setup .char-label{white-space:normal;line-height:1.1;min-height:2.2em;overflow-wrap:anywhere;overflow:visible;text-overflow:clip}}
-</style><link rel="stylesheet" href="./reference.css?v=081"><link rel="stylesheet" href="../settings-ui.css?v=3"><script src="../cv-juri.js?v=2"></script><script src="../achievements.js?v=4"></script><link rel="stylesheet" href="../achievements-ui.css?v=5"><link rel="stylesheet" href="../series-home.css?v=2"><script src="../series-home.js?v=1"></script></head>
+</style><link rel="stylesheet" href="./reference.css?v=081"><link rel="stylesheet" href="../settings-ui.css?v=3"><script src="../cv-juri.js?v=2"></script><script src="../achievements.js?v=6"></script><link rel="stylesheet" href="../achievements-ui.css?v=5"><link rel="stylesheet" href="../series-home.css?v=2"><script src="../series-home.js?v=1"></script></head>
 <body><main id="app"><header><div><h1>ボド雀＋ <small>試作 v0.81</small></h1><div class="round">7キャラ・8枚和了</div></div><nav><button id="audio-settings">音量</button><button id="help">遊び方</button></nav></header><div id="seriesHub" hidden></div><section id="home" class="screen plus-home"><div class="plus-home-title"><button id="series-return" class="series-return">‹ ゲーム選択</button><h1><span data-game-title>ボド雀＋</span></h1><p>7キャラ・8枚和了 ・ v0.81</p></div>
 <div class="plus-home-player"><button id="own-avatar" class="plus-player-button"></button><div id="home-cv"></div></div>
 <div id="cpu-roster" class="plus-roster"></div>
@@ -317,7 +317,7 @@ h1{color:#125367;letter-spacing:.025em}
 <section id="setup" class="screen" hidden><h2>使う牌キャラクターを選ぼう</h2><p class="intro">自動では対戦メンバーとの重複をできるだけ避けます。手動では重複OK。同じ背景色の牌は選べません。</p>
 <div id="slots" class="slots"></div><div class="choice-label"><strong id="choice-label">キャラクターを選ぶ</strong><button id="random">自動ランダム</button></div><div class="char-grid" id="chars"></div>
 <div class="intro">全100枚・配牌7枚＋ツモ1枚</div><button id="start" class="gold start">設定を完了</button></section>
-</main><div id="overlay" class="overlay" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" id="dialog"></div></div><script src="../series-bridge.js?v=3"></script><script>window.bodojanAudioProfile="plus";</script><script src="../achievements-ui.js?v=5"></script><script src="./audio.js?v=081"></script><script src="./art.js?v=081"></script><script src="./selection.js?v=081"></script><script src="./reference.js?v=081"></script><script>
+</main><div id="overlay" class="overlay" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" id="dialog"></div></div><script src="../series-bridge.js?v=3"></script><script>window.bodojanAudioProfile="plus";</script><script src="../achievements-ui.js?v=6"></script><script src="./audio.js?v=081"></script><script src="./art.js?v=081"></script><script src="./selection.js?v=081"></script><script src="./reference.js?v=081"></script><script>
 'use strict';
 const $=id=>document.getElementById(id), symbols=['1〜7','一〜七','①〜⑦','字牌 A','字牌 B','字牌 C','字牌 D'];
 let picks=[0,1,3,2,4,5,6],activeSlot=0,pickMode=PlusSelection.readMode();
