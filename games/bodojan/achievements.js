@@ -25,7 +25,7 @@ const pool=[
  ['cv:kiho','CV きほ','jackpot'],['cv:ichika','CV いちか','jackpot'],
  ['plus-char:15','＋ きほ（キャラ・牌セット）','jackpot'],['plus-char:16','＋ いちか（キャラ・牌セット）','jackpot']
 ,...['ichika','kiho','yudai','momo','juri'].flatMap((cv,i)=>{const name=['いちか','きほ','ゆ','もも','じゅり'][i];return [...(cv==='juri'?[]:[['voice:win:'+cv,name+' 勝利ボイスセット']]),['voice:call:'+cv,name+' ポン・カン・チーセット']]})
-].map(([key,label,rarity='normal'])=>({key,label,rarity,weight:rarity==='jackpot'?1:2}));
+].map(([key,label,rarity='normal'])=>({key,label,rarity:key.startsWith('voice:')?'hit':rarity,weight:rarity==='jackpot'?1:2}));
 const rewardKeys=new Set([...defs.map(d=>d[5]).filter(Boolean),...pool.map(x=>x.key)]);
 const pendingLegacy=new Set();
 const legacyAllowed=k=>!k.startsWith('voice:')&&rewardKeys.has(k)&&!k.startsWith('theme:')&&!['plus-char:15','plus-char:16','cv:kiho','cv:ichika'].includes(k);
