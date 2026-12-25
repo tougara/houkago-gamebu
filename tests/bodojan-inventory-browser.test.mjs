@@ -1,0 +1,144 @@
+import {test,before,after} from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {resolve,sep,extname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {createRequire} from 'node:module';
+import {createBodojan,bodojanView,bodojanAction,advanceBodojan} from '../worker/src/bodojan-engine.js';
+import {createBodojanPlus,bodojanPlusView,bodojanPlusAction,advanceBodojanPlus} from '../worker/src/bodojan-plus-engine.js';
+const {chromium}=createRequire(import.meta.url)('playwright');
+const root=resolve(fileURLToPath(new URL('../',import.meta.url)));
+const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.webp':'image/webp','.mp3':'audio/mpeg'};
+let browser,server,base;
+before(async()=>{
+ server=createServer(async(req,res)=>{
+  const path=decodeURIComponent(new URL(req.url,'http://localhost').pathname);let file=resolve(root,'.'+path);
+  if(!file.startsWith(root+sep)){res.writeHead(403).end();return}if(path.endsWith('/'))file=resolve(file,'index.html');
+  try{const bytes=await readFile(file);res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream'}).end(bytes)}catch{if(!res.headersSent)res.writeHead(404);res.end()}
+ });
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+server.address().port+'/games/bodojan/';
+ browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.BODO_CHROMIUM_PATH?{executablePath:process.env.BODO_CHROMIUM_PATH}:{})});
+});
+after(async()=>{await browser?.close();if(server)await new Promise(r=>server.close(r))});
+const sizes=[[320,450],[390,660],[640,245],[844,390],[768,1024],[1366,768]];
+async function resize(p,[width,height]){await p.setViewportSize({width,height});await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))}
+async function visible(p,selector){
+ const l=p.locator(selector),b=await l.boundingBox();assert(b,selector);
+ assert(b.x>=-.5&&b.y>=-.5&&b.x+b.width<=p.viewportSize().width+.5&&b.y+b.height<=p.viewportSize().height+.5,JSON.stringify({selector,b,size:p.viewportSize()}));
+ assert(await l.evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}),selector+' obscured');
+}
+const catalogTile='.inventory-scroll [data-tile]';
+async function catalog(p,plus,mode='types',tileTypes=25){
+ const n=plus?tileTypes:15,total=plus?tileTypes*4:79;
+ await p.locator('.inventory-scroll').waitFor();
+ assert.equal(await p.locator(catalogTile).count(),mode==='types'?n:total);
+ assert.equal(await p.locator('[data-inventory-mode="'+mode+'"]').getAttribute('aria-pressed'),'true');
+ await visible(p,'[data-inventory-mode="types"]');await visible(p,'[data-inventory-mode="all"]');
+ const stats=await p.locator('.inventory-scroll').evaluate(el=>({overflow:el.scrollWidth-el.clientWidth,h:el.clientHeight,scroll:el.scrollHeight-el.clientHeight,doc:document.documentElement.scrollWidth-innerWidth}));
+ assert(stats.h>=40&&stats.overflow<=1&&stats.doc<=1,JSON.stringify(stats));
+ if(mode==='all'){
+  const counts=await p.locator(catalogTile).evaluateAll(els=>Object.fromEntries([...new Set(els.map(x=>x.dataset.tile))].map(t=>[t,els.filter(x=>x.dataset.tile===t).length])));
+  for(let t=0;t<n;t++)assert.equal(counts[t],plus?4:t<6?9:t===14?1:3);
+ }
+}
+const members=[{id:'p0',name:'あなた',connected:true},{id:'p1',name:'相手',connected:true}];
+async function onlinePage(plus,classic){
+ const ctx=await browser.newContext({viewport:{width:390,height:660}});
+ await ctx.addInitScript(({classic})=>{
+  sessionStorage.setItem('houkago-online-session-v1',JSON.stringify({code:'1234',id:'p0',token:'a'.repeat(64)}));
+  if(classic)sessionStorage.setItem('bodojan.displayEdition','classic');
+  class WS{static OPEN=1;constructor(){this.readyState=1;window.testSocket=this;setTimeout(()=>this.onopen?.(),0)}send(data){window.lastCommand=JSON.parse(data)}close(){}}
+  window.WebSocket=WS;
+ },{classic});
+ const p=await ctx.newPage();await p.goto(base+(plus?'plus/play.html':'')+'?online=1&room=1234');await p.waitForFunction(()=>!!window.testSocket?.onmessage);
+ return {ctx,p};
+}
+async function send(p,g,plus){await p.evaluate(m=>window.testSocket.onmessage({data:JSON.stringify(m)}),{type:'room',room:{code:'1234',gameId:plus?'bodojan-plus':'bodojan',phase:'bodojan',hostId:'p0',members,bodojan:(plus?bodojanPlusView:bodojanView)(g,'p0',Date.now())}})}
+test('all editions open a readable type catalog and switch to every physical tile from the home screen',async()=>{
+ for(const edition of ['blacklist','classic','plus']){
+  const plus=edition==='plus',ctx=await browser.newContext({viewport:{width:390,height:660}}),p=await ctx.newPage(),errors=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  if(edition==='classic')await ctx.addInitScript(()=>sessionStorage.setItem('bodojan.displayEdition','classic'));
+  try{
+   await p.goto(base+(plus?'plus/':''));
+   if(!plus)await p.evaluate(()=>{if($('titleGate'))enterTitle()});
+   for(const s of sizes){
+    await resize(p,s);await p.getByRole('button',{name:'牌一覧',exact:true}).click();await catalog(p,plus);
+    await p.locator('[data-inventory-mode="all"]').click();await catalog(p,plus,'all');
+    await p.locator(plus?'#dialog .pr-head button':'#panel .roles-head button').click();
+    assert(await p.getByRole('button',{name:'牌一覧',exact:true}).isVisible());
+   }
+   assert.deepEqual(errors,[]);
+  }finally{await ctx.close()}
+ }
+});
+test('online setup can view every tile without changing room settings; Plus catalog matches host draft',async()=>{
+ for(const edition of ['blacklist','classic','plus']){
+  const plus=edition==='plus',{ctx,p}=await onlinePage(plus,edition==='classic');
+  try{
+   const g=(plus?createBodojanPlus:createBodojan)(members,'p0',Date.now());await send(p,g,plus);
+   await p.waitForSelector(plus?'.plus-online-footer':'.online-lobby');
+   for(const s of [[320,450],[640,245],[844,390]]){
+    await resize(p,s);
+    const expected=plus?await p.locator('[data-plus-pick]').evaluateAll(es=>es.map(e=>+e.dataset.avatar)):null;
+    await p.getByRole('button',{name:'牌一覧',exact:true}).click();await catalog(p,plus);
+    if(plus){const got=await p.locator('.inventory-family-title').first().textContent();assert(got.includes(await p.evaluate(i=>NAMES[i],expected[0])))}
+    await p.locator('[data-inventory-mode="all"]').click();await catalog(p,plus,'all');
+    await p.locator(plus?'#panel .pr-head button':'#panel .roles-head button').click();
+    assert(await p.getByRole('button',{name:'牌一覧',exact:true}).isVisible());
+   }
+  }finally{await ctx.close()}
+ }
+});
+
+test('live CPU and online game settings open the catalog and return to the same settings, including the original rule link',async()=>{
+ for(const plus of [false,true])for(const online of [false,true]){
+  let ctx,p;
+  if(online){
+   ({ctx,p}=await onlinePage(plus,false));const g=(plus?createBodojanPlus:createBodojan)(members,'p0',Date.now());
+   const action=plus?bodojanPlusAction:bodojanAction,advance=plus?advanceBodojanPlus:advanceBodojan;
+   assert(action(g,'p0',{stamp:g.stamp,action:'begin'},Date.now()));assert(advance(g,g.deadline));
+   g.turn=1;g.phase='turn';g.phaseStart=Date.now();g.deadline=Date.now()+50000;await send(p,g,plus);
+   await p.waitForFunction(()=>typeof S!=='undefined'&&S?.phase==='turn')
+  }else{
+   ctx=await browser.newContext({viewport:{width:390,height:660}});p=await ctx.newPage();
+   await p.goto(base+(plus?'plus/play.html':'?layoutTest=dense&edition=classic'));
+   if(plus){await p.waitForFunction(()=>typeof S!=='undefined'&&S!==null);await p.evaluate(()=>{serial++;clearTimeout(restartTimer);stopClock();closeDialog();document.body.classList.remove('plus-booting');S.phase='turn';S.turn=1;render()})}
+   else await p.waitForFunction(()=>typeof S!=='undefined'&&S?.phase==='turn');
+  }
+  try{
+   await p.getByRole('button',{name:'設定',exact:true}).click();
+   await p.getByRole('button',{name:'牌一覧',exact:true}).click();await catalog(p,plus);
+   await p.locator('[data-inventory-mode="all"]').click();await catalog(p,plus,'all');
+   await p.locator(plus?'#panel .pr-head button':'#panel .roles-head button').click();
+   assert(await p.getByRole('button',{name:'牌一覧',exact:true}).isVisible());
+   await p.getByRole('button',{name:'ルール',exact:true}).click();
+   if(plus)await p.locator('[data-pr-tab="roles"]').click();else await p.locator('[data-rule-page="roles"]').click();
+   await p.getByRole('button',{name:'牌一覧・枚数を確認',exact:true}).click();await catalog(p,plus);
+   await p.locator(plus?'#panel .pr-head button':'#panel .roles-head button').click();
+   assert(await p.getByRole('button',{name:'牌一覧・枚数を確認',exact:true}).isVisible());
+  }finally{await ctx.close()}
+ }
+});
+test('Pon and skip have identical size, font and neutral styling offline and online',async()=>{
+ for(const online of [false,true]){
+  let p,ctx;
+  if(online){
+   ({ctx,p}=await onlinePage(true,false));const g=createBodojanPlus(members,'p0',Date.now());
+   assert(bodojanPlusAction(g,'p0',{stamp:g.stamp,action:'begin'},Date.now()));assert(advanceBodojanPlus(g,g.deadline));
+   g.turn=1;g.phase='pon';g.last={from:1,t:21,index:0};g.players[1].river=[{t:21,called:false,reach:false}];g.players[0].hand=[21,21,2,3,7,8,12];g.players[0].drawn=null;g.offers=[{i:0,answer:null,deadline:Date.now()+50000}];g.phaseStart=Date.now();g.deadline=g.offers[0].deadline;
+   await send(p,g,true);await p.waitForFunction(()=>typeof S!=='undefined'&&S?.pending?.kind==='pon');
+  }else{
+   ctx=await browser.newContext({viewport:{width:390,height:660}});p=await ctx.newPage();await p.goto(base+'plus/play.html');await p.waitForFunction(()=>typeof S!=='undefined'&&S!==null);
+   await p.evaluate(()=>{serial++;clearTimeout(restartTimer);stopClock();closeDialog();document.body.classList.remove('plus-booting');S.phase='decision';S.turn=1;S.last={from:1,t:21,item:{t:21,called:false}};S.players[0].hand=[21,21,2,3,7,8,12];S.players[0].melds=[];S.pending={kind:'pon',rons:[],pons:[0]};render()})
+  }
+  try{
+   await p.waitForSelector('#decision[data-mode="pon"] button',{timeout:10000});await p.waitForTimeout(300);
+   for(const s of sizes){await resize(p,s);
+    const r=await p.locator('#decision[data-mode="pon"] button').evaluateAll(es=>es.map(e=>{const b=e.getBoundingClientRect(),st=getComputedStyle(e);return {w:b.width,h:b.height,font:st.fontSize,bg:st.backgroundImage,color:st.color,border:st.borderColor}}));
+    assert.equal(r.length,2);assert(Math.abs(r[0].w-r[1].w)<1&&Math.abs(r[0].h-r[1].h)<1,JSON.stringify({s,r}));assert.equal(r[0].font,r[1].font);assert.equal(r[0].bg,r[1].bg);assert.equal(r[0].border,r[1].border);
+   }
+  }finally{await ctx.close()}
+ }
+});

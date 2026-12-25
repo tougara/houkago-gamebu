@@ -89,7 +89,10 @@ test('Plus reference tiles, roles and inventory match the authoritative rules',a
   assert(r.roleList(picks,tab).includes(name));
  }
  const inventory=r.inventory(picks);
- assert(inventory.includes('全25種類・100枚'));assert.equal((inventory.match(/data-tile=/g)||[]).length,37);
+ assert(inventory.includes('全25種類・100枚'));assert.equal((inventory.match(/data-tile=/g)||[]).length,25);
+ const full=r.inventory(picks,'all');assert.equal((full.match(/data-tile=/g)||[]).length,100);
+ for(let t=0;t<25;t++)assert.equal((full.match(new RegExp('data-tile="'+t+'"','g'))||[]).length,4);
+ const legacy=picks.slice(0,6);assert.match(r.inventory(legacy),/全24種類・96枚/);assert.equal((r.inventory(legacy,'all').match(/data-tile=/g)||[]).length,96);
  assert.equal((r.tile(21,picks).match(/pr-number/g)||[]).length,0);
  assert(r.tile(6,picks).includes('7'));
  for(const tab of ['play','roles','reach','points'])assert(r.rules(picks,tab).includes('role="tablist"'));

@@ -183,6 +183,11 @@ test('tile inventory shows every physical tile in its color row, with edition-sp
   assert.deepEqual([...rows[7][2].matchAll(/data-tile="(\d+)"/g)].map(t=>+t[1]),[9,9,9,11,11,11,10,10,10]);
   assert.deepEqual(copies.map((_,i)=>[...markup.matchAll(new RegExp('data-tile="'+i+'"','g'))].length),copies);
   assert.match(markup,edition?/classic14/:/public14/);
+  const overview=vm.runInContext("tileInventoryContent('types')",ctx);
+  assert.equal((overview.match(/data-tile=/g)||[]).length,15);
+  assert.equal((overview.match(/class="inventory-count">9枚/g)||[]).length,6);
+  assert.equal((overview.match(/class="inventory-count">3枚/g)||[]).length,8);
+  assert.equal((overview.match(/class="inventory-count">1枚/g)||[]).length,1);
  }
  assert.match(html,/\.inventory-grid\{display:grid;grid-template-columns:repeat\(9,minmax\(0,1fr\)\)/);
 });

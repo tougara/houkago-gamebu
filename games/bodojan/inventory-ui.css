@@ -1,0 +1,77 @@
+/* Shared visual tile inventory. All copies are illustrative: this never exposes
+   the wall, another player's hand, or any non-public game state. */
+#panel[data-view="tile-inventory"]{width:min(96vw,960px)}
+#panel[data-view="tile-inventory"] .inventory-scroll,.pr-screen.inventory-plus .inventory-scroll{
+ min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin
+}
+.inventory-mode-controls{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;flex:none
+}
+.inventory-mode-controls button{
+ min-width:0;min-height:36px;margin:0;padding:5px 8px;font-size:clamp(12px,3.5vmin,15px);font-weight:800
+}
+#panel[data-view="tile-inventory"] .inventory-mode-controls button[aria-pressed="true"]{
+ background:#85cdd0;color:#102e34;border-color:#c2ecef
+}
+.inventory-type-grid{
+ display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(3px,1vmin,8px);
+ align-items:start;min-width:0
+}
+.inventory-base-types{max-width:680px;margin:0 auto}
+.inventory-type-card{display:grid;gap:3px;min-width:0;justify-items:center;align-items:start;text-align:center}
+.inventory-type-card .inventory-tile,.inventory-type-card .pr-tile{
+ display:flex;width:min(100%,76px);max-width:76px;height:auto;aspect-ratio:.72;min-width:0
+}
+.inventory-type-card .pr-tile{display:block}
+.inventory-type-card .inventory-tile .name{
+ font-size:clamp(6px,calc(90cqw / var(--name-chars,4)),12px);line-height:1.15
+}
+.inventory-count{color:inherit;font-size:clamp(10px,3.1vmin,14px);font-weight:850;line-height:1.2;overflow-wrap:anywhere}
+.inventory-families{display:grid;gap:6px;min-width:0;align-items:start}
+.inventory-family{min-width:0;padding:6px;border:1px solid var(--pr-edge,#658782);border-radius:8px}
+.inventory-family-title{display:flex;justify-content:space-between;align-items:center;gap:4px;text-align:left;margin:0 0 5px;font-size:clamp(12px,3.6vmin,17px);line-height:1.25}
+.inventory-family-title span{min-width:0;overflow-wrap:anywhere}
+.inventory-family-title small{white-space:nowrap;font-size:.8em;opacity:.85}
+.inventory-number-types{grid-template-columns:repeat(7,minmax(0,1fr))}
+.inventory-honor-types{grid-template-columns:repeat(4,minmax(0,1fr))}
+.inventory-physical-grid{display:grid;min-width:0;gap:3px;align-items:start}
+.inventory-physical-numbers{grid-template-columns:repeat(7,minmax(0,1fr))}
+.inventory-physical-honors{grid-template-columns:repeat(4,minmax(0,1fr));max-width:300px}
+.inventory-physical-grid .pr-tile{width:100%;max-width:76px;justify-self:center}
+.inventory-honor-physical{display:grid;gap:5px}
+.inventory-honor-row{display:grid;grid-template-columns:minmax(0,65px) minmax(0,1fr);gap:5px;align-items:center}
+.inventory-honor-row strong{font-size:12px;overflow-wrap:anywhere}
+.inventory-base-all .inventory-group{margin:0}
+#panel .compact-links,#app .plus-home-links{grid-template-columns:repeat(5,minmax(0,1fr))}
+#panel .compact-links button,#app .plus-home-links button{white-space:nowrap;min-width:0;padding-inline:2px}
+#panel .game-settings .settings-reference{grid-template-columns:repeat(3,minmax(0,1fr))}
+#panel .online-lobby .home-actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+#panel .plus-online-footer{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(orientation:landscape){
+ #panel .plus-online-footer{grid-template-columns:repeat(7,minmax(0,1fr))}
+ .inventory-base-types{grid-template-columns:repeat(8,minmax(0,1fr));max-width:850px}
+ .inventory-families{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(orientation:landscape) and (max-height:340px){
+ .inventory-mode-controls button{min-height:30px;font-size:12px;padding:3px}
+ .inventory-type-card .inventory-tile,.inventory-type-card .pr-tile{max-width:46px}
+ .inventory-count{font-size:10px}
+ .inventory-family{padding:4px}
+ .inventory-family-title{font-size:11px;margin-bottom:3px}
+ #panel .plus-online-footer button{font-size:10px}
+}
+/* The choice to call Pon is strategic, not a recommended/default action.
+   Both options share the exact hit area and neutral, equally salient style. */
+#table-hud #decision[data-mode="pon"] .decision-buttons{
+ grid-template-columns:repeat(2,minmax(0,1fr))
+}
+#table-hud #decision[data-mode="pon"] .decision-buttons :is(.decision-main,.decision-skip){
+ height:100%;min-height:0;width:100%;font-size:clamp(13px,min(calc(var(--hud-h)*.52),4vw),30px);
+ background:linear-gradient(150deg,#328f9f,#20586b);border-color:#a6e3e9;color:#fff;text-shadow:0 2px 2px #15343c
+}
+@media(orientation:portrait) and (max-width:360px){
+ #table-hud #decision[data-mode="pon"] .decision-buttons :is(.decision-main,.decision-skip){font-size:clamp(11px,3.8vw,17px)}
+}
+@media(orientation:portrait) and (max-width:440px){
+ .inventory-honor-types .inventory-type-card .pr-tile{max-width:56px}
+}

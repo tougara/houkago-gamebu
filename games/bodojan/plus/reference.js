@@ -43,6 +43,17 @@ function roleParts(name){
 }
 function roleKey(name){const {key,suffix}=roleParts(name);return key+suffix}
 function roleLabel(name,compact=false){const {key,suffix,presentation}=roleParts(name);return (presentation?.[compact?1:0]||key)+suffix}
+// Presentation order only: feature the hand's shape before situational bonuses.
+const resultShapePriority=['スートイツ','イーペーコー','二色同刻','一色揃え','二色同順','トイトイ','ホンイツ','キャラ刻子','タンヤオ(中の数字)'];
+function resultRoles(rows){
+ const classified=rows.map((row,index)=>{
+  const {key}=roleParts(row[0]),shape=resultShapePriority.indexOf(key);
+  return {row,index,shape,group:shape>=0?0:key==='基本の和了'?2:key==='ドラ'||key==='裏ドラ'?3:1}
+ });
+ // More valuable hand roles first. Distinctive shapes break equal-point ties;
+ // the scoring rows themselves remain untouched, including the original amounts.
+ return classified.sort((a,b)=>a.group-b.group||(a.group<2?b.row[1]-a.row[1]:0)||(a.group===0?a.shape-b.shape:0)||a.index-b.index).map(x=>x.row);
+}
 function roleResultReading(name){const {presentation}=roleParts(name);return presentation?(presentation[0].slice(presentation[1].length)|| (roleKey(name)==='スートイツ'?'（四対子）':'')):roleReading(roleKey(name))}
 function roleNameMarkup(name){
  const {presentation}=roleParts(name),reading=presentation?.[2]||roleReading(roleKey(name));
@@ -102,7 +113,19 @@ function rules(picks,tab='play',settings={dealerBonus:true,honbaBonus:true},scor
  ].join('');
  return '<div class="pr-screen">'+head('ルール')+tabs('rules',ruleTabs,tab)+'<div class="pr-scroll" role="region" aria-label="説明・一覧" tabindex="0">'+content+'</div></div>'
 }
-function inventory(picks){return '<div class="pr-screen">'+head('牌一覧',"openPlusReference('rules','roles')")+'<p class="pr-lead">全'+(picks.length+18)+'種類・'+((picks.length+18)*4)+'枚（各4枚）</p><div class="pr-scroll" role="region" aria-label="説明・一覧" tabindex="0">'+picks.map((n,i)=>card(NAMES[n]+'・'+(i<3?['数字','漢数字','丸数字'][i]:'字牌 '+String.fromCharCode(65+i-3))+' <strong>'+(i<3?28:4)+'枚</strong>',flat(Array.from({length:i<3?7:4},(_,j)=>i<3?7*i+j:21+i-3),picks)+(i<3?'<p class="pr-note">1〜7 各4枚</p>':'<p class="pr-note">同じ字牌4枚</p>'))).join('')+'</div></div>'}
+function inventory(picks,mode='types'){
+ mode=mode==='all'?'all':'types';const types=picks.length+18,total=types*4;
+ const count=t=>'<div class="inventory-type-card">'+tile(t,picks)+'<b class="inventory-count">'+(t>=21?NAMES[picks[t-18]]+'　':'')+'4枚</b></div>';
+ const family=(title,qty,body)=>'<section class="inventory-family"><h3 class="inventory-family-title"><span>'+title+'</span><small>'+qty+'枚</small></h3>'+body+'</section>';
+ const controls='<div class="inventory-mode-controls" aria-label="表示方法">'+[['types','種類別'],['all','全'+total+'枚']].map(([id,label])=>'<button type="button" aria-pressed="'+(mode===id)+'" data-inventory-mode="'+id+'" onclick="openPlusReference(\'inventory\',\''+id+'\')">'+label+'</button>').join('')+'</div>';
+ const numbersGrid=Array.from({length:3},(_,i)=>{
+  const ts=Array.from({length:7},(_,j)=>i*7+j);
+  return family(NAMES[picks[i]]+'・'+['数字','漢数字','丸数字'][i],28,mode==='types'?'<div class="inventory-type-grid inventory-number-types">'+ts.map(count).join('')+'</div>':'<div class="inventory-physical-grid inventory-physical-numbers">'+Array.from({length:4},()=>ts).flat().map(t=>tile(t,picks)).join('')+'</div>');
+ }).join('');
+ const honors=Array.from({length:picks.length-3},(_,i)=>21+i);
+ const honorGrid=family('キャラ牌（字牌）',honors.length*4,mode==='types'?'<div class="inventory-type-grid inventory-honor-types">'+honors.map(count).join('')+'</div>':'<div class="inventory-honor-physical">'+honors.map(t=>'<div class="inventory-honor-row"><strong>'+NAMES[picks[t-18]]+'</strong><div class="inventory-physical-grid inventory-physical-honors">'+Array.from({length:4},()=>tile(t,picks)).join('')+'</div></div>').join('')+'</div>');
+ return '<div class="pr-screen inventory-plus">'+head('牌一覧')+controls+'<p class="pr-lead">全'+types+'種類・'+total+'枚（各4枚）</p><div class="pr-scroll inventory-scroll" role="region" aria-label="牌一覧" tabindex="0"><div class="inventory-families">'+numbersGrid+honorGrid+'</div></div></div>';
+}
 function themes(picks,theme){
  const sw=(k,v)=>k==='tileColor'?tileColors[v]:k==='boardColor'?boardColors[v]:'#598080';
  const controls=Object.entries(themeOptions).map(([k,opts])=>'<fieldset class="pr-theme-group"><legend>'+themeLabels[k]+'</legend><div style="--pr-options:'+opts.length+'">'+opts.map(([v,n])=>'<button type="button" aria-pressed="'+(theme[k]===v)+'" onclick="choosePlusTheme(\''+k+'\',\''+v+'\')"><i class="pr-swatch" data-pattern="'+v+'" style="--pr-swatch:'+sw(k,v)+'"></i>'+n+'</button>').join('')+'</div></fieldset>').join('');
@@ -116,5 +139,5 @@ function updateTab(root,page,html){
  if(!next||!active)return false;
  scroll.innerHTML=next.innerHTML;current.querySelectorAll('[data-pr-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.prTab===active.dataset.prTab)));scroll.scrollTop=0;return true;
 }
-window.PlusReference={roles,examples,roleReading,roleKey,roleLabel,roleResultReading,roleNameMarkup,themeOptions,tile,grouped,roleList,rules,inventory,themes,updateTab};
+window.PlusReference={roles,examples,roleReading,roleKey,roleLabel,resultRoles,roleResultReading,roleNameMarkup,themeOptions,tile,grouped,roleList,rules,inventory,themes,updateTab};
 })();

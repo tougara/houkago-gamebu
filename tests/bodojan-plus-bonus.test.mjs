@@ -82,7 +82,7 @@ test('simultaneous parent and child ron each get the configured honba, only firs
 });
 test('offline resultData uses the same transfers and presents the sum of roles, adjustment and honba without mislabeling them',()=>{
  const S={n:3,dealer:0,honba:2,dealerBonus:true,honbaBonus:true,players:Array.from({length:3},(_,i)=>({score:25000,name:'P'+i,hand:completeHand.slice(),melds:[],reach:false,drawn:21})),pot:0,winFrom:null};
- const c={S,liveWinScore:(p,hand,tsumo)=>roleScore(p,hand,tsumo,20),validTile:()=>false,planRound:()=>{},PlusReference:{roleLabel:n=>n,roleResultReading:()=>''},avatar:()=>'',avatarIds:[0,1,2],NAMES:['A','B','C'],formatPoints:n=>String(n),tile:()=>'',plusWinTier:()=>'',BodojanResultDetail:{panel:opts=>opts},escapePlusName:x=>x};
+ const c={S,liveWinScore:(p,hand,tsumo)=>roleScore(p,hand,tsumo,20),validTile:()=>false,planRound:()=>{},PlusReference:{roleLabel:n=>n,roleResultReading:()=>'',resultRoles:rows=>rows.slice()},avatar:()=>'',avatarIds:[0,1,2],NAMES:['A','B','C'],formatPoints:n=>String(n),tile:()=>'',plusWinTier:()=>'',BodojanResultDetail:{panel:opts=>opts},escapePlusName:x=>x};
  run(cut('function plusPaymentPlan(','function endRoundPlan('),c);
  run(cut('function plusResultNote(','function showResult('),c);
  const r=c.resultData([1],true)[0];
