@@ -165,3 +165,6 @@
 .achievement-full .gacha-prize-10{left:18%;bottom:4%;transform:rotate(21deg)}
 @media(orientation:portrait){.achievement-full .gacha-prize-8{left:17%;top:19%}.achievement-full .gacha-prize-9{right:14%;top:18%}.achievement-full .gacha-prize-10{left:20%;bottom:3%}}
 @media(orientation:portrait) and (max-width:520px){.achievement-full .gacha-prize-8{left:1%;top:14%}.achievement-full .gacha-prize-9{right:1%;top:14%}.achievement-full .gacha-prize-10{left:1%;bottom:3%}}
+
+.compact-links,.plus-home-links{grid-template-columns:repeat(4,minmax(0,1fr))!important}.plus-home-links [data-achievement-open]{display:none!important}
+.achievement-full .pickup-card img{transform:scale(1.35);transform-origin:center;pointer-events:none}.achievement-full .pickup-card span,.achievement-full .pickup-card b,.achievement-full .pickup-card small{position:relative;z-index:2}.achievement-full .achievement-pickup{overflow:hidden}.achievement-full .gacha-floating-prize{opacity:.55}
