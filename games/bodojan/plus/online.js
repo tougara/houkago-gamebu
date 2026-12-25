@@ -27,7 +27,7 @@ function message(s){notice=s||'';status.textContent=notice|| (connected()?'オ�
 function send(action,extra={},wait=true){if(!connected()||!g){message('再接続を待ってね');return false}if(wait&&busy)return false;try{socket.send(JSON.stringify({type:'bodojan-action',stamp:g.stamp,action,...extra}));if(wait)busy=true;return true}catch{message('通信に失敗したよ');return false}}
 function clearTimers(){clearInterval(clockTimer);clockTimer=null;clearInterval(openingTimer);openingTimer=null;clearTimeout(restartTimer);restartTimer=null;clockRun=null;showBoardClock()}
 function stopSocket(){clearTimeout(retryTimer);retryTimer=null;if(socket){const old=socket;socket=null;old.onclose=null;try{old.close()}catch{}}}
-function goLobby(clear=false){leaving=true;stopSocket();clearTimers();audio?.stop();if(clear)sessionStorage.removeItem(STORE);if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,clear);else location.replace(lobbyURL(clear?'':session.code))}
+function goLobby(clear=false){BodojanResultDetail.cancel?.($('panel'));leaving=true;stopSocket();clearTimers();audio?.stop();if(clear)sessionStorage.removeItem(STORE);if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,clear);else location.replace(lobbyURL(clear?'':session.code))}
 const PICK_LABELS=['1〜7','一〜七','①〜⑦','字牌 A','字牌 B','字牌 C','字牌 D'];
 let pickerState=null;
 const canEditAvatar=p=>!!p&&connected()&&(p.id===session.id||isHost()&&p.cpu);
@@ -128,7 +128,7 @@ const localFinal=showPlusFinalResult;
 function presentResult(v,live){
  const key=v.serial+':'+v.stamp;
  if(resultKey===key&&!resync)return;
- resultKey=key;closeDialog();winHandsRevealed=false;clearRonBeam();clearFlash();
+ resultKey=key;closeDialog();S.detailRevealKey='online:'+key+':'+v.phaseStart;S.detailRevealLive=live;winHandsRevealed=false;clearRonBeam();clearFlash();
  $('table').classList.remove('revealing','winhold');
  // The server owns the scores and next-round permission. The UI follows the
  // same elapsed timeline as CPU, resuming at the correct stage on reconnect.
@@ -162,7 +162,7 @@ function connect(){
  const ws=new WebSocket(base.replace(/^http/,'ws')+'/api/rooms/'+session.code+'/ws?token='+encodeURIComponent(session.token));socket=ws;
  ws.onopen=()=>{if(socket===ws){retry=0;message('接続確認中…')}};
  ws.onmessage=e=>{if(socket!==ws)return;let m;try{m=JSON.parse(e.data)}catch{return}if(m.type==='room'||m.type==='welcome')receive(m.room);else if(m.type==='left')goLobby(true);else if(m.type==='error'){busy=false;message(m.error||'操作を確認してね');if(g?.phase==='setup')setup();else if(S&&S.phase!=='result')render();else if(S?.phase==='result')updateResultButtons()}};
- ws.onclose=e=>{if(socket!==ws||leaving)return;socket=null;busy=false;resync=true;clearTimers();audio?.stop();window.syncBodojanBGM?.();if([4000,4002,4003].includes(e.code)){goLobby(true);return}if(e.code===4001){openDialog('<h2>別の画面で接続中</h2><button id="plus-reconnect">この画面で再接続</button><button id="plus-return-lobby">ロビーへ</button>','plus-connect');$('plus-reconnect').onclick=connect;$('plus-return-lobby').onclick=()=>goLobby();return}message('再接続中…');updateResultButtons();retryTimer=setTimeout(connect,Math.min(12000,1500*2**Math.min(retry++,3)))};
+ ws.onclose=e=>{if(socket!==ws||leaving)return;socket=null;busy=false;resync=true;BodojanResultDetail.cancel?.($('panel'));clearTimers();audio?.stop();window.syncBodojanBGM?.();if([4000,4002,4003].includes(e.code)){goLobby(true);return}if(e.code===4001){openDialog('<h2>別の画面で接続中</h2><button id="plus-reconnect">この画面で再接続</button><button id="plus-return-lobby">ロビーへ</button>','plus-connect');$('plus-reconnect').onclick=connect;$('plus-return-lobby').onclick=()=>goLobby();return}message('再接続中…');updateResultButtons();retryTimer=setTimeout(connect,Math.min(12000,1500*2**Math.min(retry++,3)))};
  ws.onerror=()=>{};
 }
 let exitPrevious='';

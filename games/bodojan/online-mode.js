@@ -55,7 +55,7 @@ function send(action,extra={},wait=true){
  try{socket.send(JSON.stringify({type:'bodojan-action',action,stamp:g.stamp,...extra}));if(wait)busy=true;return true}catch{message('通信に失敗したよ');return false}
 }
 function stopSocket(){clearTimeout(retryTimer);retryTimer=null;if(socket){const old=socket;socket=null;old.onclose=null;try{old.close()}catch{}}}
-function goLobby(clear=false){leaving=true;stopSocket();clearInterval(clockInterval);epoch++;stopGameSE();stopClock();if(clear)sessionStorage.removeItem(STORE);if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,clear);else location.replace(lobbyURL(clear?'':session.code))}
+function goLobby(clear=false){BodojanResultDetail.cancel?.($('panel'));leaving=true;stopSocket();clearInterval(clockInterval);epoch++;stopGameSE();stopClock();if(clear)sessionStorage.removeItem(STORE);if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,clear);else location.replace(lobbyURL(clear?'':session.code))}
 function stopLocalClock(){clearInterval(clockInterval);clockInterval=null;stopClock();clockText='';showBoardClock()}
 const clockKey=v=>v.serial+':'+v.stamp+':'+v.myClock.start;
 function syncClock(){
@@ -122,6 +122,7 @@ function showOpening(v,liveOpening){
 }
 function presentResult(v,audible=true){
  epoch++;stopLocalClock();clearRonBeam();resetWinHands();$('table').classList.remove('winhold');closePop();selected=-1;inspectedColor=-1;declare=false;pending=null;handOptions=[];render();
+ roundResult.detailRevealKey='online:'+v.serial+':'+v.stamp+':'+v.phaseStart;roundResult.detailRevealLive=audible;
  let {wins,from,word}=roundResult;
  const elapsed=Math.max(0,v.serverNow-v.phaseStart),cut=wins.some(w=>w.r.score===600)?3100:2500;
  if(!wins.length){if(elapsed>=1200)showWinResult();else{flash(word,null,false,audible&&elapsed<=700);later(showWinResult,1200-elapsed)}return}
@@ -205,7 +206,7 @@ function connect(){
   else if(msg.type==='left')goLobby(true);
   else if(msg.type==='error'){busy=false;autoSent='';message(msg.error||'操作できなかったよ');if(g?.phase==='end')refreshFinalActions();if(g?.phase==='setup'&&!isRoleModal()&&!isAudioModal()&&!['online-exit','online-exit-confirm'].includes(modal))setup()}
  };
- ws.onclose=e=>{if(socket!==ws||leaving)return;socket=null;busy=false;resync=true;endWaitHold();epoch++;stopGameSE();stopLocalClock();
+ ws.onclose=e=>{if(socket!==ws||leaving)return;socket=null;busy=false;resync=true;endWaitHold();epoch++;BodojanResultDetail.cancel?.($('panel'));stopGameSE();stopLocalClock();
   if([4000,4002,4003].includes(e.code)){goLobby(true);return}
   if(e.code===4001){setStatus('別の端末で接続中');pop('<h2>接続が切り替わりました</h2><p>同じ参加情報が別の画面で使用されています。</p><button class="gold" onclick="bodoReconnect()">この画面で再接続</button><button onclick="bodoLocalLobby()">ロビーへ</button>','online-connect');return}
   setStatus('再接続中');notice='再接続を待っています';if(g?.phase==='end')refreshFinalActions();retry=Math.min(retry+1,5);retryTimer=setTimeout(connect,Math.min(1500*2**(retry-1),12000));if(g?.phase==='setup'&&!isRoleModal()&&!isAudioModal()&&!['online-exit','online-exit-confirm'].includes(modal))setup();

@@ -29,22 +29,26 @@ test('fixed Plus river capacity covers all turn sequences even allowing two Pon 
  }
 });
 
-test('Plus four-player portrait reserves three rows only when there is ample table depth',()=>{
+test('Plus four-player compact boards enlarge rivers without sacrificing capacity',()=>{
  const source=readFileSync(new URL('../games/bodojan/plus/play.html',import.meta.url),'utf8');
- const sizes={table:{clientWidth:378},plane:{clientHeight:326}};
+ const sizes={table:{clientWidth:378,clientHeight:395},plane:{clientHeight:326}};
  const ctx=vm.createContext({innerWidth:390,innerHeight:660,S:{n:4,players:[]},$:id=>sizes[id]});
  vm.runInContext(source.slice(source.indexOf('function riverCapacity('),source.indexOf('function syncPortraitRiverProfile('))+source.slice(source.indexOf('function riverCols('),source.indexOf('function guideRows(')),ctx);
  const evaluate=()=>Array.from(vm.runInContext('[riverCols(),riverLayoutRows(riverCols())]',ctx));
  assert.deepEqual(evaluate(),[8,3]);
  // Short portraits keep the previous capacity instead of making faces smaller.
- ctx.innerWidth=320;ctx.innerHeight=450;sizes.table.clientWidth=308;sizes.plane.clientHeight=159;
+ ctx.innerWidth=320;ctx.innerHeight=450;sizes.table.clientWidth=308;sizes.table.clientHeight=215;sizes.plane.clientHeight=159;
  assert.deepEqual(evaluate(),[11,2]);
- ctx.innerWidth=390;ctx.innerHeight=600;sizes.table.clientWidth=378;sizes.plane.clientHeight=266;
- assert.deepEqual(evaluate(),[11,2]);
- ctx.innerWidth=768;ctx.innerHeight=1024;sizes.table.clientWidth=756;sizes.plane.clientHeight=555;
+ ctx.innerWidth=390;ctx.innerHeight=600;sizes.table.clientWidth=378;sizes.table.clientHeight=335;sizes.plane.clientHeight=266;
+ assert.deepEqual(evaluate(),[8,3]);
+ ctx.innerWidth=768;ctx.innerHeight=1024;sizes.table.clientWidth=756;sizes.table.clientHeight=651;sizes.plane.clientHeight=555;
  assert.deepEqual(evaluate(),[8,3]);
  // Other seat counts and landscape keep their established full-round capacity.
  ctx.S.n=3;assert.deepEqual(evaluate(),[10,3]);
  ctx.S.n=2;assert.deepEqual(evaluate(),[11,4]);
- ctx.S.n=4;ctx.innerWidth=844;ctx.innerHeight=390;assert.deepEqual(evaluate(),[11,2]);
+ ctx.S.n=4;ctx.innerWidth=844;ctx.innerHeight=390;assert.deepEqual(evaluate(),[8,3]);
+ assert.equal(vm.runInContext('compactRiver(S.n)',ctx),true);
+ ctx.S.n=3;assert.deepEqual(evaluate(),[15,2]);assert.equal(vm.runInContext('compactRiver(S.n)',ctx),false);
+ ctx.S.n=2;assert.deepEqual(evaluate(),[22,2]);
+ ctx.S.n=4;ctx.innerHeight=768;assert.deepEqual(evaluate(),[11,2]);assert.equal(vm.runInContext('compactRiver(S.n)',ctx),false);
 });

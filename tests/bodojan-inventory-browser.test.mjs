@@ -142,3 +142,74 @@ test('Pon and skip have identical size, font and neutral styling offline and onl
   }finally{await ctx.close()}
  }
 });
+test('Ron and Tsumo action buttons show only their action labels, in CPU and online games',async()=>{
+ for(const edition of ['classic','blacklist','plus'])for(const online of [false,true]){
+  const plus=edition==='plus';let p,ctx;
+  if(online){
+   ({ctx,p}=await onlinePage(plus,edition==='classic'));
+   const g=(plus?createBodojanPlus:createBodojan)(members,'p0',Date.now()),action=plus?bodojanPlusAction:bodojanAction,advance=plus?advanceBodojanPlus:advanceBodojan;
+   assert(action(g,'p0',{stamp:g.stamp,action:'begin'},Date.now()));assert(advance(g,g.deadline));
+   const q=g.players[0],from=g.players[1],now=Date.now();g.turn=1;g.phase='ron';g.phaseStart=now;g.deadline=now+50000;
+   if(plus){
+    q.hand=[0,1,2,7,8,9,21];q.drawn=null;q.melds=[];q.reach=true;
+    from.river=[{t:21,called:false,reach:false}];g.last={from:1,t:21,index:0};g.offers=[{i:0,answer:null,deadline:g.deadline}];
+   }else{
+    q.h=[0,0,0,1,1,1,2,2];q.reach=true;q.drawn=false;from.d=[{t:2,riichi:false}];g.last={i:1,t:2,riichi:false};
+    g.ron={from:1,t:2,offers:[{i:0,r:{i:18,score:120,groups:[[0,0,0],[1,1,1],[2,2,2]]},answer:null,deadline:g.deadline}]};
+   }
+   await send(p,g,plus);
+   try{
+    await p.waitForSelector('#decision[data-mode="ron"] .decision-main',{timeout:10000});
+    assert.equal((await p.locator('#decision .decision-main').textContent()).trim(),'ロン');
+    g.stamp++;g.turn=0;g.phase='turn';g.phaseStart=Date.now();g.deadline=g.phaseStart+50000;
+    if(plus){q.hand.push(21);q.drawn=21;g.offers=null}else{q.h.push(2);q.drawn=true;g.ron=null}
+    await send(p,g,plus);await p.waitForSelector('#decision[data-mode="tsumo"] .decision-main',{timeout:10000});
+    assert.equal((await p.locator('#decision .decision-main').textContent()).trim(),'ツモ');
+    assert.equal(await p.locator('#decision .decision-main small').count(),0);
+   }finally{await ctx.close()}
+  }else{
+   ctx=await browser.newContext({viewport:{width:390,height:660}});p=await ctx.newPage();
+   try{
+    if(!plus){
+     for(const mode of ['ron','tsumo']){
+      await p.goto(base+'?layoutTest='+mode+'&edition='+edition);
+      if(mode==='tsumo')await p.evaluate(()=>{S.players[0].reach=true;render()});
+      await p.waitForSelector('#decision[data-mode="'+mode+'"] .decision-main',{timeout:10000});
+      assert.equal((await p.locator('#decision .decision-main').textContent()).trim(),mode==='ron'?'ロン':'ツモ');
+     }
+    }else{
+     await p.goto(base+'plus/play.html');await p.waitForFunction(()=>typeof S!=='undefined'&&S!==null);
+     await p.evaluate(()=>{serial++;clearTimeout(restartTimer);stopClock();closeDialog();document.body.classList.remove('plus-booting');S.phase='decision';S.turn=1;S.last={from:1,t:21,item:{t:21,called:false}};S.players[0].hand=[0,1,2,7,8,9,21];S.players[0].drawn=null;S.players[0].melds=[];S.players[0].reach=true;S.pending={kind:'ron',rons:[0],pons:[]};render()});
+     await p.waitForSelector('#decision[data-mode="ron"] .decision-main',{timeout:10000});assert.equal((await p.locator('#decision .decision-main').textContent()).trim(),'ロン');
+     await p.evaluate(()=>{stopClock();S.pending=null;S.phase='turn';S.turn=0;S.players[0].hand.push(21);S.players[0].drawn=21;tsumoSkipped=false;render()});
+     await p.waitForSelector('#decision[data-mode="tsumo"] .decision-main',{timeout:10000});assert.equal((await p.locator('#decision .decision-main').textContent()).trim(),'ツモ');
+    }
+   }finally{await ctx.close()}
+  }
+ }
+});
+
+test('three editions share title and CPU/online action styling without clipping on home',async()=>{
+ const compareSizes=[[320,450],[390,660],[430,932],[640,245],[780,330],[844,390],[1024,600],[768,1024],[1366,768]];
+ const baseline=new Map();
+ for(const edition of ['blacklist','classic','plus']){
+  const plus=edition==='plus',ctx=await browser.newContext(),p=await ctx.newPage();
+  try{
+   if(edition==='classic')await ctx.addInitScript(()=>sessionStorage.setItem('bodojan.displayEdition','classic'));
+   await p.goto(base+(plus?'plus/':''));
+   if(!plus)await p.evaluate(()=>{if($('titleGate'))enterTitle()});
+   const title=plus?'.plus-home-title h1':'.compact-title h1',actions=plus?'.plus-home-play':'.compact-play';
+   for(const s of compareSizes){
+    await resize(p,s);
+    for(const sel of [title,actions+' button:first-child',actions+' button:last-child',plus?'.plus-home-links':'.compact-links'])await visible(p,sel);
+    const stats=await p.evaluate(({title,actions})=>{
+     const h=getComputedStyle(document.querySelector(title));
+     const bs=[...document.querySelectorAll(actions+' button')].map(el=>{const x=getComputedStyle(el);return [x.fontSize,x.backgroundImage,x.color,x.borderColor,x.minHeight]});
+     return {title:h.fontSize,bs,overflow:document.documentElement.scrollHeight-innerHeight};
+    },{title,actions});
+    assert(stats.overflow<=1,JSON.stringify({edition,s,stats}));
+    const key=s.join('x');if(edition==='blacklist')baseline.set(key,stats);else assert.deepEqual(stats,baseline.get(key),edition+' '+key);
+   }
+  }finally{await ctx.close()}
+ }
+});

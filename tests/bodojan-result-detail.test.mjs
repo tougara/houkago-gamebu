@@ -55,3 +55,40 @@ test('other fulfilled roles are visibly reference-only; no additional score rows
  assert.match(long,/3,600/);
  assert.doesNotMatch(make(),/rd-secondary|参考役/); // Plus remains unchanged unless explicitly supplied
 });
+
+// The presenter owns timers; a fake clock lets us test ordering and cancellation
+// without depending on rendering speed or audio device availability.
+function revealFixture(counts=[3,2],{reduced=false,pot=false}={}){
+ const timers=new Map(),calls=[],events=new Map();let serial=0,valid=true,stops=0;
+ const clock={setTimeout(fn,delay){const id=++serial;timers.set(id,{fn,delay});return id},clearTimeout(id){timers.delete(id)},matchMedia:()=>({matches:reduced}),document:{hidden:false,addEventListener(name,fn){events.set(name,fn)},removeEventListener(name,fn){if(events.get(name)===fn)events.delete(name)}},addEventListener(name,fn){events.set(name,fn)},removeEventListener(name,fn){if(events.get(name)===fn)events.delete(name)}};
+ const c=vm.createContext(clock);vm.runInContext(fs.readFileSync(new URL('../games/bodojan/result-detail.js',import.meta.url),'utf8'),c);
+ const node=()=>{const cls=new Set();return {classList:{add(v){cls.add(v)},remove(...v){v.forEach(x=>cls.delete(x))},contains:v=>cls.has(v)}}};
+ const cards=counts.map((n,i)=>{const rows=Array.from({length:n},node),total=node(),refs=i===1?[node()]:[],subtotals=pot&&i===0?[node()]:[];return {rows,total,refs,subtotals,querySelectorAll(selector){return selector==='.rd-breakdown dl>div'?rows:selector==='.rd-secondary'?refs:selector==='.rd-subtotal'?subtotals:selector==='.rd-amount'?[total]:[]}}});
+ const nodes=cards.flatMap(card=>[...card.rows,...card.refs,...card.subtotals,card.total]),container={querySelectorAll:s=>s==='.rd-card'?cards:nodes};
+ const detail=c.BodojanResultDetail,run=(key='round',animate=true)=>detail.reveal(container,{key,animate,valid:()=>valid,play:id=>calls.push(id),stop:()=>stops++});
+ const step=()=>{const next=timers.entries().next().value;if(!next)return null;const [id,{fn,delay}]=next;timers.delete(id);fn();return delay};
+ const hidden=n=>n.classList.contains('rd-pending');
+ return {detail,container,cards,nodes,run,step,hidden,calls,timers,events,invalid:()=>{valid=false},stopCount:()=>stops};
+}
+test('score rows reveal one wave at a time, deposit before final amount, with one existing SE per wave',()=>{
+ const f=revealFixture([3,2],{pot:true});const [a,b]=f.cards;
+ assert.equal(f.run(),true);assert.ok(f.nodes.every(f.hidden));
+ assert.equal(f.step(),100);assert.deepEqual(f.calls,['role']);assert.equal(f.hidden(a.rows[0]),false);assert.equal(f.hidden(b.rows[0]),false);assert.equal(f.hidden(a.rows[1]),true);
+ assert.equal(f.step(),420);assert.equal(f.hidden(a.rows[1]),false);assert.equal(f.hidden(b.rows[1]),false);
+ assert.equal(f.step(),420);assert.equal(f.hidden(a.rows[2]),false);assert.ok(f.hidden(a.total));assert.ok(f.hidden(b.total));
+ assert.equal(f.step(),420);assert.equal(f.hidden(a.subtotals[0]),false);assert.equal(f.hidden(b.refs[0]),false);assert.ok(f.hidden(a.total));
+ assert.equal(f.step(),600);assert.equal(f.hidden(a.total),false);assert.equal(f.hidden(b.total),false);assert.deepEqual(f.calls,['role','role','role','role','role-high']);
+ assert.equal(f.step(),1100);assert.equal(f.stopCount(),0);assert.equal(f.timers.size,0);
+ assert.equal(f.run('round'),false);assert.deepEqual(f.calls,['role','role','role','role','role-high']);
+});
+test('proceed, exit, or rerender cancels pending and currently playing cues; re-opening the same result is silent',()=>{
+ const f=revealFixture([2]);f.run();f.step();assert.equal(f.detail.cancel(f.container),true);
+ assert.equal(f.stopCount(),1);assert.equal(f.timers.size,0);assert.ok(f.nodes.every(n=>!f.hidden(n)));
+ assert.equal(f.run(),false);assert.equal(f.timers.size,0);
+ f.run('next-round');f.step();f.invalid();f.step();assert.equal(f.stopCount(),2);assert.deepEqual(f.calls,['role','role']);
+ const g=revealFixture([1]);g.run();g.step();g.step();assert.deepEqual(g.calls,['role','role-high']);assert.equal(g.detail.cancel(g.container),true);assert.equal(g.stopCount(),1);assert.equal(g.timers.size,0);
+});
+test('late result or reduced motion displays all values without playing a cue',()=>{
+ const f=revealFixture([4],{reduced:true});assert.equal(f.run(),false);assert.ok(f.nodes.every(n=>!f.hidden(n)));assert.equal(f.timers.size,0);
+ const g=revealFixture([4]);assert.equal(g.run('reconnect',false),false);assert.ok(g.nodes.every(n=>!g.hidden(n)));assert.equal(g.timers.size,0);
+});

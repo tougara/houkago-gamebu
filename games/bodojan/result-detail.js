@@ -26,5 +26,77 @@
    '<footer class="rd-totals">'+(pot?'<div class="rd-subtotal"><span>和了点</span><b>'+score(amount)+'</b><span>供託（リーチ棒）</span><b>＋'+score(pot)+'</b></div>':'')+
    '<div class="rd-amount"><span>'+(pot?'獲得点（供託込み）':'和了点')+'</span><strong>'+score(amount+pot)+'</strong></div></footer></article>';
  }
- root.BodojanResultDetail={panel};
+ // All content exists before the animation. Only visibility and paint change,
+ // so native scrolling, the result's reserved height and the proceed button
+ // don't move. Multiple winners advance a row wave together, with one cue.
+ const reveals=new WeakMap(),ROW_DELAY=420,FIRST_DELAY=100,FINAL_PAUSE=180,FINAL_CUE_TAIL=1100;
+ const nodesOf=panel=>Array.from(panel.querySelectorAll?.('.rd-breakdown dl>div,.rd-secondary,.rd-subtotal,.rd-amount')||[]);
+ const show=(nodes,animated=false,final=false)=>nodes.forEach(el=>{
+  el.classList?.remove('rd-pending');
+  if(animated)el.classList?.add(final?'rd-total-pop':'rd-row-pop');
+ });
+ function finish(state){
+  if(!state.active)return false;
+  state.active=false;
+  root.clearTimeout?.(state.timer);
+  root.document?.removeEventListener?.('visibilitychange',state.visibility);
+  root.removeEventListener?.('pagehide',state.pagehide);
+  show(state.nodes);
+  // Clear the transient animations on cancellation as well.
+  state.nodes.forEach(el=>el.classList?.remove('rd-row-pop','rd-total-pop'));
+  return true;
+ }
+ function cancel(container){
+  if(!container)return false;
+  const state=reveals.get(container);
+  if(!state||!finish(state))return false;
+  if(state.played)state.stop?.();
+  return true;
+ }
+ function reveal(container,{key,valid=()=>true,play=()=>{},stop=()=>{},animate=true}={}){
+  if(!container?.querySelectorAll)return false;
+  const previous=reveals.get(container);
+  cancel(container);
+  const nodes=nodesOf(container);
+  if(!nodes.length)return false;
+  // Resuming/replacing a result that already appeared never restarts a sound
+  // or hides its values, even when the room recreates the result DOM.
+  if(previous&&previous.key===key){show(nodes);return false}
+  const cards=Array.from(container.querySelectorAll('.rd-card')),stages=[];
+  const rows=cards.map(card=>Array.from(card.querySelectorAll('.rd-breakdown dl>div')));
+  const max=Math.max(0,...rows.map(a=>a.length));
+  for(let i=0;i<max;i++)stages.push({nodes:rows.map(a=>a[i]).filter(Boolean),cue:'role'});
+  const refs=cards.flatMap(card=>Array.from(card.querySelectorAll('.rd-secondary')));
+  const subtotals=cards.flatMap(card=>Array.from(card.querySelectorAll('.rd-subtotal')));
+  if(subtotals.length)stages.push({nodes:[...refs,...subtotals],cue:'role'});
+  const totals=cards.flatMap(card=>Array.from(card.querySelectorAll('.rd-amount')));
+  stages.push({nodes:[...(!subtotals.length?refs:[]),...totals],cue:'role-high',final:true});
+  const state={key,nodes,active:false,played:false,stop,timer:null,visibility:null};
+  reveals.set(container,state);
+  if(!animate||!root.setTimeout||root.matchMedia?.('(prefers-reduced-motion: reduce)').matches||root.document?.hidden||!valid()){show(nodes);return false}
+  state.active=true;
+  nodes.forEach(el=>el.classList?.add('rd-pending'));
+  state.visibility=()=>{if(root.document?.hidden)cancel(container)};
+  root.document?.addEventListener?.('visibilitychange',state.visibility);
+  // A navigation can arrive while the iframe/socket is still settling.
+  root.addEventListener?.('pagehide',state.pagehide=()=>cancel(container));
+  let i=0;
+  function step(){
+   if(reveals.get(container)!==state||!state.active)return;
+   if(!valid()||root.document?.hidden||root.matchMedia?.('(prefers-reduced-motion: reduce)').matches){cancel(container);return}
+   const stage=stages[i++];
+   show(stage.nodes,true,stage.final);
+   state.played=true;play(stage.cue);
+   if(stage.final){
+    // Preserve the final visual immediately but allow a proceed/exit gesture
+    // during the cue tail to cancel the currently playing result-only sound.
+    state.timer=root.setTimeout(()=>finish(state),FINAL_CUE_TAIL);
+    return;
+   }
+   state.timer=root.setTimeout(step,ROW_DELAY+(stages[i]?.final?FINAL_PAUSE:0));
+  }
+  state.timer=root.setTimeout(step,FIRST_DELAY);
+  return true;
+ }
+ root.BodojanResultDetail={panel,reveal,cancel};
 })(globalThis);

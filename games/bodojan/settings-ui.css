@@ -242,3 +242,86 @@
  #homeScreen .compact-player-cv #changeAvatar{grid-column:2;font-size:9px;justify-self:start;line-height:1}
  #homeScreen .compact-player-cv .compact-avatar>.avatar{grid-row:1/3}
 }
+
+/* One title and action sizing system for all three editions. Plus has
+   an extra tile-family selector, but uses the same menu hierarchy. */
+#panel[data-view="home"] .compact-title h1,#home.plus-home .plus-home-title h1{
+ font-size:clamp(25px,min(8vw,9dvh),50px);line-height:1.12;margin:0;letter-spacing:.02em
+}
+#panel[data-view="home"] .compact-title p,#home.plus-home .plus-home-title p{
+ font-size:clamp(10px,2.8vw,14px);line-height:1.2;margin:5px 0 0
+}
+#panel[data-view="home"] .compact-play button,#home.plus-home .plus-home-play button{
+ min-height:clamp(40px,9dvh,64px);font-size:clamp(13px,3.6vw,20px);font-weight:800;
+ line-height:1.2;padding:8px 2px;white-space:nowrap;border-radius:7px
+}
+#panel[data-view="home"] .compact-play .gold,#home.plus-home .plus-home-play .gold{
+ background:linear-gradient(#e6c575,#aa7533);color:#231b12;border-color:#eac77f;
+ box-shadow:0 2px 4px #0003
+}
+#panel[data-view="home"] .compact-play .online-play,#home.plus-home .plus-home-play .online-play{
+ background:linear-gradient(145deg,#b9f0e5,#48a5a6);color:#123738;border-color:#c7eee4;
+ box-shadow:0 2px 4px #0003
+}
+#home.plus-home .plus-home-play{gap:8px}
+#home.plus-home .plus-home-links button{
+ min-height:clamp(34px,6dvh,43px);font-size:clamp(11px,3vw,15px);padding:5px 2px
+}
+@media(orientation:landscape){
+ #home.plus-home:not([hidden]){
+  grid-template-columns:minmax(0,425px) minmax(0,327px);
+  grid-template-areas:"title title" "player match" "roster tiles" "play play" "links links";
+  gap:clamp(7px,2dvh,16px);
+ }
+ #home.plus-home .plus-home-title{grid-area:title}
+ #home.plus-home .plus-home-player{grid-area:player}
+ #home.plus-home .plus-roster{grid-area:roster}
+ #home.plus-home #match-settings{grid-area:match}
+ #home.plus-home #tile-settings{grid-area:tiles}
+ #home.plus-home .plus-home-play{grid-area:play}
+ #home.plus-home .plus-home-links{grid-area:links}
+ #home.plus-home #tile-summary .avatar{width:clamp(18px,3.4vw,37px);height:clamp(23px,7dvh,44px)}
+ #home.plus-home #tile-summary small{font-size:clamp(8px,1.3vw,10px)}
+}
+@media(orientation:landscape) and (max-height:380px){
+ #panel[data-view="home"] .compact-title h1,#home.plus-home .plus-home-title h1{font-size:clamp(26px,8dvh,32px)}
+ #panel[data-view="home"] .compact-title p,#home.plus-home .plus-home-title p{font-size:10px;margin-top:2px}
+ #panel[data-view="home"] .compact-play button,#home.plus-home .plus-home-play button{min-height:35px;font-size:15px;padding:5px 2px}
+ #home.plus-home:not([hidden]){gap:5px}
+ #home.plus-home .plus-home-links button{min-height:29px;font-size:12px;padding:3px 2px}
+ #home.plus-home .plus-player-button strong{font-size:13px}
+ #home.plus-home .plus-player-button .avatar{width:25px;height:30px}
+ #home.plus-home .plus-roster .avatar{width:22px;height:26px}
+ #home.plus-home .plus-roster strong{font-size:11px}
+ #home.plus-home .plus-summary strong{font-size:12px}
+}
+@media(orientation:landscape) and (max-height:270px){
+ #home.plus-home:not([hidden]){gap:3px}
+ #home.plus-home .plus-home-links button{min-height:28px}
+ #home.plus-home .plus-home-title p{margin-top:1px}
+}
+@media(orientation:portrait){
+ #panel[data-view="home"] .compact-title h1,#home.plus-home .plus-home-title h1{font-size:clamp(26px,8.8vw,50px)}
+ #panel[data-view="home"] .compact-play button,#home.plus-home .plus-home-play button{min-height:clamp(44px,8dvh,64px)}
+}
+@media(orientation:portrait) and (max-height:500px){
+ #panel[data-view="home"] .compact-title h1,#home.plus-home .plus-home-title h1{font-size:clamp(23px,8vw,34px)}
+ #panel[data-view="home"] .compact-title p,#home.plus-home .plus-home-title p{margin-top:3px}
+ #panel[data-view="home"] .compact-play button,#home.plus-home .plus-home-play button{min-height:38px;padding:5px 2px}
+ #home.plus-home .plus-home-links button{min-height:32px}
+}
+@media(min-width:600px) and (min-height:700px){
+ #panel #homeScreen .compact-title h1,#home.plus-home .plus-home-title h1{font-size:clamp(42px,7vmin,63px)}
+ #home.plus-home .plus-home-links button{min-height:48px;font-size:16px}
+}
+@media(orientation:landscape) and (max-height:380px){
+ #home.plus-home .plus-player-button .avatar{width:clamp(32px,6vw,48px);height:34px}
+ #home.plus-home .plus-player-button strong{font-size:15px}
+ #home.plus-home #home-cv select{font-size:14px}
+ #home.plus-home #home-cv button{font-size:17px}
+}
+@media(orientation:landscape) and (max-height:270px){
+ #home.plus-home .plus-player-button .avatar{height:29px}
+ #home.plus-home .plus-player-button strong{font-size:13px}
+ #home.plus-home #home-cv select{font-size:12px}
+}

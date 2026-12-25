@@ -26,9 +26,9 @@ before(async()=>{
  browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.BODO_CHROMIUM_PATH?{executablePath:process.env.BODO_CHROMIUM_PATH}:{})});
 });
 after(async()=>{await browser?.close();if(server)await new Promise(done=>server.close(done))});
-const fixture=plus=>{
+const fixture=(plus,n=2)=>{
  const [create,act,advance,view]=plus?[createBodojanPlus,bodojanPlusAction,advanceBodojanPlus,bodojanPlusView]:[createBodojan,bodojanAction,advanceBodojan,bodojanView];
- const members=[{id:'p0',name:'ゆうだい',connected:true},{id:'p1',name:'いっちゃん',connected:true}];
+ const members=Array.from({length:n},(_,i)=>({id:'p'+i,name:['ゆうだい','いっちゃん','プレイヤー3','プレイヤー4'][i],connected:true}));
  const g=create(members,'p0',Date.now());
  assert(act(g,'p0',{stamp:g.stamp,action:'begin'},Date.now()));assert(advance(g,g.deadline));
  // Keep a real tile distribution, but make the test owner's initial turn
@@ -134,4 +134,32 @@ test('discard faces keep their exact size and position from the first tile to a 
    }finally{await context.close()}
   }
  }
+});
+
+test('short Plus table reclaims the duplicate own rail while keeping the hand, decisions and river capacity online',async()=>{
+ const context=await browser.newContext({viewport:{width:780,height:330}}),page=await context.newPage(),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ try{
+  await context.addInitScript(()=>{
+   sessionStorage.setItem('houkago-online-session-v1',JSON.stringify({code:'ABCD2345',id:'p0',token:'a'.repeat(64)}));
+   class FakeSocket{static OPEN=1;constructor(){this.readyState=1;window.testSocket=this;setTimeout(()=>this.onopen?.(),0)}send(){}close(){}}
+   window.WebSocket=FakeSocket;
+  });
+  await page.goto(base+'plus/play.html?online=1&room=ABCD2345');
+  await page.waitForFunction(()=>!!window.testSocket?.onmessage);
+  await page.evaluate(m=>window.testSocket.onmessage({data:JSON.stringify(m)}),fixture(true,4));
+  await page.waitForFunction(()=>typeof S!=='undefined'&&S?.phase==='turn'&&S.n===4);
+  const measureShort=()=>page.evaluate(()=>{
+   const face=document.querySelector('#river-own .river-face'),rect=face?.getBoundingClientRect(),head=document.querySelector('#backs-top i'),hand=$('handrow');
+   return {rt:parseFloat($('plane').style.getPropertyValue('--rt')),cols:riverCols(),rows:riverLayoutRows(riverCols()),hidden:getComputedStyle($('backs-own')).display==='none',top:!!head&&head.getBoundingClientRect().height>0,hand:hand.querySelectorAll('.handtile').length,face:rect?[rect.x,rect.y,rect.width,rect.height]:null,clip:Array.from(document.querySelectorAll('#plane .river .river-face')).filter(el=>{const r=el.getBoundingClientRect(),sc=$('table-scene').getBoundingClientRect();return r.left<sc.left-1||r.right>sc.right+1||r.top<sc.top-1||r.bottom>sc.bottom+1}).length};
+  });
+  let small=await measureShort();assert.equal(small.cols,8);assert.equal(small.rows,3);assert.equal(small.hidden,true);assert.ok(small.top&&small.hand>=7);assert.ok(small.rt>19);
+  for(const count of [1,22]){
+   await page.evaluate(count=>{S.players.forEach(p=>p.river=Array.from({length:count},(_,j)=>({t:j%25,reach:j===1,called:false})));paintRivers();resizeGame(true)},count);
+   const m=await measureShort();assert.equal(m.clip,0);closeTo(m.rt,small.rt,.001);if(count===1)small=m;else m.face.forEach((v,i)=>closeTo(v,small.face[i],.1));
+  }
+  await resize(page,390,660);let tall=await measureShort();assert.equal(tall.hidden,false);assert.equal(tall.cols,8);
+  await resize(page,780,330);let returned=await measureShort();assert.equal(returned.hidden,true);closeTo(returned.rt,small.rt,.01);
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
 });
