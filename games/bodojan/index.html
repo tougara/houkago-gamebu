@@ -1929,7 +1929,7 @@ function resizeLocalCpu(count){const n=Math.max(1,Math.min(3,count-1));cpuAvatar
 function assignLocalAvatar(target,n){
  if(!Number.isInteger(n)||n<0||n>=NAMES.length||!Number.isInteger(target)||target<0||target>cpuAvatarChoices.length||target>0&&n===avatarChoice)return false;
  const displaced=cpuAvatarChoices.findIndex((a,i)=>i!==target-1&&a===n);
- if(target===0){avatarChoice=n;try{localStorage.setItem('bodojan.avatar',String(n))}catch{}}
+ if(target===0){avatarChoice=n;try{localStorage.setItem('bodojan.avatar',String(n));localStorage.removeItem('bodojan.plus.avatar')}catch{}}
  else cpuAvatarChoices[target-1]=n;
  if(displaced>=0)cpuAvatarChoices[displaced]=randomUnusedAvatar([avatarChoice,...cpuAvatarChoices]);
  return true;
@@ -1952,7 +1952,7 @@ function decisionPoints(r){const ron=S.phase==='ron';return doraPayout(S,0,r.sco
 window.bodojanSEEnabled=()=>sound;
 window.bodojanSEUnlockEnabled=()=>sound;
 let clockSEKey=null,clockSESeen=new Set(),scoreSERef=null,scoreRankSERef=null,finalSERef=null;
-function playSE(id,step=null,voice=['start','reach','ron','tsumo'].includes(id)?id:null,eventCV=null){if(sound){if((eventCV||cv)==='juri'&&voice&&!juriVoiceAvailable(voice))voice=null;if(voice&&audioPrefs.voice)window.BodojanBGM?.duck();window.BodojanSE?.play(id,step,false,voice,eventCV)}}
+function playSE(id,step=null,voice=['start','reach','ron','tsumo'].includes(id)?id:null,eventCV=null){if(sound){if((eventCV||cv)==='juri'&&voice&&!juriVoiceAvailable(voice))voice=null;if(voice&&audioPrefs.voice)window.BodojanBGM?.duck();window.BodojanSE?.play(id,step,false,voice,eventCV||cv)}}
 function playTitleVoice(){if(sound){const ok=window.BodojanSE?.playVoice((seriesHubActive||classicEdition)?'title-classic':'title-blacklist',false,cv);if(ok&&audioPrefs.voice)window.BodojanBGM?.duck(classicEdition?(cv==='juri'?2100:1000):1700)}}
 function showTitleEntry(){
  // The entry always introduces Blacklist. Actual online links and test views
@@ -2038,7 +2038,7 @@ function previewNextCV(){
 }
 
 // Assign a voice to each CPU for the match, without ever using the local player's CV.
-function cpuVoicePool(own){const v=shuffle(CV_IDS.filter(v=>v!==own&&v!=='juri'&&window.BodojanAchievementUI?.can('cv:'+v)!==false));const available=v.slice();while(v.length<3&&available.length)v.push(available[v.length%available.length]);return v}
+function cpuVoicePool(own){const v=shuffle(CV_IDS.filter(v=>v!==own&&v!=='juri'&&window.BodojanAchievementUI?.can('cv:'+v)!==false));if(!v.length)v.push(own);const available=v.slice();while(v.length<3&&available.length)v.push(available[v.length%available.length]);return v}
 function eventPlayerCV(i){
  if(i===null||i===0||!S?.players?.[i])return cv;
  const p=S.players[i];
@@ -2113,6 +2113,7 @@ function renderSeriesHub(){
 }
 function showSeriesHub(){if(S)return;seriesHubActive=true;home()}
 function chooseSeriesHome(edition){
+ if(!S){try{const a=Number(localStorage.getItem('bodojan.avatar'));if(Number.isInteger(a)&&a>=0&&a<NAMES.length)avatarChoice=a;const saved=JSON.parse(localStorage.getItem('bodojan.audio')||'{}');if(CV_IDS.includes(saved.cv)){cv=saved.cv;previewCV=cv;window.BodojanSE?.setCV(cv)}}catch{}}
  if(S||!['classic','blacklist','plus'].includes(edition))return;
  if(edition==='plus'){
   try{sessionStorage.setItem('bodojan.titleCycleDraft',JSON.stringify({match:captureHomeDraft(),cpu:cpuAvatarChoices}))}catch{}
