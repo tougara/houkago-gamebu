@@ -63,6 +63,19 @@ function cpuVisibleInfo(players,i,dora,furiten=false){
  }
  return {available:seen.map(n=>Math.max(0,COPIES-n)),ownRiver:new Set(p.river.map(r=>r.t)),threats,dora,furiten};
 }
+// Easy CPU deliberately passes some legal wins; actual human wins and
+// ordinary/hard CPUs are untouched. With three remaining draws per seat,
+// gradually allow more wins so a missed opportunity need not drag out a hand.
+// A reached CPU just has to check its draw; other CPUs occasionally think longer.
+function cpuThinkDelay(reached=false,rng=Math.random){
+ if(reached)return 750+Math.floor(rng()*200);
+ return rng()<0.15?1600+Math.floor(rng()*550):1050+Math.floor(rng()*400);
+}
+function cpuAcceptWin(level,kind,remaining,seats,rng=Math.random){
+ if(level!=='easy')return true;
+ const late=remaining<=seats*3;
+ return rng()<(kind==='ron'?(late?0.55:0.35):(late?0.60:0.35));
+}
 function cpuDiscardPlan(h,melds,tileTypes=TILE_TYPES,requireYaku=false,level='normal',info=null,rng=Math.random,scoreRules=7){
  if(level!=='easy'&&level!=='hard')return discardPlan(h,melds,tileTypes,requireYaku,scoreRules);
  const candidates=[],seen=new Set();
@@ -76,8 +89,8 @@ function cpuDiscardPlan(h,melds,tileTypes=TILE_TYPES,requireYaku=false,level='no
  candidates.sort((a,b)=>b.q-a.q||a.i-b.i);
  const best=candidates[0];
  if(level==='easy'){
-  // Beginners' opponents don't play perfectly, but never abandon an existing
-  // tenpai or pass a legal win. Sometimes choose a plausible alternate shape.
+  // Beginners' opponents don't play perfectly, but preserve existing
+  // tenpai when choosing a plausible alternate shape.
   const alternatives=candidates.slice(1).filter(c=>c.shape>=best.shape-1&&(!best.w.length||c.w.length));
   const pick=alternatives.length&&rng()<0.65?alternatives[Math.floor(rng()*alternatives.length)]:best;
   return {i:pick.i,q:pick.q,w:pick.w};
@@ -179,7 +192,7 @@ function opening(g,now){
 }
 const canWin=(p,requireYaku=false,lastWall=false,scoreRules=7)=>p.drawn!==null&&complete(p.hand,p.melds,requireYaku&&!lastWall,scoreRules);
 const autoDrop=(p,g)=>p.reach&&!canWin(p,false,false,gameRules(g));
-function turn(g,now){const p=g.players[g.turn];stage(g,'turn',now,p.cpu?750:autoDrop(p,g)?850:g.settings.limit*1000+p.reserve)}
+function turn(g,now){const p=g.players[g.turn];stage(g,'turn',now,p.cpu?cpuThinkDelay(p.reach,()=>randomIndex(1000)/1000):autoDrop(p,g)?850:g.settings.limit*1000+p.reserve)}
 function charge(g,p,now){p.reserve=Math.max(0,p.reserve-Math.max(0,now-g.phaseStart-g.settings.limit*1000))}
 function canRon(g,i){const p=g.players[i],t=g.last.t;return complete(p.hand.concat(t),p.melds,g.settings.requireYaku===true&&g.wall.length>0,gameRules(g))&&(!g.settings.furiten||!p.furitenPassed&&!p.river.some(x=>waitTiles(p.hand,p.melds,gameTileTypes(g),false,gameRules(g)).includes(x.t)))}
 function canPon(g,i){const p=g.players[i];return g.wall.length>0&&!p.reach&&p.melds.length<2&&p.hand.filter(t=>t===g.last.t).length>=2}
@@ -231,7 +244,7 @@ function finishOffers(g,now){const accepted=g.offers.filter(o=>o.answer===true).
 function startOffers(g,kind,now){
  const eligible=ordered(g,g.last.from).filter(i=>(kind==='ron'?canRon:canPon)(g,i));
  if(!eligible.length){if(kind==='ron')startOffers(g,'pon',now);else drawNext(g,now);return}
- stage(g,kind,now);g.offers=eligible.map(i=>{const p=g.players[i];return {i,answer:p.cpu?(kind==='ron'||wantsPon(g,i)):null,deadline:p.cpu?null:now+g.settings.limit*1000+p.reserve}});
+ stage(g,kind,now);g.offers=eligible.map(i=>{const p=g.players[i];const answer=p.cpu?(kind==='ron'?cpuAcceptWin(g.settings.cpuDifficulty,'ron',g.wall.length,g.players.length,()=>randomIndex(100)/100):wantsPon(g,i)):null;if(kind==='ron'&&p.cpu&&answer===false&&g.settings.furiten)p.furitenPassed=true;return {i,answer,deadline:p.cpu?null:now+g.settings.limit*1000+p.reserve}});
  if(g.offers.every(o=>o.answer!==null))finishOffers(g,now);else updateDeadline(g)
 }
 function drop(g,i,reach,now){
@@ -244,7 +257,7 @@ export function advanceBodojanPlus(g,now=Date.now()){
  if(!g||g.deadline===null||now<g.deadline)return false;
  if(g.phase==='opening'||g.phase==='call'){turn(g,now);return true}
  if(g.phase==='draw'){const p=g.players[g.turn];if(!p.reach)p.furitenPassed=false;p.hand.sort((a,b)=>a-b);p.drawn=g.wall.pop();p.hand.push(p.drawn);turn(g,now);return true}
- if(g.phase==='turn'){const p=g.players[g.turn];if(p.cpu&&canWin(p,g.settings.requireYaku===true,g.wall.length===0,gameRules(g))){settle(g,[g.turn],null,now);return true}
+ if(g.phase==='turn'){const p=g.players[g.turn];if(p.cpu&&canWin(p,g.settings.requireYaku===true,g.wall.length===0,gameRules(g))&&cpuAcceptWin(g.settings.cpuDifficulty,'tsumo',g.wall.length,g.players.length,()=>randomIndex(100)/100)){settle(g,[g.turn],null,now);return true}
  const level=g.settings.cpuDifficulty,plan=p.cpu&&!p.reach?cpuDiscardPlan(p.hand,p.melds,gameTileTypes(g),g.settings.requireYaku===true,level,level==='hard'?cpuVisibleInfo(g.players,g.turn,g.dora,g.settings.furiten):null,()=>randomIndex(1000)/1000,gameRules(g)):null;return drop(g,plan?.i??preferredDiscard(p,gameTileTypes(g),g.settings.requireYaku===true,gameRules(g)),!!plan&&g.wall.length>=4&&!p.reach&&!p.melds.length&&p.score>=1000&&plan.w.length>0&&(level!=='hard'||plan.live>0&&!plan.ronBlocked),now)}
  if(g.phase==='resolve'){startOffers(g,'ron',now);return true}
  if(g.phase==='ron'||g.phase==='pon'){for(const o of g.offers)if(o.answer===null&&now>=o.deadline){o.answer=false;const p=g.players[o.i];if(g.phase==='ron'&&g.settings.furiten)p.furitenPassed=true;charge(g,p,o.deadline)}if(g.offers.every(o=>o.answer!==null))finishOffers(g,now);else updateDeadline(g);return true}

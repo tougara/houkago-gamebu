@@ -68,6 +68,19 @@ function cpuAdvancedShape(cs,w,left,wildLeft){
  const advances=left.reduce((n,k,c)=>n+((outs&(1<<c))?k:0),wildLeft);
  return 420-closest*100+advances*1.1+bonus;
 }
+// Easy CPU deliberately passes some legal wins; actual human wins and
+// ordinary/hard CPUs are untouched. With three remaining draws per seat,
+// gradually allow more wins so a missed opportunity need not drag out a hand.
+// A reached CPU just has to check its draw; other CPUs occasionally think longer.
+function cpuThinkDelay(reached=false,rng=Math.random){
+ if(reached)return 750+Math.floor(rng()*200);
+ return rng()<0.15?1600+Math.floor(rng()*550):1050+Math.floor(rng()*400);
+}
+function cpuAcceptWin(level,kind,remaining,seats,rng=Math.random){
+ if(level!=='easy')return true;
+ const late=remaining<=seats*3;
+ return rng()<(kind==='ron'?(late?0.50:0.25):(late?0.45:0.20));
+}
 function cpuChoice(h,visible=[],difficulty='normal',info={}){
  difficulty=normalizeCpuDifficulty(difficulty);const opts=choices(h),counts=Array(TYPES.length).fill(0),rows=[];
  h.concat(visible).forEach(t=>counts[t]++);
@@ -93,7 +106,7 @@ function cpuChoice(h,visible=[],difficulty='normal',info={}){
  }
  let best=rows.reduce((a,b)=>(difficulty==='hard'?b.advanced>a.advanced:b.value>a.value)?b:a);
  if(difficulty==='easy'){
-  // Still always take offered wins; choose a sensible but less optimized
+  // Choose a sensible but less optimized
   // discard, occasionally missing a ready shape instead of cheating/lowering
   // the human's score. Randomize only among distinct visible candidates.
   const rng=info.rng||Math.random,distinct=rows.filter((q,i)=>rows.findIndex(x=>h[x.i]===h[q.i])===i);
@@ -219,7 +232,7 @@ function opening(g,now){
 function ownWin(g,i){const p=g.players[i];if(p.h.length!==9)return null;const initial=g.initialDealer&&i===g.dealer;return initial||p.reach||(p.first&&p.initial)?evaluate(p.h,initial):null}
 // An authoritative short turn after riichi, including when the human socket is offline.
 function autoTsumogiri(g,i){const p=g.players[i];return p.reach&&p.h.length===9&&!ownWin(g,i)}
-function turn(g,now){const p=g.players[g.turn];stage(g,'turn',now,p.cpu?750:autoTsumogiri(g,g.turn)?AUTO_TSUMOGIRI:g.settings.limit*1000+p.reserve)}
+function turn(g,now){const p=g.players[g.turn];stage(g,'turn',now,p.cpu?cpuThinkDelay(p.reach,()=>randomIndex(1000)/1000):autoTsumogiri(g,g.turn)?AUTO_TSUMOGIRI:g.settings.limit*1000+p.reserve)}
 function charge(g,p,now){p.reserve=Math.max(0,p.reserve-Math.max(0,now-g.phaseStart-g.settings.limit*1000))}
 function skipToDraw(g,from,now,delay=350){
  g.ron=null;
@@ -275,13 +288,13 @@ export function advanceBodojan(g,now=Date.now()){
  if(g.phase==='turn'){
   const i=g.turn,p=g.players[i];
   if(!p.cpu)return drop(g,8,false,now);
-  const r=ownWin(g,i);if(r){settle(g,[{i,r}],null,null,now);return true}
+  const r=ownWin(g,i);if(r&&cpuAcceptWin(g.settings.cpuDifficulty,'tsumo',g.wall.length,g.players.length,()=>randomIndex(100)/100)){settle(g,[{i,r}],null,null,now);return true}
   const choice=p.reach?{i:8,ready:false}:cpuChoice(p.h,g.players.flatMap(q=>q.d.map(d=>d.t)),g.settings.cpuDifficulty,{furiten:furitenEnabled(g),ownDiscards:p.d.map(d=>d.t),reachedRivers:g.players.filter(q=>q!==p&&q.reach).map(q=>q.d.map(d=>d.t))});
   return drop(g,choice.i,choice.ready&&!p.reach&&p.score>=reachCost(g),now);
  }
  if(g.phase==='resolve'){
   stage(g,'ron',now);
-  for(const o of g.ron.offers){const p=g.players[o.i];if(p.cpu)o.answer=true;else o.deadline=now+g.settings.limit*1000+p.reserve}
+  for(const o of g.ron.offers){const p=g.players[o.i];if(p.cpu){o.answer=cpuAcceptWin(g.settings.cpuDifficulty,'ron',g.wall.length,g.players.length,()=>randomIndex(100)/100);if(!o.answer&&furitenEnabled(g))p.furitenPassed=true}else o.deadline=now+g.settings.limit*1000+p.reserve}
   if(g.ron.offers.every(o=>o.answer!==null))finishRon(g,now);else updateRonDeadline(g);
   return true;
  }

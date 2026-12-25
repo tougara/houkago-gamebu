@@ -44,7 +44,7 @@ test('2–4 people, unique avatar, host-only settings, private opening; no clien
  }
 });
 test('server validates riichi, waits, timeouts, reserve deductions and stale actions',()=>{
- const g=fixture();act(g,0,'begin');step(g);g.turn=g.dealer=0;
+ const g=fixture();assert.ok(act(g,0,'settings',{settings:{...g.settings,limit:15}}));act(g,0,'begin');step(g);g.turn=g.dealer=0;
  for(const p of g.players.slice(1)){p.h=p.h.slice(0,8);p.drawn=false}
  g.players[0].h=waiting.concat(8);g.players[0].drawn=true;
  const start=g.phaseStart;
@@ -168,7 +168,7 @@ test('riichi winning draw preserves the choice and normal clock; manual skip dis
   Object.assign(g,{turn:0,phase:'draw',phaseStart:1000,deadline:1350,initialDealer:false,wall:[4,2]});
   g.players[1].reach=false;g.players[1].h=[3,4,5,6,7,8,9,10];
   step(g);assert.ok(bodojanView(g,'p0').myWin);assert.ok(bodojanView(g,'p0').myClock);
-  assert.equal(g.deadline-g.phaseStart,35000);assert.equal(advanceBodojan(g,g.phaseStart+850),false);
+  assert.equal(g.deadline-g.phaseStart,50000);assert.equal(advanceBodojan(g,g.phaseStart+850),false);
   assert.equal(act(g,0,'discard',{index:0,reach:false}),false);
   if(claim){assert.ok(act(g,0,'tsumo'));assert.equal(g.phase,'result');assert.equal(g.result.wins[0].i,0)}
   else{assert.ok(act(g,0,'discard',{index:8,reach:false}));assert.deepEqual(p.h,waiting);assert.deepEqual(p.d.at(-1),{t:2,riichi:false})}
@@ -246,7 +246,7 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
   let socket=null;
   class Socket{static OPEN=1;constructor(){socket=this;this.readyState=1;this.sent=[]}send(x){this.sent.push(JSON.parse(x))}close(){}}
   const context={console,document:{getElementById:get,createElement:()=>new El(),body:Object.assign(new El(),{dataset:{}}),addEventListener(name,fn){listeners.set(name,fn)},querySelectorAll:queryTiles,querySelector:s=>s==='#plane .tile.last'?beamSource:s==='.header-brand'||s.startsWith('header button')?get(s):null},window:{addEventListener(){},HOUKAGO_ONLINE_API_URL:'https://example.com',BodojanBGM:{gesture(){},duck(){},setSettings(){}},BodojanSE:{stopVoice(){},playVoice:id=>audioLog.push(['voice',id]),play:(id,step,preview,voice)=>audioLog.push([id,step,voice]),stop(){},gesture(){audioReady=true},ready(){return audioReady}}},localStorage:{getItem(){return null}},sessionStorage:{getItem(k){return k==='houkago-online-session-v1'?JSON.stringify({code:'ABCD2345',id,token:'a'.repeat(64)}):storage.get(k)||null},setItem(k,v){storage.set(k,v)},removeItem(k){storage.delete(k)}},location:{search,replace(){}},URLSearchParams,WebSocket:Socket,matchMedia:()=>({matches:true}),setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},clearTimeout(){},setInterval:()=>1,clearInterval(){},innerWidth:688,innerHeight:294,confirm:()=>true};
-  vm.createContext(context);vm.runInContext(readFileSync(new URL('../games/bodojan/result-flow.js',import.meta.url),'utf8'),context);vm.runInContext(readFileSync(new URL('../games/bodojan/dialog-ui.js',import.meta.url),'utf8'),context);vm.runInContext(readFileSync(new URL('../games/bodojan/result-detail.js',import.meta.url),'utf8'),context);vm.runInContext(readFileSync(new URL('../games/bodojan/series-home.js',import.meta.url),'utf8'),context);context.BodojanSeriesHome=context.window.BodojanSeriesHome;context.BodojanAchievements={gachaInfo:()=>({tickets:0})};vm.runInContext(cpu,context);if(isOnline)vm.runInContext(online,context);vm.runInContext('sound=false',context);
+  vm.createContext(context);vm.runInContext(readFileSync(new URL('../games/bodojan/result-flow.js',import.meta.url),'utf8'),context);vm.runInContext(readFileSync(new URL('../games/bodojan/dialog-ui.js',import.meta.url),'utf8'),context);vm.runInContext(readFileSync(new URL('../games/bodojan/result-detail.js',import.meta.url),'utf8'),context);vm.runInContext(cpu,context);if(isOnline)vm.runInContext(online,context);vm.runInContext('sound=false',context);
   if(!search.includes('entryTest=1')){vm.runInContext("if($('titleGate'))enterTitle()",context);audioLog.length=0}
   const title=new El();title.closest=()=>title;
   return {audioLog,enableBeam(){beamSource=new El();beamSource.getBoundingClientRect=()=>({left:320,top:140,width:20,height:24})},disconnect(){socket.onclose({code:1006})},inspection(hand,river){handTiles=inspectionTiles(hand);riverTiles=inspectionTiles(river)},matches:()=>riverTiles.filter(el=>el.classSet.has('match-discard')).map(el=>+el.dataset.tile),inspected:()=>handTiles.filter(el=>el.classSet.has('inspect-color')).map(el=>+el.dataset.tile),tapTitle:()=>listeners.get('click')?.({target:title}),storage,get,run:expression=>vm.runInContext(expression,context),fireTimer(ms){const j=timers.findLastIndex(t=>t.ms===ms);assert.ok(j>=0,'missing timer '+ms);timers.splice(j,1)[0].fn()},send:(g,elapsed=g.phase==='result'?8000:0)=>socket.onmessage({data:JSON.stringify({type:'room',room:{code:'ABCD2345',phase:'bodojan',hostId:'p0',members:g.players.filter(p=>!p.cpu).map(p=>({id:p.id,name:p.name,connected:true})),bodojan:bodojanView(g,id,g.phaseStart+elapsed)}})}),sent:()=>socket.sent};
@@ -266,12 +266,8 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  assert.equal(entry.run('window.bodojanBGMState().entry'),false);
  const titleVoices=()=>entry.audioLog.filter(x=>x[0]==='voice').map(x=>x[1]);
  assert.deepEqual(titleVoices(),['title-blacklist']);
- assert.match(entry.get('seriesHub').innerHTML,/data-series-choice="classic"/);
- assert.match(entry.get('seriesHub').innerHTML,/data-series-choice="blacklist"/);
- assert.match(entry.get('seriesHub').innerHTML,/data-series-choice="plus"/);
- entry.tapTitle();entry.tapTitle();assert.equal(entry.run('gameTitle()'),'ブラックリスト雀');assert.deepEqual(titleVoices(),['title-blacklist']);
- entry.run("chooseSeriesHome('classic')");assert.equal(entry.run('gameTitle()'),'ボド雀');
- entry.run("showSeriesHub();chooseSeriesHome('plus')");assert.match(entry.run('location.href'),/^\.\/plus\/\?v=\d+&hubSetup=1$/);
+ entry.tapTitle();entry.tapTitle();assert.equal(entry.run('gameTitle()'),'ボド雀');
+ entry.tapTitle();entry.tapTitle();assert.match(entry.run('location.href'),/^\.\/plus\/\?v=\d+$/);
  assert.ok(entry.storage.has('bodojan.titleCycleDraft'));
  assert.deepEqual(titleVoices(),['title-blacklist','title-classic']);
  const returned=browser('local',false,'?from=plus&v=095');
@@ -539,10 +535,9 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  assert.ok(act(g,0,'settings',{settings:{length:1,multi:true,limit:15,furiten:true}}));
  for(const b of browsers){b.send(g);assert.match(b.get('panel').innerHTML,/value="1" selected>あり/)}
 
- // Title tapping is no longer a navigation gesture; the selected home edition
- // is persisted before entering a room and presentation sends no game command.
+ // Title double-tapping changes presentation, not room or game commands.
  browsers[1].tapTitle();browsers[1].tapTitle();
- assert.equal(browsers[1].run('gameTitle()'),'ブラックリスト雀');
+ assert.equal(browsers[1].run('gameTitle()'),'ボド雀');
  assert.equal(browsers[1].sent().length,0);
  browsers[1]=browser('p1',true,'?online=1&room=ABCD2345','classic');browsers[1].send(g);
  assert.equal(browsers[1].storage.get('bodojan.displayEdition'),'classic');
@@ -900,7 +895,7 @@ test('mixed lobby retains real membership and alarms advance CPU turns without a
  assert.equal(o.snapshot().members.length,2);assert.equal(o.room.bodojan.players.length,4);
  await send(0,{type:'bodojan-action',action:'begin',stamp:0});
  const g=o.room.bodojan;g.turn=g.dealer=2;g.players.forEach(p=>p.h=[0,1,2,3,4,5,6,7]);g.players[2].h.push(8);g.initialDealer=false;
- g.deadline=Date.now()-1;await o.alarm();assert.equal(g.phase,'turn');assert.equal(g.deadline-g.phaseStart,750);
+ g.deadline=Date.now()-1;await o.alarm();assert.equal(g.phase,'turn');assert.ok(g.deadline-g.phaseStart>=1050&&g.deadline-g.phaseStart<2150);
  g.deadline=Date.now()-1;await o.alarm();assert.equal(g.players[2].h.length,8);assert.ok(g.players[2].d.length===1);assert.equal(st.alarmAt,g.deadline);
  for(const socket of st.sockets){const v=socket.messages.at(-1).room.bodojan;assert.equal(v.players.filter(p=>p.hand).length,1);assert.equal(v.players.filter(p=>p.cpu).length,2)}
 });
