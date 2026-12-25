@@ -21,7 +21,7 @@ if(params.get('online')!=='1'){
   const players=Array.from({length:n},(_,i)=>({id:'preview'+i,name:['プレイヤー1','プレイヤー2','プレイヤー3','プレイヤー4'][i],avatar:[0,1,11,3][i],cpu:false}));
   const viewer={id:'preview0',code:'PREVIEW2'};
   window.bodojanOnlineAudio=true;
-  renderOnlineLobby({players,settings:{seats:n,length:1,multi:true,limit:15,furiten:false}},{hostId:viewer.id,members:players.map(p=>({id:p.id,connected:true}))},viewer,true);
+  renderOnlineLobby({players,settings:{seats:n,length:1,multi:true,limit:30,furiten:false}},{hostId:viewer.id,members:players.map(p=>({id:p.id,connected:true}))},viewer,true);
   // This fixture can audition a CV locally, but cannot enter a room or
   // change game state. Use the identical selector and preview handler.
   document.querySelectorAll('.online-lobby button,.online-lobby select').forEach(el=>{if(!el.closest('.cv-picker'))el.disabled=true});
