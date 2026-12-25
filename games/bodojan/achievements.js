@@ -1,7 +1,7 @@
 /* Local progress shared by all three Bodojan editions. No accounts/network writes. */
 (function(global){
 'use strict';
-const KEY='bodojan.achievements.v1',fresh=()=>({version:1,tickets:0,gacha:[],matches:0,wins:0,firsts:0,pons:0,roles:[],recorded:[],legacy:[]});
+const KEY='bodojan.achievements.v1',fresh=()=>({version:1,tickets:0,medals:0,gacha:[],matches:0,wins:0,firsts:0,pons:0,roles:[],recorded:[],legacy:[]});
 const defs=[
  ['first-match','はじめの一局','初めて対局を完走','matches',1],
  ['three-match','対局の仲間','対局を3回完走','matches',3],
@@ -22,6 +22,7 @@ const pool=[
  ['theme:tilePattern:line','牌の斜線柄'],['theme:tilePattern:dots','牌のドット柄'],
  ['theme:board:blue','青の卓'],['theme:board:red','赤の卓'],['theme:board:black','黒の卓'],['theme:boardPattern:plain','卓の無地'],
  ['theme:boardPattern:grid','卓の格子柄'],['theme:boardPattern:dots','卓のドット柄'],
+ ['cv:kiho','CV きほ','jackpot'],['cv:ichika','CV いちか','jackpot'],
  ['plus-char:15','＋ きほ（キャラ・牌セット）','jackpot'],['plus-char:16','＋ いちか（キャラ・牌セット）','jackpot']
 ].map(([key,label,rarity='normal'])=>({key,label,rarity,weight:rarity==='jackpot'?1:2}));
 const rewardKeys=new Set([...defs.map(d=>d[5]).filter(Boolean),...pool.map(x=>x.key)]);
@@ -32,6 +33,7 @@ function read(){
  try{const raw=global.localStorage.getItem(KEY);if(raw===null)return {state:fresh(),ok:true};const s=JSON.parse(raw);
  if(s.version!==1||!['matches','wins','firsts','pons'].every(k=>number(s[k]))||!['roles','recorded','legacy'].every(k=>Array.isArray(s[k])&&s[k].every(x=>typeof x==='string')))return {state:fresh(),ok:false};
  s.legacy=s.legacy.filter(legacyAllowed);
+ if(s.medals===undefined)s.medals=0;if(!number(s.medals))return {state:fresh(),ok:false};
  if(s.tickets===undefined)s.tickets=0;if(s.gacha===undefined)s.gacha=[];
  if(!number(s.tickets)||!Array.isArray(s.gacha)||s.gacha.some(x=>typeof x!=='string'))return {state:fresh(),ok:false};
  return {state:s,ok:true}}catch{return {state:fresh(),ok:false}}
@@ -56,12 +58,13 @@ function recordMatch(e){if(!e||typeof e.id!=='string'||!/^[a-z0-9:._-]{1,200}$/i
 function newMatch(){const id=newId();let wins=0,pons=0,roles=[],closed=false;const seen=new Set();return {round({serial,win,pon=0,roleIds=[],finished=false,first=false}){if(closed||!id||seen.has(serial))return Promise.resolve(false);seen.add(serial);wins+=+!!win;pons+=number(pon)?pon:0;roles.push(...roleIds.filter(validRole));if(!finished)return Promise.resolve(false);closed=true;return recordMatch({id:'local:'+id,finished:true,wins,pons,roles,first})}}}
 function recordOnline(e,edition){if(!e||!['classic','blacklist','plus'].includes(edition))return Promise.resolve(false);return recordMatch({...e,roles:(e.roles||[]).map(r=>edition==='plus'?r:r.replace(/^base:/,edition+':'))})}
 const COST=3;
-function candidates(s){const eligible=pool.filter(x=>!s.legacy.includes(x.key)&&!s.gacha.includes(x.key)&&!pendingLegacy.has(x.key)),weight=eligible.reduce((n,x)=>n+x.weight,0);return {weight,eligible:eligible.map(x=>({...x,probability:x.weight/weight}))}}
-function gachaInfo(){const {state:s,ok}=read();const {eligible}=candidates(s);return {tickets:s.tickets,cost:COST,remaining:eligible.length,total:pool.length,pool:eligible,canDraw:ok&&!!global.navigator?.locks?.request&&s.tickets>=COST&&eligible.length>0}}
+function candidates(s){const eligible=pool,weight=eligible.reduce((n,x)=>n+x.weight,0);return {weight,eligible:eligible.map(x=>({...x,probability:x.weight/weight}))}}
+function gachaInfo(){const {state:s,ok}=read();const {eligible}=candidates(s);return {tickets:s.tickets,cost:COST,medals:s.medals,exchangeCost:100,remaining:eligible.filter(x=>!isUnlocked(x.key)).length,total:pool.length,pool:eligible.map(x=>({...x,owned:isUnlocked(x.key)})),canDraw:ok&&!!global.navigator?.locks?.request&&s.tickets>=COST&&eligible.length>0}}
 async function drawGacha(){if(!global.navigator?.locks?.request)return null;let chosen=null;const ok=await synchronized(s=>{
  const {eligible,weight}=candidates(s);if(s.tickets<COST||!eligible.length)return false;
  try{const a=new Uint32Array(1),max=2**32-2**32%weight;do{global.crypto.getRandomValues(a)}while(a[0]>=max);let roll=a[0]%weight;chosen=eligible.find(x=>(roll-=x.weight)<0)}catch{return false}
- s.tickets-=COST;s.gacha.push(chosen.key);return true
+ s.tickets-=COST;const duplicate=isUnlocked(chosen.key);if(duplicate)s.medals+=10;else s.gacha.push(chosen.key);chosen={...chosen,duplicate,medals:duplicate?10:0};return true
  });return ok?chosen:null}
-global.BodojanAchievements=Object.freeze({KEY,list,isUnlocked,grantLegacy,recordMatch,newMatch,recordOnline,plusRoles,gachaInfo,drawGacha});
+function exchange(key){return synchronized(s=>{if(s.medals<100||!pool.some(x=>x.key===key)||isUnlocked(key))return false;s.medals-=100;s.gacha.push(key);return true})}
+global.BodojanAchievements=Object.freeze({KEY,list,isUnlocked,grantLegacy,recordMatch,newMatch,recordOnline,plusRoles,gachaInfo,drawGacha,exchange});
 })(typeof window==='undefined'?globalThis:window);
