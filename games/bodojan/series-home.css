@@ -25,3 +25,5 @@
 @media(orientation:portrait){.hub-body{grid-template-rows:minmax(0,1fr) auto}.hub-portrait{height:calc(100% - 26px)}}
 @media(orientation:landscape) and (max-height:400px){.hub-nav button{min-height:44px}.hub-ticket,.hub-settings{min-height:38px}}
 #overlay:has(#panel[data-view="series-hub"]){padding:0!important}
+
+.compact-title,.plus-home-title{display:flex!important;flex-direction:column;align-items:center;justify-content:center}.compact-title .series-return,.plus-home-title .series-return{position:static!important;transform:none!important;display:block!important;margin:0 auto 5px!important;padding:5px 10px!important;font-size:12px!important;line-height:1.2!important;min-height:28px!important;width:auto!important;white-space:nowrap;border:1px solid #829a98!important;border-radius:9px!important;background:transparent!important;color:inherit!important;box-shadow:none!important}
