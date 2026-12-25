@@ -54,11 +54,11 @@ function newId(){try{return [...global.crypto.getRandomValues(new Uint32Array(4)
 function validRole(r){return typeof r==='string'&&/^(classic|blacklist|plus):.{1,80}$/.test(r)}
 function plusRoles(rows){return (Array.isArray(rows)?rows:[]).map(x=>String(x[0]).replace(/×\d+$/,'')).filter(n=>n!=='基本の和了'&&!/^(裏)?ドラ$/.test(n)).map(n=>'plus:'+n)}
 function recordMatch(e){if(!e||typeof e.id!=='string'||!/^[a-z0-9:._-]{1,200}$/i.test(e.id)||e.finished!==true||!number(e.wins)||!number(e.pons)||typeof e.first!=='boolean'||!Array.isArray(e.roles)||!e.roles.every(validRole))return Promise.resolve(false);
- return synchronized(s=>{if(s.recorded.includes(e.id))return false;s.recorded.push(e.id);s.matches++;s.tickets++;s.wins+=e.wins;s.pons+=e.pons;s.firsts+=+e.first;s.roles=[...new Set([...s.roles,...e.roles])];return true})
+ return synchronized(s=>{if(s.recorded.includes(e.id))return false;s.recorded.push(e.id);s.matches++;s.tickets+=e.edition==='plus'?3:1;s.wins+=e.wins;s.pons+=e.pons;s.firsts+=+e.first;s.roles=[...new Set([...s.roles,...e.roles])];return true})
 }
-function newMatch(){const id=newId();let wins=0,pons=0,roles=[],closed=false;const seen=new Set();return {round({serial,win,pon=0,roleIds=[],finished=false,first=false}){if(closed||!id||seen.has(serial))return Promise.resolve(false);seen.add(serial);wins+=+!!win;pons+=number(pon)?pon:0;roles.push(...roleIds.filter(validRole));if(!finished)return Promise.resolve(false);closed=true;return recordMatch({id:'local:'+id,finished:true,wins,pons,roles,first})}}}
-function recordOnline(e,edition){if(!e||!['classic','blacklist','plus'].includes(edition))return Promise.resolve(false);return recordMatch({...e,roles:(e.roles||[]).map(r=>edition==='plus'?r:r.replace(/^base:/,edition+':'))})}
-const COST=1;
+function newMatch(edition='classic'){const id=newId();let wins=0,pons=0,roles=[],closed=false;const seen=new Set();return {round({serial,win,pon=0,roleIds=[],finished=false,first=false}){if(closed||!id||seen.has(serial))return Promise.resolve(false);seen.add(serial);wins+=+!!win;pons+=number(pon)?pon:0;roles.push(...roleIds.filter(validRole));if(!finished)return Promise.resolve(false);closed=true;return recordMatch({id:'local:'+id,finished:true,wins,pons,roles,first,edition})}}}
+function recordOnline(e,edition){if(!e||!['classic','blacklist','plus'].includes(edition))return Promise.resolve(false);return recordMatch({...e,edition,roles:(e.roles||[]).map(r=>edition==='plus'?r:r.replace(/^base:/,edition+':'))})}
+const COST=3;
 function candidates(s){const eligible=pool,weight=eligible.reduce((n,x)=>n+x.weight,0);return {weight,eligible:eligible.map(x=>({...x,probability:x.weight/weight}))}}
 function gachaInfo(){const {state:s,ok}=read();const {eligible}=candidates(s);return {tickets:s.tickets,cost:COST,medals:s.medals,exchangeCost:100,remaining:eligible.filter(x=>!isUnlocked(x.key)).length,total:pool.length,pool:eligible.map(x=>({...x,owned:isUnlocked(x.key)})),canDraw:ok&&!!global.navigator?.locks?.request&&s.tickets>=COST&&eligible.length>0}}
 async function drawGacha(){if(!global.navigator?.locks?.request)return null;let chosen=null;const ok=await synchronized(s=>{
