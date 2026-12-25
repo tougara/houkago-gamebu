@@ -202,6 +202,14 @@ function assignCpuCVs(g){
  g.players.filter(p=>p.cpu).forEach((p,i)=>{p.cv=voices[i]});
 }
 function stage(g,phase,now,delay=null){g.phase=phase;g.stamp++;g.phaseStart=now;g.deadline=delay===null?null:now+delay}
+function startAchievementMatch(g){
+ const id=Array.from(crypto.getRandomValues(new Uint32Array(4))).map(x=>x.toString(16).padStart(8,'0')).join('');
+ g.achievement={id:'online:'+id,players:g.players.map(()=>({wins:0,pons:0,roles:[]}))};
+}
+function achievementResult(g,i,finished){
+ if(!g.achievement||!finished||g.players[i].cpu)return null;
+ return {id:g.achievement.id+':'+i,finished:true,...g.achievement.players[i],first:g.players[i].score===Math.max(...g.players.map(p=>p.score))};
+}
 function opening(g,now){
  g.serial++;g.roundMoves=g.moves;g.roundHonba=g.honba??0;g.turn=g.dealer;g.wall=secureShuffle(deck());g.dora=g.scoreVersion===2?DORA_TILES[randomIndex(DORA_TILES.length)]:null;g.last=null;g.result=null;g.ron=null;g.initialDealer=true;
  for(const p of g.players){p.h=g.wall.splice(0,8);p.d=[];p.reach=false;p.furitenPassed=false;p.first=true;p.initial=waits(p.h).length>0;p.drawn=false;p.reserve=g.settings.limit>=60?0:RESERVE}
@@ -230,6 +238,7 @@ function settle(g,wins,from,t,now){
  g.dealer=plan.dealer;g.moves=plan.moves;g.honba=plan.honba;g.finished=plan.finished;
  if(finalPot){g.players[finalPot.i].score+=finalPot.amount;g.pot=0}
  g.result={wins:wins.map(w=>({i:w.i,r:w.r,amount:w.amount,baseAmount:w.baseAmount,doraCount:w.doraCount,doraBonus:w.doraBonus,secondaryRoles:secondaryRoleIds(from===null?g.players[w.i].h:g.players[w.i].h.concat(t),from===null&&g.initialDealer&&w.i===roundDealer,w.r.i),hand:g.players[w.i].h.slice()})),from,t,before,tenpai,repeat,finishReason,finalPot,roundDealer,winPot,word:!wins.length?'流局':from===null?'ツモ！':wins.length===3?'トリプルロン！':wins.length===2?'ダブロン！':'ロン！'};
+ if(g.achievement){for(const w of wins){const a=g.achievement.players[w.i],role='base:'+w.r.i;a.wins++;if(!a.roles.includes(role))a.roles.push(role)}}
  g.ron=null;stage(g,'result',now);
  // Do not let even the host jump over the shared win reveal.
  g.resultReadyAt=now+(!wins.length?1200:(wins.some(w=>w.r.score===600)?3100:2500)+(from===null?0:1000)+2400)+1000;
@@ -303,7 +312,7 @@ export function bodojanAction(g,id,data,now=Date.now(),allConnected=true){
    if(!resizeCpuSeats(g,seats))return false;
    g.settings={length:data.settings.length,multi:data.settings.multi,limit:data.settings.limit,furiten:data.settings.furiten??g.settings.furiten??false,cpuDifficulty:normalizeCpuDifficulty(data.settings.cpuDifficulty??g.settings.cpuDifficulty),seats};return true;
   }
-  if(data.action==='begin'&&id===g.hostId&&allConnected){g.settings.furiten=furitenEnabled(g);g.dealer=randomIndex(g.players.length);assignCpuCVs(g);opening(g,now);return true}
+  if(data.action==='begin'&&id===g.hostId&&allConnected){g.settings.furiten=furitenEnabled(g);g.dealer=randomIndex(g.players.length);assignCpuCVs(g);startAchievementMatch(g);opening(g,now);return true}
   return false;
  }
  // Replay is a new match in the existing room, not a continuation of its scores.
@@ -311,7 +320,7 @@ export function bodojanAction(g,id,data,now=Date.now(),allConnected=true){
  if(g.phase==='end'&&data.action==='rematch'&&g.finished&&id===g.hostId&&allConnected){
   Object.assign(g,{scoreVersion:2,dealer:randomIndex(g.players.length),moves:0,honba:0,roundHonba:0,roundMoves:0,serial:0,pot:0,finished:false,resultReadyAt:null});
   for(const q of g.players)q.score=START_POINTS;
-  assignCpuCVs(g);opening(g,now);return true;
+  assignCpuCVs(g);startAchievementMatch(g);opening(g,now);return true;
  }
  if(g.deadline!==null&&now>=g.deadline)return false;
  if(g.phase==='turn'&&g.players[g.turn].id===id){
@@ -333,7 +342,7 @@ export function bodojanView(g,id,now=Date.now()){
  const mine=g.phase==='turn'&&g.turn===i,won=new Map((g.result?.wins||[]).map(w=>[w.i,w.hand]));
  const myWin=mine?ownWin(g,i):null;
  const clock=mine&&!autoTsumogiri(g,i)?{start:g.phaseStart,deadline:g.deadline,reserve:p.reserve}:offer?{start:g.phaseStart,deadline:offer.deadline,reserve:p.reserve}:null;
- return {rematchSupported:true,phase:g.phase,stamp:g.stamp,phaseStart:g.phaseStart,serverNow:now,deadline:g.phase==='opening'||g.phase==='draw'?g.deadline:null,
+ return {achievement:achievementResult(g,i,['result','end'].includes(g.phase)&&g.finished),rematchSupported:true,phase:g.phase,stamp:g.stamp,phaseStart:g.phaseStart,serverNow:now,deadline:g.phase==='opening'||g.phase==='draw'?g.deadline:null,
   scoreVersion:g.scoreVersion??1,settings:{...g.settings,furiten:furitenEnabled(g),cpuDifficulty:normalizeCpuDifficulty(g.settings.cpuDifficulty)},dealer:g.dealer,turn:g.turn,moves:g.moves,honba:g.honba??0,roundHonba:g.roundHonba??0,roundMoves:g.roundMoves,serial:g.serial,dora:g.dora??null,pot:g.pot,wallCount:g.wall.length,initialDealer:g.initialDealer,finished:g.finished,last:g.last?{...g.last}:null,
   players:g.players.map((q,j)=>({id:q.id,name:q.name,cpu:!!q.cpu,avatar:q.avatar,cv:q.cv||'ichika',score:q.score,count:q.h.length,d:q.d.map(x=>({...x})),reach:q.reach,drawn:q.drawn, ...(j===i?{hand:q.h.slice(),first:!!q.first,initial:!!q.initial}:won.has(j)?{hand:won.get(j).slice()}: {})})),
   myReserve:p.reserve,myFuritenPassed:furitenEnabled(g)&&!!p.furitenPassed,myClock:clock,myWin,myRon:offer?offer.r:null,result:g.result?{wins:g.result.wins.map(({i,r,amount,baseAmount,doraCount,doraBonus,secondaryRoles})=>({i,r,amount,baseAmount,doraCount,doraBonus,...(Array.isArray(secondaryRoles)?{secondaryRoles:secondaryRoles.slice()}: {})})),from:g.result.from,t:g.result.t,before:g.result.before.slice(),word:g.result.word,roundDealer:g.result.roundDealer,winPot:g.result.winPot,tenpai:g.result.tenpai?.slice(),repeat:g.result.repeat,finishReason:g.result.finishReason,finalPot:g.result.finalPot?{...g.result.finalPot}:null}:null,resultReadyAt:g.resultReadyAt||null};

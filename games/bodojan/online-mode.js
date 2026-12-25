@@ -147,6 +147,7 @@ function autoDecision(){
 function receive(nextRoom){
  if(!nextRoom||nextRoom.code!==session.code)return;room=nextRoom;
  if(room.phase!=='bodojan'||!room.bodojan){goLobby();return}
+ window.BodojanAchievements?.recordOnline(room.bodojan.achievement,classicEdition?"classic":"blacklist");
  const next=room.bodojan,previous=g,restoring=resync||!previous,changed=resync||stamp!==next.stamp||phase!==next.phase||modal==='online-connect';
  resync=false;
  g=next;serverOffset=next.serverNow-Date.now();busy=false;notice='';setStatus('オンライン');
