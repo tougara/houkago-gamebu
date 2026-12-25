@@ -67,7 +67,7 @@ async function drawGacha(){if(!global.navigator?.locks?.request)return null;let 
  s.tickets-=COST;const duplicate=isUnlocked(chosen.key);if(duplicate)s.medals+=10;else s.gacha.push(chosen.key);chosen={...chosen,duplicate,medals:duplicate?10:0};return true
  });return ok?chosen:null}
 function exchange(key){return synchronized(s=>{if(s.medals<100||!pool.some(x=>x.key===key)||isUnlocked(key))return false;s.medals-=100;s.gacha.push(key);return true})}
-function claimDaily(){const day=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Tokyo'});return synchronized(s=>{if(typeof s.lastLoginDay==='string'&&s.lastLoginDay>=day)return false;s.tickets+=s.lastLoginDay?1:3;s.lastLoginDay=day;return true})}
+function claimDaily(){const day=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Tokyo'});return synchronized(s=>{let changed=false;if(!s.firstLoginBonusAdjusted){if(s.lastLoginDay)s.tickets+=2;s.firstLoginBonusAdjusted=true;changed=true}if(typeof s.lastLoginDay==='string'&&s.lastLoginDay>=day)return changed;s.tickets+=s.lastLoginDay?1:3;s.lastLoginDay=day;return true})}
 function voiceAllowed(id,cv){const group=/^first-place/.test(id)?'win':['pon','kan','kan2','chi'].includes(id)?'call':null;return !group||isUnlocked('voice:'+group+':'+cv)}
 global.BodojanAchievements=Object.freeze({KEY,list,isUnlocked,grantLegacy,recordMatch,newMatch,recordOnline,plusRoles,gachaInfo,drawGacha,exchange,voiceAllowed,claimDaily});
 if(typeof window!=='undefined'){void claimDaily();window.addEventListener('pageshow',()=>void claimDaily());document.addEventListener('visibilitychange',()=>{if(!document.hidden)void claimDaily()});}
