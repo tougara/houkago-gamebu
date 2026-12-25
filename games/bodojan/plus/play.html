@@ -1901,7 +1901,7 @@ const numeralSets=['1234567','一二三四五六七','①②③④⑤⑥⑦'],su
 let picks=[0,1,3,2,4,5,6],S=null,serial=0,dialogPaused=false,restartTimer=null,selected=-1,inspectedTile=-1,waitHold=null,autoWin=false,tsumoSkipped=false,reachSkipped=false,waitShown=false,avatarIds=[0,1,2,3];
 const validPicks=PlusSelection.validPicks;
 let savedPicks;try{savedPicks=JSON.parse(localStorage.getItem('bodojan.plus.characters'))}catch{}
-const matchDefaults={count:4,length:1,multi:true,limit:15,furiten:false,requireYaku:false,cpuDifficulty:'normal',dealerBonus:true,honbaBonus:true};
+const matchDefaults={count:4,length:1,multi:true,limit:30,furiten:false,requireYaku:false,cpuDifficulty:'normal',dealerBonus:true,honbaBonus:true};
 const plusDifficultyChoices=[['easy','やさしい'],['normal','ふつう'],['hard','むずかしい']];
 const plusDifficultyName=v=>plusDifficultyChoices.find(x=>x[0]===v)?.[1]||'ふつう';
 function readMatch(){const out={...matchDefaults};try{const v=JSON.parse(localStorage.getItem('bodojan.plus.match')||'{}');for(const [k,opts] of Object.entries({count:[2,3,4],length:[0,1,2],limit:[5,10,15,30,60,300],multi:[true,false],furiten:[true,false],requireYaku:[true,false],cpuDifficulty:['easy','normal','hard'],dealerBonus:[true,false],honbaBonus:[true,false]}))if(opts.includes(v[k]))out[k]=v[k]}catch{}return out}
@@ -2792,7 +2792,7 @@ function paintCandidates(){const root=$('role-candidates'),header='<div class="c
  const candidateHTML=header+'<div class="candidate-list">'+(list.length?list.map(r=>'<button class="candidate '+(r.missing<=1?'ready':'')+'" data-role="'+r.i+'"><span class="candidate-name">'+PlusReference.roleLabel(r.name,true)+'</span><span class="candidate-detail">'+(r.missing?'あと'+r.missing+'枚':'形完成')+'<strong>'+formatPoints(r.points)+'点</strong></span></button>').join(''):'<span class="candidate-empty">まだ候補なし</span>')+'</div>';cacheSet(candidateCache,sig,{html:candidateHTML,targets:candidateTargets},128);patchHTML(root,candidateHTML);
 }
 let clockRun=null,turnTimer=null,reserveMs=20000;
-function clockParts(now=Date.now()){const r=clockRun,elapsed=r?Math.max(0,now-r.start):0,limit=r?r.limit:(S?.limit??15)*1000;return {base:Math.ceil(Math.max(0,limit-elapsed)/1000),reserve:Math.ceil((r?Math.max(0,r.reserve-Math.max(0,elapsed-limit)):reserveMs)/1000),extra:!!r&&elapsed>=limit,expired:!!r&&elapsed>=limit+r.reserve}}
+function clockParts(now=Date.now()){const r=clockRun,elapsed=r?Math.max(0,now-r.start):0,limit=r?r.limit:(S?.limit??30)*1000;return {base:Math.ceil(Math.max(0,limit-elapsed)/1000),reserve:Math.ceil((r?Math.max(0,r.reserve-Math.max(0,elapsed-limit)):reserveMs)/1000),extra:!!r&&elapsed>=limit,expired:!!r&&elapsed>=limit+r.reserve}}
 function stopClock(){clearTimeout(turnTimer);turnTimer=null;if(clockRun){reserveMs=Math.max(0,clockRun.reserve-Math.max(0,Date.now()-clockRun.start-clockRun.limit));clockRun=null}}
 function showBoardClock(c=clockParts()){const e=$('boardclock');if(!e)return;const on=!!clockRun;e.classList.toggle('hide',!on);e.classList.toggle('urgent',on&&!c.extra&&c.base<=5);e.classList.toggle('reserve-active',on&&c.extra);e.classList.toggle('reserve-urgent',on&&c.extra&&c.reserve<=5);patchText(e.querySelector('b'),c.base);patchText($('reserveclock'),c.reserve);const label='残り'+c.base+'秒、予備'+c.reserve+'秒';if(e.getAttribute('aria-label')!==label)e.setAttribute('aria-label',label)}
 function clockKey(){return !S?null:S.phase==='decision'&&S.pending?S.pending:S.phase==='turn'&&S.turn===0?'turn':null}
