@@ -163,3 +163,40 @@ test('short Plus table reclaims the duplicate own rail while keeping the hand, d
   assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });
+
+test('Plus three-row discard guides show every planned slot and highlight the next cell in CPU and online play',async()=>{
+ for(const online of [false,true]){
+  const context=await browser.newContext({viewport:{width:780,height:330}}),page=await context.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  try{
+   if(online)await context.addInitScript(()=>{
+    sessionStorage.setItem('houkago-online-session-v1',JSON.stringify({code:'ABCD2345',id:'p0',token:'a'.repeat(64)}));
+    class FakeSocket{static OPEN=1;constructor(){this.readyState=1;window.testSocket=this;setTimeout(()=>this.onopen?.(),0)}send(){}close(){}}
+    window.WebSocket=FakeSocket;
+   });
+   await page.goto(base+'plus/play.html'+(online?'?online=1&room=ABCD2345':''));
+   if(online){
+    await page.waitForFunction(()=>!!window.testSocket?.onmessage);
+    await page.evaluate(m=>window.testSocket.onmessage({data:JSON.stringify(m)}),fixture(true,4));
+   }
+   await page.waitForFunction(()=>typeof S!=='undefined'&&!!S);
+   await page.evaluate(()=>{clearTimeout(restartTimer);stopClock();closeDialog();S.n=4;const p=S.players[0];S.players=Array.from({length:4},(_,i)=>({...p,name:'P'+i,hand:[0,1,2,7,8,9,21],melds:[],river:[],drawn:null}));S.phase='turn';S.turn=0;S.deck=[0];document.body.classList.remove('plus-booting');render()});
+   for(const [width,height] of [[780,330],[390,660],[390,600],[640,245],[768,1024]]){
+    await resize(page,width,height);
+    let initial;
+    for(const count of [0,7,8,15,16,21,22]){
+     const m=await page.evaluate(count=>{
+      S.players.forEach(p=>p.river=Array.from({length:count},(_,j)=>({t:j%25,reach:false,called:false})));paintRivers();resizeGame(true);
+      const own=$('river-own'),cells=[...own.querySelectorAll('.river-cell')],guide=own.querySelector('.next-guide'),plain=own.querySelector('.river-guide:not(.next-guide)');
+      const css=getComputedStyle(guide,'::after'),normal=getComputedStyle(plain,'::after'),first=cells[0].getBoundingClientRect();
+      return {rows:[...document.querySelectorAll('#plane .river')].map(el=>el.children.length),tiles:own.querySelectorAll('.tile').length,guides:own.querySelectorAll('.river-guide').length,next:cells.indexOf(guide),nextStyle:css.borderColor,normalStyle:normal.borderColor,style:css.borderTopStyle,rt:parseFloat($('plane').style.getPropertyValue('--rt')),first:[first.x,first.y,first.width,first.height]};
+     },count);
+     assert.deepEqual(m.rows,[3,3,3,3]);assert.equal(m.tiles,count);assert.equal(m.guides,24-count);assert.equal(m.next,count);
+     assert.equal(m.style,'dashed');assert.equal(m.normalStyle,'rgba(230, 244, 227, 0.49)');assert.equal(m.nextStyle,'rgba(255, 231, 173, 0.92)');
+     if(initial){closeTo(m.rt,initial.rt,.001);m.first.forEach((v,i)=>closeTo(v,initial.first[i],.1))}else initial=m;
+    }
+   }
+   assert.deepEqual(errors,[]);
+  }finally{await context.close()}
+ }
+});
