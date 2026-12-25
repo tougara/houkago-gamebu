@@ -1,0 +1,12 @@
+/* The portrait board uses the same width-based play area in CPU games,
+   online rooms, and standalone/fullscreen browser windows. A disappearing
+   browser toolbar must not stretch the perspective plane vertically.
+   Keep dialogs and cut-ins on the full visual viewport. */
+@media (orientation: portrait) {
+  #game {
+    --portrait-play-height: min(var(--viewport-height, 100vh), 170vw);
+    --viewport-vh: calc(var(--portrait-play-height) / 100);
+    height: var(--portrait-play-height);
+    margin-top: max(0px, calc((var(--viewport-height, 100vh) - var(--portrait-play-height)) / 2));
+  }
+}
