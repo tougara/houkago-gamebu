@@ -1,0 +1,57 @@
+/* Graphical lobby selection, using the same slot + picture-grid interaction
+   as the CPU home. Only the editor opens a child selection screen. */
+#panel .plus-online-avatar-card{margin:0;text-align:left;min-height:48px;cursor:pointer;gap:5px;color:#eaf6fb}
+#panel .plus-online-avatar-card>span:not(.avatar){min-width:0;flex:1;display:grid;gap:2px}
+#panel .plus-online-avatar-card strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(12px,3.5vmin,17px)}
+#panel .plus-online-avatar-card small{font-size:clamp(9px,2.5vmin,12px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#panel .plus-online-avatar-card:disabled,#panel .plus-online-tile-card:disabled{opacity:1;cursor:default;filter:none}
+#panel .picker-change{flex:none;color:#a9cdda}
+#panel .plus-online-tile-card{margin:0;grid-column:span 3;display:grid;justify-items:center;text-align:center;min-height:48px;gap:3px;padding:4px 2px;min-width:0}
+#panel .plus-online-tile-card:nth-child(-n+3){grid-column:span 4}
+#panel .plus-online-tile-card span:not(.avatar){display:grid;gap:2px;min-width:0;max-width:100%}
+#panel .plus-online-tile-card small,#panel .plus-online-tile-card strong{font-size:clamp(10px,2.7vmin,13px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#panel[data-view="plus-online-picker"]{width:min(96vw,920px);max-height:calc(100dvh - 16px);overflow:auto;padding:clamp(8px,2vmin,16px);background:#eff8fb;color:#183e4d;border-color:#a7cbd7;scrollbar-width:thin}
+#panel .plus-picker{display:grid;gap:8px;text-align:left}
+#panel .plus-picker-head{display:flex;justify-content:space-between;align-items:center;gap:6px}
+#panel .plus-picker-head h2{margin:0;color:#12556b;font-size:clamp(16px,4.8vmin,24px);line-height:1.2}
+#panel .plus-picker button:not(.gold){margin:0;color:#183e4d;border:1px solid #a7cbd7;background:#f7fbfd;border-radius:9px}
+#panel .plus-picker p{margin:0;font-size:clamp(11px,3vmin,14px);line-height:1.45;color:#456372}
+#panel .plus-picker-head button,#panel .plus-picker-choice button{flex:none;min-height:36px;padding:4px 10px}
+#panel .plus-picker-slots{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
+#panel .plus-picker-slot{grid-column:span 3;display:grid;justify-items:center;min-width:0;padding:4px;gap:3px;text-align:center}
+#panel .plus-picker-slot:nth-child(-n+3){grid-column:span 4}
+#panel .plus-picker-slot span:not(.avatar){display:grid;min-width:0;gap:2px;max-width:100%}
+#panel .plus-picker-slot small{font-size:clamp(10px,2.7vmin,12px)}
+#panel .plus-picker-slot strong{font-size:clamp(11px,3vmin,15px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#panel .plus-picker-slot .avatar{width:30px;height:38px}
+#panel .plus-picker-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+#panel .plus-picker-char{display:grid;align-content:start;justify-items:center;min-width:0;padding:4px 1px;gap:3px;font-size:11px;min-height:58px}
+#panel .plus-picker-char .avatar{width:min(100%,42px);height:44px}
+#panel .plus-picker-char strong{width:100%;white-space:normal;overflow-wrap:anywhere;font-size:clamp(9px,2.6vmin,12px);line-height:1.1;text-align:center}
+#panel .plus-picker-char.selected,#panel .plus-picker-slot.selected{outline:2px solid #097d91;background:#dff5f5}
+#panel .plus-picker-char:disabled{opacity:.36}
+#panel .plus-picker-choice{display:flex;justify-content:space-between;align-items:center;gap:5px;font-size:clamp(12px,3.2vmin,16px)}
+#panel #plus-picker-done{margin:0!important;min-height:40px;width:100%;background:linear-gradient(120deg,#167e91,#12637b);color:white;border-color:#097d91}
+@media(orientation:landscape) and (max-height:460px){
+ #panel .plus-online-avatar-card{min-height:30px}
+ #panel .plus-online-tile-card{min-height:30px;padding:2px}
+ #panel .plus-online-tile-card .avatar{width:20px;height:25px}
+ #panel .plus-picker{gap:4px}
+ #panel .plus-picker-slot{padding:2px;gap:2px}
+ #panel .plus-picker-slot .avatar{width:22px;height:29px}
+ #panel .plus-picker-grid{grid-template-columns:repeat(16,minmax(0,1fr));gap:3px}
+ #panel .plus-picker-char{padding:2px 1px;min-height:40px}
+ #panel .plus-picker-char .avatar{height:33px}
+ #panel .plus-picker-head button,#panel .plus-picker-choice button{min-height:28px;padding:2px 6px}
+ #panel #plus-picker-done{min-height:32px}
+}
+/* The lobby is split horizontally in landscape. Keep the three numeric
+   families and four honor families in two rows unless there is ample width. */
+#panel .plus-online-picks{grid-template-columns:repeat(12,minmax(0,1fr))}
+@media(orientation:landscape) and (min-width:760px) and (min-height:461px){
+ #panel .plus-online-picks{grid-template-columns:repeat(7,minmax(0,1fr))}
+ #panel .plus-online-tile-card,#panel .plus-online-tile-card:nth-child(-n+3){grid-column:span 1}
+}
+@media(orientation:landscape) and (max-height:460px) and (max-width:899px){
+ #panel .plus-picker-grid{grid-template-columns:repeat(8,minmax(0,1fr))}
+}

@@ -100,3 +100,38 @@ test('offline uses the same compact portrait play area without moving or shrinki
   }finally{await context.close()}
  }
 });
+
+test('discard faces keep their exact size and position from the first tile to a full river',async()=>{
+ for(const [w,h] of [[390,776],[320,450],[768,1024],[844,390],[640,245],[1024,768]]){
+  for(const plus of [false,true]){
+   const context=await browser.newContext({viewport:{width:w,height:h}}),page=await context.newPage(),errors=[];
+   page.on('pageerror',e=>errors.push(e.message));
+   try{
+    await page.goto(base+(plus?'plus/play.html':'?layoutTest=dense&edition=classic'));
+    await page.waitForFunction(()=>typeof S!=='undefined'&&!!S);
+    if(plus)await page.evaluate(()=>{clearTimeout(restartTimer);stopClock();closeDialog();S.phase='turn';document.body.classList.remove('plus-booting');render()});
+    for(const n of [2,3,4]){
+     const max=plus?({2:44,3:29,4:22}[n]):({2:32,3:19,4:12}[n]);
+     let first;
+     for(const count of [...new Set([1,Math.min(11,max),Math.min(12,max),Math.min(13,max),max])]){
+      const m=await page.evaluate(({n,count,plus})=>{
+       if(plus){
+        S.n=n;const p=S.players[0];S.players=Array.from({length:n},(_,i)=>({...p,name:'P'+i,hand:[0,1,2,7,8,9,21],melds:[],river:Array.from({length:count},(_,j)=>({t:j%25,reach:j===1,called:false})),drawn:null}));
+        S.turn=0;S.phase='turn';S.deck=[0];paintRivers();resizeGame(true);
+       }else{
+        showLayoutPreview('dense',n);S.turn=0;S.phase='turn';
+        S.players.forEach(p=>{p.d=Array.from({length:count},(_,j)=>({t:j%14,riichi:j===1}));p.reach=false});
+        paintRivers(n===4?[2,1,3]:n===3?[1,null,2]:[1,null,null]);
+       }
+       const plane=$('plane'),face=document.querySelector('#river-own .river-face'),r=face.getBoundingClientRect();
+       return {rt:parseFloat(plane.style.getPropertyValue('--rt')),cols:riverCols(),reserved:riverLayoutRows(riverCols()),tiles:document.querySelectorAll('#river-own .tile').length,face:[r.x,r.y,r.width,r.height],scroll:document.documentElement.scrollWidth-innerWidth};
+      },{n,count,plus});
+      assert.equal(m.tiles,count);assert.equal(m.scroll,0);assert.ok(m.cols*m.reserved>=max);
+      if(first){closeTo(m.rt,first.rt,.001);assert.equal(m.cols,first.cols);m.face.forEach((v,i)=>closeTo(v,first.face[i],.1))}else first=m;
+     }
+    }
+    assert.deepEqual(errors,[]);
+   }finally{await context.close()}
+  }
+ }
+});

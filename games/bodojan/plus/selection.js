@@ -30,8 +30,22 @@ const PlusSelection=(()=>{
   const free=available.filter(i=>!occupied.has(i)),pool=free.length?free:available;
   return [...picks,pool[Math.floor(rng()*pool.length)]];
  }
+ // A manual choice wins the selected slot. If its background color was
+ // already used, randomly fill the displaced slot from remaining colors.
+ function replacePick(picks,slot,avatar,rng=Math.random){
+  if(!validPicks(picks)||!Number.isInteger(slot)||slot<0||slot>=picks.length||!validAvatar(avatar))return null;
+  const next=picks.slice(),other=next.findIndex((id,i)=>i!==slot&&C[id]===C[avatar]);
+  next[slot]=avatar;
+  if(other!==-1){
+   const used=new Set(next.filter((_,i)=>i!==other).map(i=>C[i]));
+   const available=avatars.filter(i=>!used.has(C[i]));
+   if(!available.length)return null;
+   next[other]=available[Math.floor(rng()*available.length)];
+  }
+  return next;
+ }
  function readMode(){try{return localStorage.getItem('bodojan.plus.pickMode')==='manual'?'manual':'auto'}catch{return 'auto'}}
  function readOwnAvatar(){try{const raw=localStorage.getItem('bodojan.plus.avatar');if(raw!==null&&isPlusHead(Number(raw)))return Number(raw);const base=Number(localStorage.getItem('bodojan.avatar'));if(validAvatar(base)&&!isPlusHead(base))return base}catch{}return 0}
  function saveOwnAvatar(n){if(!validAvatar(n))return;try{if(isPlusHead(n)){localStorage.setItem('bodojan.plus.avatar',String(n))}else{localStorage.removeItem('bodojan.plus.avatar');localStorage.setItem('bodojan.avatar',String(n))}}catch{}}
- return {PICK_COUNT,avatars,validAvatar,readOwnAvatar,saveOwnAvatar,validPicks,randomPicks,isOptimal,expandPicks,readMode};
+ return {PICK_COUNT,avatars,validAvatar,readOwnAvatar,saveOwnAvatar,validPicks,randomPicks,isOptimal,expandPicks,replacePick,readMode};
 })();

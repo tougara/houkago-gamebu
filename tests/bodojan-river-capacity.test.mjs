@@ -1,0 +1,30 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+
+test('fixed Plus river capacity covers all turn sequences even allowing two Pon per seat',()=>{
+ // Exhaustive relaxed turn model: ignore tile identities (which can only
+ // eliminate legal calls), allow each seat up to two calls, and consume
+ // one wall tile on every uncalled advance. No Pon at wall exhaustion.
+ const source=readFileSync(new URL('../games/bodojan/plus/play.html',import.meta.url),'utf8');
+ const context=vm.createContext({});
+ vm.runInContext(source.slice(source.indexOf('function riverCapacity('),source.indexOf('function riverPortraitRows(')),context);
+ for(const n of [2,3,4]){
+  const bound=vm.runInContext('riverCapacity('+n+')',context);
+  for(const total of [96,100]){
+   const memo=new Map();
+   function visits(seat,wall,calls){
+    const key=seat+':'+wall+':'+calls.join('');if(memo.has(key))return memo.get(key);
+    let best=0;
+    if(wall>0){
+     best=visits((seat+1)%n,wall-1,calls);
+     for(let j=0;j<n;j++)if(j!==seat&&calls[j]){const next=calls.slice();next[j]--;best=Math.max(best,visits(j,wall,next))}
+    }
+    best+=seat===0?1:0;memo.set(key,best);return best;
+   }
+   const max=Math.max(...Array.from({length:n},(_,i)=>visits(i,total-2-7*n-1,Array(n).fill(2))));
+   assert.ok(max<=bound);if(total===100)assert.equal(max,bound);
+  }
+ }
+});
