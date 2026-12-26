@@ -329,3 +329,42 @@ test('large landscape four-player rivers expand to three rows offline and online
   }finally{await context.close()}
  }
 });
+
+test('wide desktop scales tiles without changing touch or phone layout; full rivers stay within the scene',async()=>{
+ for(const edition of ['blacklist','classic','plus']){
+  const plus=edition==='plus';
+  for(const online of [false,true]){
+   const context=await browser.newContext({viewport:{width:1920,height:940}}),page=await context.newPage(),errors=[];
+   page.on('pageerror',e=>errors.push(e.message));
+   try{
+    await context.addInitScript(({edition,online})=>{
+     if(edition==='classic')sessionStorage.setItem('bodojan.displayEdition','classic');
+     if(online){sessionStorage.setItem('houkago-online-session-v1',JSON.stringify({code:'ABCD2345',id:'p0',token:'a'.repeat(64)}));class WS{static OPEN=1;constructor(){this.readyState=1;window.testSocket=this;queueMicrotask(()=>this.onopen?.())}send(){}close(){}}window.WebSocket=WS}
+    },{edition,online});
+    await page.goto(base+(plus?'plus/play.html':'')+(online?'?online=1&room=ABCD2345':plus?'':'?layoutTest=dense&edition='+edition));
+    if(online){await page.waitForFunction(()=>!!window.testSocket?.onmessage);await page.evaluate(m=>window.testSocket.onmessage({data:JSON.stringify(m)}),fixture(plus,4))}
+    else{await page.waitForFunction(()=>typeof S!=='undefined'&&!!S);if(plus)await page.evaluate(()=>{serial++;clearTimeout(restartTimer);stopClock();closeDialog();document.body.classList.remove('plus-booting');S.phase='turn';S.turn=0;render()})}
+    await page.evaluate(plus=>{
+     if(plus){S.n=4;S.players.forEach((p,i)=>{p.hand=[0,1,2,7,8,9,21,22];p.melds=[];p.river=Array.from({length:22},(_,j)=>({t:j%25,reach:j===1,called:false}));p.drawn=22});paintRivers();resizeGame(true)}
+     else{S.players.forEach(p=>{p.d=Array.from({length:12},(_,j)=>({t:j%14,riichi:j===1}))});paintRivers([2,1,3]);resizeGame()}
+    },plus);
+    for(const [width,height] of [[1920,940],[1366,768],[844,390],[390,660],[1920,940]]){
+     await resize(page,width,height);
+     const m=await page.evaluate(()=>{
+      const scene=$('table-scene').getBoundingClientRect(),plane=$('plane'),hand=document.querySelector('#handrow .handtile').getBoundingClientRect();
+      const face=document.querySelector('#river-own .river-face').getBoundingClientRect(),rivers=['own','top','left','right'].map(k=>layoutBounds('#river-'+k+' .river-face,#river-'+k+' .river-side')).filter(Boolean);
+      const clip=rivers.filter(r=>r.left<scene.left-1||r.right>scene.right+1||r.top<scene.top-1||r.bottom>scene.bottom+1).length;
+      const collision=rivers.some((r,i)=>rivers.slice(i+1).some(a=>layoutRectGap(a,r)<-1)||layoutRectGap(r,$('center').getBoundingClientRect())<-1);
+      return {desktop:desktopTileLayout(),rt:parseFloat(plane.style.getPropertyValue('--rt')),face:face.width,hand:hand.width,clip,collision,scroll:document.documentElement.scrollWidth-innerWidth};
+     });
+     console.log(edition,online?'online':'CPU',width,height,m);
+     assert.equal(m.scroll,0);assert.equal(m.desktop,width>=1200);assert.equal(m.clip,0);if(m.desktop)assert.equal(m.collision,false);
+     if(width===1920){assert.ok(m.face>(plus?37:48));assert.ok(m.hand>105)}
+     if(width===844){assert.ok(Math.abs(m.rt-(plus?22.69:26.83))<.02)}
+     if(width===390){assert.ok(Math.abs(m.rt-(plus?21.95757:27.2812))<.02)}
+    }
+    assert.deepEqual(errors,[]);
+   }finally{await context.close()}
+  }
+ }
+});

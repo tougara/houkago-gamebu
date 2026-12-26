@@ -53,3 +53,17 @@
 #plane .river-guide.next-guide::after{
  border-color:rgba(233,214,166,.26);background:rgba(232,215,172,.025)
 }
+
+/* Large mouse-operated landscape desktops: grow the interactive hand row
+   with the available viewport. Touch/tablet and phone geometry is unchanged. */
+@media (orientation:landscape) and (min-width:1200px) and (min-height:650px) and (hover:hover) and (pointer:fine){
+ #game{grid-template-rows:minmax(0,1fr) var(--hud-slot,7px) clamp(175px,calc(var(--viewport-vh,1vh)*24),245px)}
+ /* The duplicate rail is behind the decision buttons on this layout.
+    Keep the full interactive hand and show only the controls while deciding. */
+ #table.decision-visible #plane #backs-own{visibility:hidden}
+}
+
+@media (orientation:landscape) and (min-width:1200px) and (max-width:1599px) and (min-height:650px) and (hover:hover) and (pointer:fine){
+ #game{grid-template-rows:minmax(0,1fr) var(--hud-slot,7px) clamp(172px,calc(var(--viewport-vh,1vh)*23),195px)}
+ #game #bottom{grid-template-columns:clamp(150px,12vw,190px) minmax(0,1fr) clamp(200px,16vw,250px)}
+}

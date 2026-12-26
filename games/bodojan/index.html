@@ -319,7 +319,7 @@ html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manip
 .theme-back-demo{display:flex;justify-content:center;gap:5px;margin:8px 0 2px}
 .theme-back-demo i{display:block;width:25px;aspect-ratio:.72;border:1px solid var(--tile-edge);border-radius:3px;background:var(--tile-pattern),var(--back-face);background-size:6px 6px,auto;box-shadow:0 2px 0 #8c7d62}
 #plane .river .tile.match-discard .art{filter:brightness(.66);transition:filter .12s}
-#handrow .handtile.inspect-color{outline:2px solid #e6c575;outline-offset:-2px}
+/* Inspection does not recolor matching tiles in the closed hand. */
 /* Inspection lifts exactly the tapped tile, never a discard selection. */
 #handrow .handtile.inspect-lift{transform:translateY(-6px);z-index:3;outline:2px solid #fff7a2;outline-offset:0}
 @media(orientation:landscape){
@@ -1670,7 +1670,7 @@ body[data-edition="classic"] .rule-card{background:#2b424c;border-color:#7e9699}
 }
 #game .seattext>span:first-child{overflow:hidden;text-overflow:ellipsis}
 </style><link rel="stylesheet" href="./settings-ui.css?v=4"><link rel="stylesheet" href="./cv-picker.css?v=1"><script src="./cv-picker.js?v=1"></script><link rel="stylesheet" href="./cutin-layout.css?v=3"><link rel="stylesheet" href="./result-detail.css?v=10"><script src="./result-detail.js?v=7"></script>
-<link rel="stylesheet" href="./table-viewport.css?v=3"><link rel="stylesheet" href="./inventory-ui.css?v=1"><script src="./cv-juri.js?v=2"></script></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.138</small></b><span id="round">CPU試遊版</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script src="./result-flow.js?v=1"></script><script src="./dialog-ui.js?v=3"></script><script src="./series-bridge.js?v=2"></script><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
+<link rel="stylesheet" href="./table-viewport.css?v=4"><link rel="stylesheet" href="./inventory-ui.css?v=1"><script src="./cv-juri.js?v=2"></script></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.139</small></b><span id="round">CPU試遊版</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script src="./result-flow.js?v=1"></script><script src="./dialog-ui.js?v=3"></script><script src="./series-bridge.js?v=2"></script><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
 const COLORS=['#e34444','#36a7c5','#ef87b5','#9861cb','#d9b52c','#38a064','#3064ce','#ed9136','#8c2748','#969696'];
 const C=[0,1,2,3,4,5,6,6,6,7,7,7,8,8,9];
 const TYPES=NAMES.map((_,i)=>({n:i,c:C[i]}));
@@ -1989,7 +1989,7 @@ try{classicEdition=sessionStorage.getItem(EDITION_KEY)==='classic'}catch{}
 function gameTitle(){return classicEdition?'ボド雀':'ブラックリスト雀'}
 function displayName(i){return (classicEdition?NAMES:PUBLIC_NAMES)[i]??''}
 function displayRoleName(i){return (classicEdition?roles[i]?.[0]:PUBLIC_ROLES[i])??''}
-function gameDescription(){return '全79枚 ・ 25,000点開始 ・ v0.138'}
+function gameDescription(){return '全79枚 ・ 25,000点開始 ・ v0.139'}
 function gameTitleSpan(){return '<span data-game-title>'+gameTitle()+'</span>'}
 function characterSpan(i){return '<span data-character="'+i+'">'+displayName(i)+'</span>'}
 let furitenChoice=false;
@@ -2059,7 +2059,7 @@ document.addEventListener('click',e=>{
   lastTitleTap=null;e.preventDefault?.();
   if(classicEdition&&modal==='home'&&!S&&$('panel').dataset.view==='home'){
    try{sessionStorage.setItem('bodojan.titleCycleDraft',JSON.stringify({match:captureHomeDraft(),cpu:cpuAvatarChoices}));}catch{}
-   if(window.bodojanSeries?.open('./plus/?v=104','title-plus'))return;location.href='./plus/?v=104';return;
+   if(window.bodojanSeries?.open('./plus/?v=105','title-plus'))return;location.href='./plus/?v=105';return;
   }
   togglePresentation();playTitleVoice()
  }
@@ -2578,9 +2578,10 @@ function nextRound(){
 function fitHandLayout(width,height,viewportWidth,landscape){
  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
  const mine=landscape?Math.min(Math.floor(width*.27),clamp(viewportWidth*.16,75,190)):0;
- const tileWidth=Math.max(1,Math.min((width-mine-30)/9,(height-8)*.72,105));
+ const tileWidth=Math.max(1,Math.min((width-mine-30)/9,(height-8)*.72,landscape&&viewportWidth>=1200&&desktopTileLayout()?145:105));
  return {mine,tileWidth,tileHeight:tileWidth/.72};
 }
+function desktopTileLayout(){return typeof matchMedia==='function'&&matchMedia('(orientation:landscape) and (min-width:1200px) and (min-height:650px) and (hover:hover) and (pointer:fine)').matches}
 // The score belongs to its own grid cell in portrait, and stays beside the
 // tiles in landscape. Move the same element when the device rotates.
 function positionOwnSeat(){
@@ -2651,7 +2652,7 @@ function riverCapacity(n){return Math.ceil((copies.reduce((a,b)=>a+b,0)-8*n)/n)}
 function riverPortraitRows(n,short){return n===2?(short?3:4):2}
 function largeLandscapeFourRiver(){const v=window.visualViewport,height=v&&Math.abs(v.scale-1)<.01?Math.min(innerHeight,v.height):innerHeight;return S.n===4&&height>400}
 function landscapeRiverRows(){return largeLandscapeFourRiver()?(landscapeRiverLayout?.rows||2):2}
-function riverCols(){if(!S)return 6;const capacity=riverCapacity(S.n),max=Math.max(0,...S.players.map(p=>p.d.length));if(innerWidth>innerHeight){const rows=landscapeRiverRows();return rows===3?Math.ceil(Math.max(capacity,max)/3):Math.max(7,Math.ceil(Math.max(capacity,max)/2))}return Math.max(6,Math.ceil(capacity/riverPortraitRows(S.n,innerHeight<=500)))}
+function riverCols(){if(!S)return 6;const capacity=riverCapacity(S.n),max=Math.max(0,...S.players.map(p=>p.d.length));if(innerWidth>innerHeight){const rows=landscapeRiverRows();return rows===3?Math.ceil(Math.max(capacity,max)/3):Math.max(typeof desktopTileLayout==='function'&&desktopTileLayout()?1:7,Math.ceil(Math.max(capacity,max)/2))}return Math.max(6,Math.ceil(capacity/riverPortraitRows(S.n,innerHeight<=500)))}
 function riverLayoutRows(cols){if(innerWidth>innerHeight)return landscapeRiverRows();return Math.max(riverPortraitRows(S.n,innerHeight<=500),...S.players.map(p=>Math.ceil(p.d.length/cols)))}
 function guideRows(cols){const reserved=riverLayoutRows(cols);return innerWidth>innerHeight?reserved:Math.min(reserved,Math.max(2,...S.players.map(p=>Math.ceil((p.d.length+(S.wall.length>0?1:0))/cols))))}
 function paintRivers(pos){
@@ -2797,17 +2798,18 @@ function sizeLandscapeTopSeat(stand){
 // dimensions are used before the first discard and after every reveal.
 let landscapeRiverLayout=null;
 function sizeLandscapeRivers(plane,w,h,cols,stand){
- const compare=largeLandscapeFourRiver();let rows=riverLayoutRows(cols);const maxRiver=Math.max(riverCapacity(S.n),...S.players.map(p=>p.d.length));
+ const desktop=desktopTileLayout(),compare=largeLandscapeFourRiver();let rows=riverLayoutRows(cols);const maxRiver=Math.max(riverCapacity(S.n),...S.players.map(p=>p.d.length));
  const keys=S.n===4?['top','own','left','right']:S.n===3?['top','own','right']:['top','own'];
  const hud=$('table-hud'),hr=hud.getBoundingClientRect(),role=$('role-candidates').getBoundingClientRect();
  const center=$('center-anchor'),tr=$('table').getBoundingClientRect();
- const key=[innerWidth,innerHeight,S.n,compare,compare?maxRiver:cols,w,h,stand,tr.left,tr.top,hr.left,hr.top,hr.width].join('|');
+ const key=[innerWidth,innerHeight,S.n,desktop,compare,compare?maxRiver:cols,w,h,stand,tr.left,tr.top,hr.left,hr.top,hr.width].join('|');
  // Stand size and depth also remain unchanged until the viewport changes.
  plane.style.setProperty('--depth',Math.max(180,h*2.05)+'px');
  sizeLandscapeTopSeat(stand);
- const apply=(size,cy)=>{const rf=size*.72,rw=cols*rf+(size-rf)+(cols-1),rh=rows*size+rows-1,cw=center.offsetWidth/2+7.5,cx=Math.max(cw,rw/2+13);for(const [k,v] of Object.entries({'--rt':size,'--rf':rf,'--rg':1,'--rw':rw,'--rheight':rh,'--cx':cx,'--cy':cy}))plane.style.setProperty(k,v+'px')};
+ let sideGap=desktop&&S.n>2?Math.min(w*.105,h*.15):0;
+ const apply=(size,cy)=>{const rf=size*.72,rw=cols*rf+(size-rf)+(cols-1),rh=rows*size+rows-1,cw=center.offsetWidth/2+7.5,cx=Math.max(cw,rw/2+13)+sideGap;for(const [k,v] of Object.entries({'--rt':size,'--rf':rf,'--rg':1,'--rw':rw,'--rheight':rh,'--cx':cx,'--cy':cy}))plane.style.setProperty(k,v+'px')};
  const place=lift=>{plane.style.setProperty('--river-lift',lift+'px');sizeCenterPanel()};
- if(landscapeRiverLayout?.key===key){rows=landscapeRiverLayout.rows;cols=landscapeRiverLayout.cols;place(landscapeRiverLayout.lift);apply(landscapeRiverLayout.rt,landscapeRiverLayout.cy);return}
+ if(landscapeRiverLayout?.key===key){rows=landscapeRiverLayout.rows;cols=landscapeRiverLayout.cols;sideGap=landscapeRiverLayout.sideGap||0;place(landscapeRiverLayout.lift);apply(landscapeRiverLayout.rt,landscapeRiverLayout.cy);return}
  const cy=center.offsetHeight/2+5.5+Math.max(0,(h-140)*.04);
  // Reserve the entire decision slot even while its buttons are hidden.
  const hs=getComputedStyle(hud),tracks=hs.gridTemplateColumns.split(/\s+/).map(parseFloat),gap=parseFloat(hs.columnGap)||0;
@@ -2825,11 +2827,11 @@ function sizeLandscapeRivers(plane,w,h,cols,stand){
  const fill=atEnd=>roots.forEach(root=>{root.innerHTML=Array.from({length:rows},()=>'<div class="river-row">'+Array.from({length:cols},(_,i)=>{const reach=i===(atEnd?cols-1:0),edge=i===0||i===cols-1;return '<div class="river-cell '+(reach?'reach-cell':'')+'">'+(edge?riverTile(0,reach?'riichi ':''):'')+'</div>'}).join('')+'</div>').join('')});
  const scene=$('table-scene').getBoundingClientRect();
  const fit=()=>{const rivers=keys.map(k=>{const edge='#river-'+k+' .river-cell:is(:first-child,:last-child)';return layoutBounds(edge+','+edge+' .river-face,'+edge+' .river-side')}).filter(Boolean);
-  for(let i=0;i<rivers.length;i++){if(compare&&rows===3&&(rivers[i].left<scene.left||rivers[i].right>scene.right||rivers[i].top<scene.top||rivers[i].bottom>scene.bottom))return false;for(const o of obstacles)if(layoutRectGap(rivers[i],o)<2)return false;for(let j=i+1;j<rivers.length;j++)if(layoutRectGap(rivers[i],rivers[j])<2)return false}return true};
+  for(let i=0;i<rivers.length;i++){if((desktop||compare&&rows===3)&&(rivers[i].left<scene.left||rivers[i].right>scene.right||rivers[i].top<scene.top||rivers[i].bottom>scene.bottom))return false;for(const o of obstacles)if(layoutRectGap(rivers[i],o)<2)return false;for(let j=i+1;j<rivers.length;j++)if(layoutRectGap(rivers[i],rivers[j])<2)return false}return true};
  // Compare deterministic center offsets. The taller table gives room below
  // the center, so the best location can be slightly lower on short phones.
  // This search happens only at the viewport/seat-count boundary.
- const measure=()=>{const upper=Math.max(5,Math.min(55,(h/2-cy-3)/rows,(w*.82-(cols-1))/(cols*.72+.28),S.n===2?Infinity:(h-8-(cols-1))/(cols*.72+.28)));
+ const measure=()=>{const upper=Math.max(5,Math.min(desktop?Math.min(120,h*.17,w*.115):55,(h/2-cy-3)/rows,(w*.82-(cols-1))/(cols*.72+.28),S.n===2?Infinity:(h-8-(cols-1))/(cols*.72+.28)));
  const shift=Math.min(16,Math.max(5,h*.045));let best={rt:5,lift:0,valid:false};
   for(const lift of [0,-shift,shift,-shift*1.6]){
    place(lift);obstacles=[layoutBounds('#center'),...fixedObstacles].filter(Boolean);
@@ -2839,14 +2841,14 @@ function sizeLandscapeRivers(plane,w,h,cols,stand){
    if(!fit()){high=low;low=5;for(let i=0;i<9;i++){const mid=(low+high)/2;apply(mid,cy);if(fit())low=mid;else high=mid}}
    apply(low,cy);if(fit()&&low>best.rt+.05)best={rt:low,lift,valid:true};
   }
- return {...best,rows,cols};};
+ return {...best,rows,cols,sideGap};};
  let best;
- try{if(compare){rows=2;cols=Math.max(7,Math.ceil(maxRiver/rows));best=measure();rows=3;cols=Math.ceil(maxRiver/rows);const three=measure();if(three.valid&&three.rt>best.rt+.05)best=three;}else best=measure();}finally{roots.forEach((r,i)=>r.replaceChildren(...saved[i]))}
- rows=best.rows;cols=best.cols;
- const rt=Math.max(5,Math.floor(best.rt*100)/100);place(best.lift);apply(rt,cy);landscapeRiverLayout={key,rt,cy,lift:best.lift,rows,cols};
+ try{let overall;for(const spacing of (desktop&&S.n>2?[0,sideGap]:[0])){sideGap=spacing;if(compare){rows=2;cols=Math.max(desktop?1:7,Math.ceil(maxRiver/rows));best=measure();rows=3;cols=Math.ceil(maxRiver/rows);const three=measure();if(three.valid&&three.rt>best.rt+.05)best=three;}else best=measure();if(!overall||best.valid&&best.rt>overall.rt+.05)overall=best;}best=overall;}finally{roots.forEach((r,i)=>r.replaceChildren(...saved[i]))}
+ rows=best.rows;cols=best.cols;sideGap=best.sideGap;
+ const rt=Math.max(5,Math.floor(best.rt*100)/100);place(best.lift);apply(rt,cy);landscapeRiverLayout={key,rt,cy,lift:best.lift,rows,cols,sideGap};
  if(riverColumns!==cols||roots[0].children.length!==rows)paintRivers(S.n===4?[2,1,3]:S.n===3?[1,null,2]:[1,null,null]);
 }
-function sizeRivers(){if(!S){sizeCenterPanel();return}let plane=$('plane');plane.dataset.count=S.n;let w=plane.clientWidth,h=plane.clientHeight;if(!w||!h)return;plane.style.setProperty('--stand-size',(Math.max(10,Math.min(42,(h*(innerWidth>innerHeight?.70:(h<145?.74:.82))-8)/6.48,w*(innerWidth>innerHeight?.045:.066)))*(innerWidth>innerHeight?.85:1))+'px');let cols=riverCols();if(cols!==riverColumns){paintRivers(S.n===4?[2,1,3]:S.n===3?[1,null,2]:[1,null,null]);return}let rows=riverLayoutRows(cols),gap=1;let landscape=innerWidth>innerHeight;if(landscape){sizeLandscapeRivers(plane,w,h,cols,parseFloat(plane.style.getPropertyValue('--stand-size')));fitScoreLabels();sizeTableHud();return} // Portrait only.  Reclaim only the small unused clearance
+function sizeRivers(){if(!S){sizeCenterPanel();return}let plane=$('plane');plane.dataset.count=S.n;let w=plane.clientWidth,h=plane.clientHeight;if(!w||!h)return;plane.style.setProperty('--stand-size',(Math.max(10,Math.min(desktopTileLayout()?57:42,(h*(innerWidth>innerHeight?.70:(h<145?.74:.82))-8)/6.48,w*(innerWidth>innerHeight?(desktopTileLayout()?.051:.045):.066)))*(innerWidth>innerHeight?.85:1))+'px');let cols=riverCols();if(cols!==riverColumns){paintRivers(S.n===4?[2,1,3]:S.n===3?[1,null,2]:[1,null,null]);return}let rows=riverLayoutRows(cols),gap=1;let landscape=innerWidth>innerHeight;if(landscape){sizeLandscapeRivers(plane,w,h,cols,parseFloat(plane.style.getPropertyValue('--stand-size')));fitScoreLabels();sizeTableHud();return} // Portrait only.  Reclaim only the small unused clearance
  // around the center and the outer hand, while retaining room for opened tiles.
  let cy=$('center-anchor').offsetHeight/2+(landscape?(winHandsRevealed?4.5:5.5)+Math.max(0,(h-140)*.04):5);let cw=$('center-anchor').offsetWidth/2+(landscape?7.5:6);let stand=parseFloat(plane.style.getPropertyValue('--stand-size'));let edge=landscape?Math.max(12,Math.min(26,h*.11),Math.min(h*.17,stand*1.42-1.5)):Math.max(6,h*.045,Math.min(h*.12,stand+3));if(landscape&&winHandsRevealed){
  // A lower revealed hand projects inward more than its standing footprint;
@@ -3030,7 +3032,7 @@ if(roleTestParams.get('online')!=='1'&&!roleTestMode&&!layoutMode&&window.Bodoja
   classicEdition=false;lastTitleTap=null;refreshPresentation();home();if(draft?.match)restoreHomeDraft(draft.match);
   window.BodojanSE?.setCV?.(cv);saveAudioSettings()
  }});
- BodojanSeriesBridge.prefetch(['./plus/?v=104&seriesHosted=1','./plus/art.js?v=079','./plus/audio.js?v=083'])
+ BodojanSeriesBridge.prefetch(['./plus/?v=105&seriesHosted=1','./plus/art.js?v=079','./plus/audio.js?v=083'])
 }
 
 </script><script src="../../online/config.js"></script><script src="online-mode.js?v=113"></script><script type="module" src="game-audio.mjs?v=109"></script><script type="module" src="bgm.mjs?v=96"></script></body></html>
