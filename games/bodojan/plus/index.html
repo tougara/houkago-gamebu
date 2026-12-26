@@ -306,7 +306,7 @@ h1{color:#125367;letter-spacing:.025em}
 }
 @media(orientation:landscape) and (max-width:650px){#setup .char-label{white-space:normal;line-height:1.1;min-height:2.2em;overflow-wrap:anywhere;overflow:visible;text-overflow:clip}}
 </style><link rel="stylesheet" href="./reference.css?v=096"><link rel="stylesheet" href="../settings-ui.css?v=4"><link rel="stylesheet" href="../cv-picker.css?v=1"><script src="../cv-picker.js?v=1"></script><link rel="stylesheet" href="./responsive-ui.css?v=1"><link rel="stylesheet" href="../inventory-ui.css?v=1"><script src="../cv-juri.js?v=2"></script></head>
-<body><main id="app"><header><div><h1>ボド雀＋ <small>試作 v0.100</small></h1><div class="round">7キャラ・8枚和了</div></div><nav><button id="audio-settings">音量</button><button id="help">遊び方</button></nav></header><section id="home" class="screen plus-home"><div class="plus-home-title"><h1><span data-game-title>ボド雀＋</span></h1><p>7キャラ・8枚和了 ・ v0.100</p></div>
+<body><main id="app"><header><div><h1>ボド雀＋ <small>試作 v0.101</small></h1><div class="round">7キャラ・8枚和了</div></div><nav><button id="audio-settings">音量</button><button id="help">遊び方</button></nav></header><section id="home" class="screen plus-home"><div class="plus-home-title"><h1><span data-game-title>ボド雀＋</span></h1><p>7キャラ・8枚和了 ・ v0.101</p></div>
 <div class="plus-home-player"><button id="own-avatar" class="plus-player-button"></button><div id="home-cv"></div></div>
 <div id="cpu-roster" class="plus-roster"></div>
 <button id="match-settings" class="plus-summary"><span>対局設定 <small>変更 ›</small></span><strong id="match-summary"></strong><small id="match-details"></small></button>
@@ -408,11 +408,11 @@ $('match-settings').onclick=openMatch;$('tile-settings').onclick=()=>{$('home').
   // Cancel even an asynchronously decoding title voice before the hosted match starts.
   window.BodojanSE?.stopVoice();
   PlusAudio.gesture();window.BodojanSE?.prepareStart?.(homePrefs().cv);
-  if(!PlusAudio.available()){location.href='play.html?v=100';return}
+  if(!PlusAudio.available()){location.href='play.html?v=101';return}
   const frame=document.createElement('iframe');frame.title='ボド雀＋ 対局';frame.id='plus-match-frame';frame.allow='autoplay';
   frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#102834;z-index:1000';
   matchFrame=frame;$('app').hidden=true;$('app').inert=true;$('overlay').hidden=true;
-  history.pushState({plusMatch:true},'','#match');frame.src='play.html?v=100&hosted=1';document.body.append(frame);window.syncBodojanBGM?.()
+  history.pushState({plusMatch:true},'','#match');frame.src='play.html?v=101&hosted=1';document.body.append(frame);window.syncBodojanBGM?.()
  };
 $('online-start').onclick=()=>{savePicks();saveMatch();if(window.BodojanSeriesBridge)BodojanSeriesBridge.navigate('../../../online/?game=bodojan-plus');else location.href='../../../online/?game=bodojan-plus'};
 // No extra title gate: speak on the first trusted home gesture, except
@@ -427,13 +427,13 @@ document.addEventListener('click',e=>{
  const title=e.target.closest?.('[data-game-title]');
  if(!title||$('home').hidden||!$('overlay').hidden){lastTitleTap=null;return}
  const now=Date.now();
- if(lastTitleTap?.title===title&&now-lastTitleTap.time<=450){lastTitleTap=null;e.preventDefault();try{sessionStorage.removeItem('bodojan.displayEdition')}catch{}if(window.bodojanSeries?.open('../?from=plus&v=134','title-blacklist'))return;location.href='../?from=plus&v=134';}
+ if(lastTitleTap?.title===title&&now-lastTitleTap.time<=450){lastTitleTap=null;e.preventDefault();try{sessionStorage.removeItem('bodojan.displayEdition')}catch{}if(window.bodojanSeries?.open('../?from=plus&v=135','title-blacklist'))return;location.href='../?from=plus&v=135';}
  else lastTitleTap={title,time:now};
 });
 $('home-roles').onclick=openRoles;$('home-inventory').onclick=()=>openPlusReference('inventory');$('home-help').onclick=()=>$('help').click();$('home-audio').onclick=()=>$('audio-settings').click();
 renderHome();
 if(window.BodojanSeriesBridge){
  window.bodojanSeries=BodojanSeriesBridge.install({ownTitle:'title-plus',restore(){avatars=getRoster();refreshAutoPicks();PlusAudio.reloadPrefs();renderHome();window.plusTitlePlayed=true}});
- BodojanSeriesBridge.prefetch(['play.html?v=100&hosted=1','../result-flow.js?v=1','../dialog-ui.js?v=3','./online.js?v=100','../?from=plus&v=134&seriesHosted=1']);
+ BodojanSeriesBridge.prefetch(['play.html?v=101&hosted=1','../result-flow.js?v=1','../dialog-ui.js?v=3','./online.js?v=100','../?from=plus&v=135&seriesHosted=1']);
 }
-</script><script type="module" src="../game-audio.mjs?v=107"></script><script type="module" src="../bgm.mjs?v=96"></script></body></html>
+</script><script type="module" src="../game-audio.mjs?v=108"></script><script type="module" src="../bgm.mjs?v=96"></script></body></html>

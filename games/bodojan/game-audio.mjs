@@ -7,7 +7,7 @@ const JURI_VOICES=globalThis.BodojanJuriVoiceIds;
 export const VOICE_IDS=Object.freeze(['start','reach','ron','tsumo','title-blacklist','title-classic','first-place','first-place-high']);
 export const PLUS_VOICE_IDS=Object.freeze(['pon','title-plus']);
 // Register a CV only after its supplied recording is installed here.
-export const DORA_DISCARD_CVS=Object.freeze([]);
+export const DORA_DISCARD_CVS=Object.freeze(['yudai','kiho','ichika']);
 const EXTRA_GAME_VOICE_IDS=Object.freeze(['dora-discard']);
 const PLUS_PREVIEW_ONLY=Object.freeze(['kan','chi','kan2']);
 // Fetch small, locally hosted recordings ahead of the first gesture. Decode
@@ -21,7 +21,7 @@ export class VoiceBank {
    if(id==='first-place-high'&&cv!=='momo'&&cv!=='juri')continue;
    const url=new URL(cv==='juri'?'./voices/juri/'+id+'.m4a':cv==='momo'?'./voices/momo/'+id+'.m4a':names[cv]?'../../'+encodeURIComponent(names[cv][VOICE_IDS.indexOf(id)])+'.m4a':'./voices/'+id+'.mp3?v=55',import.meta.url);
    // All supplied CV recordings were checked and their pre-speech silence trimmed.
-   url.searchParams.set('v',cv==='juri'?'1':'100');
+   url.searchParams.set('v',cv==='juri'?'1':cv==='yudai'&&id==='reach'?'108':'100');
    this.urls.set(id,url);if(!lazy)this.prefetch(id);
   }
   if(DORA_DISCARD_CVS.includes(cv))this.urls.set('dora-discard',new URL('./voices/plus/'+cv+'/dora-discard.m4a?v=1',import.meta.url));
