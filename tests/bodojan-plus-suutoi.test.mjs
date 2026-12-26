@@ -35,8 +35,8 @@ test('only compatible roles add together and ambiguous 3+3+2 keeps the higher le
  const amb=comparison(dupeSeq);assert(amb.roles.some(([n])=>n==='イーペーコー'));assert(!amb.roles.some(([n])=>n==='スートイツ'));
  const allHonor=comparison([21,21,22,22,23,23,24,24]);assert.deepEqual(allHonor.roles,[['基本の和了',1000],['スートイツ',1000]]);
  const reach=roleScore({...p,reach:true,ippatsu:true},pairs,true,21,false,{uraDora:9,lastWall:true});
- assert.deepEqual(reach.roles,[['基本の和了',1000],['リーチ',1000],['一発',500],['海底',500],['門前ツモ',500],['スートイツ',1000],['ドラ×2',600],['裏ドラ×2',600]]);
- assert.equal(reach.total,5700);
+ assert.deepEqual(reach.roles,[['基本の和了',1000],['リーチ',1000],['一発',500],['海底',1000],['門前ツモ',500],['スートイツ',1000],['ドラ×2',600],['裏ドラ×2',600]]);
+ assert.equal(reach.total,6200);
 });
 test('four-pair waits, riichi, timeout discard and all CPU levels match server; legacy caches isolated',()=>{
  assert.deepEqual(waitTiles(rest),[21]);assert.deepEqual(waitTiles(rest,[],25,false,6),[]);
@@ -83,7 +83,7 @@ test('real Worker ron/tsumo and furiten, legacy version remains operative until 
  const f=fresh();f.settings.furiten=true;f.players[0].hand=[2,4,6,8,10,12,14,21];f.players[0].drawn=21;f.players[1].hand=rest.slice();f.players[1].river=[{t:21,called:false}];
  assert(act(f,0,'discard',{index:7,reach:false}));assert(advance(f,f.deadline));assert.notEqual(view(f,'p1').myOffer,'ron');
  const legacy=fresh(6);legacy.players[0].hand=normal.slice();legacy.players[0].drawn=21;assert(act(legacy,0,'tsumo'));assert(legacy.plan.finished);assert.equal(legacy.scoreRules,6);
- assert(action(legacy,'p0',{action:'rematch',stamp:legacy.stamp},legacy.resultReadyAt+1));assert.equal(legacy.scoreRules,7);
+ assert(action(legacy,'p0',{action:'rematch',stamp:legacy.stamp},legacy.resultReadyAt+1));assert.equal(legacy.scoreRules,8);
 });
 test('role list and rule explanation new version only, example score and four separate pairs',()=>{
  const c=vm.createContext({window:{}}),dir=new URL('../games/bodojan/plus/',import.meta.url);

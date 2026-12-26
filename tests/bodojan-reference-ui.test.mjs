@@ -5,11 +5,11 @@ import vm from 'node:vm';
 import {roleScore,complete} from '../worker/src/bodojan-plus-engine.js';
 const base=new URL('../games/bodojan/',import.meta.url);
 const file=n=>readFileSync(new URL(n,base),'utf8');
-test('all 20 Donjara reference examples are physically legal and award the advertised role',()=>{
+test('all 23 Donjara reference examples are physically legal and award the advertised role',()=>{
  const h=file('index.html'),ctx=vm.createContext({module:{exports:{}}});
  vm.runInContext(h.match(/<script>([\s\S]*?)<\/script>/)[1],ctx);
  const examples=vm.runInContext(h.match(/const roleExamples=\[.*?\];/)[0]+';roleExamples.map((hand,i)=>({i,valid:hand.length===9&&hand.every(t=>hand.filter(x=>x===t).length<=copies[t]),role:evaluate(hand,i===7)?.i}))',ctx);
- assert.equal(examples.length,20);for(const x of examples){assert(x.valid);assert.equal(x.role,x.i)}
+ assert.equal(examples.length,23);for(const x of examples){assert(x.valid);assert.equal(x.role,x.i)}
 });
 test('all Plus reference roles, tabs and examples stay aligned with 100-tile rules',()=>{
  const ctx=vm.createContext({window:{}});vm.runInContext(file('plus/art.js')+file('plus/reference.js'),ctx);
@@ -40,7 +40,7 @@ test('Plus role readings are display-only and support repeated roles',()=>{
  assert.equal(r.roleReading('裏ドラ×2'),'ウラドラ');
  assert.equal(r.roleReading('混一色'),'ホンイーソー');
  assert.equal(r.roleReading('一盃口'),'イーペーコー');
- for(const name of ['トイトイ','ホンイツ','イーペーコー']){assert.equal(r.roleReading(name),'');assert(r.roles.some(([n,pts])=>n===name&&pts===(name==='イーペーコー'?1500:1000)))}
+ for(const name of ['トイトイ','ホンイツ','イーペーコー']){assert.equal(r.roleReading(name),'');assert(r.roles.some(([n,pts])=>n===name&&pts===(name==='ホンイツ'?1500:2000)))}
  assert.equal(r.roleReading('一発'),'イッパツ');
  assert.equal(r.roleReading('海底'),'ハイテイ');
  assert.equal(r.roleReading('河底'),'ホウテイ');
@@ -86,12 +86,14 @@ test('Plus explains current optional dealer and honba bonuses independently and 
  }
 });
 
-test('two rare Plus yaku appear in the correct +1500 tab and remain +1000 for legacy in-progress matches',()=>{
+test('rare Plus yaku appear in +2000 tab and preserve rules 5 and 7',()=>{
  const ctx=vm.createContext({window:{}});vm.runInContext(file('plus/art.js')+file('plus/reference.js'),ctx);
  const r=ctx.window.PlusReference,picks=[0,1,2,3,4,5,6];
  for(const name of ['二色同刻','イーペーコー']){
-  assert(r.roles.some(([n,pts,_d,_g,tab])=>n===name&&pts===1500&&tab==='1500'));
-  assert.match(r.roleList(picks,'1500'),new RegExp(name));
+  assert(r.roles.some(([n,pts,_d,_g,tab])=>n===name&&pts===2000&&tab==='2000'));
+  assert.match(r.roleList(picks,'2000'),new RegExp(name));
+  assert.match(r.roleList(picks,'1500',7),new RegExp(name));
+  assert.doesNotMatch(r.roleList(picks,'1500'),new RegExp(name));
   assert.doesNotMatch(r.roleList(picks,'1000'),new RegExp(name));
   assert.match(r.roleList(picks,'1000',5),new RegExp(name));
   assert.doesNotMatch(r.roleList(picks,'1500',5),new RegExp(name));

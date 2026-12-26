@@ -463,10 +463,10 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  // Every preview uses the real winning fixture and the very same result renderer.
  const preview=browser('p0',false,'?roleTest=1&edition=classic');
  assert.equal(preview.run('modal'),'role-test');
- assert.equal((preview.get('panel').innerHTML.match(/onclick="playRoleTest\(/g)||[]).length,20);
+ assert.equal((preview.get('panel').innerHTML.match(/onclick="playRoleTest\(/g)||[]).length,23);
  for(const classic of [true,false]){
   preview.run('setRoleTestEdition('+classic+')');
-  for(let role=0;role<20;role++){
+  for(let role=0;role<23;role++){
    preview.run('playRoleTest('+role+')');
    assert.equal(preview.run('modal'),'role-cutin');
    assert.ok(preview.get('panel').innerHTML.includes('data-role="'+role+'"'));
@@ -517,7 +517,7 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  local.fireTimer(2400);assert.equal(local.run('modal'),'role-cutin');assert.match(local.get('panel').innerHTML,/悪魔の契約<\/strong>/);
  local.fireTimer(2400);assert.equal(local.run('modal'),'result');assert.match(local.get('panel').innerHTML,/影の右腕<\/dt>/);assert.match(local.get('panel').innerHTML,/悪魔の契約<\/dt>/);
  const publicNames=['ボス','諜報員','盗賊','道化師','小悪魔','爆弾魔','フィクサー','審判','逃亡者','シスター','狂信者','暗殺者','断罪者','用心棒','リスト'];
- const publicRoles=['完全支配','禁断の儀式','組織の三巨頭','偽りの判決','闇のサーカス','生死の追走劇','二大勢力','電撃制圧','聖域の影','悪党の密会','悪魔の契約','隠された素顔','戦利品の護衛','影の右腕','爆裂の号令','秘密の共謀','華麗なる悪党','ブラックリスト','三勢力同盟','裏社会の総会'];
+ const publicRoles=['完全支配','禁断の儀式','組織の三巨頭','偽りの判決','闇のサーカス','生死の追走劇','二大勢力','電撃制圧','聖域の影','悪党の密会','悪魔の契約','隠された素顔','戦利品の護衛','影の右腕','爆裂の号令','秘密の共謀','華麗なる悪党','ブラックリスト','三勢力同盟','裏社会の総会','裏組織の集結','首領と精鋭','裏社会の女子会'];
  for(const b of browsers){
   assert.deepEqual([...b.run('NAMES.map((_,i)=>displayName(i))')],publicNames);
   assert.deepEqual([...b.run('roles.map((_,i)=>displayRoleName(i))')],publicRoles);
@@ -997,10 +997,10 @@ test('all other legally offered roles are reference-only, unique, and share CPU/
   {hand:[0,0,0,1,1,1,2,2,2],initial:false,primary:13,refs:[15,18]}, // equal-scoring and lower role
   {hand:[0,0,0,1,1,1,2,2,2],initial:true,primary:7,refs:[13,15,18]},
   {hand:Array(9).fill(0),initial:true,primary:0,refs:[7]}, // first dealer win does not downgrade a high role
-  {hand:[4,4,4,9,9,9,10,10,10],initial:false,primary:1,refs:[6]},
+  {hand:[4,4,4,9,9,9,10,10,10],initial:false,primary:1,refs:[6,22,21]},
   {hand:[0,0,0,7,7,14,12,12,12],initial:false,primary:17,refs:[18]}, // wildcard only legal group
   {hand:[0,1,2,3,4,5,6,9,12],initial:true,primary:7,refs:[19]},
-  {hand:[9,9,9,11,11,11,5,5,5],initial:false,primary:8,refs:[6]}
+  {hand:[9,9,9,11,11,11,5,5,5],initial:false,primary:8,refs:[6,21]}
  ];
  for(const {hand,initial,primary,refs} of cases){
   const best=evaluate(hand,initial);assert.equal(best.i,primary);

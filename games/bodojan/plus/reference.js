@@ -4,20 +4,20 @@
 const numbers=['1234567','一二三四五六七','①②③④⑤⑥⑦'];
 const roles=[
  ['基本の和了',1000,'面子（3枚の組）2組と雀頭（同じ牌2枚）1組。通常はこれだけで和了できます（ポン後の役必須設定を除く）。',[ [0,1,2],[7,7,7],[21,21] ],'base'],
- ['トイトイ',1000,'同じ牌3枚の刻子が2組。数字牌・字牌どちらでも可。',[[0,0,0],[7,7,7],[21,21]],'1000'],
- ['一色揃え',1500,'雀頭も含めて、8枚すべてが同じ数字色。字牌は含めない。',[[0,1,2],[3,4,5],[6,6]],'1500'],
- ['二色同順',1000,'異なる数字色で、同じ数字の並びの順子を2組。ボド雀＋独自の役（麻雀では三色同順）。',[[1,2,3],[8,9,10],[21,21]],'1000'],
- ['二色同刻',1500,'異なる数字色で、同じ数字の刻子を2組。ボド雀＋独自の役（麻雀では三色同刻）。',[[1,1,1],[8,8,8],[21,21]],'1500'],
+ ['トイトイ',2000,'同じ牌3枚の刻子が2組。数字牌・字牌どちらでも可。',[[0,0,0],[7,7,7],[21,21]],'2000'],
+ ['一色揃え',2000,'雀頭も含めて、8枚すべてが同じ数字色。字牌は含めない。',[[0,1,2],[3,4,5],[6,6]],'2000'],
+ ['二色同順',1500,'異なる数字色で、同じ数字の並びの順子を2組。ボド雀＋独自の役（麻雀では三色同順）。',[[1,2,3],[8,9,10],[21,21]],'1500'],
+ ['二色同刻',2000,'異なる数字色で、同じ数字の刻子を2組。ボド雀＋独自の役（麻雀では三色同刻）。',[[1,1,1],[8,8,8],[21,21]],'2000'],
  ['タンヤオ(中の数字)',500,'雀頭も含めて、8枚すべてが2〜6の数字牌。',[[1,2,3],[10,11,12],[15,15]],'500'],
- ['キャラ刻子',500,'字牌（数字なしのキャラ牌）の刻子1組につき加点。2組なら＋1,000点。',[[21,21,21],[0,1,2],[7,7]],'500'],
- ['ホンイツ',1000,'数字牌1色と字牌だけで和了。数字牌と字牌の両方を含み、数字牌だけのチンイツとは重なりません。ポンしても成立。',[[0,1,2],[3,4,5],[21,21]],'1000'],
- ['イーペーコー',1500,'同じ数字色・同じ数字の順子を2組。ポンしていないときだけ成立。',[[1,2,3],[1,2,3],[21,21]],'1500'],
+ ['キャラ刻子',800,'字牌（数字なしのキャラ牌）の刻子1組につき加点。2組なら＋1,600点。',[[21,21,21],[0,1,2],[7,7]],'800'],
+ ['ホンイツ',1500,'数字牌1色と字牌だけで和了。数字牌と字牌の両方を含み、数字牌だけのチンイツとは重なりません。ポンしても成立。',[[0,1,2],[3,4,5],[21,21]],'1500'],
+ ['イーペーコー',2000,'同じ数字色・同じ数字の順子を2組。ポンしていないときだけ成立。',[[1,2,3],[1,2,3],[21,21]],'2000'],
  ['スートイツ',1000,'四対子。異なる4種類の同じ牌2枚組を4組、ポンせずにそろえる。4枚同じ牌は2組として数えません。面子役とは重複せず、タンヤオ・ホンイツなどと複合できます。',[[0,0],[9,9],[18,18],[21,21]],'1000'],
  ['リーチ',1000,'ポンしていない状態であと1枚で和了できる形を残して宣言。1,000点を供託。',[[0,1,2],[7,8,9],[21,21]],'1000'],
  ['門前ツモ',500,'ポンせず、自分で引いた牌で和了。',[[0,1,2],[7,8,9],[21,21]],'500'],
  ['一発',500,'リーチ成立後、次の自分の打牌までにロン・ツモで和了。途中で誰かがポンすると一発は消えます。',[[0,1,2],[7,8,9],[21,21]],'500'],
- ['海底',500,'山に残った最後の1枚を自分で引き、ツモで和了。ポンしていても成立。',[[0,1,2],[7,8,9],[21,21]],'500'],
- ['河底',500,'山が空になったあとの最後の捨て牌でロン和了。ポンしていても成立。',[[0,1,2],[7,8,9],[21,21]],'500'],
+ ['海底',1000,'山に残った最後の1枚を自分で引き、ツモで和了。ポンしていても成立。',[[0,1,2],[7,8,9],[21,21]],'1000'],
+ ['河底',1000,'山が空になったあとの最後の捨て牌でロン和了。ポンしていても成立。',[[0,1,2],[7,8,9],[21,21]],'1000'],
  ['ドラ',300,'役ではなく加点。和了した8枚の中のドラと同じ牌1枚につき＋300点。',[[0,1,2],[7,8,9],[21,21]],'dora'],
  ['裏ドラ',300,'リーチして和了したときだけ公開される加点用の牌。和了した8枚のうち裏ドラと同じ牌1枚につき＋300点。役ではありません。',[[0,1,2],[7,8,9],[21,21]],'dora']
 ];
@@ -61,7 +61,12 @@ function roleNameMarkup(name){
 }
 const examples=roles.slice(0,10).map(r=>r[3]);
 const ruleTabs=[['play','遊び方'],['roles','役・ドラ'],['reach','リーチ'],['points','得点・進行']];
-const roleTabs=[['all','すべて'],['base','基本'],['1500','＋1,500点'],['1000','＋1,000点'],['500','＋500点'],['dora','ドラ・裏ドラ']];
+const legacyRolePoints={'トイトイ':1000,'一色揃え':1500,'二色同順':1000,'二色同刻':1500,'キャラ刻子':500,'ホンイツ':1000,'イーペーコー':1500,'海底':500,'河底':500};
+function scoringRoles(scoreRules){return roles.filter(r=>scoreRules>=7||r[0]!=='スートイツ').map(r=>{
+ if(scoreRules>=8)return r;
+ const [name,points,desc,groups,tab]=r,n=scoreRules===5&&['二色同刻','イーペーコー'].includes(name)?1000:legacyRolePoints[name]??points;
+ return [name,n,name==='キャラ刻子'?desc.replace('1,600点','1,000点'):desc,groups,tab==='base'||tab==='dora'?tab:String(n)];
+})}
 const themeOptions={tileColor:[['ivory','アイボリー'],['silver','シルバー'],['gold','ゴールド'],['dark','ダーク']],tilePattern:[['plain','無地'],['line','斜線'],['dots','ドット']],boardColor:[['green','緑'],['blue','青'],['red','赤'],['black','黒']],boardPattern:[['plain','無地'],['line','斜線'],['grid','格子'],['dots','ドット']]};
 const themeLabels={tileColor:'牌の裏面色',tilePattern:'牌の裏面柄',boardColor:'卓の色',boardPattern:'卓の柄'};
 const tileColors={ivory:'#e4d7b6',silver:'#b9c7d0',gold:'#d6ae61',dark:'#46565e'},boardColors={green:'#397264',blue:'#416f96',red:'#925759',black:'#505961'};
@@ -73,16 +78,17 @@ function tile(t,picks,highlight=false){
 function flat(ts,picks,dora=-1){return '<div class="pr-tiles" style="--pr-count:'+ts.length+'">'+ts.map(t=>tile(t,picks,t===dora)).join('')+'</div>'}
 function grouped(gs,picks,dora=-1,labels=false){return '<div class="pr-groups" style="--pr-total:'+gs.flat().length+'">'+gs.map((g,i)=>'<div class="pr-group" style="--pr-length:'+g.length+'">'+flat(g,picks,dora)+(labels?'<small>'+(g.length===2?(gs.length===4?'対子':'雀頭'):g[0]===g[1]?'刻子':'順子')+'</small>':'')+'</div>').join('')+'</div>'}
 function head(title,back='closePlusReference()'){return '<div class="pr-head"><h2 id="dialog-title">'+title+'</h2><button type="button" onclick="'+back+'">戻る</button></div>'}
-function tabs(page,list,active){return '<div class="pr-tabs" role="tablist" aria-label="'+(page==='roles'?'役の加点':'ルールの項目')+'">'+list.map(([id,n])=>'<button type="button" role="tab" data-pr-tab="'+id+'" aria-selected="'+(active===id)+'" onclick="openPlusReference(\''+page+'\',\''+id+'\')">'+n+'</button>').join('')+'</div>'}
+function tabs(page,list,active){return '<div class="pr-tabs" data-pr-count="'+list.length+'" role="tablist" aria-label="'+(page==='roles'?'役の加点':'ルールの項目')+'">'+list.map(([id,n])=>'<button type="button" role="tab" data-pr-tab="'+id+'" aria-selected="'+(active===id)+'" onclick="openPlusReference(\''+page+'\',\''+id+'\')">'+n+'</button>').join('')+'</div>'}
 function card(title,html){return '<section class="pr-card"><h3>'+title+'</h3>'+html+'</section>'}
 function action(page,label,arg=''){return '<button type="button" class="pr-link" onclick="openPlusReference(\''+page+'\',\''+arg+'\')">'+label+'</button>'}
-function roleList(picks,tab='all',scoreRules=7){
+function roleList(picks,tab='all',scoreRules=8){
+ const table=scoringRoles(scoreRules),values=[...new Set(table.filter(r=>r[4]!=='base'&&r[4]!=='dora').map(r=>r[1]))].sort((a,b)=>b-a);
+ const roleTabs=[['all','すべて'],['base','基本'],...values.map(n=>[String(n),'＋'+fmt(n)+'点']),['dora','ドラ・裏ドラ']];
  if(!roleTabs.some(([id])=>id===tab))tab='all';
- const table=roles.filter(r=>scoreRules>=7||r[0]!=='スートイツ').map(r=>scoreRules===5&&['二色同刻','イーペーコー'].includes(r[0])?[r[0],1000,r[2],r[3],'1000']:r);
  const items=table.filter(r=>tab==='all'||r[4]===tab).map(([name,n,desc,gs,k])=>card('<span>'+roleNameMarkup(name)+'</span><strong>'+(k==='base'?'':'＋')+fmt(n)+'点</strong>','<p>'+desc+'</p>'+grouped(gs,picks,k==='dora'?21:-1)+(k==='dora'?'<p class="pr-note">この例の加点牌は字牌A。2枚あるので＋600点。</p>':['リーチ','門前ツモ','一発','海底','河底'].includes(name)?'<p class="pr-note">完成形の一例。和了時の状況によって成立します。</p>':''))).join('');
  return '<div class="pr-screen">'+head('役一覧')+'<p class="pr-lead">基本1,000点＋'+(scoreRules>=7?14:13)+'種類の加点役＋ドラ・裏ドラ。成立した役を加算します。</p>'+tabs('roles',roleTabs,tab)+'<div class="pr-scroll" role="region" aria-label="説明・一覧" tabindex="0">'+items+'</div></div>'
 }
-function rules(picks,tab='play',settings={dealerBonus:true,honbaBonus:true},scoreRules=7){
+function rules(picks,tab='play',settings={dealerBonus:true,honbaBonus:true},scoreRules=8){
  if(!ruleTabs.some(([id])=>id===tab))tab='play';
  let content='';
  if(tab==='play')content=[
@@ -96,7 +102,7 @@ function rules(picks,tab='play',settings={dealerBonus:true,honbaBonus:true},scor
  card('牌の種類','<p>数字牌は3色・各1〜7、字牌は'+(picks.length-3)+'種類。'+(picks.length+18)+'種類が各4枚、合計'+((picks.length+18)*4)+'枚です。背景色が違う数字牌は別の種類です。字牌は連続した組（順子）にできません。</p>'+flat([0,7,14,...Array.from({length:picks.length-3},(_,i)=>21+i)],picks)+action('inventory','牌一覧・枚数を確認')),
  card('役を組み合わせる','<p>和了の基本点は1,000点。ポン後の役必須設定では、この基本点とドラだけでは和了できません。トイトイ、ホンイツ、イーペーコーなど、成立した役の点数を加算します。ハイテイ・ホウテイはポンしていても有効な役です。複数役が重なることもあります。</p>'+grouped([[1,2,3],[8,9,10],[15,15]],picks)+'<p>役候補をタップすると、狙っている完成例を確認できます。</p>'+action('roles','役一覧を見る','all')),
  card('ドラ・裏ドラ','<p>毎局、ドラ牌と裏ドラ牌を山から1枚ずつ取り分けます。表示されたドラ牌と同じ牌1枚につき＋300点。裏ドラ牌はリーチして和了した人だけに公開され、同じ牌1枚につき別に＋300点。ドラ・裏ドラは役ではありません。</p>'+flat([21],picks,21)),
- card('最後の牌で和了','<p>山の最後の1枚をツモで和了するとハイテイ(最後のツモ)、山が空になったあとの最後の捨て牌をロンで和了するとホウテイ(最後のロン)。どちらも＋500点で、ポン後の役必須設定でも有効です。最後の捨て牌はポンできません。</p>')
+ card('最後の牌で和了','<p>山の最後の1枚をツモで和了するとハイテイ(最後のツモ)、山が空になったあとの最後の捨て牌をロンで和了するとホウテイ(最後のロン)。どちらも＋'+fmt(scoreRules>=8?1000:500)+'点で、ポン後の役必須設定でも有効です。最後の捨て牌はポンできません。</p>')
  ].join('');
  if(tab==='reach')content=[
  card('リーチ','<p>ポンせず、あと1枚で和了できる形（テンパイ）を残して宣言します。持ち点が1,000点以上、山の残りが4枚以上必要です。1,000点を卓に預け（供託）、以降は引いた牌を捨てます。和了時は＋1,000点。リーチ成立後、次の自分の打牌までに和了すると一発（＋500点）。途中のポンで一発は消えます。リーチ和了時は裏ドラも公開されます。</p>'+flat([0,1,2,7,8,9,21],picks)+'<div class="pr-equation">あと1枚：字牌A</div>'+flat([21],picks)),

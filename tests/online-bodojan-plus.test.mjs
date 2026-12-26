@@ -70,7 +70,7 @@ test('real room dispatcher selects isolated Plus engine; socket views and alarm 
  await object.webSocketMessage(host,JSON.stringify({type:'bodojan-start'}));assert.equal(object.room.bodojan.phase,'setup');
  const g=object.room.bodojan;await object.webSocketMessage(host,JSON.stringify({type:'bodojan-action',action:'begin',stamp:g.stamp}));assert.equal(g.phase,'opening');assert.equal(storage.alarm,g.deadline);
  for(const s of sockets){const v=s.events.at(-1).room.bodojan;assert.equal(v.players.filter(p=>'hand'in p).length,1);assert.equal(v.wallCount,100-2-7*4-1)}
- const health=await (await service.fetch(new Request('https://api.test/api/health'),{})).json();assert(health.bodojanPlus);assert.equal(health.bodojanPlusRules,7);assert.equal(health.version,31);
+ const health=await (await service.fetch(new Request('https://api.test/api/health'),{})).json();assert(health.bodojanPlus);assert.equal(health.bodojanPlusRules,8);assert.equal(health.version,32);
 });
 
 // Reference examples use the same tile IDs and winning-hand rules as the engine.
@@ -141,9 +141,9 @@ test('new character D has four copies, works in waits, Pon, dora and role points
  assert.deepEqual(waitTiles([0,1,2,24,24,24,7]),[7]);
  assert.deepEqual(waitTiles([0,1,2,7,8,9,24]),[24]);
  const score=roleScore({melds:[],reach:false},win,false,24);
- assert(score.roles.some(([n,v])=>n==='キャラ刻子'&&v===500));
+ assert(score.roles.some(([n,v])=>n==='キャラ刻子'&&v===800));
  assert(score.roles.some(([n,v])=>n==='ドラ×3'&&v===900));
- assert.equal(score.total,2400);
+ assert.equal(score.total,2700);
  const g=start();rig(g,0,24,[[...filler,24],[24,24,0,1,5,7,9],filler,filler]);
  assert.equal(view(g,'p1').myOffer,'pon');assert(act(g,1,'pon',{accept:true}));
  assert.deepEqual(g.players[1].melds,[[24,24,24]]);
@@ -212,14 +212,14 @@ test('strict CPU-filled matches preserve tiles and scores and never settle a rol
 test('new shape roles, strict wait and context-only bonuses',()=>{
  const mixed=[0,0,0,1,2,3,21,21],twin=[0,1,2,0,1,2,21,21];
  const role=(r,n,v)=>assert(r?.roles.some(([name,p])=>name===n&&p===v),n);
- role(roleScore({melds:[],reach:false},mixed,false,null),'ホンイツ',1000);
- role(roleScore({melds:[],reach:false},twin,false,null),'イーペーコー',1500);
+ role(roleScore({melds:[],reach:false},mixed,false,null),'ホンイツ',1500);
+ role(roleScore({melds:[],reach:false},twin,false,null),'イーペーコー',2000);
  const openSeq=roleScore({melds:[[0,1,2]],reach:false},[0,1,2,21,21],false,null);
  assert(!openSeq.roles.some(([n])=>n==='イーペーコー'));
  assert.deepEqual(waitTiles([1,2,3,21],[[0,0,0]],25,true),[21]);
  const strict={melds:[[2,2,2]],reach:false},shape=[7,8,9,15,15];
- role(roleScore(strict,shape,true,15,true,{lastWall:true}),'海底',500);
- role(roleScore(strict,shape,false,15,true,{lastWall:true}),'河底',500);
+ role(roleScore(strict,shape,true,15,true,{lastWall:true}),'海底',1000);
+ role(roleScore(strict,shape,false,15,true,{lastWall:true}),'河底',1000);
  assert.equal(roleScore(strict,shape,false,15,true,{uraDora:15}),null);
  const closed={melds:[],reach:true,ippatsu:true},score=roleScore(closed,twin,false,null,false,{uraDora:21});
  role(score,'一発',500);role(score,'裏ドラ×2',600);
@@ -274,17 +274,17 @@ test('Plus host settings validate CPU difficulty and independent bonuses, retain
  const old=view(g,'p1').settings;assert.deepEqual([old.cpuDifficulty,old.dealerBonus,old.honbaBonus],['normal',false,false]);
 });
 
-test('rare Plus yaku pay 1,500 points in new matches; existing rooms retain their scoring until rematch',()=>{
+test('rare Plus yaku pay 2,000 in new matches; existing rules 5 and 7 retain their scoring',()=>{
  const rare=[['二色同刻',[1,1,1,8,8,8,21,21]],['イーペーコー',[1,2,3,1,2,3,21,21]]];
- for(const [name,hand] of rare)for(const legacy of [false,true]){
+ for(const [name,hand] of rare)for(const rules of [5,7,8]){
   const g=start(2,{dealerBonus:false,honbaBonus:false});
-  if(legacy)delete g.scoreRules;
+  if(rules===5)delete g.scoreRules;else g.scoreRules=rules;
   g.phase='turn';g.turn=0;g.players[0].hand=hand.slice();g.players[0].drawn=hand.at(-1);g.players[0].reach=false;g.players[0].melds=[];g.dora=20;g.uraDora=null;
-  assert.equal(view(g,'p0').scoreRules,legacy?5:7);
-  const sc=roleScore(g.players[0],hand,true,g.dora,false,{scoreRules:legacy?5:7});
-  assert(sc.roles.some(([n,points])=>n===name&&points===(legacy?1000:1500)));
+  assert.equal(view(g,'p0').scoreRules,rules);
+  const sc=roleScore(g.players[0],hand,true,g.dora,false,{scoreRules:rules});
+  assert(sc.roles.some(([n,points])=>n===name&&points===(rules===5?1000:rules===7?1500:2000)));
   assert(act(g,0,'tsumo'));
-  assert.equal(g.results[0].roles.find(([n])=>n===name)[1],legacy?1000:1500);
+  assert.equal(g.results[0].roles.find(([n])=>n===name)[1],rules===5?1000:rules===7?1500:2000);
   assert.equal(g.players.reduce((sum,p)=>sum+p.score,0)+g.pot,50000);
  }
 });

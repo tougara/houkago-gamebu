@@ -85,3 +85,12 @@
 /* Head-only reference tiles match the in-game crop. */
 .pr-head .pr-art{inset:2% 5% 51%;background-size:contain;background-position:center}
 .pr-honor.pr-head .pr-art{inset:4% 5%;background-size:contain;background-position:center}
+
+/* New score table has eight tabs; always keep them evenly spaced. */
+.pr-tabs[aria-label="役の加点"][data-pr-count="8"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(min-width:1000px) and (orientation:landscape){
+ .pr-tabs[aria-label="役の加点"][data-pr-count="8"]{grid-template-columns:repeat(8,minmax(0,1fr))}
+}
+.pr-tabs[aria-label="役の加点"][data-pr-count="8"] button[data-pr-tab="dora"]{
+ white-space:normal;overflow-wrap:anywhere;line-height:1.15;
+}

@@ -1672,12 +1672,13 @@ body[data-edition="classic"] .rule-card{background:#2b424c;border-color:#7e9699}
 }
 #game .seattext>span:first-child{overflow:hidden;text-overflow:ellipsis}
 </style><link rel="stylesheet" href="./settings-ui.css?v=4"><link rel="stylesheet" href="./cv-picker.css?v=1"><script src="./cv-picker.js?v=1"></script><link rel="stylesheet" href="./cutin-layout.css?v=2"><link rel="stylesheet" href="./result-detail.css?v=10"><script src="./result-detail.js?v=7"></script>
-<link rel="stylesheet" href="./table-viewport.css?v=2"><link rel="stylesheet" href="./inventory-ui.css?v=1"><script src="./cv-juri.js?v=2"></script></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.130</small></b><span id="round">CPU試遊版</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script src="./result-flow.js?v=1"></script><script src="./dialog-ui.js?v=3"></script><script src="./series-bridge.js?v=2"></script><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
+<link rel="stylesheet" href="./table-viewport.css?v=2"><link rel="stylesheet" href="./inventory-ui.css?v=1"><script src="./cv-juri.js?v=2"></script></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.131</small></b><span id="round">CPU試遊版</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script src="./result-flow.js?v=1"></script><script src="./dialog-ui.js?v=3"></script><script src="./series-bridge.js?v=2"></script><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
 const COLORS=['#e34444','#36a7c5','#ef87b5','#9861cb','#d9b52c','#38a064','#3064ce','#ed9136','#8c2748','#969696'];
 const C=[0,1,2,3,4,5,6,6,6,7,7,7,8,8,9];
 const TYPES=NAMES.map((_,i)=>({n:i,c:C[i]}));
 const W=14;
-const roles=[['独壇場',600,'同色9枚'],['フェアリー会',420,'ゆみ・もえ・りおな'],['雄大の右腕左腕',300,'雄大・けんすけ・トミー'],['イージーパンツの会',300,'松・ゆみ・ぶち'],['ゴリラ系女子',300,'じゅり・舞・もも'],['スキー旅行',300,'いーだー・えりぬ・自由'],['おしゃべりが過ぎる',300,'同色6枚＋別色3枚'],['サプライズパーティー',300,'親の最初の9枚で上がり成立'],['謎解き会',300,'もえ・えりぬ・別色自由'],['F&M',240,'雄大・もも・じゅり'],['師弟コンビ',240,'雄大・ゆみ・自由'],['デリカシーは大事',240,'松・ゆみ・自由'],['仲良しだね',240,'もも・みおりん・自由'],['相棒',180,'雄大・松・自由'],['サウナ旅行',180,'雄大・けんすけ・自由'],['なんだかんだお似合い',180,'もも・松・自由'],['エチゴリ',180,'もも・じゅり・自由'],['雄大沼',180,'雄大の実牌3枚＋別のリスト入り1組＋自由1組'],['ボドキャン',120,'異なる3色を各3枚'],['ボドゲ会',60,'異なる9色を各1枚']];
+const GIRLS=new Set([2,3,4,9,10,11,12,13]);
+const roles=[['独壇場',600,'同色9枚'],['フェアリー会',420,'ゆみ・もえ・りおな'],['雄大の右腕左腕',300,'雄大・けんすけ・トミー'],['イージーパンツの会',300,'松・ゆみ・ぶち'],['ゴリラ系女子',300,'じゅり・舞・もも'],['スキー旅行',300,'いーだー・えりぬ・自由'],['おしゃべりが過ぎる',300,'同色6枚＋別色3枚'],['サプライズパーティー',300,'親の最初の9枚で上がり成立'],['謎解き会',300,'もえ・えりぬ・別色自由'],['F&M',240,'雄大・もも・じゅり'],['師弟コンビ',240,'雄大・ゆみ・自由'],['デリカシーは大事',240,'松・ゆみ・自由'],['仲良しだね',240,'もも・みおりん・自由'],['相棒',180,'雄大・松・自由'],['サウナ旅行',180,'雄大・けんすけ・自由'],['なんだかんだお似合い',180,'もも・松・自由'],['エチゴリ',180,'もも・じゅり・自由'],['雄大沼',180,'雄大の実牌3枚＋別のリスト入り1組＋自由1組'],['ボドキャン',120,'異なる3色を各3枚'],['ボドゲ会',60,'異なる9色を各1枚'],['サブキャラ大集合',420,'異なるサブ3種類を実牌3枚ずつ'],['主役と仲間たち',180,'メイン1種類＋異なるサブ2種類を実牌3枚ずつ'],['女子会',240,'指定女子8人から異なる3種類を実牌3枚ずつ']];
 const patterns=[[1,[4,9,10]],[2,[0,5,6]],[3,[1,4,7]],[4,[3,12,2]],[5,[8,11]],[8,[9,11]],[9,[0,2,3]],[10,[0,4]],[11,[1,4]],[12,[2,13]],[13,[0,1]],[14,[0,5]],[15,[2,1]],[16,[2,3]]];
 const copies=TYPES.map((t,i)=>i===W?1:i<6?9:3);
 function nextSeat(i,steps=1,n=S.n){return (i-(steps%n)+n)%n}
@@ -1685,7 +1686,8 @@ function deck(){return copies.flatMap((k,t)=>Array(k).fill(t))}
 function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function sortHand(a){return a.sort((a,b)=>TYPES[a].c-TYPES[b].c||TYPES[a].n-TYPES[b].n||a-b)}
 const cache=new Map();
-function evaluate(hand,initial=false,collect=null){if(hand.length!==9)return null;let key=hand.slice().sort((a,b)=>a-b).join(',');let best;if(!collect&&cache.has(key))best=cache.get(key);else{
+const currentBaseRoleRules=()=>typeof S!=='undefined'&&S?S.roleRules??2:2;
+function evaluate(hand,initial=false,collect=null,roleRules=currentBaseRoleRules()){if(hand.length!==9)return null;let key=roleRules+':'+hand.slice().sort((a,b)=>a-b).join(',');let best;if(!collect&&cache.has(key))best=cache.get(key);else{
   let real=hand.filter(t=>t!==W),w=9-real.length, counts=Array(9).fill(0);for(let t of real)counts[TYPES[t].c]++;
   let rank=-1,score=0,groups=null;function offer(i,g){if(collect)collect.add(i);let p=roles[i][1],named=i!==0&&i!==6&&i!==18&&i!==19;let old=rank!==0&&rank!==6&&rank!==18&&rank!==19;if(p>score||(p===score&&named&&!old)){rank=i;score=p;groups=g?.map(x=>x.tiles.slice())||null}}
   if(new Set(real.map(t=>TYPES[t].c)).size===real.length&&w<=copies[W])offer(19,null);
@@ -1694,7 +1696,12 @@ function evaluate(hand,initial=false,collect=null){if(hand.length!==9)return nul
     function walk(a,j,gs){if(!a.length){if(j||gs.length!==3)return;let cs=gs.map(g=>g.c),distinct=new Set(cs).size;
       if(distinct===1)offer(0,gs);if(distinct===2)offer(6,gs);if(distinct===3)offer(18,gs);
       for(let [i,ns] of patterns){if(ns.every(n=>gs.some(g=>g.n===n))){if(i===8&&!(cs.filter(c=>c===7).length===2&&cs.some(c=>c!==7)))continue;offer(i,gs)}}
-      if(gs.some((g,i)=>g.n===0&&gs.some((h,k)=>k!==i&&h.w)))offer(17,gs);return;}
+      if(gs.some((g,i)=>g.n===0&&gs.some((h,k)=>k!==i&&h.w)))offer(17,gs);
+      if(roleRules>=2&&gs.every(g=>g.n>=0&&!g.w)&&new Set(gs.map(g=>g.n)).size===3){
+       const subs=gs.filter(g=>g.n>=6&&g.n<W).length;
+       if(subs===3)offer(20,gs);else if(subs===2)offer(21,gs);
+       if(gs.every(g=>GIRLS.has(g.n)))offer(22,gs);
+      }return;}
       let t=a[0],c=TYPES[t].c;for(let k=1;k<a.length;k++){if(TYPES[a[k]].c!==c)continue;let pair=[t,a[k]];
         function next(indices,ts,wild){let arr=a.filter((_,i)=>!indices.includes(i));let n=ts.every(v=>TYPES[v].n===TYPES[t].n)?TYPES[t].n:-1;walk(arr,j-wild,gs.concat({c,n,w:!!wild,tiles:wild?ts.concat(W):ts}))}
         if(j)next([0,k],pair,1);for(let l=k+1;l<a.length;l++)if(TYPES[a[l]].c===c)next([0,k,l],pair.concat(a[l]),0);
@@ -1706,11 +1713,11 @@ function evaluate(hand,initial=false,collect=null){if(hand.length!==9)return nul
 // Collect only on a confirmed win. The normal cached evaluator and its
 // highest-role tie-break are unchanged; all offered roles across legal
 // groupings are reference-only and are never fed into payout or CPU choice.
-function secondaryRoleIds(hand,initial=false,primary=null){
- const eligible=new Set(),best=evaluate(hand,initial,eligible);
+function secondaryRoleIds(hand,initial=false,primary=null,roleRules=currentBaseRoleRules()){
+ const eligible=new Set(),best=evaluate(hand,initial,eligible,roleRules);
  return best?[...eligible].filter(i=>i!==(primary??best.i)).sort((a,b)=>roles[b][1]-roles[a][1]||a-b):[];
 }
-function waits(h){if(h.length!==8)return [];let ct=Array(TYPES.length).fill(0);h.forEach(t=>ct[t]++);return TYPES.map((_,t)=>ct[t]<copies[t]?evaluate(h.concat(t)):null).map((r,t)=>r?{t,...r}:null).filter(Boolean)}
+function waits(h,roleRules=currentBaseRoleRules()){if(h.length!==8)return [];let ct=Array(TYPES.length).fill(0);h.forEach(t=>ct[t]++);return TYPES.map((_,t)=>ct[t]<copies[t]?evaluate(h.concat(t),false,null,roleRules):null).map((r,t)=>r?{t,...r}:null).filter(Boolean)}
 // Furiten: any current winning colour in one's own discards blocks ALL ron waits.
 // List has its own colour; named roles still require the actual winning tile.
 function isFuriten(p,winning=waits(p.h.length===9&&p.reach?p.h.slice(0,8):p.h)){
@@ -1718,20 +1725,20 @@ function isFuriten(p,winning=waits(p.h.length===9&&p.reach?p.h.slice(0,8):p.h)){
  const colors=new Set(winning.map(w=>TYPES[w.t].c));
  return p.d.some(d=>colors.has(TYPES[d.t].c));
 }
-function ronWin(p,t,furiten=true){
+function ronWin(p,t,furiten=true,roleRules=currentBaseRoleRules()){
  if(!p.reach||p.h.length!==8||(furiten&&p.furitenPassed))return null;
- const winning=waits(p.h),actual=winning.find(w=>w.t===t);
- return actual&&(!furiten||!isFuriten(p,winning))?evaluate(p.h.concat(t)):null;
+ const winning=waits(p.h,roleRules),actual=winning.find(w=>w.t===t);
+ return actual&&(!furiten||!isFuriten(p,winning))?evaluate(p.h.concat(t),false,null,roleRules):null;
 }
 
-function choices(h){return h.map((_,i)=>waits(h.filter((_,j)=>i!==j)))}
+function choices(h,roleRules=currentBaseRoleRules()){return h.map((_,i)=>waits(h.filter((_,j)=>i!==j),roleRules))}
 const CPU_DIFFICULTIES=[['easy','やさしい'],['normal','ふつう'],['hard','むずかしい']];
 const normalizeCpuDifficulty=v=>CPU_DIFFICULTIES.some(([id])=>id===v)?v:'normal';
 // Non-ready hard CPU evaluates all legal colour shapes and the number of still
 // unseen tiles that advance the closest feasible shapes. Only public discards
 // and this CPU's own hand enter these calculations (never another hand or wall).
 const cpuColourTargets=(()=>{const out=[{target:Array(9).fill(1),bonus:0}];for(let a=0;a<9;a++)for(let b=a;b<9;b++)for(let c=b;c<9;c++){const target=Array(9).fill(0);for(const k of [a,b,c])target[k]+=3;out.push({target,bonus:a===c?6:a===b||b===c?3:1})}return out})();
-function cpuAdvancedShape(cs,w,left,wildLeft){
+function cpuAdvancedShape(cs,w,left,wildLeft,roleRules=1){
  let closest=Infinity,outs=0,bonus=0;
  for(const {target,bonus:weight} of cpuColourTargets){let missing=0,shortfall=0,mask=0;for(let c=0;c<9;c++){const need=Math.max(0,target[c]-cs[c]);missing+=need;shortfall+=Math.max(0,need-left[c]);if(need)mask|=1<<c}
   if(shortfall>w+wildLeft)continue;
@@ -1740,7 +1747,7 @@ function cpuAdvancedShape(cs,w,left,wildLeft){
  }
  if(!Number.isFinite(closest))return -5000;
  const advances=left.reduce((n,k,c)=>n+((outs&(1<<c))?k:0),wildLeft);
- return 420-closest*100+advances*1.1+bonus;
+ return 420-closest*100+advances*1.1+bonus*(roleRules>=2?16:1);
 }
 // Easy CPU deliberately passes some legal wins; actual human wins and
 // ordinary/hard CPUs are untouched. With three remaining draws per seat,
@@ -1755,8 +1762,25 @@ function cpuAcceptWin(level,kind,remaining,seats,rng=Math.random){
  const late=remaining<=seats*3;
  return rng()<(kind==='ron'?(late?0.50:0.25):(late?0.45:0.20));
 }
+// Exact real-character targets: retain scarce triples only if visible tiles leave them attainable.
+const cpuHighTargets=(()=>{
+ const out=[];for(let a=0;a<W;a++)for(let b=a+1;b<W;b++)for(let c=b+1;c<W;c++){
+  const ns=[a,b,c],subs=ns.filter(n=>n>=6).length;
+  let score=subs===3?420:subs===2?180:0;if(ns.every(n=>GIRLS.has(n)))score=Math.max(score,240);
+  const colors=new Set(ns.map(n=>C[n])).size;score=Math.max(score,colors===1?600:colors===2?300:120);
+  for(const [i,required] of patterns)if(required.every(n=>ns.includes(n))&&(i!==8||colors===2))score=Math.max(score,roles[i][1]);
+  if(score>=180)out.push({ns,score});
+ }return out;
+})();
+function cpuHighRolePotential(held,seen){
+ let best=0;for(const {ns,score} of cpuHighTargets){let missing=0;for(const t of ns){
+  const need=Math.max(0,3-held[t]);if(need>copies[t]-seen[t]){missing=99;break}missing+=need;
+ }
+ if(missing<=4)best=Math.max(best,(POINT_TABLE[score][0]/1600)*Math.max(0,5-missing)*4);
+ }return best;
+}
 function cpuChoice(h,visible=[],difficulty='normal',info={}){
- difficulty=normalizeCpuDifficulty(difficulty);const opts=choices(h),counts=Array(TYPES.length).fill(0),rows=[];
+ difficulty=normalizeCpuDifficulty(difficulty);const roleRules=info.roleRules??currentBaseRoleRules();const opts=choices(h,roleRules),counts=Array(TYPES.length).fill(0),rows=[];
  h.concat(visible).forEach(t=>counts[t]++);
  const leftByColor=Array(9).fill(0);if(difficulty==='hard')for(let t=0;t<W;t++)leftByColor[TYPES[t].c]+=Math.max(0,copies[t]-counts[t]);
  const wildLeft=Math.max(0,copies[W]-counts[W]);
@@ -1774,7 +1798,16 @@ function cpuChoice(h,visible=[],difficulty='normal',info={}){
    const waitColors=new Set(opts[i].map(x=>TYPES[x.t].c)),color=TYPES[h[i]].c;
    const blocked=info.furiten&&(waitColors.has(color)||(info.ownDiscards||[]).some(t=>waitColors.has(TYPES[t].c)));
    const safe=info.furiten?(info.reachedRivers||[]).reduce((n,river)=>n+(river.some(t=>TYPES[t].c===color)?1:0),0):0;
-   advanced=live?1000+live*(blocked?9:20)+opts[i].reduce((n,x)=>n+Math.max(0,copies[x.t]-counts[x.t])*x.score/100,0)+safe*6:cpuAdvancedShape(cs,w,leftByColor,wildLeft)+safe*9+Math.min(value,50)/10;
+   advanced=live?1000+live*(blocked?9:20)+opts[i].reduce((n,x)=>n+Math.max(0,copies[x.t]-counts[x.t])*x.score/100,0)+safe*6:cpuAdvancedShape(cs,w,leftByColor,wildLeft,roleRules)+safe*9+Math.min(value,50)/10;
+   if(roleRules>=2){
+    if(live){
+     const weighted=opts[i].reduce((n,x)=>n+Math.max(0,copies[x.t]-counts[x.t])*(POINT_TABLE[x.score][0]/1600),0);
+     // Diminishing draw-count bonus preserves a usable wait, while paying attention to the score.
+     advanced=1000+Math.sqrt(live)*32+(weighted/live)*32+Math.sqrt(weighted)*18-(blocked?45:0)+safe*6;
+    }else{
+     advanced+=cpuHighRolePotential(ns,counts);
+    }
+   }
   }
   rows.push({i,ready:opts[i].length>0,value,advanced});
  }
@@ -1792,9 +1825,9 @@ function cpuChoice(h,visible=[],difficulty='normal',info={}){
 
 // Enumerate each physically valid winning multiset once. Use the actual scorer
 // to classify it: overlapping special roles must not advertise a lower payout.
-let roleTargetCatalog=null;
+const roleTargetCatalog=new Map();
 function roleTargets(){
- if(roleTargetCatalog)return roleTargetCatalog;
+ const roleRules=currentBaseRoleRules();if(roleTargetCatalog.has(roleRules))return roleTargetCatalog.get(roleRules);
  let sets=[],seen=new Set(),targets=[];
  for(let a=0;a<W;a++)for(let b=a;b<W;b++)if(C[a]===C[b]){
   sets.push([a,b,W]);
@@ -1814,7 +1847,7 @@ function roleTargets(){
   if(c===9){add(h);for(let j=0;j<9;j++)add(h.map((t,k)=>j===k?W:t));return}
   for(let t=0;t<W;t++)if(C[t]===c)distinct(c+1,h.concat(t));
  }
- distinct(0,[]);roleTargetCatalog=targets;return targets;
+ distinct(0,[]);roleTargetCatalog.set(roleRules,targets);return targets;
 }
 // Guidance is deliberately stricter than winning: show a role only once its core is forming.
 const namedRoleCore=new Map(patterns);
@@ -1824,6 +1857,7 @@ function hasRoleCore(target,held){
  // Character-specific roles require two real copies of EACH specified character.
  // A free third group doesn't need to have begun; the list still substitutes for completion.
  if(named)return named.every(t=>held[t]>=2);
+ if(i===20||i===21||i===22)return pairs.filter((_,j)=>j%2===0).filter(t=>held[t]>=2).length>=2;
  if(i===17){
   if(held[0]<2||!wildPair)return false;
   const available=held.slice();available[0]-=2;
@@ -1945,7 +1979,7 @@ if(typeof module!=='undefined')module.exports={NAMES,TYPES,COLORS,roles,deck,eva
 const $=id=>document.getElementById(id);let S=null,epoch=0,selected=-1,inspectedColor=-1,inspectIndex=-1,declare=false,handOptions=[],pending=null,modal='',sound=true,autoWin=false,turnTimer=null;let avatarChoice=0,roundResult=null,reachSkipped=false,tsumoSkipped=false,deadline=0,clockText="",reserveMs=20000,clockRun=null;try{let a=Number(localStorage.getItem('bodojan.avatar'));if(Number.isInteger(a)&&a>=0&&a<NAMES.length)avatarChoice=a}catch{}
 // Display editions are local to this tab. Tile IDs, role indices, score tables and game state stay canonical.
 const PUBLIC_NAMES=['ボス','諜報員','盗賊','道化師','小悪魔','爆弾魔','フィクサー','審判','逃亡者','シスター','狂信者','暗殺者','断罪者','用心棒','リスト'];
-const PUBLIC_ROLES=['完全支配','禁断の儀式','組織の三巨頭','偽りの判決','闇のサーカス','生死の追走劇','二大勢力','電撃制圧','聖域の影','悪党の密会','悪魔の契約','隠された素顔','戦利品の護衛','影の右腕','爆裂の号令','秘密の共謀','華麗なる悪党','ブラックリスト','三勢力同盟','裏社会の総会'];
+const PUBLIC_ROLES=['完全支配','禁断の儀式','組織の三巨頭','偽りの判決','闇のサーカス','生死の追走劇','二大勢力','電撃制圧','聖域の影','悪党の密会','悪魔の契約','隠された素顔','戦利品の護衛','影の右腕','爆裂の号令','秘密の共謀','華麗なる悪党','ブラックリスト','三勢力同盟','裏社会の総会','裏組織の集結','首領と精鋭','裏社会の女子会'];
 // Online play may be inside the same-origin lobby which owns the unlocked audio players.
 try{if(typeof window!=='undefined'&&window.parent&&window.parent!==window&&new URLSearchParams(location.search).get('hosted')==='1'){const host=window.parent.attachPlusAudioHost?.(window);if(host){window.bodojanAudioHost=host;window.BodojanSE=host.BodojanSE;window.BodojanBGM=host.BodojanBGM;window.syncBodojanBGM=()=>host.syncBodojanBGM?.()}}}catch{}
 const EDITION_KEY='bodojan.displayEdition';
@@ -1954,7 +1988,7 @@ try{classicEdition=sessionStorage.getItem(EDITION_KEY)==='classic'}catch{}
 function gameTitle(){return classicEdition?'ボド雀':'ブラックリスト雀'}
 function displayName(i){return (classicEdition?NAMES:PUBLIC_NAMES)[i]??''}
 function displayRoleName(i){return (classicEdition?roles[i]?.[0]:PUBLIC_ROLES[i])??''}
-function gameDescription(){return '全79枚 ・ 25,000点開始 ・ v0.130'}
+function gameDescription(){return '全79枚 ・ 25,000点開始 ・ v0.131'}
 function gameTitleSpan(){return '<span data-game-title>'+gameTitle()+'</span>'}
 function characterSpan(i){return '<span data-character="'+i+'">'+displayName(i)+'</span>'}
 let furitenChoice=false;
@@ -1980,10 +2014,10 @@ function rulesContent(page='play'){
   ruleStep(2,'いらない牌を1枚捨てる','<p>上がれないときは、いらない牌を<strong>2回タップ</strong>。上へスワイプしても捨てられるよ。</p><p>手牌が8枚に戻り、次の人の番になる。</p><p class="rule-note">時間内に選んでね。時間切れになると自動で牌を捨てるよ。</p>'),
   ruleStep(3,'あと1枚で完成ならリーチ','<p>あと1枚で役が完成する状態（テンパイ）ならリーチできるよ。通常はリーチしてから上がる。</p>'),
   ruleStep(4,'そろったら上がり！','<div class="rule-pair"><div><strong>ツモ</strong><p>自分で引いて完成</p></div><div><strong>ロン</strong><p>ほかの人が捨てた牌で完成</p></div></div><p>対局が終わったとき、点数がいちばん多い人が勝ち。</p>'),
-  ruleCard('CPU難易度','<p><strong>やさしい：</strong>捨て牌の判断を少しゆるめ、CPUはロン・ツモを見送ることがある。<strong>ふつう：</strong>これまでと同じ。<strong>むずかしい：</strong>見えている牌と手牌から残り枚数や役を考える。</p><p class="rule-note">CPUも同じルールで対戦するよ。'+(S?'今の設定：'+CPU_DIFFICULTIES.find(([id])=>id===normalizeCpuDifficulty(S.cpuDifficulty))[1]+'。':'')+'</p>',true)
+  ruleCard('CPU難易度','<p><strong>やさしい：</strong>捨て牌の判断を少しゆるめ、CPUはロン・ツモを見送ることがある。<strong>ふつう：</strong>これまでと同じ。<strong>むずかしい：</strong>見えている牌と手牌から残り枚数や高得点の役を考える。</p><p class="rule-note">CPUも同じルールで対戦するよ。'+(S?'今の設定：'+CPU_DIFFICULTIES.find(([id])=>id===normalizeCpuDifficulty(S.cpuDifficulty))[1]+'。':'')+'</p>',true)
  ].join('');
  if(page==='roles')return [
-  ruleCard('役（やく）の作り方','<p>役は全部で20種類。基本は同じ色3枚の組み合わせ。ボド雀・ブラックリスト雀にはポン・チー・カンはないよ。キャラクターが指定されている役や、9色を1枚ずつ集める役もあるよ。</p>'+ruleGroups([[3,3,3],[4,4,4],[5,5,5]])+'<p>複数の役ができたときは、いちばん点数が高い1役を使うよ。ほかに成立した役は和了詳細の「参考役」で確認できるけど、点数には加算されないよ。</p><p class="rule-note">対局中の「役候補」を押すと、必要な牌やあと何枚かを確認できるよ。</p><button class="inventory-link" onclick="showRoles(&quot;all&quot;)">役一覧を見る</button>'),
+  ruleCard('役（やく）の作り方','<p>役は全部で'+(currentBaseRoleRules()>=2?23:20)+'種類。基本は同じ色3枚の組み合わせ。ボド雀・ブラックリスト雀にはポン・チー・カンはないよ。キャラクターが指定されている役や、9色を1枚ずつ集める役もあるよ。</p>'+ruleGroups([[3,3,3],[4,4,4],[5,5,5]])+'<p>複数の役ができたときは、いちばん点数が高い1役を使うよ。ほかに成立した役は和了詳細の「参考役」で確認できるけど、点数には加算されないよ。</p><p class="rule-note">対局中の「役候補」を押すと、必要な牌やあと何枚かを確認できるよ。</p>'+(currentBaseRoleRules()>=2?'<p>追加役はメイン（各9枚）・サブ（各3枚）を区別し、同じキャラの実牌3枚を1組にするよ。</p>':'')+'<button class="inventory-link" onclick="showRoles(&quot;all&quot;)">役一覧を見る</button>'),
   ruleCard('足りない牌の代わりになるリスト','<div class="rule-equation">'+ruleTiles([0])+'＋'+ruleTiles([0])+'＋'+ruleTiles([W])+'＝ 1組</div><p>リストは全79枚のうち1枚だけ。足りない牌の代わりに使えるよ。役によっては代用できない牌もある。</p><p class="rule-note"><span data-role-name="17">'+displayRoleName(17)+'</span>など、役ごとに特別な条件があるので役一覧を確認してね。</p><button class="inventory-link" onclick="showTileInventory()">牌一覧・枚数を確認</button>'),
   ruleCard('ドラはボーナス牌','<div class="rule-equation">'+ruleTiles([example],true)+'<span>斜めにキラッと光る牌＝ドラ</span></div><p>毎局、青・オレンジ・ワインレッドの8種類からドラが1種類決まる。画面の左上に出る牌と<strong>まったく同じ牌</strong>がドラだよ。表示しても山の枚数は減らない。</p><p>上がったとき、手の中のドラ1枚につき役の点数が10％アップ！</p><div class="rule-equation">1,600点 → ドラ1枚 → 1,760点</div><p class="rule-note">ドラだけでは上がれない。リストはドラにならず、本場・供託のボーナスは10％増えないよ。</p>',true)
  ].join('');
@@ -2024,7 +2058,7 @@ document.addEventListener('click',e=>{
   lastTitleTap=null;e.preventDefault?.();
   if(classicEdition&&modal==='home'&&!S&&$('panel').dataset.view==='home'){
    try{sessionStorage.setItem('bodojan.titleCycleDraft',JSON.stringify({match:captureHomeDraft(),cpu:cpuAvatarChoices}));}catch{}
-   if(window.bodojanSeries?.open('./plus/?v=095','title-plus'))return;location.href='./plus/?v=095';return;
+   if(window.bodojanSeries?.open('./plus/?v=096','title-plus'))return;location.href='./plus/?v=096';return;
   }
   togglePresentation();if(modal==='home'||modal==='online-setup')playTitleVoice()
  }
@@ -2220,7 +2254,7 @@ function openMatchSettings(){if(modal!=='home')return;matchSettingsDraft=capture
 function cancelMatchSettings(){restoreHomeDraft(matchSettingsDraft);closeMatchSettings()}
 function closeMatchSettings(){if(!$('matchSettingsScreen'))return;matchSaved={...captureHomeDraft(),timerDefaultVersion:1};try{localStorage.setItem('bodojan.cpuMatchSettings',JSON.stringify(matchSaved))}catch{}matchSettingsDraft=null;renderLocalCpu();refreshHomeSummary();$('matchSettingsScreen').classList.add('hide');$('homeScreen').classList.remove('hide');$('panel').dataset.view='home';$('panel').scrollTop=0}
 
-const roleExamples=[[0,0,0,0,0,0,0,0,0],[4,4,4,9,9,9,10,10,10],[0,0,0,5,5,5,6,6,6],[1,1,1,4,4,4,7,7,7],[3,3,3,12,12,12,2,2,2],[8,8,8,11,11,11,5,5,5],[1,1,1,1,1,1,5,5,5],[0,1,2,3,4,5,6,9,12],[9,9,9,11,11,11,5,5,5],[0,0,0,2,2,2,3,3,3],[0,0,0,4,4,4,12,12,12],[1,1,1,4,4,4,12,12,12],[2,2,2,13,13,13,5,5,5],[0,0,0,1,1,1,12,12,12],[0,0,0,5,5,5,12,12,12],[2,2,2,1,1,1,12,12,12],[2,2,2,3,3,3,5,5,5],[0,0,0,7,7,14,12,12,12],[4,4,4,5,5,5,12,12,12],[0,1,2,3,4,5,6,9,12]];
+const roleExamples=[[0,0,0,0,0,0,0,0,0],[4,4,4,9,9,9,10,10,10],[0,0,0,5,5,5,6,6,6],[1,1,1,4,4,4,7,7,7],[3,3,3,12,12,12,2,2,2],[8,8,8,11,11,11,5,5,5],[1,1,1,1,1,1,5,5,5],[0,1,2,3,4,5,6,9,12],[9,9,9,11,11,11,5,5,5],[0,0,0,2,2,2,3,3,3],[0,0,0,4,4,4,12,12,12],[1,1,1,4,4,4,12,12,12],[2,2,2,13,13,13,5,5,5],[0,0,0,1,1,1,12,12,12],[0,0,0,5,5,5,12,12,12],[2,2,2,1,1,1,12,12,12],[2,2,2,3,3,3,5,5,5],[0,0,0,7,7,14,12,12,12],[4,4,4,5,5,5,12,12,12],[0,1,2,3,4,5,6,9,12],[6,6,6,9,9,9,12,12,12],[5,5,5,7,7,7,10,10,10],[3,3,3,4,4,4,11,11,11]];
 // Each role's cast follows its actual definition. Color roles show the
 // characters present in the winning hand; named roles spotlight only their stars.
 // Palette, title treatment and motion are visual-only, not scoring inputs.
@@ -2244,7 +2278,10 @@ const roleScenes=[
  [[2,3],'#684c93','#f9b6e4','party'],
  [[0,14],'#453c43','#e1c69a','seal'],
  [null,'#315f64','#e8cc90','prism'],
- [null,'#38515a','#c5e4d5','prism']
+ [null,'#38515a','#c5e4d5','prism'],
+ [null,'#65508c','#e7cfff','party'],
+ [null,'#43687a','#e8d4a5','spark'],
+ [null,'#985079','#ffd5ec','party']
 ];
 const roleCutinMs=2400;
 const roleTestParams=new URLSearchParams(typeof location==='undefined'?'':location.search);
@@ -2275,7 +2312,7 @@ function showRoleTestMenu(){
  if(!roleTestMode)return;
  epoch++;stopGameSE();stopClock();S=null;roundResult=null;roleTestIndex=null;
  $('flash').classList.remove('show','winfx');clearRonBeam();resetWinHands();
- pop('<div class="role-test-header"><h2>役演出テスト（全20役）</h2><div class="role-test-switch"><button class="'+(!classicEdition?'gold':'')+'" onclick="setRoleTestEdition(false)">ブラックリスト雀</button><button class="'+(classicEdition?'gold':'')+'" onclick="setRoleTestEdition(true)">ボド雀</button></div></div><div class="role-test-grid">'+roles.map((r,i)=>'<button onclick="playRoleTest('+i+')" style="--accent:'+roleScenes[i][1]+'"><span data-role-name="'+i+'">'+displayRoleName(i)+'</span><small>'+rolePointText(r[1])+'点</small></button>').join('')+'</div>','role-test');
+ pop('<div class="role-test-header"><h2>役演出テスト（全23役）</h2><div class="role-test-switch"><button class="'+(!classicEdition?'gold':'')+'" onclick="setRoleTestEdition(false)">ブラックリスト雀</button><button class="'+(classicEdition?'gold':'')+'" onclick="setRoleTestEdition(true)">ボド雀</button></div></div><div class="role-test-grid">'+roles.map((r,i)=>'<button onclick="playRoleTest('+i+')" style="--accent:'+roleScenes[i][1]+'"><span data-role-name="'+i+'">'+displayRoleName(i)+'</span><small>'+rolePointText(r[1])+'点</small></button>').join('')+'</div>','role-test');
  $('panel').scrollTop=0;
 }
 function setRoleTestEdition(classic){if(!roleTestMode)return;classicEdition=!!classic;refreshPresentation();showRoleTestMenu()}
@@ -2291,7 +2328,7 @@ function playRoleTest(i){
 }
 
 let rolePoint='all';
-function roleDescription(i,r){if(i===0)return '同じ背景色を9枚（3枚×3組）。';if(i===6)return '同じ背景色6枚と、別の背景色3枚。';if(i===7)return '親の最初の配牌9枚で上がりが成立。基本点'+rolePointText(300)+'点未満の役も同点に引き上げ。';if(i===17)return displayName(0)+'の実牌3枚＋別のリスト入り1組＋自由1組。';if(i===18)return '異なる3色を各3枚。';if(i===19)return '異なる9色を各1枚。リストで不足1色を代用できる。';if(i===8)return displayName(9)+'3枚＋'+displayName(11)+'3枚＋オレンジ以外の自由1組。';return r[2].split('・').map(n=>n==='自由'?'自由1組（同色3枚）':displayName(NAMES.indexOf(n))+'3枚').join('＋')+'。'}
+function roleDescription(i,r){if(i===22)return [...GIRLS].map(displayName).join('・')+'から異なる3種類を、実牌3枚ずつ（リスト不可）。';if(i===20)return '異なるサブキャラ3種類を、同じキャラの実牌3枚ずつ（リスト不可）。';if(i===21)return 'メインキャラ1種類と異なるサブキャラ2種類を、同じキャラの実牌3枚ずつ（リスト不可）。';if(i===0)return '同じ背景色を9枚（3枚×3組）。';if(i===6)return '同じ背景色6枚と、別の背景色3枚。';if(i===7)return '親の最初の配牌9枚で上がりが成立。基本点'+rolePointText(300)+'点未満の役も同点に引き上げ。';if(i===17)return displayName(0)+'の実牌3枚＋別のリスト入り1組＋自由1組。';if(i===18)return '異なる3色を各3枚。';if(i===19)return '異なる9色を各1枚。リストで不足1色を代用できる。';if(i===8)return displayName(9)+'3枚＋'+displayName(11)+'3枚＋オレンジ以外の自由1組。';return r[2].split('・').map(n=>n==='自由'?'自由1組（同色3枚）':displayName(NAMES.indexOf(n))+'3枚').join('＋')+'。'}
 const freeRoleExamples=new Set([5,8,10,11,12,13,14,15,16,17]);
 
 function isRoleModal(){return modal==='roles'||modal==='role-detail'||modal==='rules'||modal==='tile-inventory'||modal==='themes'}
@@ -2338,8 +2375,8 @@ function tileInventoryContent(mode="all"){
  // The visible order of the orange characters is もえ、えりぬ、りおな; the deck is unchanged.
  const order=TYPES.map((_,t)=>t).sort((a,b)=>(a===10?11:a===11?10:a)-(b===10?11:b===11?10:b));
  const groups=COLORS.map((color,c)=>({color,c,types:order.filter(t=>TYPES[t].c===c)})).filter(g=>g.types.length);
- const summary='<p class="inventory-summary">全 '+TYPES.length+'種類・'+total+'枚</p>';
- if(mode==='types')return summary+'<div class="inventory-type-grid inventory-base-types">'+order.map(t=>'<div class="inventory-type-card" aria-label="'+copies[t]+'枚">'+tile(t,'inventory-tile')+'<b class="inventory-count">'+copies[t]+'枚</b></div>').join('')+'</div>';
+ const summary='<p class="inventory-summary">全 '+TYPES.length+'種類・'+total+'枚（メイン6種×9枚／サブ8種×3枚／リスト1枚）</p>';
+ if(mode==='types')return summary+'<div class="inventory-type-grid inventory-base-types">'+order.map(t=>'<div class="inventory-type-card" aria-label="'+copies[t]+'枚">'+tile(t,'inventory-tile')+'<b class="inventory-count">'+copies[t]+'枚'+(copies[t]===9?' メイン':copies[t]===3?' サブ':'')+'</b></div>').join('')+'</div>';
  return summary+'<div class="inventory-families inventory-base-all">'+groups.map(({color,c,types})=>{
   const tiles=types.flatMap(t=>Array(copies[t]).fill(t));
   return '<section class="inventory-group" data-color="'+c+'" style="--inventory-color:'+color+'"><h3><i aria-hidden="true"></i>'+labels[c]+' <small>'+tiles.length+'枚</small></h3><div class="inventory-grid">'+tiles.map(t=>tile(t,'inventory-tile')).join('')+'</div></section>';
@@ -2353,14 +2390,14 @@ function showTileInventory(mode='types'){
  pop('<div class="roles-head"><h2>牌一覧</h2><button onclick="closeTileInventory()">戻る</button></div><div class="inventory-mode-controls" aria-label="表示方法">'+[['types','種類別'],['all','全79枚']].map(([id,label])=>'<button type="button" aria-pressed="'+(id===mode)+'" data-inventory-mode="'+id+'" onclick="showTileInventory(\''+id+'\')">'+label+'</button>').join('')+'</div><div class="reference-scroll inventory-scroll" role="region" aria-label="牌一覧" tabindex="0">'+tileInventoryContent(mode)+'</div>'+(S?'<p class="rule-clock-note">対局・持ち時間は進行します。</p>':''),'tile-inventory');$('panel').scrollTop=0;
 }
 function showRoles(points='all'){
- if(!canOpenHelp()&&modal!=='online-exit')return;if(modal==='rules')helpRoleFromRules=true;else if(modal!=='roles')helpRoleFromRules=false;rememberHelpHome();rolePoint=points;let tabs=['all',...[...new Set(roles.map(r=>r[1]))].sort((a,b)=>b-a)],sheets=roles.map((r,i)=>points!=='all'&&r[1]!==points?'':roleSheet(i)).join('');
+ if(!canOpenHelp()&&modal!=='online-exit')return;if(modal==='rules')helpRoleFromRules=true;else if(modal!=='roles')helpRoleFromRules=false;rememberHelpHome();rolePoint=points;let tabs=['all',...[...new Set(roles.map(r=>r[1]))].sort((a,b)=>b-a)],sheets=roles.slice(0,currentBaseRoleRules()>=2?23:20).map((r,i)=>points!=='all'&&r[1]!==points?'':roleSheet(i)).join('');
  const panel=$('panel'),body=modal==='roles'?panel.querySelector?.('.role-sheets'):null;
  if(body){
   body.innerHTML=sheets;
   panel.querySelectorAll('[data-role-points]').forEach(tab=>{const active=String(tab.dataset.rolePoints)===String(points);tab.classList.toggle('gold',active);tab.setAttribute('aria-selected',String(active))});
   panel.querySelector('.reference-scroll').scrollTop=0;return;
  }
- pop('<div class="roles-head"><h2>役一覧 <small>20役・基本点（子のロン）</small></h2><button onclick="closeHelp()">戻る</button></div><p class="dora-role-note">ドラは役ではありません。上がったとき、手の中のドラ1枚につき役の点数が1割増えます。</p><div class="role-tabs" role="tablist" aria-label="基本点で絞り込む">'+tabs.map(p=>'<button role="tab" data-role-points="'+p+'" aria-label="'+(p==='all'?'すべて':rolePointText(p)+'点')+'" aria-selected="'+(p===points)+'" class="'+(p===points?'gold':'')+'" onclick="showRoles('+(p==='all'?'&quot;all&quot;':p)+')">'+(p==='all'?'すべて':rolePointText(p)+'<small>点</small>')+'</button>').join('')+'</div><div class="reference-scroll"><div class="role-sheets">'+sheets+'</div></div>','roles');panel.scrollTop=0;
+ pop('<div class="roles-head"><h2>役一覧 <small>'+(currentBaseRoleRules()>=2?23:20)+'役・基本点（子のロン）</small></h2><button onclick="closeHelp()">戻る</button></div><p class="dora-role-note">ドラは役ではありません。上がったとき、手の中のドラ1枚につき役の点数が1割増えます。</p><div class="role-tabs" role="tablist" aria-label="基本点で絞り込む">'+tabs.map(p=>'<button role="tab" data-role-points="'+p+'" aria-label="'+(p==='all'?'すべて':rolePointText(p)+'点')+'" aria-selected="'+(p===points)+'" class="'+(p===points?'gold':'')+'" onclick="showRoles('+(p==='all'?'&quot;all&quot;':p)+')">'+(p==='all'?'すべて':rolePointText(p)+'<small>点</small>')+'</button>').join('')+'</div><div class="reference-scroll"><div class="role-sheets">'+sheets+'</div></div>','roles');panel.scrollTop=0;
 }
 const themeOptions={tileColor:[['ivory','アイボリー'],['silver','シルバー'],['gold','ゴールド'],['dark','ダーク']],tilePattern:[['plain','無地'],['line','斜線'],['dots','ドット']],boardColor:[['green','緑'],['blue','青'],['red','赤'],['black','黒']],boardPattern:[['plain','無地'],['line','斜線'],['grid','格子'],['dots','ドット']]};
 let theme={tileColor:'ivory',tilePattern:'plain',boardColor:'green',boardPattern:'line'},homeDraft=null;
@@ -2379,7 +2416,7 @@ function startLocalMatch(settings,roster){
  epoch++;stopGameSE();stopClock();clearRonBeam();resetWinHands();$('table').classList.remove('winhold');
  roundResult=null;pending=null;selected=-1;inspectedColor=inspectIndex=-1;declare=false;reachSkipped=false;tsumoSkipped=false;handOptions=[];clockText='';reserveMs=20000;hideRoundBanner();showBoardClock();
  const voices=cpuVoicePool(cv);
- S={n,scoreVersion:2,limit:settings.limit,length:settings.length,multi:settings.multi,furiten:settings.furiten,cpuDifficulty:normalizeCpuDifficulty(settings.cpuDifficulty),players:roster.map(({name,avatar},i)=>({name:i?name:localMatchName(),avatar,cpu:i!==0,cv:i?voices[i-1]:cv,score:START_POINTS,h:[],d:[],reach:false,initial:false})),dealer:Math.floor(Math.random()*n),moves:0,honba:0,roundHonba:0,serial:0,pot:0,phase:'setup',finished:false};
+ S={n,scoreVersion:2,roleRules:2,limit:settings.limit,length:settings.length,multi:settings.multi,furiten:settings.furiten,cpuDifficulty:normalizeCpuDifficulty(settings.cpuDifficulty),players:roster.map(({name,avatar},i)=>({name:i?name:localMatchName(),avatar,cpu:i!==0,cv:i?voices[i-1]:cv,score:START_POINTS,h:[],d:[],reach:false,initial:false})),dealer:Math.floor(Math.random()*n),moves:0,honba:0,roundHonba:0,serial:0,pot:0,phase:'setup',finished:false};
  showIntro();
 }
 function start(){window.BodojanSE?.gesture();window.BodojanSE?.prepareStart?.(cv);window.BodojanBGM?.gesture();furitenChoice=!!+$('furiten').value;let n=+$('count').value,avatars=resizeLocalCpu(n);startLocalMatch({limit:+$('limit').value,length:+$('length').value,multi:!!+$('multi').value,furiten:furitenChoice,cpuDifficulty:normalizeCpuDifficulty($('cpuDifficulty')?.value)},Array.from({length:n},(_,i)=>({name:i?'CPU '+i:localMatchName(),avatar:i?avatars[i-1]:avatarChoice})))}
@@ -2960,7 +2997,7 @@ if(roleTestParams.get('online')!=='1'&&!roleTestMode&&!layoutMode&&window.Bodoja
   classicEdition=false;lastTitleTap=null;refreshPresentation();home();if(draft?.match)restoreHomeDraft(draft.match);
   window.BodojanSE?.setCV?.(cv);saveAudioSettings()
  }});
- BodojanSeriesBridge.prefetch(['./plus/?v=095&seriesHosted=1','./plus/art.js?v=079','./plus/audio.js?v=081'])
+ BodojanSeriesBridge.prefetch(['./plus/?v=096&seriesHosted=1','./plus/art.js?v=079','./plus/audio.js?v=081'])
 }
 
-</script><script src="../../online/config.js"></script><script src="online-mode.js?v=110"></script><script type="module" src="game-audio.mjs?v=106"></script><script type="module" src="bgm.mjs?v=96"></script></body></html>
+</script><script src="../../online/config.js"></script><script src="online-mode.js?v=111"></script><script type="module" src="game-audio.mjs?v=106"></script><script type="module" src="bgm.mjs?v=96"></script></body></html>
