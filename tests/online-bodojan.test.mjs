@@ -965,7 +965,8 @@ test('CPU difficulty uses shared decisions, keeps default, and cannot see hidden
  assert.deepEqual(cpuChoice(h),{i:8,ready:true});assert.deepEqual(cpuChoice(h,[],'normal'),cpuChoice(h));
  assert.deepEqual(cpuChoice(h,[],'easy',opt),{i:0,ready:false});
  const other=[0,1,0,14,3,2,2,5,13],visible=[0,0,0,0,0,0,0,1,1,1,1,1];
- assert.notDeepEqual(cpuChoice(other,visible,'hard'),cpuChoice(other,visible,'normal'));
+ // Keep the original difficulty fixture tied to the match version it was designed for.
+ assert.notDeepEqual(cpuChoice(other,visible,'hard',{roleRules:2}),cpuChoice(other,visible,'normal',{roleRules:2}));
  for(const d of ['easy','normal','hard'])for(const [hand,seen] of [[h,[]],[other,visible]])assert.deepEqual(JSON.parse(JSON.stringify(cpu.cpuChoice(hand,seen,d,opt))),cpuChoice(hand,seen,d,opt));
  assert.equal(cpu.normalizeCpuDifficulty('not-a-level'),'normal');
  assert.match(html,/cpuChoice\(p.h,S.players.flatMap\(q=>q.d.map\(x=>x.t\)\),S.cpuDifficulty/);

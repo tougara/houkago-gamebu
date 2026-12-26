@@ -23,7 +23,7 @@ test('Plus full role list keeps base first, bonus points descending and dora las
  const p=vm.createContext({window:{}});
  vm.runInContext(fs.readFileSync(new URL('plus/art.js',dir),'utf8')+fs.readFileSync(new URL('plus/reference.js',dir),'utf8'),p);
  const r=p.window.PlusReference,picks=[0,1,2,3,4,5,6];
- for(const rules of [5,6,7,8,9]){
+ for(const rules of [5,6,7,8,9,10]){
   const all=r.roleList(picks,'all',rules),headers=[...all.matchAll(/<section class="pr-card"><h3>(.*?)<\/h3>/g)].map(x=>x[1]);
   assert.match(headers[0],/基本の和了/);assert.match(headers.at(-2),/ドラ/);assert.match(headers.at(-1),/裏ドラ/);
   const points=headers.slice(1,-2).map(h=>Number(h.match(/<strong>＋([\d,]+)点<\/strong>/)[1].replaceAll(',','')));

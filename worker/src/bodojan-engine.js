@@ -13,7 +13,7 @@ function deck(){return copies.flatMap((k,t)=>Array(k).fill(t))}
 function sortHand(a){return a.sort((a,b)=>TYPES[a].c-TYPES[b].c||TYPES[a].n-TYPES[b].n||a-b)}
 const cache=new Map();
 const roleRulesFor=g=>g.roleRules??1;
-function evaluate(hand,initial=false,collect=null,roleRules=2){if(hand.length!==9)return null;let key=roleRules+':'+hand.slice().sort((a,b)=>a-b).join(',');let best;if(!collect&&cache.has(key))best=cache.get(key);else{
+function evaluate(hand,initial=false,collect=null,roleRules=3){if(hand.length!==9)return null;let key=roleRules+':'+hand.slice().sort((a,b)=>a-b).join(',');let best;if(!collect&&cache.has(key))best=cache.get(key);else{
   let real=hand.filter(t=>t!==W),w=9-real.length, counts=Array(9).fill(0);for(let t of real)counts[TYPES[t].c]++;
   let rank=-1,score=0,groups=null;function offer(i,g){if(collect)collect.add(i);let p=roles[i][1],named=i!==0&&i!==6&&i!==18&&i!==19;let old=rank!==0&&rank!==6&&rank!==18&&rank!==19;if(p>score||(p===score&&named&&!old)){rank=i;score=p;groups=g?.map(x=>x.tiles.slice())||null}}
   if(new Set(real.map(t=>TYPES[t].c)).size===real.length&&w<=copies[W])offer(19,null);
@@ -39,11 +39,11 @@ function evaluate(hand,initial=false,collect=null,roleRules=2){if(hand.length!==
 // Collect only on a confirmed win. The normal cached evaluator and its
 // highest-role tie-break are unchanged; all offered roles across legal
 // groupings are reference-only and are never fed into payout or CPU choice.
-function secondaryRoleIds(hand,initial=false,primary=null,roleRules=2){
+function secondaryRoleIds(hand,initial=false,primary=null,roleRules=3){
  const eligible=new Set(),best=evaluate(hand,initial,eligible,roleRules);
  return best?[...eligible].filter(i=>i!==(primary??best.i)).sort((a,b)=>roles[b][1]-roles[a][1]||a-b):[];
 }
-function waits(h,roleRules=2){if(h.length!==8)return [];let ct=Array(TYPES.length).fill(0);h.forEach(t=>ct[t]++);return TYPES.map((_,t)=>ct[t]<copies[t]?evaluate(h.concat(t),false,null,roleRules):null).map((r,t)=>r?{t,...r}:null).filter(Boolean)}
+function waits(h,roleRules=3){if(h.length!==8)return [];let ct=Array(TYPES.length).fill(0);h.forEach(t=>ct[t]++);return TYPES.map((_,t)=>ct[t]<copies[t]?evaluate(h.concat(t),false,null,roleRules):null).map((r,t)=>r?{t,...r}:null).filter(Boolean)}
 // Furiten: any current winning colour in one's own discards blocks ALL ron waits.
 // List has its own colour; named roles still require the actual winning tile.
 function isFuriten(p,winning=waits(p.h.length===9&&p.reach?p.h.slice(0,8):p.h)){
@@ -51,13 +51,13 @@ function isFuriten(p,winning=waits(p.h.length===9&&p.reach?p.h.slice(0,8):p.h)){
  const colors=new Set(winning.map(w=>TYPES[w.t].c));
  return p.d.some(d=>colors.has(TYPES[d.t].c));
 }
-function ronWin(p,t,furiten=true,roleRules=2){
+function ronWin(p,t,furiten=true,roleRules=3){
  if(!p.reach||p.h.length!==8||(furiten&&p.furitenPassed))return null;
  const winning=waits(p.h,roleRules),actual=winning.find(w=>w.t===t);
  return actual&&(!furiten||!isFuriten(p,winning))?evaluate(p.h.concat(t),false,null,roleRules):null;
 }
 
-function choices(h,roleRules=2){return h.map((_,i)=>waits(h.filter((_,j)=>i!==j),roleRules))}
+function choices(h,roleRules=3){return h.map((_,i)=>waits(h.filter((_,j)=>i!==j),roleRules))}
 const CPU_DIFFICULTIES=[['easy','やさしい'],['normal','ふつう'],['hard','むずかしい']];
 const normalizeCpuDifficulty=v=>CPU_DIFFICULTIES.some(([id])=>id===v)?v:'normal';
 // Non-ready hard CPU evaluates all legal colour shapes and the number of still
@@ -68,7 +68,8 @@ function cpuAdvancedShape(cs,w,left,wildLeft,roleRules=1){
  let closest=Infinity,outs=0,bonus=0;
  for(const {target,bonus:weight} of cpuColourTargets){let missing=0,shortfall=0,mask=0;for(let c=0;c<9;c++){const need=Math.max(0,target[c]-cs[c]);missing+=need;shortfall+=Math.max(0,need-left[c]);if(need)mask|=1<<c}
   if(shortfall>w+wildLeft)continue;
-  const d=Math.max(0,missing-w);
+  // Rule 3: do not let the easy nine-colour shape eclipse valuable triple sets.
+  const d=Math.max(0,missing-w)+(roleRules>=3&&weight===0?2.15:0);
   if(d<closest){closest=d;outs=mask;bonus=weight}else if(d===closest){outs|=mask;bonus=Math.max(bonus,weight)}
  }
  if(!Number.isFinite(closest))return -5000;
@@ -83,10 +84,10 @@ function cpuThinkDelay(reached=false,rng=Math.random){
  if(reached)return 750+Math.floor(rng()*200);
  return rng()<0.15?1600+Math.floor(rng()*550):1050+Math.floor(rng()*400);
 }
-function cpuAcceptWin(level,kind,remaining,seats,rng=Math.random){
+function cpuAcceptWin(level,kind,remaining,seats,rng=Math.random,lateBoost=false){
  if(level!=='easy')return true;
  const late=remaining<=seats*3;
- return rng()<(kind==='ron'?(late?0.50:0.25):(late?0.45:0.20));
+ return rng()<(kind==='ron'?(late?(lateBoost?0.75:0.50):0.25):(late?(lateBoost?0.80:0.45):0.20));
 }
 // Exact real-character targets: retain scarce triples only if visible tiles leave them attainable.
 const cpuHighTargets=(()=>{
@@ -106,7 +107,7 @@ function cpuHighRolePotential(held,seen){
  }return best;
 }
 function cpuChoice(h,visible=[],difficulty='normal',info={}){
- difficulty=normalizeCpuDifficulty(difficulty);const roleRules=info.roleRules??2;const opts=choices(h,roleRules),counts=Array(TYPES.length).fill(0),rows=[];
+ difficulty=normalizeCpuDifficulty(difficulty);const roleRules=info.roleRules??3;const opts=choices(h,roleRules),counts=Array(TYPES.length).fill(0),rows=[];
  h.concat(visible).forEach(t=>counts[t]++);
  const leftByColor=Array(9).fill(0);if(difficulty==='hard')for(let t=0;t<W;t++)leftByColor[TYPES[t].c]+=Math.max(0,copies[t]-counts[t]);
  const wildLeft=Math.max(0,copies[W]-counts[W]);
@@ -226,7 +227,7 @@ function secureShuffle(a){for(let i=a.length-1;i>0;i--){let j=randomIndex(i+1);[
 function validSettings(s){return !!s&&[0,1,2].includes(s.length)&&typeof s.multi==='boolean'&&[5,10,15,30,60,300].includes(s.limit)&&(s.furiten===undefined||typeof s.furiten==='boolean')&&(s.cpuDifficulty===undefined||CPU_DIFFICULTIES.some(([id])=>s.cpuDifficulty===id))}
 export function createBodojan(members,hostId,now=Date.now()){
  if(members.length<2||members.length>BODO_MAX)throw Error('2〜4人専用');
- const g={hostId,scoreVersion:2,roleRules:2,phase:'setup',stamp:0,phaseStart:now,deadline:null,players:members.map((m,i)=>({id:m.id,name:m.name,avatar:i,score:START_POINTS,h:[],d:[],reach:false,reserve:RESERVE})),settings:{...SETUP_DEFAULT,seats:BODO_MAX},dealer:0,turn:0,moves:0,honba:0,roundHonba:0,roundMoves:0,serial:0,pot:0,wall:[],last:null,initialDealer:false,result:null,finished:false,ron:null};
+ const g={hostId,scoreVersion:2,roleRules:3,phase:'setup',stamp:0,phaseStart:now,deadline:null,players:members.map((m,i)=>({id:m.id,name:m.name,avatar:i,score:START_POINTS,h:[],d:[],reach:false,reserve:RESERVE})),settings:{...SETUP_DEFAULT,seats:BODO_MAX},dealer:0,turn:0,moves:0,honba:0,roundHonba:0,roundMoves:0,serial:0,pot:0,wall:[],last:null,initialDealer:false,result:null,finished:false,ron:null};
  resizeCpuSeats(g,BODO_MAX);return g;
 }
 function resizeCpuSeats(g,seats){
@@ -321,13 +322,13 @@ export function advanceBodojan(g,now=Date.now()){
  if(g.phase==='turn'){
   const i=g.turn,p=g.players[i];
   if(!p.cpu)return drop(g,8,false,now);
-  const r=ownWin(g,i);if(r&&cpuAcceptWin(g.settings.cpuDifficulty,'tsumo',g.wall.length,g.players.length,()=>randomIndex(100)/100)){settle(g,[{i,r}],null,null,now);return true}
+  const r=ownWin(g,i);if(r&&cpuAcceptWin(g.settings.cpuDifficulty,'tsumo',g.wall.length,g.players.length,()=>randomIndex(100)/100,roleRulesFor(g)>=3)){settle(g,[{i,r}],null,null,now);return true}
   const choice=p.reach?{i:8,ready:false}:cpuChoice(p.h,g.players.flatMap(q=>q.d.map(d=>d.t)),g.settings.cpuDifficulty,{roleRules:roleRulesFor(g),furiten:furitenEnabled(g),ownDiscards:p.d.map(d=>d.t),reachedRivers:g.players.filter(q=>q!==p&&q.reach).map(q=>q.d.map(d=>d.t))});
   return drop(g,choice.i,choice.ready&&!p.reach&&p.score>=reachCost(g),now);
  }
  if(g.phase==='resolve'){
   stage(g,'ron',now);
-  for(const o of g.ron.offers){const p=g.players[o.i];if(p.cpu){o.answer=cpuAcceptWin(g.settings.cpuDifficulty,'ron',g.wall.length,g.players.length,()=>randomIndex(100)/100);if(!o.answer&&furitenEnabled(g))p.furitenPassed=true}else o.deadline=now+g.settings.limit*1000+p.reserve}
+  for(const o of g.ron.offers){const p=g.players[o.i];if(p.cpu){o.answer=cpuAcceptWin(g.settings.cpuDifficulty,'ron',g.wall.length,g.players.length,()=>randomIndex(100)/100,roleRulesFor(g)>=3);if(!o.answer&&furitenEnabled(g))p.furitenPassed=true}else o.deadline=now+g.settings.limit*1000+p.reserve}
   if(g.ron.offers.every(o=>o.answer!==null))finishRon(g,now);else updateRonDeadline(g);
   return true;
  }
@@ -358,13 +359,13 @@ export function bodojanAction(g,id,data,now=Date.now(),allConnected=true){
    if(!resizeCpuSeats(g,seats))return false;
    g.settings={length:data.settings.length,multi:data.settings.multi,limit:data.settings.limit,furiten:data.settings.furiten??g.settings.furiten??false,cpuDifficulty:normalizeCpuDifficulty(data.settings.cpuDifficulty??g.settings.cpuDifficulty),seats};return true;
   }
-  if(data.action==='begin'&&id===g.hostId&&allConnected){g.settings.furiten=furitenEnabled(g);g.roleRules=2;g.dealer=randomIndex(g.players.length);assignCpuCVs(g);startAchievementMatch(g);opening(g,now);return true}
+  if(data.action==='begin'&&id===g.hostId&&allConnected){g.settings.furiten=furitenEnabled(g);g.roleRules=3;g.dealer=randomIndex(g.players.length);assignCpuCVs(g);startAchievementMatch(g);opening(g,now);return true}
   return false;
  }
  // Replay is a new match in the existing room, not a continuation of its scores.
  // Keep the stamp monotonic so delayed messages from the previous match cannot apply.
  if(g.phase==='end'&&data.action==='rematch'&&g.finished&&id===g.hostId&&allConnected){
-  Object.assign(g,{scoreVersion:2,roleRules:2,dealer:randomIndex(g.players.length),moves:0,honba:0,roundHonba:0,roundMoves:0,serial:0,pot:0,finished:false,resultReadyAt:null});
+  Object.assign(g,{scoreVersion:2,roleRules:3,dealer:randomIndex(g.players.length),moves:0,honba:0,roundHonba:0,roundMoves:0,serial:0,pot:0,finished:false,resultReadyAt:null});
   for(const q of g.players)q.score=START_POINTS;
   assignCpuCVs(g);startAchievementMatch(g);opening(g,now);return true;
  }
@@ -389,7 +390,7 @@ export function bodojanView(g,id,now=Date.now()){
  const myWin=mine?ownWin(g,i):null;
  const clock=mine&&!autoTsumogiri(g,i)?{start:g.phaseStart,deadline:g.deadline,reserve:p.reserve}:offer?{start:g.phaseStart,deadline:offer.deadline,reserve:p.reserve}:null;
  return {achievement:achievementResult(g,i,['result','end'].includes(g.phase)&&g.finished),rematchSupported:true,phase:g.phase,stamp:g.stamp,phaseStart:g.phaseStart,serverNow:now,deadline:g.phase==='opening'||g.phase==='draw'?g.deadline:null,
-  scoreVersion:g.scoreVersion??1,roleRules:g.phase==='setup'?2:roleRulesFor(g),settings:{...g.settings,furiten:furitenEnabled(g),cpuDifficulty:normalizeCpuDifficulty(g.settings.cpuDifficulty)},dealer:g.dealer,turn:g.turn,moves:g.moves,honba:g.honba??0,roundHonba:g.roundHonba??0,roundMoves:g.roundMoves,serial:g.serial,dora:g.dora??null,pot:g.pot,wallCount:g.wall.length,initialDealer:g.initialDealer,finished:g.finished,last:g.last?{...g.last}:null,
+  scoreVersion:g.scoreVersion??1,roleRules:g.phase==='setup'?3:roleRulesFor(g),settings:{...g.settings,furiten:furitenEnabled(g),cpuDifficulty:normalizeCpuDifficulty(g.settings.cpuDifficulty)},dealer:g.dealer,turn:g.turn,moves:g.moves,honba:g.honba??0,roundHonba:g.roundHonba??0,roundMoves:g.roundMoves,serial:g.serial,dora:g.dora??null,pot:g.pot,wallCount:g.wall.length,initialDealer:g.initialDealer,finished:g.finished,last:g.last?{...g.last}:null,
   players:g.players.map((q,j)=>({id:q.id,name:q.name,cpu:!!q.cpu,avatar:q.avatar,cv:q.cv||'ichika',score:q.score,count:q.h.length,d:q.d.map(x=>({...x})),reach:q.reach,drawn:q.drawn, ...(j===i?{hand:q.h.slice(),first:!!q.first,initial:!!q.initial}:won.has(j)?{hand:won.get(j).slice()}: {})})),
   myReserve:p.reserve,myFuritenPassed:furitenEnabled(g)&&!!p.furitenPassed,myClock:clock,myWin,myRon:offer?offer.r:null,result:g.result?{wins:g.result.wins.map(({i,r,amount,baseAmount,doraCount,doraBonus,secondaryRoles})=>({i,r,amount,baseAmount,doraCount,doraBonus,...(Array.isArray(secondaryRoles)?{secondaryRoles:secondaryRoles.slice()}: {})})),from:g.result.from,t:g.result.t,before:g.result.before.slice(),word:g.result.word,roundDealer:g.result.roundDealer,winPot:g.result.winPot,tenpai:g.result.tenpai?.slice(),repeat:g.result.repeat,finishReason:g.result.finishReason,finalPot:g.result.finalPot?{...g.result.finalPot}:null}:null,resultReadyAt:g.resultReadyAt||null};
 }

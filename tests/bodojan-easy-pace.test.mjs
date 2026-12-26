@@ -26,6 +26,13 @@ for(const [name,page,server,waiting,tile] of variants){
    assert.equal(a.cpuAcceptWin(level,kind,remaining,4,()=>i/100),offline.cpuAcceptWin(level,kind,remaining,4,()=>i/100));
    if(level!=='easy')assert.equal(a.cpuAcceptWin(level,kind,remaining,4,()=>i/100),true);
   }
+  // Rule 3/10 enables stronger late acceptance; old rounds stay exactly as they were.
+  for(const seats of [2,3,4])for(const remaining of [0,seats*3,seats*3+1,60])for(const kind of ['ron','tsumo'])for(const boost of [false,true]){
+   const expected=remaining>seats*3?(plus?35:kind==='ron'?25:20):boost?(kind==='ron'?75:80):plus?(kind==='ron'?55:60):(kind==='ron'?50:45);
+   let hits=0;
+   for(let i=0;i<100;i++){const got=a.cpuAcceptWin('easy',kind,remaining,seats,()=>i/100,boost);assert.equal(got,offline.cpuAcceptWin('easy',kind,remaining,seats,()=>i/100,boost));hits+=Number(got)}
+   assert.equal(hits,expected);
+  }
   assert.equal(a.cpuAcceptWin('easy','ron',60,4,()=>0),true);
   assert.equal(a.cpuAcceptWin('easy','ron',60,4,()=>.99),false);
   for(const reached of [true,false])for(const x of [0,.14,.15,.5,.99]){
@@ -65,6 +72,15 @@ for(const [name,page,server,waiting,tile] of variants){
     assert.equal(take.g.phase,'result');
     const result=plus?take.g.results:take.g.result.wins;assert.equal(result[0].i,1);
    }
+  }
+  // A 65% draw succeeds for both latest terminal acceptance thresholds, but
+  // not in the old online match or one tile before the final-three-draw boundary.
+  for(const ron of [true,false])for(const [legacy,remaining,accepted] of [[false,6,true],[true,6,false],[false,7,false]]){
+   const t=rig({ron});t.fixed(65);t.g.wall=Array(remaining).fill(6);
+   if(legacy)t.g[plus?'scoreRules':'roleRules']=plus?9:2;
+   assert.equal(t.a.advance(t.g,t.g.deadline),true);
+   assert.equal(t.g.phase==='result',accepted);
+   if(accepted)assert.equal((plus?t.g.results:t.g.result.wins)[0].i,1);
   }
   const human=rig({from:0});human.fixed(99);
   assert.ok(human.a.action(human.g,'p0',{stamp:human.g.stamp,action:'tsumo'},10001));

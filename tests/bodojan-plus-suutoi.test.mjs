@@ -83,7 +83,7 @@ test('real Worker ron/tsumo and furiten, legacy version remains operative until 
  const f=fresh();f.settings.furiten=true;f.players[0].hand=[2,4,6,8,10,12,14,21];f.players[0].drawn=21;f.players[1].hand=rest.slice();f.players[1].river=[{t:21,called:false}];
  assert(act(f,0,'discard',{index:7,reach:false}));assert(advance(f,f.deadline));assert.notEqual(view(f,'p1').myOffer,'ron');
  const legacy=fresh(6);legacy.players[0].hand=normal.slice();legacy.players[0].drawn=21;assert(act(legacy,0,'tsumo'));assert(legacy.plan.finished);assert.equal(legacy.scoreRules,6);
- assert(action(legacy,'p0',{action:'rematch',stamp:legacy.stamp},legacy.resultReadyAt+1));assert.equal(legacy.scoreRules,9);
+ assert(action(legacy,'p0',{action:'rematch',stamp:legacy.stamp},legacy.resultReadyAt+1));assert.equal(legacy.scoreRules,10);
 });
 test('role list and rule explanation new version only, example score and four separate pairs',()=>{
  const c=vm.createContext({window:{}}),dir=new URL('../games/bodojan/plus/',import.meta.url);

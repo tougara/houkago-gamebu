@@ -22,9 +22,9 @@ test('three new roles require real triples; existing stronger roles and previous
  assert.equal(roles.length,23);
 });
 test('new rooms and begin negotiate roleRules; old rooms retain prior version without score migration',()=>{
- let g=createBodojan([{id:'a',name:'a'},{id:'b',name:'b'}],'a',1);assert.equal(g.roleRules,2);delete g.roleRules;
- assert.equal(bodojanView(g,'a').roleRules,2);
- assert.ok(bodojanAction(g,'a',{action:'begin',stamp:g.stamp},2));assert.equal(g.roleRules,2);
+ let g=createBodojan([{id:'a',name:'a'},{id:'b',name:'b'}],'a',1);assert.equal(g.roleRules,3);delete g.roleRules;
+ assert.equal(bodojanView(g,'a').roleRules,3);
+ assert.ok(bodojanAction(g,'a',{action:'begin',stamp:g.stamp},2));assert.equal(g.roleRules,3);
  delete g.roleRules;assert.equal(bodojanView(g,'a').roleRules,1);assert.equal(g.scoreVersion,2);
 });
 test('browser/worker choose same hard actions on seeded 600 hands, old and new rules',()=>{
