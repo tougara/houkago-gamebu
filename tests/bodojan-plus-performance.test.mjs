@@ -101,11 +101,11 @@ test('Plus online opening gives one cue for each newly shown tile and sorting, w
  const online=readFileSync(new URL('../games/bodojan/plus/online.js',import.meta.url),'utf8');
  const src=online.slice(online.indexOf('function opening(v,live)'),online.indexOf('const localFinal='));
  for(const live of [true,false]){
-  let time=1000;const calls=[],c={g:{phase:'opening'},S:{phase:'dealing',dealStep:0},offset:0,Date:{now:()=>time},audio:{play:(...x)=>calls.push(x)},render(){},paintDora(){},revealDealIndex(){},patchText(){},$(){},visibleWallCount(){return 10},openingTimer:null,setInterval(fn){c.tick=fn;return 1},clearInterval(){}};
+  let time=1000;const calls=[],c={g:{phase:'opening'},S:{phase:'dealing',dealStep:0},offset:0,Date:{now:()=>time},audio:{play:(...x)=>calls.push(x)},render(){},paintDora(){},revealDealIndex(){},patchText(){},showPlusRoundBanner(){},plusFlash:(...x)=>calls.push(x),$(){return {classList:{add(){}},style:{setProperty(){}}}},visibleWallCount(){return 10},openingTimer:null,setInterval(fn){c.tick=fn;return 1},clearInterval(){}};
   run(src,c);c.opening({phaseStart:1000},live);
-  for(let j=0;j<8;j++){time=1400+j*230;c.tick();c.tick()}
-  time=3350;c.tick();time=3650;c.tick();
-  assert.deepEqual(calls,live?[...Array.from({length:8},(_,i)=>['deal',i]),['sort']]:[]);
+  for(let j=0;j<8;j++){time=2150+j*110;c.tick();c.tick()}
+  time=3130;c.tick();time=3580;c.tick();
+  assert.deepEqual(calls,live?[...Array.from({length:8},(_,i)=>['deal',i]),['sort'],['対局開始',null,true]]:[['対局開始',null,false]]);
   assert.equal(c.S.phase,'ready');assert.equal(c.S.dealStep,8);
  }
 });
@@ -198,7 +198,7 @@ test('all 6 new role scores and strict situational wins agree with the server wi
 });
 test('local actions clear ippatsu on the following own discard or any accepted Pon; last-wall Pon is blocked',()=>{
  const c=vm.createContext({plusFlash(){},audio:{play(){}}});
- vm.runInContext(cut('const TILE_TYPES=25','function newState(')+cut('function applyDiscard(','function cpuWantsPon('),c);
+ vm.runInContext(cut('const TILE_TYPES=25','function newState(')+cut('function playPlusDiscardCue(','function cpuWantsPon('),c);
  const fresh=(hand,reach=false,ippatsu=false)=>({hand,melds:[],meldSources:[],river:[],reach,ippatsu,score:25000,drawn:hand.at(-1),furitenPassed:false});
  c.S={phase:'turn',turn:0,n:2,players:[fresh([0,1,2,7,8,9,21,23]),fresh([3,3,10,11,12,16,16])],deck:[1,2,3,4],pot:0,requireYaku:false,furiten:false};
  assert(vm.runInContext('applyDiscard(7,true)',c));assert(c.S.players[0].ippatsu);c.S.phase='turn';c.S.players[0].hand.push(4);

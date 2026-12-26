@@ -718,9 +718,9 @@ test('without furiten, a matching discard color and previously declined or timed
 });
 
 
-function drawFixture({n=4,length=1,moves=0,honba=0,dealer=0,scores=Array(n).fill(1000),pot=0,tenpai=[]}={}){
+function drawFixture({n=4,length=1,moves=0,honba=0,dealer=0,scores=Array(n).fill(1000),pot=0,tenpai=[],legacyBust=false}={}){
  const g=fixture(n);act(g,0,'settings',{settings:{length,multi:true,limit:15,furiten:true}});act(g,0,'begin');step(g);
- Object.assign(g,{moves,honba,dealer,turn:dealer,pot,wall:[]});
+ Object.assign(g,{moves,honba,dealer,turn:dealer,pot,wall:[]});if(legacyBust)delete g.negativeBust;
  for(let i=0;i<n;i++)Object.assign(g.players[i],{score:scores[i],h:tenpai.includes(i)?waiting.slice():[0,1,2,3,4,5,6,7],reach:false,first:false,initial:false,drawn:false,furitenPassed:true,d:[{t:2,riichi:false}]});
  g.players[dealer].h.push(8);
  assert.ok(act(g,dealer,'discard',{index:8,reach:false}));assert.equal(g.phase,'result');
@@ -761,13 +761,13 @@ test('CPU and Worker round planning agree for every seat, match length, draw, mu
  const cpu=context.module.exports.endRoundPlan;
  for(const n of [2,3,4])for(const length of [0,1,2])for(let moves=0;moves<Math.max(1,n*length);moves++)for(let dealer=0;dealer<n;dealer++){
   const child=(dealer+n-1)%n;
-  for(const scores of [Array(n).fill(1000),Array.from({length:n},(_,i)=>i===dealer?900:1050),Array.from({length:n},(_,i)=>i===child?0:1000)]){
+  for(const scores of [Array(n).fill(1000),Array.from({length:n},(_,i)=>i===dealer?900:1050),Array.from({length:n},(_,i)=>i===child?0:1000),Array.from({length:n},(_,i)=>i===child?-100:1000)]){
    for(const [wins,tenpai] of [[[],[]],[[],[dealer]],[[],[child]],[[dealer],[]],[[child],[]],[[child,dealer],[]]]){
     const state={n,length,moves,dealer,honba:2,scores,pot:wins.length?0:10};
     const plan=endRoundPlan(state,wins,tenpai);
     assert.deepEqual(JSON.parse(JSON.stringify(cpu(state,wins,tenpai))),plan);
-    if(scores.some(s=>s<=0))assert.equal(plan.finishReason,'bust');
-    else if(length===0)assert.equal(plan.finishReason,'single');
+    if(scores.some(s=>s<0))assert.equal(plan.finishReason,'bust');
+    else {assert.notEqual(plan.finishReason,'bust');if(length===0)assert.equal(plan.finishReason,'single')}
     if(plan.finished&&state.pot)assert.equal(plan.finalPot.amount,state.pot);
     if(!plan.finished)assert.equal(plan.finalPot,null);
    }
@@ -1014,4 +1014,12 @@ test('all other legally offered roles are reference-only, unique, and share CPU/
  }
  assert.deepEqual(secondaryRoleIds([0,1,2,3,4,5,6,6,6]),[]);
  assert.deepEqual(secondaryRoleIds([0,0,0,1,1,1,2,2]),[]);
+});
+
+test('new matches continue at zero, stop below zero; already-started legacy matches retain their rule',()=>{
+ for(const [points,legacyBust,expected] of [[0,false,false],[-100,false,true],[0,true,true]]){
+  const g=drawFixture({scores:[25000,points,25000,25000],legacyBust});
+  assert.equal(g.finished,expected);assert.equal(g.result.finishReason,expected?'bust':'');
+  assert.equal(bodojanView(g,'p0').negativeBust,!legacyBust);
+ }
 });

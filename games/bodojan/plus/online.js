@@ -25,7 +25,7 @@ function autoForSeats(seats,force=false){
 
 function message(s){notice=s||'';status.textContent=notice|| (connected()?'オンライン':'再接続中');status.title='ルーム '+session.code;const el=$('plus-online-notice');if(el)el.textContent=notice}
 function send(action,extra={},wait=true){if(!connected()||!g){message('再接続を待ってね');return false}if(wait&&busy)return false;try{socket.send(JSON.stringify({type:'bodojan-action',stamp:g.stamp,action,...extra}));if(wait)busy=true;return true}catch{message('通信に失敗したよ');return false}}
-function clearTimers(){clearInterval(clockTimer);clockTimer=null;clearInterval(openingTimer);openingTimer=null;clearTimeout(restartTimer);restartTimer=null;clockRun=null;showBoardClock()}
+function clearTimers(){clearInterval(clockTimer);clockTimer=null;clearInterval(openingTimer);openingTimer=null;clearTimeout(restartTimer);restartTimer=null;clockRun=null;showBoardClock();$('round-banner').classList.add('hide')}
 function stopSocket(){clearTimeout(retryTimer);retryTimer=null;if(socket){const old=socket;socket=null;old.onclose=null;try{old.close()}catch{}}}
 function goLobby(clear=false){BodojanResultDetail.cancel?.($('panel'));leaving=true;stopSocket();clearTimers();audio?.stop();if(clear)sessionStorage.removeItem(STORE);if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,clear);else location.replace(lobbyURL(clear?'':session.code))}
 const PICK_LABELS=['1〜7','一〜七','①〜⑦','字牌 A','字牌 B','字牌 C','字牌 D'];
@@ -95,7 +95,7 @@ function mapState(v){
  activeTileTypes=v.tileTypes===24||v.settings.picks.length===6?24:TILE_TYPES;activeScoreRules=v.scoreRules??5;
  if(JSON.stringify(picks)!==JSON.stringify(v.settings.picks)){picks=v.settings.picks.slice();syncPlusArts();$('dora-hud').dataset.dora=''}
  const plan=v.plan?{...v.plan,dealer:local(v.plan.dealer),finalPot:v.plan.finalPot?{...v.plan.finalPot,i:local(v.plan.finalPot.i)}:null}:null;
- return {players,n,scoreRules:v.scoreRules??5,deck:Array(v.wallCount).fill(null),dora:v.dora,round:v.round,pot:v.pot,dealer:local(v.dealer),turn:local(v.turn),length:v.settings.length,multi:v.settings.multi,furiten:v.settings.furiten,requireYaku:v.settings.requireYaku===true,cpuDifficulty:v.settings.cpuDifficulty||'normal',dealerBonus:v.settings.dealerBonus===true,honbaBonus:v.settings.honbaBonus===true,limit:v.settings.limit,honba:v.honba,phase,last,declare:false,pending:v.myOffer?{kind:v.myOffer}:null,results:v.results.map(r=>({...r,i:local(r.i)})),before:order.map(i=>v.before[i]),plan,tenpai:v.tenpai.map(local),winFrom:local(v.winFrom),winWord:v.winWord,dealStep:v.phase==='opening'?0:8}
+ return {players,n,scoreRules:v.scoreRules??5,negativeBust:v.negativeBust===true,deck:Array(v.wallCount).fill(null),dora:v.dora,round:v.round,pot:v.pot,dealer:local(v.dealer),turn:local(v.turn),length:v.settings.length,multi:v.settings.multi,furiten:v.settings.furiten,requireYaku:v.settings.requireYaku===true,cpuDifficulty:v.settings.cpuDifficulty||'normal',dealerBonus:v.settings.dealerBonus===true,honbaBonus:v.settings.honbaBonus===true,limit:v.settings.limit,honba:v.honba,phase,last,declare:false,pending:v.myOffer?{kind:v.myOffer}:null,results:v.results.map(r=>({...r,i:local(r.i)})),before:order.map(i=>v.before[i]),plan,tenpai:v.tenpai.map(local),winFrom:local(v.winFrom),winWord:v.winWord,dealStep:v.phase==='opening'?0:8}
 }
 function onlineClockCue(view,c){
  if(!view?.myClock)return;
@@ -112,15 +112,18 @@ function opening(v,live){
  let prev=-1,prevPhase=null;
  const tick=()=>{
   if(g?.phase!=='opening'||!S){clearInterval(openingTimer);openingTimer=null;return}
-  const elapsed=Date.now()+offset-v.phaseStart,step=Math.max(0,Math.min(8,Math.floor((elapsed-400)/230)+1)),phase=elapsed>2600?'ready':elapsed>2300?'sorting':'dealing';
+  const elapsed=Math.max(0,Date.now()+offset-v.phaseStart),duration=(v.deadline??v.phaseStart+4000)-v.phaseStart,dealAt=Math.min(1150,Math.max(160,duration-2600)),sortAt=dealAt+7*110+210,readyAt=sortAt+450,step=Math.max(0,Math.min(8,Math.floor((elapsed-dealAt)/110)+1)),phase=elapsed>=readyAt?'ready':elapsed>=sortAt?'sorting':'dealing';
   if(prev===step&&prevPhase===phase)return;
   // Only newly displayed tiles get a matching hit, never replay past sounds
   // or burst multiple effects after a throttled frame / reconnect.
-  if(live&&prev>=0&&step>prev&&elapsed<2600)audio?.play('deal',step-1);
+  if(live&&prev>=0&&step>prev&&elapsed<sortAt)audio?.play('deal',step-1);
   if(live&&prevPhase==='dealing'&&phase==='sorting')audio?.play('sort');
   const full=prev<0||phase!==prevPhase;
   const first=prev;prev=step;prevPhase=phase;S.phase=phase;S.dealStep=step;
   if(full)render();else if(step>first){if(first===0)paintDora();for(let j=first;j<step;j++)revealDealIndex(j);patchText($('wall'),visibleWallCount())}
+  if(first<0&&elapsed<dealAt)showPlusRoundBanner(dealAt,elapsed);
+  if(elapsed>=dealAt)$('round-banner').classList.add('hide');
+  if(phase==='ready'&&elapsed<duration){plusFlash('対局開始',null,live&&first>=0&&elapsed-readyAt<500);const f=$('flash');f.style.setProperty('--online-opening-duration',Math.max(0,duration-readyAt)+'ms');f.style.setProperty('--online-opening-offset',(-Math.max(0,elapsed-readyAt))+'ms');f.classList.add('onlineopeningfx')}
  };
  tick();openingTimer=setInterval(tick,100);
 }
@@ -149,11 +152,10 @@ function receive(nextRoom){
  if(v.phase==='result'){if(wasResync)resultKey='';presentResult(v,!!prev&&!wasResync);resync=false;return}
  resync=false;syncViewportVars();
  if(v.phase==='opening'){
-  if(!prev||prev.serial!==v.serial)plusFlash('対局開始',null,!!prev&&!wasResync);
   warmOpeningCandidates();opening(v,!!prev&&!wasResync)
- }else{render();
+ }else{$('round-banner').classList.add('hide');render();
  if(v.phase==='call'&&prev?.phase!=='call')plusFlash('ポン！',S.turn,!wasResync);
- else if(v.phase==='resolve'&&S.last&&prev?.stamp!==v.stamp){audio?.play('discard');if(S.last.item?.reach)plusFlash('リーチ！',S.last.from,!wasResync)}
+ else if(v.phase==='resolve'&&S.last&&prev?.stamp!==v.stamp){if(!wasResync&&prev?.serial===v.serial&&v.players[v.last.from].river.length===(prev.players[v.last.from]?.river.length??0)+1)playPlusDiscardCue(S.last.t,S.last.from,S.last.item?.reach);if(S.last.item?.reach)plusFlash('リーチ！',S.last.from,!wasResync)}
  else if(v.phase==='turn'&&prev?.phase==='draw')audio?.play('draw');}
  updateClock();autoDecision();
 }

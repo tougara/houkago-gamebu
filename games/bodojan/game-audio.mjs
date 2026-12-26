@@ -6,6 +6,9 @@ const JURI_VOICES=globalThis.BodojanJuriVoiceIds;
 
 export const VOICE_IDS=Object.freeze(['start','reach','ron','tsumo','title-blacklist','title-classic','first-place','first-place-high']);
 export const PLUS_VOICE_IDS=Object.freeze(['pon','title-plus']);
+// Register a CV only after its supplied recording is installed here.
+export const DORA_DISCARD_CVS=Object.freeze([]);
+const EXTRA_GAME_VOICE_IDS=Object.freeze(['dora-discard']);
 const PLUS_PREVIEW_ONLY=Object.freeze(['kan','chi','kan2']);
 // Fetch small, locally hosted recordings ahead of the first gesture. Decode
 // after the same trusted Web Audio activation used for the original effects.
@@ -21,6 +24,7 @@ export class VoiceBank {
    url.searchParams.set('v',cv==='juri'?'1':'100');
    this.urls.set(id,url);if(!lazy)this.prefetch(id);
   }
+  if(DORA_DISCARD_CVS.includes(cv))this.urls.set('dora-discard',new URL('./voices/plus/'+cv+'/dora-discard.m4a?v=1',import.meta.url));
   // Extra recordings are shared for series previews. Kan/chi remain preview-only
   // until those calls are added to gameplay. Momo has two recorded Kan takes.
   if((lazy||series)&&['ichika','yudai','kiho','momo'].includes(cv))for(const id of [...PLUS_VOICE_IDS,'kan','chi',...(cv==='momo'?['kan2']:[])])
@@ -85,7 +89,7 @@ export class GameAudio {
   // Explicit user previews remain available even during a match.
   const allowed=()=>this.allowed(preview)&&(preview||!id?.startsWith?.('title-')||this.titleAllowed());
   const asset=bank?.assetId?.(id)||id;
-  if(![...VOICE_IDS,...PLUS_VOICE_IDS,...(preview?PLUS_PREVIEW_ONLY:[])].includes(id)||!bank||(bank.urls&&!bank.urls.has(asset))||(bank.failed?.has(asset)&&!bank.canAttempt?.(asset))||!allowed()||!this.levels.master||!this.levels.voice)return false;
+  if(![...VOICE_IDS,...PLUS_VOICE_IDS,...EXTRA_GAME_VOICE_IDS,...(preview?PLUS_PREVIEW_ONLY:[])].includes(id)||!bank||(bank.urls&&!bank.urls.has(asset))||(bank.failed?.has(asset)&&!bank.canAttempt?.(asset))||!allowed()||!this.levels.master||!this.levels.voice)return false;
   let completed=false;const finish=ok=>{if(!completed){completed=true;onComplete?.(ok)}};
   const at=this.now(),maxAge=preview?5000:id.startsWith('title-')?3000:id==='start'?2500:500;this.stopVoice();const token=this.voiceToken,generation=this.generation;
   const valid=()=>token===this.voiceToken&&generation===this.generation&&allowed()&&this.levels.master&&this.levels.voice&&this.ready()&&this.now()-at<=maxAge;
@@ -155,7 +159,7 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
   if(!staged){for(const bank of banks.values())bank.warm(game.player.context);return}
   // Prime one gameplay voice at a time. Avoid a fetch/decode burst during the intro.
   const own=window.bodojanAudioSettings?.()?.cv||'ichika';
-  const jobs=[own,...[...banks.keys()].filter(cv=>cv!==own)].flatMap(cv=>['start','reach','ron','tsumo',...(game.getCVBank(cv).urls.has('pon')?['pon']:[])].map(id=>[cv,id]));
+  const jobs=[own,...[...banks.keys()].filter(cv=>cv!==own)].flatMap(cv=>['start','reach','ron','tsumo',...(game.getCVBank(cv).urls.has('pon')?['pon']:[]),...(game.getCVBank(cv).urls.has('dora-discard')?['dora-discard']:[])].map(id=>[cv,id]));
   const next=()=>{if(!jobs.length)return;const [cv,id]=jobs.shift();game.getCVBank(cv).load(id,game.player.context).finally(()=>setTimeout(next,100))};
   setTimeout(next,300);
  };

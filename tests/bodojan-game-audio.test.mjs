@@ -273,7 +273,7 @@ test('Momo extra recordings are shared across editions, and the two Kan takes ar
  assert.deepEqual(heard.slice(-2),['title-plus','pon']);
  const base=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8');
  const plus=readFileSync(new URL('../games/bodojan/plus/audio.js',import.meta.url),'utf8');
- assert.match(base,/function cvPreviewLines\(\)\{if\(cv==='juri'\|\|cv==='momo'\)/);
+ assert.match(base,/function cvPreviewLines\(\)\{const rows=cv==='juri'\|\|cv==='momo'/);
  assert.match(plus,/\['ichika','yudai','kiho','momo','juri'\]\.includes\(prefs.cv\)/);
  assert.match(plus,/function titleVoice\(\).*\['ichika','yudai','kiho','momo'\]/);
 });
@@ -310,4 +310,17 @@ test('invalid audio decoding remains a cached failure but interrupted decoding m
  const interrupted={decodeAudioData:async()=>{const err=new Error('interrupted');err.name='AbortError';throw err}};
  assert.equal(await bank.load('ron',interrupted),null);assert.equal(bank.canAttempt('ron'),false);
  bank.retryAt.set('ron',0);assert.deepEqual(await bank.load('ron',{decodeAudioData:async()=>({duration:1})}),{duration:1});
+});
+
+test('dora discard voice is optional, actual dora only, own actor CV, riichi takes precedence',()=>{
+ const base=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8');
+ const plus=readFileSync(new URL('../games/bodojan/plus/play.html',import.meta.url),'utf8');
+ for(const [source,name,cutEnd,dora] of [[base,'playDiscardCue','\nfunction discard(',9],[plus,'playPlusDiscardCue','\nfunction applyDiscard(',0]]){
+  const chunk=source.slice(source.indexOf('function '+name+'('),source.indexOf(cutEnd,source.indexOf('function '+name+'(')));
+  let available=true;const calls=[],c={S:{dora},DORA_TILES:[9],validTile:t=>Number.isInteger(t)&&t>=0&&t<25,eventPlayerCV:i=>'cv'+i,playSE:(...x)=>calls.push(x),audio:{playerCV:i=>'cv'+i,play:(...x)=>calls.push(x)},window:{BodojanSE:{getCVBank:cv=>({urls:new Set(available&&cv==='cv2'?['dora-discard']:[])})}}};
+  // Evaluate the actual UI helper, independently from the game state machine.
+  const invoke=new Function(...Object.keys(c),chunk+';return '+name)(...Object.values(c));
+  invoke(dora,2);invoke(dora,1);invoke(dora+1,2);invoke(dora,2,true);available=false;invoke(dora,2);
+  assert.deepEqual(calls.map(x=>x[2]),['dora-discard',null,null,null,null]);
+ }
 });

@@ -90,3 +90,17 @@
 @media(orientation:portrait){
  .introgrid .introtitle{width:min(100%,540px)}
 }
+
+/* The last scheduled hand uses the same timing and start cue, with a gold
+   final-round cut-in large enough to read even on a short landscape phone. */
+#flash.finalroundfx{color:#fff6cc;text-shadow:0 3px 0 #7c361c,0 0 18px #ffcb58}
+#flash.finalroundfx::before{
+ background:linear-gradient(90deg,transparent,#78331eec 17%,#c08a2bf5 50%,#78331eec 83%,transparent);
+ border-color:#ffe0a0;
+ -webkit-mask-image:linear-gradient(90deg,transparent,#000 20%,#000 80%,transparent);
+ mask-image:linear-gradient(90deg,transparent,#000 20%,#000 80%,transparent);
+}
+#flash.startfx.onlineopeningfx.show{
+ animation-duration:var(--online-opening-duration,1750ms);
+ animation-delay:var(--online-opening-offset,0ms);
+}

@@ -1924,7 +1924,7 @@ body.plus-booting #game{visibility:hidden;pointer-events:none}
  #plane[data-river-wide="1"]{width:100%}
  #plane[data-river-wide="1"] #center-anchor{width:clamp(100px,35.1%,170px)}
 }
-</style><link rel="stylesheet" href="./reference.css?v=096"><link rel="stylesheet" href="../settings-ui.css?v=4"><link rel="stylesheet" href="../cv-picker.css?v=1"><script src="../cv-picker.js?v=1"></script><link rel="stylesheet" href="../cutin-layout.css?v=2"><link rel="stylesheet" href="../result-detail.css?v=10"><script src="../result-detail.js?v=7"></script><style>
+</style><link rel="stylesheet" href="./reference.css?v=096"><link rel="stylesheet" href="../settings-ui.css?v=4"><link rel="stylesheet" href="../cv-picker.css?v=1"><script src="../cv-picker.js?v=1"></script><link rel="stylesheet" href="../cutin-layout.css?v=3"><link rel="stylesheet" href="../result-detail.css?v=10"><script src="../result-detail.js?v=7"></script><style>
 /* Result tiles: reserve a definite portrait-shaped box even on tablet Safari.
    Size from the actual hand row, not the surrounding winner card. */
 .rd-hand .rd-tiles{display:flex;align-items:flex-start;gap:4px;container-type:inline-size}
@@ -1943,9 +1943,9 @@ body.plus-booting #game{visibility:hidden;pointer-events:none}
  #plane #backs-left.opened{left:calc(var(--side-rail-inset) + clamp(7px,1.2vw,13px))}
  #plane #backs-right.opened{left:calc(100% - var(--side-rail-inset) - clamp(7px,1.2vw,13px))}
 }
-</style></head><body class="plus-booting"><div id="game"><header><div class="header-brand"><b><span data-game-title>ボド雀＋</span> <small style="font-size:10px;color:#aac1b9">v0.99</small></b><span id="round">対局準備</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay" class="hide"><div class="panel" id="panel"></div></div>
+</style></head><body class="plus-booting"><div id="game"><header><div class="header-brand"><b><span data-game-title>ボド雀＋</span> <small style="font-size:10px;color:#aac1b9">v0.100</small></b><span id="round">対局準備</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay" class="hide"><div class="panel" id="panel"></div></div>
 
-<script>window.bodojanAudioProfile="plus";try{if(window.parent!==window&&new URLSearchParams(location.search).get('hosted')==='1'){const host=window.parent.attachPlusAudioHost?.(window);if(host){window.bodojanAudioHost=host;window.BodojanSE=host.BodojanSE;window.BodojanBGM=host.BodojanBGM;window.syncBodojanBGM=()=>host.syncBodojanBGM?.()}}}catch{}</script><script src="./audio.js?v=081"></script><script src="./art.js?v=080"></script><script src="./selection.js?v=093"></script><script src="./reference.js?v=099"></script><script src="../result-flow.js?v=1"></script><script src="../dialog-ui.js?v=3"></script><script>
+<script>window.bodojanAudioProfile="plus";try{if(window.parent!==window&&new URLSearchParams(location.search).get('hosted')==='1'){const host=window.parent.attachPlusAudioHost?.(window);if(host){window.bodojanAudioHost=host;window.BodojanSE=host.BodojanSE;window.BodojanBGM=host.BodojanBGM;window.syncBodojanBGM=()=>host.syncBodojanBGM?.()}}}catch{}</script><script src="./audio.js?v=082"></script><script src="./art.js?v=080"></script><script src="./selection.js?v=093"></script><script src="./reference.js?v=100"></script><script src="../result-flow.js?v=1"></script><script src="../dialog-ui.js?v=3"></script><script>
 'use strict';
 const $=id=>document.getElementById(id),next=(i,n=S?.n||4)=>(i+n-1)%n,names=['あなた','CPU 1','CPU 2','CPU 3'];
 function shuffle(a,rng=Math.random){for(let i=a.length-1;i>0;i--){let j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -2677,7 +2677,8 @@ function liveWinScore(p,full,tsumo,reveal=false){return roleScore(p,full,tsumo,S
 
 function newState(scores=[25000,25000,25000,25000],round=0,pot=0,rng=Math.random){let deck=shuffle(Array.from({length:activeTileTypes*COPIES},(_,i)=>Math.floor(i/COPIES)),rng),players=scores.map((score,i)=>({name:names[i],score,hand:deck.splice(0,REST_SIZE),melds:[],meldSources:[],river:[],reach:false,ippatsu:false,drawn:null,furitenPassed:false})),dora=deck.pop(),uraDora=deck.pop(),n=scores.length,dealer=(n-round%n)%n;return {players,deck,dora,uraDora,scoreRules:10,round,pot,n,dealer,turn:dealer,length:1,multi:true,furiten:false,requireYaku:false,limit:30,honba:0,phase:'draw',last:null,declare:false,pending:null,results:[]}}
 function takeDraw(){if(!S.deck.length){finishDraw();return false}let p=S.players[S.turn];if(!p.reach)p.furitenPassed=false;p.hand.sort((a,b)=>a-b);p.drawn=S.deck.pop();p.hand.push(p.drawn);audio?.play('draw');if(S.turn===0){inspectIndex=selected=-1;tsumoSkipped=false;reachSkipped=false;waitShown=false}S.phase='turn';S.declare=false;return true}
-function applyDiscard(i,reach=false){let p=S.players[S.turn];if(S.phase!=='turn'||i<0||i>=p.hand.length||p.reach&&i!==p.hand.length-1||reach&&!reachOptions(p).includes(i))return null;const t=p.hand.splice(i,1)[0];p.hand.sort((a,b)=>a-b);p.drawn=null;p.ippatsu=!!reach;if(reach){p.reach=true;p.score-=1000;S.pot+=1000}const item={t,called:false,reach};p.river.push(item);S.last={from:S.turn,t,item};S.declare=false;S.phase='react';if(reach)plusFlash('リーチ！',S.turn);audio?.play('discard');return S.last}
+function playPlusDiscardCue(t,i,reach=false){const who=audio?.playerCV?.(i),voice=!reach&&validTile(S?.dora)&&t===S.dora&&window.BodojanSE?.getCVBank?.(who)?.urls?.has('dora-discard')?'dora-discard':null;audio?.play('discard',null,voice,i)}
+function applyDiscard(i,reach=false){let p=S.players[S.turn];if(S.phase!=='turn'||i<0||i>=p.hand.length||p.reach&&i!==p.hand.length-1||reach&&!reachOptions(p).includes(i))return null;const t=p.hand.splice(i,1)[0];p.hand.sort((a,b)=>a-b);p.drawn=null;p.ippatsu=!!reach;if(reach){p.reach=true;p.score-=1000;S.pot+=1000}const item={t,called:false,reach};p.river.push(item);S.last={from:S.turn,t,item};S.declare=false;S.phase='react';if(reach)plusFlash('リーチ！',S.turn);playPlusDiscardCue(t,S.turn,reach);return S.last}
 function isFuriten(p){if(p.furitenPassed)return true;const waits=waitTiles(p.hand,p.melds);return p.river.some(x=>waits.includes(x.t))}
 function reactions(){const {from,t}=S.last,ordered=Array.from({length:S.n-1},(_,j)=>(from+S.n-j-1)%S.n);let rons=ordered.filter(i=>{const p=S.players[i];return complete([...p.hand,t],p.melds,strictWinNow())&&(!S.furiten||!isFuriten(p))}),pons=ordered.filter(i=>{let p=S.players[i];return S.deck.length>0&&!p.reach&&p.melds.length<2&&p.hand.filter(v=>v===t).length>=2});return {rons,pons}}
 function applyPon(i){const {from,t,item}=S.last,p=S.players[i];if(!reactions().pons.includes(i))return false;for(let k=0;k<2;k++)p.hand.splice(p.hand.indexOf(t),1);p.melds.push([t,t,t]);p.meldSources.push(from);p.drawn=null;for(const q of S.players)q.ippatsu=false;item.called=true;S.turn=i;S.phase='call';S.pending=null;S.declare=false;return true}
@@ -2720,13 +2721,13 @@ function resultData(winners,tsumo){
  }
  if(S.pot){S.players[winners[0]].score+=S.pot;rs[0].pot=S.pot;S.pot=0}S.phase='result';S.results=rs;planRound(winners);return rs
 }
-function endRoundPlan({n,length,moves,honba,dealer,scores,pot},winnerSeats,tenpai=[]){
+function endRoundPlan({n,length,moves,honba,dealer,scores,pot,negativeBust=true},winnerSeats,tenpai=[]){
  const draw=winnerSeats.length===0;
  const repeat=winnerSeats.includes(dealer)||(draw&&tenpai.includes(dealer));
  const last=length>0&&moves>=n*length-1;
  const top=Math.max(...scores);
  const nextMoves=moves+(repeat?0:1);
- const finishReason=scores.some(s=>s<=0)?'bust':length===0?'single':last&&repeat&&scores[dealer]===top?(draw?'tenpai-stop':'win-stop'):nextMoves>=n*length?'scheduled':'';
+ const finishReason=scores.some(s=>negativeBust?s<0:s<=0)?'bust':length===0?'single':last&&repeat&&scores[dealer]===top?(draw?'tenpai-stop':'win-stop'):nextMoves>=n*length?'scheduled':'';
  // Final unclaimed riichi deposits go to the leader. Ties use the initial
  // dealer and normal counterclockwise turn order only for this award.
  let finalPot=null;
@@ -2807,9 +2808,10 @@ function showPlusRoleCutins(elapsed=0,audible=true){
 function clearFlash(){const f=$('flash');f.className='';f.innerHTML=''}
 function plusFlash(word,i=null,audible=true,special=false){
  const f=$('flash'),cue=word.includes('ロン')?'ron':word.includes('ツモ')?'tsumo':word.includes('リーチ')?'reach':word.includes('ポン')?'pon':word.includes('流局')?'draw-round':'start';
+ const finalStart=word==='対局開始'&&isFinalRound();if(finalStart)word='オーラス';
  f.style.setProperty('--flash-length',Math.max(2,Array.from(word).length));
  f.innerHTML=(i!==null?avatar(avatarIds[i]):'')+'<span>'+word+'</span>';
- f.className=special?'specialfx':cue==='reach'?'reachfx':cue==='pon'?'ponfx':cue==='start'?'startfx':'';
+ f.className=special?'specialfx':cue==='reach'?'reachfx':cue==='pon'?'ponfx':cue==='start'?(finalStart?'startfx finalroundfx':'startfx'):'';
  void f.offsetWidth;f.classList.add('show');
  if(audible){if(cue==='pon')audio?.play('reveal',null,'pon',i??0);else audio?.play(cue,null,['start','reach','ron','tsumo'].includes(cue)?cue:null,i??0)}
  if(cue==='reach'){const token=serial;setTimeout(()=>{if(token===serial&&S?.phase==='react')audio?.play('stick')},700)}
@@ -2845,10 +2847,13 @@ function dealHidden(i){return S?.phase==='intro'||(S?.phase==='dealing'&&i>=S.de
 function openingStatus(){return ({intro:'対局準備',dealing:'配牌中…',sorting:'手牌を整理中…',ready:'対局開始',call:'ポン！'})[S?.phase]||''}
 function presenting(){return !!openingStatus()||S?.phase==='result'||(S?.phase==='react'&&S.last?.item.reach)}
 function visibleWallCount(){return S.deck.length+(S.phase==='dealing'||S.phase==='intro'?S.players.reduce((n,p)=>n+Math.max(0,p.hand.length-S.dealStep),0):0)}
+function showPlusRoundBanner(duration=1150,elapsed=0){
+ const el=$('round-banner'),final=isFinalRound();if(elapsed>=duration)return;
+ el.innerHTML='<b class="round-banner-title">'+(final?'オーラス':roundLabel())+'</b><span class="round-banner-detail">'+(final?roundLabel()+(S.honba?' '+S.honba+'本場':''):S.honba?S.honba+'本場':'')+'</span>';
+ el.dataset.final=String(final);el.style.setProperty('--round-banner-duration',duration+'ms');el.style.setProperty('--round-banner-offset',(-elapsed)+'ms');el.classList.add('hide');void el.offsetWidth;el.classList.remove('hide');
+}
 function beginDeal(){
- S.phase='dealing';syncViewportVars();render();document.body.classList.remove('plus-booting');warmOpeningCandidates();const el=$('round-banner'),final=isFinalRound();
- el.innerHTML='<b class="round-banner-title">'+(final?'オーラス':roundLabel())+'</b><span class="round-banner-detail">'+(final?roundLabel():S.honba?S.honba+'本場':'')+'</span>';
- el.dataset.final=String(final);el.style.setProperty('--round-banner-duration','1150ms');el.classList.add('hide');void el.offsetWidth;el.classList.remove('hide');
+ S.phase='dealing';syncViewportVars();render();document.body.classList.remove('plus-booting');warmOpeningCandidates();showPlusRoundBanner();
  schedule(dealNext,1150)
 }
 function revealDealIndex(j){document.querySelectorAll('#handrow .handtile[data-i="'+j+'"],#plane .handbacks i[data-deal-index="'+j+'"]').forEach(el=>el.classList.remove('deal-hidden'));}
@@ -3061,7 +3066,7 @@ function openGameSettings(){if(presenting())return;openDialog('<div class="compa
 function openPlusAudio(){if(!audio)return;openDialog(audio.markup(!!S),'plus-audio');audio.update()}
 function closePlusAudio(){audio?.stopPreview();openGameSettings()}
 function confirmExit(){if(!S||presenting())return;openDialog(BodojanDialogs.exitMarkup('cpu'),'exit-confirm');BodojanDialogs.bindExit($('panel'),goHome,closeDialog)}
-function goHome(){BodojanResultDetail.cancel?.($('panel'));serial++;clearTimeout(restartTimer);audio?.stop();stopClock();if(window.bodojanAudioHost){window.bodojanAudioHost.leavePlusHostedMatch(window);return}location.href='./?v=099'}
+function goHome(){BodojanResultDetail.cancel?.($('panel'));serial++;clearTimeout(restartTimer);audio?.stop();stopClock();if(window.bodojanAudioHost){window.bodojanAudioHost.leavePlusHostedMatch(window);return}location.href='./?v=100'}
 // The original game's detail sheet: title/points, condition, completion
 // example, and a return button. In Plus the example uses the current
 // candidate search, including existing calls, rather than an unrelated hand.
@@ -3093,7 +3098,7 @@ function showPlusRoleDetail(i){
  openDialog('<div class="role-detail-head"><h2>役詳細</h2><button class="gold" onclick="closeDialog()">対局に戻る</button></div>'+plusRoleSheet(i)+'<p class="detail-clock-note">対局・持ち時間は進行します。</p>','role-detail');
 }
 $('role-candidates').onclick=e=>{const n=e.target.closest('[data-role]')?.dataset.role;if(n!==undefined)showPlusRoleDetail(Number(n))};
-function plusFinishText(reason){return ({bust:'飛び（0点以下）',single:'一局勝負終了','tenpai-stop':'オーラス・親テンパイやめ','win-stop':'オーラス・親和了やめ',scheduled:'予定局数終了'})[reason]||''}
+function plusFinishText(reason){return ({bust:S?.negativeBust===false?'飛び（0点以下）':'飛び（マイナス）',single:'一局勝負終了','tenpai-stop':'オーラス・親テンパイやめ','win-stop':'オーラス・親和了やめ',scheduled:'予定局数終了'})[reason]||''}
 function plusResultNote(){
  const wins=S.results||[],plan=S.plan||{},lines=[];
  if(!wins.length){
@@ -3165,4 +3170,4 @@ document.addEventListener('keydown',()=>audio?.gesture(),{once:true,capture:true
 window.syncBodojanTitleEntryReady=playIntroSE;window.onBodojanAudioReady=playIntroSE;
 if(new URLSearchParams(location.search).get('online')!=='1')startRound(0);
 
-</script><script src="../../../online/config.js"></script><script src="./online.js?v=099"></script><script type="module" src="../game-audio.mjs?v=106"></script><script type="module" src="../bgm.mjs?v=96"></script></body></html>
+</script><script src="../../../online/config.js"></script><script src="./online.js?v=100"></script><script type="module" src="../game-audio.mjs?v=107"></script><script type="module" src="../bgm.mjs?v=96"></script></body></html>

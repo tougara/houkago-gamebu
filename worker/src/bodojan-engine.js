@@ -200,13 +200,13 @@ function doraPayout(state,winner,score,from,hand,ronTile){
 }
 
 // Shared CPU/server round progression. Scores are after ordinary win payments.
-function endRoundPlan({n,length,moves,honba,dealer,scores,pot},winnerSeats,tenpai=[]){
+function endRoundPlan({n,length,moves,honba,dealer,scores,pot,negativeBust=true},winnerSeats,tenpai=[]){
  const draw=winnerSeats.length===0;
  const repeat=winnerSeats.includes(dealer)||(draw&&tenpai.includes(dealer));
  const last=length>0&&moves>=n*length-1;
  const top=Math.max(...scores);
  const nextMoves=moves+(repeat?0:1);
- const finishReason=scores.some(s=>s<=0)?'bust':length===0?'single':last&&repeat&&scores[dealer]===top?(draw?'tenpai-stop':'win-stop'):nextMoves>=n*length?'scheduled':'';
+ const finishReason=scores.some(s=>negativeBust?s<0:s<=0)?'bust':length===0?'single':last&&repeat&&scores[dealer]===top?(draw?'tenpai-stop':'win-stop'):nextMoves>=n*length?'scheduled':'';
  // Final unclaimed riichi deposits go to the leader. Ties use the initial
  // dealer and normal counterclockwise turn order only for this award.
  let finalPot=null;
@@ -227,7 +227,7 @@ function secureShuffle(a){for(let i=a.length-1;i>0;i--){let j=randomIndex(i+1);[
 function validSettings(s){return !!s&&[0,1,2].includes(s.length)&&typeof s.multi==='boolean'&&[5,10,15,30,60,300].includes(s.limit)&&(s.furiten===undefined||typeof s.furiten==='boolean')&&(s.cpuDifficulty===undefined||CPU_DIFFICULTIES.some(([id])=>s.cpuDifficulty===id))}
 export function createBodojan(members,hostId,now=Date.now()){
  if(members.length<2||members.length>BODO_MAX)throw Error('2〜4人専用');
- const g={hostId,scoreVersion:2,roleRules:3,phase:'setup',stamp:0,phaseStart:now,deadline:null,players:members.map((m,i)=>({id:m.id,name:m.name,avatar:i,score:START_POINTS,h:[],d:[],reach:false,reserve:RESERVE})),settings:{...SETUP_DEFAULT,seats:BODO_MAX},dealer:0,turn:0,moves:0,honba:0,roundHonba:0,roundMoves:0,serial:0,pot:0,wall:[],last:null,initialDealer:false,result:null,finished:false,ron:null};
+ const g={hostId,scoreVersion:2,roleRules:3,negativeBust:true,phase:'setup',stamp:0,phaseStart:now,deadline:null,players:members.map((m,i)=>({id:m.id,name:m.name,avatar:i,score:START_POINTS,h:[],d:[],reach:false,reserve:RESERVE})),settings:{...SETUP_DEFAULT,seats:BODO_MAX},dealer:0,turn:0,moves:0,honba:0,roundHonba:0,roundMoves:0,serial:0,pot:0,wall:[],last:null,initialDealer:false,result:null,finished:false,ron:null};
  resizeCpuSeats(g,BODO_MAX);return g;
 }
 function resizeCpuSeats(g,seats){
@@ -280,7 +280,7 @@ function settle(g,wins,from,t,now){
  wins=wins.map(w=>{const {payments,...payout}=doraPayout({...g,n},w.i,w.r.score,from,g.players[w.i].h,t);payments.forEach((v,i)=>g.players[i].score-=v);g.players[w.i].score+=payout.amount;return {...w,...payout}});
  if(wins.length){g.players[wins[0].i].score+=g.pot;g.pot=0}
  const tenpai=wins.length?[]:g.players.flatMap((p,i)=>waits(p.h,roleRulesFor(g)).length?[i]:[]);
- const plan=endRoundPlan({n,length:g.settings.length,moves:g.moves,honba:g.honba,dealer:g.dealer,scores:g.players.map(p=>p.score),pot:g.pot},wins.map(w=>w.i),tenpai);
+ const plan=endRoundPlan({n,length:g.settings.length,moves:g.moves,honba:g.honba,dealer:g.dealer,scores:g.players.map(p=>p.score),pot:g.pot,negativeBust:g.negativeBust===true},wins.map(w=>w.i),tenpai);
  const {repeat,finishReason,finalPot}=plan;
  g.dealer=plan.dealer;g.moves=plan.moves;g.honba=plan.honba;g.finished=plan.finished;
  if(finalPot){g.players[finalPot.i].score+=finalPot.amount;g.pot=0}
@@ -359,13 +359,13 @@ export function bodojanAction(g,id,data,now=Date.now(),allConnected=true){
    if(!resizeCpuSeats(g,seats))return false;
    g.settings={length:data.settings.length,multi:data.settings.multi,limit:data.settings.limit,furiten:data.settings.furiten??g.settings.furiten??false,cpuDifficulty:normalizeCpuDifficulty(data.settings.cpuDifficulty??g.settings.cpuDifficulty),seats};return true;
   }
-  if(data.action==='begin'&&id===g.hostId&&allConnected){g.settings.furiten=furitenEnabled(g);g.roleRules=3;g.dealer=randomIndex(g.players.length);assignCpuCVs(g);startAchievementMatch(g);opening(g,now);return true}
+  if(data.action==='begin'&&id===g.hostId&&allConnected){g.settings.furiten=furitenEnabled(g);g.roleRules=3;g.negativeBust=true;g.dealer=randomIndex(g.players.length);assignCpuCVs(g);startAchievementMatch(g);opening(g,now);return true}
   return false;
  }
  // Replay is a new match in the existing room, not a continuation of its scores.
  // Keep the stamp monotonic so delayed messages from the previous match cannot apply.
  if(g.phase==='end'&&data.action==='rematch'&&g.finished&&id===g.hostId&&allConnected){
-  Object.assign(g,{scoreVersion:2,roleRules:3,dealer:randomIndex(g.players.length),moves:0,honba:0,roundHonba:0,roundMoves:0,serial:0,pot:0,finished:false,resultReadyAt:null});
+  Object.assign(g,{scoreVersion:2,roleRules:3,negativeBust:true,dealer:randomIndex(g.players.length),moves:0,honba:0,roundHonba:0,roundMoves:0,serial:0,pot:0,finished:false,resultReadyAt:null});
   for(const q of g.players)q.score=START_POINTS;
   assignCpuCVs(g);startAchievementMatch(g);opening(g,now);return true;
  }
@@ -390,7 +390,7 @@ export function bodojanView(g,id,now=Date.now()){
  const myWin=mine?ownWin(g,i):null;
  const clock=mine&&!autoTsumogiri(g,i)?{start:g.phaseStart,deadline:g.deadline,reserve:p.reserve}:offer?{start:g.phaseStart,deadline:offer.deadline,reserve:p.reserve}:null;
  return {achievement:achievementResult(g,i,['result','end'].includes(g.phase)&&g.finished),rematchSupported:true,phase:g.phase,stamp:g.stamp,phaseStart:g.phaseStart,serverNow:now,deadline:g.phase==='opening'||g.phase==='draw'?g.deadline:null,
-  scoreVersion:g.scoreVersion??1,roleRules:g.phase==='setup'?3:roleRulesFor(g),settings:{...g.settings,furiten:furitenEnabled(g),cpuDifficulty:normalizeCpuDifficulty(g.settings.cpuDifficulty)},dealer:g.dealer,turn:g.turn,moves:g.moves,honba:g.honba??0,roundHonba:g.roundHonba??0,roundMoves:g.roundMoves,serial:g.serial,dora:g.dora??null,pot:g.pot,wallCount:g.wall.length,initialDealer:g.initialDealer,finished:g.finished,last:g.last?{...g.last}:null,
+  scoreVersion:g.scoreVersion??1,roleRules:g.phase==='setup'?3:roleRulesFor(g),negativeBust:g.phase==='setup'||g.negativeBust===true,settings:{...g.settings,furiten:furitenEnabled(g),cpuDifficulty:normalizeCpuDifficulty(g.settings.cpuDifficulty)},dealer:g.dealer,turn:g.turn,moves:g.moves,honba:g.honba??0,roundHonba:g.roundHonba??0,roundMoves:g.roundMoves,serial:g.serial,dora:g.dora??null,pot:g.pot,wallCount:g.wall.length,initialDealer:g.initialDealer,finished:g.finished,last:g.last?{...g.last}:null,
   players:g.players.map((q,j)=>({id:q.id,name:q.name,cpu:!!q.cpu,avatar:q.avatar,cv:q.cv||'ichika',score:q.score,count:q.h.length,d:q.d.map(x=>({...x})),reach:q.reach,drawn:q.drawn, ...(j===i?{hand:q.h.slice(),first:!!q.first,initial:!!q.initial}:won.has(j)?{hand:won.get(j).slice()}: {})})),
   myReserve:p.reserve,myFuritenPassed:furitenEnabled(g)&&!!p.furitenPassed,myClock:clock,myWin,myRon:offer?offer.r:null,result:g.result?{wins:g.result.wins.map(({i,r,amount,baseAmount,doraCount,doraBonus,secondaryRoles})=>({i,r,amount,baseAmount,doraCount,doraBonus,...(Array.isArray(secondaryRoles)?{secondaryRoles:secondaryRoles.slice()}: {})})),from:g.result.from,t:g.result.t,before:g.result.before.slice(),word:g.result.word,roundDealer:g.result.roundDealer,winPot:g.result.winPot,tenpai:g.result.tenpai?.slice(),repeat:g.result.repeat,finishReason:g.result.finishReason,finalPot:g.result.finalPot?{...g.result.finalPot}:null}:null,resultReadyAt:g.resultReadyAt||null};
 }

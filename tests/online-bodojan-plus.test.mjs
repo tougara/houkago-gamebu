@@ -70,7 +70,7 @@ test('real room dispatcher selects isolated Plus engine; socket views and alarm 
  await object.webSocketMessage(host,JSON.stringify({type:'bodojan-start'}));assert.equal(object.room.bodojan.phase,'setup');
  const g=object.room.bodojan;await object.webSocketMessage(host,JSON.stringify({type:'bodojan-action',action:'begin',stamp:g.stamp}));assert.equal(g.phase,'opening');assert.equal(storage.alarm,g.deadline);
  for(const s of sockets){const v=s.events.at(-1).room.bodojan;assert.equal(v.players.filter(p=>'hand'in p).length,1);assert.equal(v.wallCount,100-2-7*4-1)}
- const health=await (await service.fetch(new Request('https://api.test/api/health'),{})).json();assert(health.bodojanPlus);assert.equal(health.bodojanPlusRules,10);assert.equal(health.version,35);
+ const health=await (await service.fetch(new Request('https://api.test/api/health'),{})).json();assert(health.bodojanPlus);assert.equal(health.bodojanPlusRules,10);assert.equal(health.version,36);assert.equal(health.bodojanNegativeBust,true);
 });
 
 // Reference examples use the same tile IDs and winning-hand rules as the engine.
@@ -303,4 +303,15 @@ test('Plus-only new avatars are selectable, distinct colors, and preserve the 10
  assert(act(g,0,'begin'));assert.equal(view(g,'p1').tileTypes,25);assert.equal(g.wall.concat([g.dora,g.uraDora],...g.players.map(q=>q.hand)).length,100);
  runInNewContext(readFileSync(new URL('reference.js',dir),'utf8'),ctx);
  assert.match(ctx.window.PlusReference.tile(0,picks),/pr-head/);assert.match(ctx.window.PlusReference.tile(21,picks),/pr-honor pr-head/);assert.match(ctx.window.PlusReference.inventory(picks),/全25種類・100枚/);
+});
+
+test('Plus new matches continue at zero and stop below zero, legacy matches keep zero bust',()=>{
+ for(const [points,legacyBust,expected] of [[0,false,false],[-100,false,true],[0,true,true]]){
+  const g=start();g.round=0;g.dealer=g.turn=0;g.wall=[];g.players[1].score=points;if(legacyBust)delete g.negativeBust;
+  for(let i=0;i<4;i++)Object.assign(g.players[i],{hand:filler.slice(),melds:[],river:[],reach:false,drawn:null});
+  g.players[0].hand.push(23);g.players[0].drawn=23;
+  assert(act(g,0,'discard',{index:7,reach:false}));step(g);
+  assert.equal(g.phase,'result');assert.equal(g.plan.finished,expected);assert.equal(g.plan.finishReason,expected?'bust':'');
+  assert.equal(view(g,'p0').negativeBust,!legacyBust);
+ }
 });
