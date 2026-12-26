@@ -136,7 +136,7 @@ test('discard faces keep their exact size and position from the first tile to a 
  }
 });
 
-test('short Plus table reclaims the duplicate own rail while keeping the hand, decisions and river capacity online',async()=>{
+test('short Plus table restores its own rail except when the decision would overlap it online',async()=>{
  const context=await browser.newContext({viewport:{width:780,height:330}}),page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  try{
@@ -149,17 +149,35 @@ test('short Plus table reclaims the duplicate own rail while keeping the hand, d
   await page.waitForFunction(()=>!!window.testSocket?.onmessage);
   await page.evaluate(m=>window.testSocket.onmessage({data:JSON.stringify(m)}),fixture(true,4));
   await page.waitForFunction(()=>typeof S!=='undefined'&&S?.phase==='turn'&&S.n===4);
+  await page.evaluate(()=>{S.declare=false;paintDecision('');resizeGame(true)});
   const measureShort=()=>page.evaluate(()=>{
    const face=document.querySelector('#river-own .river-face'),rect=face?.getBoundingClientRect(),head=document.querySelector('#backs-top i'),hand=$('handrow');
    return {rt:parseFloat($('plane').style.getPropertyValue('--rt')),cols:riverCols(),rows:riverLayoutRows(riverCols()),hidden:getComputedStyle($('backs-own')).display==='none',top:!!head&&head.getBoundingClientRect().height>0,hand:hand.querySelectorAll('.handtile').length,face:rect?[rect.x,rect.y,rect.width,rect.height]:null,clip:Array.from(document.querySelectorAll('#plane .river .river-face')).filter(el=>{const r=el.getBoundingClientRect(),sc=$('table-scene').getBoundingClientRect();return r.left<sc.left-1||r.right>sc.right+1||r.top<sc.top-1||r.bottom>sc.bottom+1}).length};
   });
-  let small=await measureShort();assert.equal(small.cols,8);assert.equal(small.rows,3);assert.equal(small.hidden,true);assert.ok(small.top&&small.hand>=7);assert.ok(small.rt>19);
+  let small=await measureShort();assert.equal(small.cols,8);assert.equal(small.rows,3);assert.equal(small.hidden,false);assert.ok(small.top&&small.hand>=7);assert.ok(small.rt>19);
   for(const count of [1,22]){
    await page.evaluate(count=>{S.players.forEach(p=>p.river=Array.from({length:count},(_,j)=>({t:j%25,reach:j===1,called:false})));paintRivers();resizeGame(true)},count);
    const m=await measureShort();assert.equal(m.clip,0);closeTo(m.rt,small.rt,.001);if(count===1)small=m;else m.face.forEach((v,i)=>closeTo(v,small.face[i],.1));
   }
+  await page.evaluate(()=>{S.last={t:21,from:1};paintDecision('ron')});assert.equal((await measureShort()).hidden,true);
+  await page.evaluate(()=>paintDecision('pon'));assert.equal((await measureShort()).hidden,true);
+  await page.evaluate(()=>paintDecision(''));assert.equal((await measureShort()).hidden,false);
+  await resize(page,390,540);let shortPortrait=await measureShort();assert.equal(shortPortrait.cols,8);
+  await resize(page,320,450);let tiny=await measureShort();assert.equal(tiny.cols,11);
   await resize(page,390,660);let tall=await measureShort();assert.equal(tall.hidden,false);assert.equal(tall.cols,8);
-  await resize(page,780,330);let returned=await measureShort();assert.equal(returned.hidden,true);closeTo(returned.rt,small.rt,.01);
+  // Mobile browser chrome can reduce the visual viewport without changing
+  // innerHeight. Compare actual CSS fits, not a fixed outer-height cutoff.
+  await resize(page,393,800);
+  for(const [height,expected] of [[665,3],[540,3],[500,2],[665,3]]){
+   const m=await page.evaluate(height=>{
+    Object.defineProperty(window.visualViewport,'height',{configurable:true,value:height});
+    syncViewportVars();paintRivers();resizeGame(true);
+    return {...portraitRiverChoice,actual:riverLayoutRows(riverCols()),rt:parseFloat($('plane').style.getPropertyValue('--rt'))}
+   },height);
+   assert.equal(m.actual,expected);assert.ok(m.rt>=Math.max(m.two,m.three)-.05);
+  }
+  await page.evaluate(()=>{delete window.visualViewport.height;syncViewportVars()});
+  await resize(page,780,330);let returned=await measureShort();assert.equal(returned.hidden,false);closeTo(returned.rt,small.rt,.01);
   assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });

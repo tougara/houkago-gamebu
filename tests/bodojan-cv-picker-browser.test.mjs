@@ -53,8 +53,8 @@ async function setup(page,edition,online=false){
  assert.equal(await page.locator('[data-game-title]').first().textContent(),edition==='classic'?'ボド雀':edition==='plus'?'ボド雀＋':'ブラックリスト雀');
  return room;
 }
-async function open(page){
- await page.locator('.bodo-cv-open:visible').first().click();
+async function open(page,selector='.bodo-cv-open:visible'){
+ await page.locator(selector).first().click();
  await page.locator('.bodo-cv-dialog[open]').waitFor();
 }
 async function inspect(page){
@@ -83,7 +83,7 @@ test('all three titles: portrait/landscape/short screens, native compatible save
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('bodojan.audio')).cv),'momo');
    assert.equal(await page.locator('.bodo-cv-open:visible .bodo-cv-name').first().textContent(),'もも');
    await page.locator(edition==='plus'?'#home-audio':'button:has-text("音量設定")').first().click();
-   await open(page);assert.equal(await page.locator('[aria-pressed=true][data-cv-choice]').getAttribute('data-cv-choice'),'momo');
+   await open(page,edition==='plus'?'#dialog .bodo-cv-open':'.bodo-cv-open:visible');assert.equal(await page.locator('[aria-pressed=true][data-cv-choice]').getAttribute('data-cv-choice'),'momo');
    await inspect(page);await page.locator('[data-cv-choice=juri]').click();
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('bodojan.audio')).cv),'juri');
    assert.deepEqual(errors,[]);
