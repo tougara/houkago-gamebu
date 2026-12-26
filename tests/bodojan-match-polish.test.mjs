@@ -18,7 +18,7 @@ test('reference overlays yield to incoming own-turn and ron prompts',()=>{
   ctx.modal=view;vm.runInContext('closeReferenceForDecision()',ctx);assert.equal(ctx.modal,'');
  }
  ctx.modal='online-exit';vm.runInContext('closeReferenceForDecision()',ctx);assert.equal(ctx.modal,'online-exit');
- assert.match(html,/function enterTurn\(\)\{hideRoundBanner\(\);if\(S.turn===0\)closeReferenceForDecision\(\)/);
+ assert.match(html,/function enterTurn\(\)\{hideRoundBanner\(\);if\(S.turn===0\)\{inspectIndex=-1;closeReferenceForDecision\(\)/);
  assert.match(html,/function offerRon\(\)\{[^\n]*return;closeReferenceForDecision\(\)/);
  const receiveDecision=online.split('\n').find(line=>line.includes('closeReferenceForDecision()'));
  const yours={phase:'turn',turn:0}, other={phase:'turn',turn:1};
@@ -61,8 +61,8 @@ test('wait preview updates on a discard and only appears during a held input',()
  handlers.pointerdown(ev);vm.runInContext('endWaitHold();updateHint()',ctx);assert.ok(classes.has('hide'));
  assert.match(button['aria-label'],/残り6枚/);
  assert.equal((html.match(/id="waitbox"/g)||[]).length,1,'rerender cannot leave duplicate floating previews');
- assert.match(html,/if\(i===0\)\{endWaitHold\(\);stopClock\(\);inspectedColor=-1\}/);
- assert.match(online,/if\(newRound\|\|[^\n]+\{inspectedColor=-1;endWaitHold\(\)\}/);
+ assert.match(html,/if\(i===0\)\{endWaitHold\(\);stopClock\(\);inspectedColor=inspectIndex=-1\}/);
+ assert.match(online,/if\(newRound\|\|[^\n]+\{inspectedColor=inspectIndex=-1;endWaitHold\(\)\}/);
  assert.match(online,/send\('discard',\{index,reach:!!reach\}\)\)endWaitHold\(\)/);
 });
 

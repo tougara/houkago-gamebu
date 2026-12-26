@@ -66,7 +66,7 @@ function syncClock(){
  const key=clockKey(g);const tick=()=>{if(!S||!g?.myClock||!connected()){stopLocalClock();return}let c=clockParts();clockText=c.base+'秒';showBoardClock();clockCue(key,c)};tick();clockInterval=setInterval(tick,100);
 }
 function setup(){
- if(!g||g.phase!=='setup')return;hideRoundBanner();S=null;inspectedColor=-1;const host=isHost();
+ if(!g||g.phase!=='setup')return;hideRoundBanner();S=null;inspectedColor=inspectIndex=-1;const host=isHost();
 
  if(avatarPicker!==null){
   const target=g.players.find(p=>p.id===avatarPicker);
@@ -117,7 +117,7 @@ function showOpening(v,liveOpening){
  if(v.serial===1){lastPlayedDiscard=null;autoSent=''}
  S.phase='dealing';S.doraPending=liveOpening&&elapsed<plan.dealAt;
  if(!S.doraPending){const badge=$('dora-hud');if(badge){badge.dataset.dora='';badge.classList.remove('dora-lock')}}S.dealStep=Math.min(9,Math.max(0,Math.floor((elapsed-plan.dealAt)/dealInterval)+1));
- selected=-1;inspectedColor=-1;declare=false;reachSkipped=false;tsumoSkipped=false;pending=null;handOptions=[];render();
+ selected=-1;inspectedColor=inspectIndex=-1;declare=false;reachSkipped=false;tsumoSkipped=false;pending=null;handOptions=[];render();
  if(elapsed<plan.dealAt)showRoundBanner(plan.dealAt,elapsed);
  // Late or reconnecting clients resume the server timeline, never replay a
  // past start voice or delay the authoritative clock.
@@ -126,7 +126,7 @@ function showOpening(v,liveOpening){
  else sortOpeningHands({readyDelay:Math.max(0,plan.readyAt-elapsed),audible:liveOpening&&elapsed<plan.readyAt,animate:liveOpening&&elapsed<plan.readyAt,readyRemaining:Math.max(0,plan.duration-Math.max(elapsed,plan.readyAt))});
 }
 function presentResult(v,audible=true){
- epoch++;stopLocalClock();clearRonBeam();resetWinHands();$('table').classList.remove('winhold');closePop();selected=-1;inspectedColor=-1;declare=false;pending=null;handOptions=[];render();
+ epoch++;stopLocalClock();clearRonBeam();resetWinHands();$('table').classList.remove('winhold');closePop();selected=-1;inspectedColor=inspectIndex=-1;declare=false;pending=null;handOptions=[];render();
  roundResult.detailRevealKey='online:'+v.serial+':'+v.stamp+':'+v.phaseStart;roundResult.detailRevealLive=audible;
  let {wins,from,word}=roundResult;
  const elapsed=Math.max(0,v.serverNow-v.phaseStart),cut=wins.some(w=>w.r.score===600)?3100:2500;
@@ -174,7 +174,8 @@ function receive(nextRoom){
  if(replay){lastPlayedDiscard=null;autoSent=''}
  // The inspection is local UI state. Keep it on other players' updates, but clear it
  // when our own discard is acknowledged (including a timeout) or a new round starts.
- if(newRound||mapped.s.players[0].d.length>(S?.players[0].d.length??0)){inspectedColor=-1;endWaitHold()}
+ if(S?.players[0]?.h.join(",")!==mapped.s.players[0].h.join(","))inspectIndex=-1;
+ if(newRound||mapped.s.players[0].d.length>(S?.players[0].d.length??0)){inspectedColor=inspectIndex=-1;endWaitHold()}
  mapped.s.roundMoves=Number.isInteger(g.roundMoves)?g.roundMoves:(g.phase==='result'||g.phase==='end')?(!newRound?S?.roundMoves:undefined):g.moves; S=mapped.s;roundResult=mapped.result;stamp=g.stamp;phase=g.phase;serial=g.serial;
  if(g.phase==='opening'){showOpening(g,!restoring);return}
  if(g.phase==='result'){

@@ -10,7 +10,7 @@ const run=(source,context)=>vm.runInNewContext(source,context);
 const plain=x=>JSON.parse(JSON.stringify(x));
 
 test('first tile selection is local, second tap still discards, and riichi still discards immediately',()=>{
- const c={S:{players:[{reach:false,hand:[0,1,2,3,4,5,6,7]}]},selected:-1,inspectedTile:-1,canInspectPlus:()=>true,validTile:t=>Number.isInteger(t),highlightDiscards:()=>c.events.push('highlight'),canDiscard:i=>i>=0&&i<8,tryDiscard:i=>c.events.push(['discard',i]),audio:{play:x=>c.events.push(x)},paintSelection:()=>c.events.push('selection'),paintCandidates:()=>c.events.push('candidates'),paintWait:()=>c.events.push('wait'),render:()=>assert.fail('selection redrew the table'),events:[]};
+ const c={S:{players:[{reach:false,hand:[0,1,2,3,4,5,6,7]}]},selected:-1,inspectedTile:-1,inspectIndex:-1,canInspectPlus:()=>true,validTile:t=>Number.isInteger(t),highlightDiscards:()=>c.events.push('highlight'),canDiscard:i=>i>=0&&i<8,tryDiscard:i=>c.events.push(['discard',i]),audio:{play:x=>c.events.push(x)},paintSelection:()=>c.events.push('selection'),paintCandidates:()=>c.events.push('candidates'),paintWait:()=>c.events.push('wait'),render:()=>assert.fail('selection redrew the table'),events:[]};
  run(cut('function choose(i){','function paintSelection()')+';choose(2)',c);
  assert.equal(c.selected,2);assert.deepEqual(c.events,['select','selection','candidates','wait']);
  run(cut('function choose(i){','function paintSelection()')+';choose(2)',c);
@@ -72,9 +72,9 @@ test('tenpai options remain available after Pon and default discard preserves te
  }
 });
 test('a tile can be inspected during another turn without selecting or discarding it',()=>{
- const c={S:{players:[{reach:false,hand:[7,8]}]},selected:-1,inspectedTile:-1,canInspectPlus:()=>true,validTile:t=>Number.isInteger(t),canDiscard:()=>false,tryDiscard:()=>assert.fail('discarded'),audio:{play(){}},highlightDiscards:()=>c.highlighted=true,paintSelection:()=>assert.fail('selected')};
+ const c={S:{players:[{reach:false,hand:[7,8]}]},selected:-1,inspectedTile:-1,inspectIndex:-1,canInspectPlus:()=>true,validTile:t=>Number.isInteger(t),canDiscard:()=>false,tryDiscard:()=>assert.fail('discarded'),audio:{play(){}},highlightDiscards:()=>c.highlighted=true,paintSelection:()=>assert.fail('selected')};
  run(cut('function choose(i){','function paintSelection()')+';choose(1)',c);
- assert.equal(c.selected,-1);assert.equal(c.inspectedTile,8);assert.equal(c.highlighted,true);
+ assert.equal(c.selected,-1);assert.equal(c.inspectIndex,1);assert.equal(c.inspectedTile,8);assert.equal(c.highlighted,true);
 });
 test('fixed open-set footprint and automatic per-discard wait preview are present',()=>{
  assert.match(html,/#handrow\.reserve-draw-slot::after\{order:1\}/);
