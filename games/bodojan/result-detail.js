@@ -29,6 +29,35 @@
  // All content exists before the animation. Only visibility and paint change,
  // so native scrolling, the result's reserved height and the proceed button
  // don't move. Multiple winners advance a row wave together, with one cue.
+ // Measure the real scrollport before the first animation frame. Try roomier
+ // layout first; only use denser styles when the rendered card cannot fit.
+ function fit(container){
+  const details=container?.querySelector?.('.result-details');
+  if(!details||!details.dataset||details.clientHeight<=0)return;
+  let note=container.querySelector('.rd-scroll-note');
+  if(note)note.hidden=true;
+  const oldScroll=details.scrollTop;
+  delete details.dataset.rdFit;
+  const overflow=()=>details.scrollHeight>details.clientHeight+1||details.scrollWidth>details.clientWidth+1;
+  if(overflow())details.dataset.rdFit='compact';
+  if(overflow())details.dataset.rdFit='tight';
+  const needsScroll=overflow();
+  if(needsScroll){
+   if(!note){
+    note=root.document.createElement('p');note.className='rd-scroll-note';note.textContent='上下にスクロールして内訳を確認';
+    details.after(note);
+   }
+   note.hidden=false;
+  }
+  details.scrollTop=oldScroll;
+ }
+ let resizeFrame=0;
+ function fitOnResize(){
+  if(resizeFrame||!root.requestAnimationFrame)return;
+  resizeFrame=root.requestAnimationFrame(()=>{resizeFrame=root.requestAnimationFrame(()=>{resizeFrame=0;const p=root.document?.querySelector?.('#panel[data-view="result"]');if(p&&p.getClientRects().length)fit(p)})});
+ }
+ root.addEventListener?.('resize',fitOnResize);
+ root.visualViewport?.addEventListener('resize',fitOnResize);
  const reveals=new WeakMap(),ROW_DELAY=420,FIRST_DELAY=100,FINAL_PAUSE=180,FINAL_CUE_TAIL=1100;
  const nodesOf=panel=>Array.from(panel.querySelectorAll?.('.rd-breakdown dl>div,.rd-secondary,.rd-subtotal,.rd-amount')||[]);
  const show=(nodes,animated=false,final=false)=>nodes.forEach(el=>{
@@ -59,6 +88,7 @@
   cancel(container);
   const nodes=nodesOf(container);
   if(!nodes.length)return false;
+  fit(container);
   // Resuming/replacing a result that already appeared never restarts a sound
   // or hides its values, even when the room recreates the result DOM.
   if(previous&&previous.key===key){show(nodes);return false}
@@ -88,6 +118,8 @@
    show(stage.nodes,true,stage.final);
    state.played=true;play(stage.cue);
    if(stage.final){
+    const details=container.querySelector?.('.result-details');
+    if(details&&!details.classList.contains('rd-multi')&&details.scrollTop===0&&details.scrollHeight>details.clientHeight+1)details.scrollTop=details.scrollHeight-details.clientHeight;
     // Preserve the final visual immediately but allow a proceed/exit gesture
     // during the cue tail to cancel the currently playing result-only sound.
     state.timer=root.setTimeout(()=>finish(state),FINAL_CUE_TAIL);

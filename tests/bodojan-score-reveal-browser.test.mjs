@@ -85,3 +85,38 @@ test('SE off suppresses result cues but preserves the staged score text',async()
  try{await page.goto(base+'?layoutTest=home&edition=classic');await unlock(page);await page.evaluate(()=>{sound=false;showLayoutPreview('double-ron',4)});assert((await page.evaluate(measure)).cards.some(c=>!c.total));await page.waitForFunction(()=>!document.querySelector('.rd-amount.rd-pending'));assert.deepEqual(await page.evaluate(()=>window.revealCues),[])}
  finally{await context.close()}
 });
+
+test('six-row score with deposit and ura-dora fits typical phone sizes without clipping the gain or hand',async()=>{
+ for(const edition of ['plus','classic','blacklist']){
+  const plus=edition==='plus',context=await browser.newContext({viewport:{width:780,height:330},reducedMotion:'reduce'}),page=await context.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  try{
+   await page.goto(base+(plus?'plus/play.html':'?layoutTest=home&edition='+edition));
+   if(plus){await page.waitForFunction(()=>typeof S!=='undefined'&&!!S);await page.evaluate(()=>{serial++;clearTimeout(restartTimer);stopClock();closeDialog()})}
+   for(const [width,height] of [[780,330],[393,665],[390,600],[320,450],[640,245],[844,390],[768,1024],[1366,768]]){
+    await page.setViewportSize({width,height});
+    await page.evaluate(({plus})=>{
+     const rows=plus?[['基本の和了',1000,'キホンノホーラ'],['リーチ',1000],['一発',500,'イッパツ'],['二色同順',1000,'ニショクドウジュン'],['親倍率 ×1.5',1750],['100点単位の端数調整',50]]:[['ボドゲ会',3500],['ドラ×2',600],['積み棒（1本）',300]];
+     const card=BodojanResultDetail.panel({avatar:avatar(plus?15:0,'heroavatar'),name:'あなた',character:plus?'きほ':'雄大',dealer:true,groups:plus?[[0,1,2],[7,8,9],[4,4]]:[[0,0,0],[1,1,1],[2,2,2]],winningTile:0,dora:1,uraDora:plus?11:null,drawLabel:'ロン',rows,amount:5300,pot:1000,format:formatPoints,tile,high:true});
+     const html='<h2>ロン！</h2><div class="ron-source">CPU 1 の捨て牌（みおりん 一） → あなた</div><div class="result-details">'+card+'</div><p class="round-result-note">親の和了・連荘 ／ 供託 1,000点 → あなた</p><button class="gold">得点移動へ</button>';
+     if(plus)openDialog(html,'result');else pop(html,'result');
+     BodojanResultDetail.reveal($('panel'),{key:Math.random(),animate:false});
+    },{plus});
+    const result=await page.evaluate(()=>{
+     const p=$('panel'),d=p.querySelector('.result-details'),r=d.getBoundingClientRect(),rt=p.querySelector('.rd-amount').getBoundingClientRect(),b=p.querySelector(':scope>button').getBoundingClientRect();
+     return {fit:d.dataset.rdFit,overflow:d.scrollHeight-d.clientHeight,xOverflow:d.scrollWidth-d.clientWidth,amount:rt.bottom,limit:r.top+d.clientHeight,cta:b.bottom,viewport:innerHeight,tiles:p.querySelectorAll('.rd-hand .rd-tile').length,score:p.querySelector('.rd-amount strong').textContent};
+    });
+    assert(result.overflow<=1&&result.xOverflow<=1&&result.amount<=result.limit+1&&result.cta<=result.viewport+1,JSON.stringify({edition,width,height,result}));
+    assert.equal(result.tiles,plus?8:9);assert.match(result.score,/6,300/);
+   }
+   // The same open result must also adapt when the device rotates or
+   // its browser controls change the available height.
+   for(const [width,height] of [[780,330],[390,600],[844,390]]){
+    await page.setViewportSize({width,height});
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r)))));
+    await page.waitForFunction(()=>{const d=$('panel').querySelector('.result-details'),a=d.querySelector('.rd-amount');return d.scrollHeight<=d.clientHeight+1&&a.getBoundingClientRect().bottom<=d.getBoundingClientRect().top+d.clientHeight+1});
+   }
+   assert.deepEqual(errors,[]);
+  }finally{await context.close()}
+ }
+});

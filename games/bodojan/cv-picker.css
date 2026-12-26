@@ -1,0 +1,43 @@
+/* Shared compact trigger and image-led selector. Keep all existing setup grids. */
+select.bodo-cv-native{display:none!important}
+.cv-picker .bodo-cv-open,.plus-audio-cv .bodo-cv-open,#home-cv .plus-audio-cv button.bodo-cv-open{
+ min-width:0;width:100%;height:100%;min-height:30px;display:flex;justify-content:flex-start;align-items:center;gap:4px;padding:2px 5px;line-height:1.15;text-align:left;grid-row:auto;grid-column:auto;
+}
+#home-cv .plus-audio-cv button.bodo-cv-open{grid-column:1;grid-row:2}
+@media(orientation:landscape) and (max-height:420px){
+ #home-cv .plus-audio-cv button.bodo-cv-open{grid-column:auto;grid-row:auto;min-height:26px}
+}
+.bodo-cv-open .bodo-cv-face{display:block;flex:none;width:clamp(23px,5vw,34px);height:clamp(23px,7vh,34px);object-fit:contain;object-position:center;background:#ffffff20;border-radius:4px}
+.bodo-cv-open .bodo-cv-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(11px,2.7vw,14px);font-weight:750}
+.bodo-cv-open::after{content:"▾";flex:none;margin-left:auto;font-size:10px}
+dialog.bodo-cv-dialog{position:fixed;margin:auto;inset:0;box-sizing:border-box;width:min(92vw,640px);max-width:none;max-height:calc(100dvh - 16px);padding:clamp(8px,2vw,16px);border:1px solid #d6b77d;border-radius:14px;background:linear-gradient(155deg,#244945,#162f39);color:#fff4dd;box-shadow:0 14px 50px #0009;overflow:auto;overscroll-behavior:contain;font-family:system-ui,sans-serif}
+dialog.bodo-cv-dialog::backdrop{background:#07151bbd}
+.bodo-cv-dialog .bodo-cv-head,.bodo-cv-dialog .bodo-cv-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bodo-cv-dialog .bodo-cv-head h2{font-size:clamp(17px,4.6vw,23px);margin:0;text-align:left;color:#fff4dd}
+.bodo-cv-dialog .bodo-cv-head button,.bodo-cv-dialog .bodo-cv-foot button{margin:0;min-height:40px;white-space:nowrap;padding:6px 12px;background:#26524b;color:#fff4dd;border:1px solid #d6b77d;border-radius:8px;font-size:14px}
+.bodo-cv-dialog .bodo-cv-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.bodo-cv-dialog .bodo-cv-option{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:4px;width:100%;min-width:0;min-height:75px;margin:0;padding:5px 4px 7px;border:2px solid #8aacad;background:#30535c;color:#fff4dd;border-radius:10px;line-height:1.2;cursor:pointer}
+.bodo-cv-dialog .bodo-cv-option[aria-pressed="true"]{border-color:#ffe097;background:#48685e;box-shadow:0 0 0 1px #ffe097}
+.bodo-cv-dialog .bodo-cv-option .bodo-cv-face{width:100%;height:clamp(66px,21vw,116px);object-fit:contain;background:radial-gradient(#e4f1e52b,transparent 69%);display:block}
+.bodo-cv-dialog .bodo-cv-name{font-size:clamp(13px,3vw,16px);font-weight:750;white-space:nowrap}
+.bodo-cv-dialog .bodo-cv-check{position:absolute;top:3px;right:3px;padding:2px 4px;border-radius:5px;background:#ffe097;color:#20383a;font-size:10px;font-weight:bold}
+.bodo-cv-dialog .bodo-cv-foot small{font-size:12px;color:#d9e8e3}
+.bodo-cv-dialog button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.bodo-cv-dialog button:disabled{opacity:.5;cursor:not-allowed}
+@media (orientation:landscape){
+ .bodo-cv-dialog .bodo-cv-options{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .bodo-cv-dialog .bodo-cv-option .bodo-cv-face{height:clamp(45px,26dvh,116px)}
+}
+@media (orientation:landscape) and (max-height:310px){
+ .bodo-cv-dialog .bodo-cv-options{gap:5px;margin:6px 0}
+ .bodo-cv-dialog .bodo-cv-head button,.bodo-cv-dialog .bodo-cv-foot button{min-height:32px;padding:3px 8px}
+ .bodo-cv-dialog .bodo-cv-option{min-height:60px;padding:3px 2px}
+ .bodo-cv-dialog .bodo-cv-option .bodo-cv-face{height:clamp(38px,24dvh,72px)}
+ .bodo-cv-dialog .bodo-cv-foot small{font-size:11px}
+}
+@media(max-width:430px){
+ .cv-picker .bodo-cv-open,.plus-audio-cv .bodo-cv-open,#home-cv .plus-audio-cv button.bodo-cv-open{gap:2px;padding-inline:3px}
+ .bodo-cv-open .bodo-cv-face{width:20px;height:25px}
+ .bodo-cv-open .bodo-cv-name{font-size:11px}
+ .bodo-cv-open::after{display:none}
+}
