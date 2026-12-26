@@ -43,3 +43,13 @@
  #game>header>div:last-child>button{min-height:28px;min-width:45px;padding:3px 6px;font-size:12px}
  #game>header>div:last-child>button:first-child{min-width:54px}
 }
+
+/* Shared, quiet river placement guides: the empty felt should not compete
+   with played tiles. The next cell remains slightly easier to locate. */
+#plane .river-guide::after{
+ content:'';position:absolute;inset:1px;
+ border:1px dashed rgba(230,244,227,.10);border-radius:2px
+}
+#plane .river-guide.next-guide::after{
+ border-color:rgba(233,214,166,.26);background:rgba(232,215,172,.025)
+}

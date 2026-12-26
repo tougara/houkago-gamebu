@@ -210,7 +210,7 @@ test('Plus three-row discard guides show every planned slot and highlight the ne
       return {rows:[...document.querySelectorAll('#plane .river')].map(el=>el.children.length),tiles:own.querySelectorAll('.tile').length,guides:own.querySelectorAll('.river-guide').length,next:cells.indexOf(guide),nextStyle:css.borderColor,normalStyle:normal.borderColor,style:css.borderTopStyle,rt:parseFloat($('plane').style.getPropertyValue('--rt')),first:[first.x,first.y,first.width,first.height]};
      },count);
      assert.deepEqual(m.rows,[3,3,3,3]);assert.equal(m.tiles,count);assert.equal(m.guides,24-count);assert.equal(m.next,count);
-     assert.equal(m.style,'dashed');assert.equal(m.normalStyle,'rgba(230, 244, 227, 0.3)');assert.equal(m.nextStyle,'rgba(255, 231, 173, 0.65)');
+     assert.equal(m.style,'dashed');assert.equal(m.normalStyle,'rgba(230, 244, 227, 0.1)');assert.equal(m.nextStyle,'rgba(233, 214, 166, 0.26)');
      if(initial){closeTo(m.rt,initial.rt,.001);m.first.forEach((v,i)=>closeTo(v,initial.first[i],.1))}else initial=m;
     }
    }
@@ -232,6 +232,14 @@ test('larger game menu buttons fit beside all table information in all editions,
    if(online){await page.waitForFunction(()=>!!window.testSocket?.onmessage);await page.evaluate(m=>window.testSocket.onmessage({data:JSON.stringify(m)}),fixture(plus,4))}
    await page.waitForFunction(()=>typeof S!=='undefined'&&!!S);
    if(!online&&plus)await page.evaluate(()=>{serial++;clearTimeout(restartTimer);stopClock();closeDialog();S.n=4;const p=S.players[0];S.players=Array.from({length:4},(_,i)=>({...p,name:'P'+i,hand:[0,1,2,7,8,9,21],melds:[],river:[],drawn:null}));S.turn=0;S.phase='turn';S.deck=[0];document.body.classList.remove('plus-booting');render()});
+   // Empty river and next-cell guides must share the quieter colors, regardless
+   // of series or mode. The CSS does not change tile geometry or pointer behavior.
+   const guides=await page.evaluate(()=>{
+    const plain=document.querySelector('#plane .river-guide:not(.next-guide)'),next=document.querySelector('#plane .river-guide.next-guide');
+    if(!plain||!next)throw Error('river placement guide missing');
+    return [getComputedStyle(plain,'::after').borderColor,getComputedStyle(next,'::after').borderColor,getComputedStyle(plain,'::after').borderTopStyle,getComputedStyle(plain).pointerEvents];
+   });
+   assert.deepEqual(guides,['rgba(230, 244, 227, 0.1)','rgba(233, 214, 166, 0.26)','dashed','none']);
    for(const [width,height] of [[320,450],[393,665],[390,540],[640,245],[560,270],[780,330],[844,390],[768,1024],[1366,768]]){
     await page.setViewportSize({width,height});
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r)))));
