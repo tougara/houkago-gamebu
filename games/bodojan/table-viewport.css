@@ -10,3 +10,36 @@
     margin-top: max(0px, calc((var(--viewport-height, 100vh) - var(--portrait-play-height)) / 2));
   }
 }
+
+/* The action pair owns a fixed, non-shrinking right-side slot. The
+   existing projected-seat fitter measures this actual menu rectangle
+   before placing the upper opponent/river. No overlay or enlarged hitbox
+   may extend beyond the visible button or cover an adjacent control. */
+#game>header>div:last-child{
+ display:flex;flex:0 0 auto;align-items:center;justify-content:flex-end;
+ gap:4px;min-width:0;pointer-events:auto
+}
+#game>header>div:last-child>button{
+ display:grid;place-items:center;flex:none;min-height:clamp(34px,5.5vmin,46px);
+ min-width:clamp(52px,8vmin,76px);padding:5px clamp(8px,1.3vmin,14px);
+ font-size:clamp(13px,3.6vmin,19px);font-weight:700;line-height:1.15;
+ white-space:nowrap;text-align:center;touch-action:manipulation
+}
+#game>header>div:last-child>button:first-child{min-width:clamp(62px,10.5vmin,94px)}
+@media(orientation:portrait){
+ #game>header>div:last-child>button{min-height:40px;font-size:clamp(12px,3.6vw,19px)}
+}
+@media(orientation:portrait) and (max-width:360px){
+ #game>header>div:last-child{gap:3px}
+ #game>header>div:last-child>button{min-height:36px;min-width:49px;padding:4px 7px;font-size:12px}
+ #game>header>div:last-child>button:first-child{min-width:58px}
+}
+@media(orientation:landscape) and (max-height:420px){
+ #game>header>div:last-child>button{min-height:34px;min-width:52px;padding:4px 8px;font-size:clamp(12px,3.9dvh,16px)}
+ #game>header>div:last-child>button:first-child{min-width:62px}
+}
+@media(orientation:landscape) and (max-height:270px){
+ #game>header>div:last-child{gap:3px}
+ #game>header>div:last-child>button{min-height:28px;min-width:45px;padding:3px 6px;font-size:12px}
+ #game>header>div:last-child>button:first-child{min-width:54px}
+}

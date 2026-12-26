@@ -210,8 +210,42 @@ test('Plus three-row discard guides show every planned slot and highlight the ne
       return {rows:[...document.querySelectorAll('#plane .river')].map(el=>el.children.length),tiles:own.querySelectorAll('.tile').length,guides:own.querySelectorAll('.river-guide').length,next:cells.indexOf(guide),nextStyle:css.borderColor,normalStyle:normal.borderColor,style:css.borderTopStyle,rt:parseFloat($('plane').style.getPropertyValue('--rt')),first:[first.x,first.y,first.width,first.height]};
      },count);
      assert.deepEqual(m.rows,[3,3,3,3]);assert.equal(m.tiles,count);assert.equal(m.guides,24-count);assert.equal(m.next,count);
-     assert.equal(m.style,'dashed');assert.equal(m.normalStyle,'rgba(230, 244, 227, 0.49)');assert.equal(m.nextStyle,'rgba(255, 231, 173, 0.92)');
+     assert.equal(m.style,'dashed');assert.equal(m.normalStyle,'rgba(230, 244, 227, 0.3)');assert.equal(m.nextStyle,'rgba(255, 231, 173, 0.65)');
      if(initial){closeTo(m.rt,initial.rt,.001);m.first.forEach((v,i)=>closeTo(v,initial.first[i],.1))}else initial=m;
+    }
+   }
+   assert.deepEqual(errors,[]);
+  }finally{await context.close()}
+ }
+});
+
+test('larger game menu buttons fit beside all table information in all editions, CPU and online',async()=>{
+ for(const edition of ['classic','blacklist','plus'])for(const online of [false,true]){
+  const plus=edition==='plus',context=await browser.newContext({viewport:{width:780,height:330}}),page=await context.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  try{
+   await context.addInitScript(({classic,online})=>{
+    if(classic)sessionStorage.setItem('bodojan.displayEdition','classic');
+    if(online){sessionStorage.setItem('houkago-online-session-v1',JSON.stringify({code:'ABCD2345',id:'p0',token:'a'.repeat(64)}));class FakeSocket{static OPEN=1;constructor(){this.readyState=1;window.testSocket=this;setTimeout(()=>this.onopen?.(),0)}send(){}close(){}}window.WebSocket=FakeSocket;}
+   },{classic:edition==='classic',online});
+   await page.goto(base+(plus?'plus/play.html':'')+(online?'?online=1&room=ABCD2345':plus?'':'?layoutTest=dense&edition='+edition));
+   if(online){await page.waitForFunction(()=>!!window.testSocket?.onmessage);await page.evaluate(m=>window.testSocket.onmessage({data:JSON.stringify(m)}),fixture(plus,4))}
+   await page.waitForFunction(()=>typeof S!=='undefined'&&!!S);
+   if(!online&&plus)await page.evaluate(()=>{serial++;clearTimeout(restartTimer);stopClock();closeDialog();S.n=4;const p=S.players[0];S.players=Array.from({length:4},(_,i)=>({...p,name:'P'+i,hand:[0,1,2,7,8,9,21],melds:[],river:[],drawn:null}));S.turn=0;S.phase='turn';S.deck=[0];document.body.classList.remove('plus-booting');render()});
+   for(const [width,height] of [[320,450],[393,665],[390,540],[640,245],[560,270],[780,330],[844,390],[768,1024],[1366,768]]){
+    await page.setViewportSize({width,height});
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r)))));
+    const result=await page.evaluate(()=>{
+     const menu=document.querySelector('#game>header>div:last-child'),buttons=[...menu.querySelectorAll('button')];
+     const visible=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).display!=='none'};
+     const obs=[...document.querySelectorAll('#top .info,#left .info,#right .info,#game>header .header-brand>b,#round,#dora-hud,.online-status,.plus-online-status,#center,#plane .river .river-face,#plane .handbacks i>span')].filter(visible);
+     const overlap=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;
+     return {title:document.querySelector('[data-game-title]').textContent,buttons:buttons.map(b=>{const r=b.getBoundingClientRect();return {label:b.textContent,x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom,active:b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),collision:obs.filter(o=>overlap(r,o.getBoundingClientRect())).map(o=>o.id||o.className)}}),scroll:document.documentElement.scrollWidth-innerWidth};
+    });
+    assert.equal(result.buttons.length,2);assert.equal(result.scroll,0);
+    for(const b of result.buttons){
+     const min=width<height?(width<=360?36:40):height<=270?28:34;
+     assert(b.h>=min-.5&&b.w>=44&&b.x>=0&&b.y>=0&&b.right<=width+.5&&b.bottom<=height+.5&&b.active&&b.collision.length===0,JSON.stringify({edition,online,width,height,b,result}));
     }
    }
    assert.deepEqual(errors,[]);
