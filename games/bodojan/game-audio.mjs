@@ -7,7 +7,7 @@ const JURI_VOICES=globalThis.BodojanJuriVoiceIds;
 export const VOICE_IDS=Object.freeze(['start','reach','ron','tsumo','title-blacklist','title-classic','first-place','first-place-high']);
 export const PLUS_VOICE_IDS=Object.freeze(['pon','title-plus']);
 // Register a CV only after its supplied recording is installed here.
-export const DORA_DISCARD_CVS=Object.freeze(['yudai','kiho','ichika']);
+export const DORA_DISCARD_CVS=Object.freeze(['yudai','kiho','ichika','momo']);
 const EXTRA_GAME_VOICE_IDS=Object.freeze(['dora-discard']);
 const PLUS_PREVIEW_ONLY=Object.freeze(['kan','chi','kan2']);
 // Fetch small, locally hosted recordings ahead of the first gesture. Decode
