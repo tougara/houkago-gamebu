@@ -277,3 +277,37 @@ test('Momo extra recordings are shared across editions, and the two Kan takes ar
  assert.match(plus,/\['ichika','yudai','kiho','momo','juri'\]\.includes\(prefs.cv\)/);
  assert.match(plus,/function titleVoice\(\).*\['ichika','yudai','kiho','momo'\]/);
 });
+
+test('a temporary voice network failure retries on the next eligible playback without flooding or repeating fetch/decode',async()=>{
+ let attempts=0,decodes=0;
+ const bank=new VoiceBank(async()=>{attempts++;if(attempts===1)throw new TypeError('offline');return {ok:true,arrayBuffer:async()=>new ArrayBuffer(12)}},'ichika',true);
+ const context={decodeAudioData:async()=>{decodes++;return {duration:1}}};
+ assert.equal(await bank.load('start',context),null);
+ assert.equal(await bank.load('start',context),null);
+ assert.equal(attempts,1);assert.equal(bank.canAttempt('start'),false);
+ bank.retryAt.set('start',0);assert.equal(bank.canAttempt('start'),true);
+ const a=bank.load('start',context),b=bank.load('start',context);
+ assert.equal(a,b);assert.deepEqual(await a,{duration:1});assert.equal(await b,await a);
+ assert.equal(attempts,2);assert.equal(decodes,1);assert.equal(bank.failed.has('start'),false);
+});
+
+test('missing voices stay cached, explicit preview can retry them, and Kan skips a briefly unavailable take',async()=>{
+ let missing=true,attempts=0;
+ const bank=new VoiceBank(async url=>{attempts++;return missing?{ok:false,status:404}:{ok:true,arrayBuffer:async()=>new ArrayBuffer(8)}},'momo',true,true);
+ const context={decodeAudioData:async()=>({duration:1})};
+ assert.equal(await bank.load('kan2',context),null);assert.equal(bank.canAttempt('kan2'),false);
+ assert.equal(bank.assetId('kan',()=>.9),'kan');assert.equal(await bank.load('kan2',context),null);assert.equal(attempts,1);
+ missing=false;bank.resetFailure('kan2');assert.deepEqual(await bank.load('kan2',context),{duration:1});assert.equal(bank.assetId('kan',()=>.9),'kan2');
+ bank.recordFailure('kan2',true);assert.equal(bank.assetId('kan',()=>.9),'kan');bank.retryAt.set('kan2',0);assert.equal(bank.assetId('kan',()=>.9),'kan2');
+});
+
+test('invalid audio decoding remains a cached failure but interrupted decoding may retry',async()=>{
+ let decodes=0;
+ const bank=new VoiceBank(async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(12)}),'ichika',true);
+ const context={decodeAudioData:async()=>{decodes++;const err=new Error('bad encoding');err.name='EncodingError';throw err}};
+ assert.equal(await bank.load('ron',context),null);assert.equal(await bank.load('ron',context),null);assert.equal(decodes,1);assert.equal(bank.canAttempt('ron'),false);
+ bank.resetFailure('ron');
+ const interrupted={decodeAudioData:async()=>{const err=new Error('interrupted');err.name='AbortError';throw err}};
+ assert.equal(await bank.load('ron',interrupted),null);assert.equal(bank.canAttempt('ron'),false);
+ bank.retryAt.set('ron',0);assert.deepEqual(await bank.load('ron',{decodeAudioData:async()=>({duration:1})}),{duration:1});
+});

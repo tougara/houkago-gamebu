@@ -107,3 +107,23 @@ test('online lobby: same choices, authoritative existing CV sync and accessible 
   }finally{await page.close()}
  }
 });
+
+test('Plus retries an offline lobby CV change once after reconnect and does not resend on duplicate snapshots',async()=>{
+ const page=await browser.newPage({viewport:{width:390,height:660}}),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ try{
+  const room=await setup(page,'plus',true);
+  // Server has acknowledged our initial CV selection.
+  room.room.bodojan.players.find(p=>p.id==='p0').cv='kiho';
+  await page.evaluate(m=>window.testSocket.onmessage({data:JSON.stringify(m)}),room);
+  await page.evaluate(()=>{window.oldSocket=window.testSocket;window.oldSocket.readyState=3;window.oldSocket.onclose({code:1006})});
+  await open(page);await page.locator('[data-cv-choice=yudai]').click();
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('bodojan.audio')).cv),'yudai');
+  await page.waitForFunction(()=>window.testSocket!==window.oldSocket&&!!window.testSocket.onmessage);
+  await page.evaluate(m=>window.testSocket.onmessage({data:JSON.stringify(m)}),room);
+  await page.waitForFunction(()=>window.sent.some(m=>m.action==='cv'&&m.cv==='yudai'));
+  await page.evaluate(m=>window.testSocket.onmessage({data:JSON.stringify(m)}),room);
+  assert.equal(await page.evaluate(()=>window.sent.filter(m=>m.action==='cv'&&m.cv==='yudai').length),1);
+  assert.deepEqual(errors,[]);
+ }finally{await page.close()}
+});

@@ -25,7 +25,7 @@ function nextSample(){
  const row=lines()[sample%lines().length],epoch=++sampleEpoch;
  // Retry a failed network/decode on the next explicit tap rather than skip.
  const bank=window.BodojanSE?.getCVBank?.(prefs.cv);
- for(const id of row[0]==='kan'?['kan','kan2']:[row[0]])if(bank?.failed?.has(id)){bank.failed.delete(id);bank.bytes?.delete(id);bank.decoded?.delete(id)}
+ for(const id of row[0]==='kan'?['kan','kan2']:[row[0]])if(bank?.failed?.has(id)){if(bank.resetFailure)bank.resetFailure(id);else{bank.failed.delete(id);bank.bytes?.delete(id);bank.decoded?.delete(id)}}
  sampleBusy=true;update();
  const done=ok=>{if(epoch!==sampleEpoch)return;clearSample();if(ok)sample=(sample+1)%lines().length;update()};
  // Wait for playback to finish, not simply for an accepted fetch/decode.

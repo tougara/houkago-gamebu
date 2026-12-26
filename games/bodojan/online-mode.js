@@ -81,18 +81,23 @@ window.bodoAvatar=i=>{const target=g?.players.find(p=>p.id===avatarPicker);if(!t
 window.bodoSettings=()=>{send('settings',{settings:{seats:+$('bodo-seats').value,length:+$('bodo-length').value,multi:$('bodo-multi').value==='1',limit:+$('bodo-limit').value,furiten:$('bodo-furiten').value==='1',cpuDifficulty:normalizeCpuDifficulty($('bodo-cpu-difficulty')?.value)}})};
 window.bodoSyncCV=()=>{if(g?.phase==='setup'){const value=window.bodojanAudioSettings?.()?.cv||'ichika';if(g.players.find(p=>p.id===session.id)?.cv!==value)send('cv',{cv:value},false)}};
 window.bodoBegin=()=>send('begin');
-// Keep a stable, distinct CPU CV locally even before a server deployment or after a reconnect.
+// Authoritative CPU assignments are shared by every connected client, including
+// a reconnect that missed the start of a rematch. Local fallback is only for
+// legacy/missing assignments; reserve the server's valid voices before it runs.
 let onlineCpuVoices=new Map(),onlineVoiceOwn=null;
 function resolveOnlineCpuVoices(v){
  if(onlineVoiceOwn!==cv){onlineCpuVoices.clear();onlineVoiceOwn=cv}
- const used=new Set([cv]);
- for(const p of v.players.filter(p=>p.cpu)){
+ const pool=CV_IDS.filter(id=>id!=='juri'),used=new Set([cv,...v.players.filter(p=>!p.cpu).map(p=>p.cv||'ichika')]);
+ const cpus=v.players.filter(p=>p.cpu),pending=[];
+ for(const id of onlineCpuVoices.keys())if(!cpus.some(p=>p.id===id))onlineCpuVoices.delete(id);
+ for(const p of cpus){
+  if(pool.includes(p.cv)&&!used.has(p.cv)){onlineCpuVoices.set(p.id,p.cv);used.add(p.cv)}
+  else pending.push(p);
+ }
+ for(const p of pending){
   let voice=onlineCpuVoices.get(p.id);
-  if(!CV_IDS.includes(voice)||used.has(voice)){
-   voice=CV_IDS.includes(p.cv)&&!used.has(p.cv)?p.cv:shuffle(CV_IDS.filter(id=>!used.has(id)))[0];
-   onlineCpuVoices.set(p.id,voice);
-  }
-  used.add(voice);
+  if(!pool.includes(voice)||used.has(voice))voice=shuffle(pool.filter(id=>!used.has(id)))[0]||shuffle(pool.filter(id=>id!==cv))[0]||'ichika';
+  onlineCpuVoices.set(p.id,voice);used.add(voice);
  }
 }
 function makeState(v){
