@@ -304,9 +304,9 @@
  .result-details[data-rd-fit]:not(.rd-multi) .rd-amount strong{justify-self:end}
 }
 #panel[data-view="result"]:has(>.result-details[data-rd-fit="tight"]){
- gap:2px;padding:4px
+ gap:2px;padding:3px
 }
-#panel[data-view="result"]:has(>.result-details[data-rd-fit="tight"])>button.gold{min-height:34px;margin:0;padding:3px 10px}
+#panel[data-view="result"]:has(>.result-details[data-rd-fit="tight"])>button.gold{min-height:36px;margin:0;padding:3px 10px}
 .result-details[data-rd-fit="tight"] .rd-card{gap:2px 5px;padding:4px}
 .result-details[data-rd-fit="tight"] .rd-caption{font-size:10px;margin-bottom:1px}
 .result-details[data-rd-fit="tight"] .rd-breakdown dl{gap:1px}

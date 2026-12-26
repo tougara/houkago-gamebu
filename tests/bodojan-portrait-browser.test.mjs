@@ -252,3 +252,37 @@ test('larger game menu buttons fit beside all table information in all editions,
   }finally{await context.close()}
  }
 });
+
+test('Plus portrait tablet keeps both revealed side hands within the table without moving rivers or normal rails',async()=>{
+ const context=await browser.newContext({viewport:{width:768,height:1024},reducedMotion:'reduce'}),page=await context.newPage(),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ try{
+  await page.goto(base+'plus/play.html');await page.waitForFunction(()=>typeof S!=='undefined'&&!!S);
+  for(const [width,height] of [[600,960],[768,1024],[800,1280]]){
+   await page.setViewportSize({width,height});
+   for(const [n,seat,side] of [[4,1,'left'],[4,3,'right'],[3,2,'right'],[2,1,'top']]){
+    const result=await page.evaluate(({n,seat,side})=>{
+     serial++;clearTimeout(restartTimer);stopClock();closeDialog();document.body.classList.remove('plus-booting');clearFlash();clearRonBeam();
+     picks=[0,1,3,2,4,5,6];avatarIds=[0,1,2,3];S=newState(Array(n).fill(25000),0,0);
+     Object.assign(S,{n,length:0,round:0,honba:1,dealer:0,dealerBonus:true,honbaBonus:true,limit:30,before:Array(n).fill(25000),phase:'turn',turn:0});
+     const pool=Array.from({length:100},(_,i)=>Math.floor(i/4)),take=t=>{const j=pool.indexOf(t);if(j<0)throw Error('copies');pool.splice(j,1);return t},p=S.players[seat];
+     p.hand=[14,15,16,21].map(take);p.melds=[[8,8,8].map(take)];p.meldSources=[{from:0,slot:0}];p.river=[];
+     for(let i=0;i<n;i++)if(i!==seat){S.players[i].hand=pool.splice(20,7);S.players[i].river=[]}
+     S.dora=take(24);S.uraDora=take(23);
+     for(let j=0;j<8;j++)for(let i=0;i<n;i++)S.players[i].river.push({t:pool.splice(Math.floor(pool.length/2),1)[0],reach:false});
+     const t=take(21);S.players[0].river.push({t,reach:false});S.last={from:0,t,item:S.players[0].river.at(-1)};S.deck=pool;
+     winHandsRevealed=false;$('table').classList.remove('revealing','winhold');render();resizeGame(true);stopClock();
+     const rect=e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom].map(x=>Math.round(x*100)/100)};
+     const geometry=()=>[rect($('plane')),...[...document.querySelectorAll('#plane .river .river-cell')].map(rect)];
+     const before=geometry();
+     S.phase='react';S.winFrom=0;resultData([seat],false);S.winWord='ロン！';winHandsRevealed=true;$('table').classList.add('revealing');render();resizeGame(true);stopClock();
+     const rail=$('backs-'+side),tiles=[...rail.querySelectorAll('.tile')].map(rect),table=rect($('table'));
+     return {before,after:geometry(),opened:rail.classList.contains('opened'),tiles:tiles.length,clip:tiles.length?Math.max(0,table[0]-Math.min(...tiles.map(t=>t[0])),Math.max(...tiles.map(t=>t[2]))-table[2]):null};
+    },{n,seat,side});
+    assert(result.opened&&result.tiles>0&&result.clip<=1,JSON.stringify({width,height,n,seat,clip:result.clip}));
+    assert.deepEqual(result.after,result.before);
+   }
+  }
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});

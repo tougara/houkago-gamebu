@@ -2,6 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+// The gacha/achievement UI was deliberately rolled back. Keep the old
+// specifications for a future reintroduction, and explicitly verify that
+// the currently shipped games do not reference the retired entry point.
+if(!fs.existsSync(new URL('../games/bodojan/achievements-ui.js',import.meta.url))){
+ test('retired achievements-ui.js is not loaded by the active titles',()=>{
+  for(const path of ['index.html','plus/index.html','plus/play.html']){
+   const html=fs.readFileSync(new URL('../games/bodojan/'+path,import.meta.url),'utf8');
+   assert.doesNotMatch(html,/src=["'][^"']*achievements-ui\.js/);
+  }
+ });
+ test.skip('legacy achievements-ui.js suite (feature intentionally paused)');
+}else{
 const uiSource=fs.readFileSync(new URL('../games/bodojan/achievements-ui.js',import.meta.url),'utf8');
 const selectionSource=fs.readFileSync(new URL('../games/bodojan/plus/selection.js',import.meta.url),'utf8');
 const fixture=(saved={},grantOK=true)=>{
@@ -62,3 +74,5 @@ test('full-screen pickup is the default with ticket, rate dialog and no paid pur
  assert.match(css,/\.achievement-sheet\.achievement-full\{width:100%;height:100%/);
  assert.match(css,/\.achievement-full \.achievement-rate-modal\[hidden\]\{display:none!important\}/);
 });
+
+}

@@ -1,10 +1,22 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,existsSync} from 'node:fs';
 import {webcrypto} from 'node:crypto';
 import vm from 'node:vm';
 import {createBodojan,bodojanAction,bodojanView,advanceBodojan} from '../worker/src/bodojan-engine.js';
 import {createBodojanPlus,bodojanPlusAction,bodojanPlusView,advanceBodojanPlus} from '../worker/src/bodojan-plus-engine.js';
+// The gacha/achievement UI was deliberately rolled back. Keep the old
+// specifications for a future reintroduction, and explicitly verify that
+// the currently shipped games do not reference the retired entry point.
+if(!existsSync(new URL('../games/bodojan/achievements.js',import.meta.url))){
+ test('retired achievements.js is not loaded by the active titles',()=>{
+  for(const path of ['index.html','plus/index.html','plus/play.html']){
+   const html=readFileSync(new URL('../games/bodojan/'+path,import.meta.url),'utf8');
+   assert.doesNotMatch(html,/src=["'][^"']*achievements\.js/);
+  }
+ });
+ test.skip('legacy achievements.js suite (feature intentionally paused)');
+}else{
 const src=readFileSync(new URL('../games/bodojan/achievements.js',import.meta.url),'utf8');
 function harness({locks=true,initial=null}={}){
  let value=initial,fail=false,tail=Promise.resolve();const storage={getItem(){return value},setItem(k,v){if(fail)throw Error('quota');value=v}};
@@ -61,3 +73,5 @@ test('standard design only: all 11 nonstandard theme rewards are draw-only; old 
  await a.grantLegacy(['theme:board:red','theme:tile:silver']);assert(!a.isUnlocked('theme:board:red'));assert(!a.isUnlocked('theme:tile:silver'));
  assert.equal(a.gachaInfo().pool.length,11);assert.equal(a.gachaInfo().tickets,6);
 });
+
+}
