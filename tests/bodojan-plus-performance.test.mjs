@@ -90,8 +90,8 @@ test('Plus CPU and online clock alerts share the same de-duplicated one-second w
  run(cut('function plusClockCue(','function syncClock()'),c);
  const cue=c.plusClockCue,runState={seen:new Set()};
  cue(runState,{base:6});cue(runState,{base:5});cue(runState,{base:5});cue(runState,{base:4});
- cue(runState,{extra:true,reserve:5});cue(runState,{extra:true,reserve:5});cue(runState,{expired:true});cue(runState,{expired:true});
- assert.deepEqual(calls,['clock','clock','clock','clock-end']);
+ cue(runState,{extra:true,reserve:5});cue(runState,{extra:true,reserve:5});cue(runState,{extra:true,reserve:4});cue(runState,{expired:true});cue(runState,{expired:true});
+ assert.deepEqual(calls,['clock','clock','clock-end']);
  const online=readFileSync(new URL('../games/bodojan/plus/online.js',import.meta.url),'utf8');
  assert.match(online,/onlineClockCue\(g,parts\)/);
  assert.match(online,/onlineClockCue\(prev,\{expired:true\}\)/);
@@ -101,7 +101,7 @@ test('Plus online opening gives one cue for each newly shown tile and sorting, w
  const online=readFileSync(new URL('../games/bodojan/plus/online.js',import.meta.url),'utf8');
  const src=online.slice(online.indexOf('function opening(v,live)'),online.indexOf('const localFinal='));
  for(const live of [true,false]){
-  let time=1000;const calls=[],c={g:{phase:'opening'},S:{phase:'dealing',dealStep:0},offset:0,Date:{now:()=>time},audio:{play:(...x)=>calls.push(x)},render(){},paintDora(){},revealDealIndex(){},patchText(){},showPlusRoundBanner(){},plusFlash:(...x)=>calls.push(x),$(){return {classList:{add(){}},style:{setProperty(){}}}},visibleWallCount(){return 10},openingTimer:null,setInterval(fn){c.tick=fn;return 1},clearInterval(){}};
+  let time=1000;const calls=[],c={g:{phase:'opening'},S:{phase:'dealing',dealStep:0},offset:0,Date:{now:()=>time},audio:{play:(...x)=>calls.push(x)},render(){},paintDora(){},startPlusDoraSlot(){},PLUS_DORA_SLOT_MS:800,revealDealIndex(){},patchText(){},showPlusRoundBanner(){},plusFlash:(...x)=>calls.push(x),$(){return {classList:{add(){}},style:{setProperty(){}}}},visibleWallCount(){return 10},openingTimer:null,setInterval(fn){c.tick=fn;return 1},clearInterval(){}};
   run(src,c);c.opening({phaseStart:1000},live);
   for(let j=0;j<8;j++){time=2150+j*110;c.tick();c.tick()}
   time=3130;c.tick();time=3580;c.tick();
@@ -215,4 +215,17 @@ test('own tile and dora digit scaling uses explicit compatible units, including 
   const i=html.indexOf(selector+'{');assert(i>=0,selector);const rule=html.slice(i,html.indexOf('}',i));
   assert.match(rule,/font-size:clamp\(/);assert.doesNotMatch(rule,/cqw|cqh/);
  }
+});
+
+test('Plus result header follows the completed plan for normal turns, repeats, single and early bust',()=>{
+ const c=vm.createContext({});vm.runInContext(cut('function plusRoundRemaining(','function acceptedWinners('),c);
+ for(const [state,want] of [
+  [{n:4,length:1,round:0,phase:'turn'},4],
+  [{n:4,length:1,round:0,phase:'result',plan:{moves:1,finished:true}},0],
+  [{n:4,length:1,round:1,phase:'result',plan:{moves:2,finished:false}},2],
+  [{n:4,length:1,round:1,phase:'result',plan:{moves:1,finished:false}},3],
+  [{n:4,length:1,round:3,phase:'result',plan:{moves:3,finished:false}},1],
+  [{n:4,length:1,round:3,phase:'result',plan:{moves:4,finished:true}},0],
+  [{n:4,length:0,round:0,phase:'result',plan:{moves:0,finished:true}},0],
+ ])assert.equal(c.plusRoundRemaining(state),want);
 });

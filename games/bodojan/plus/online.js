@@ -27,7 +27,7 @@ function message(s){notice=s||'';status.textContent=notice|| (connected()?'オ�
 function send(action,extra={},wait=true){if(!connected()||!g){message('再接続を待ってね');return false}if(wait&&busy)return false;try{socket.send(JSON.stringify({type:'bodojan-action',stamp:g.stamp,action,...extra}));if(wait)busy=true;return true}catch{message('通信に失敗したよ');return false}}
 function clearTimers(){clearInterval(clockTimer);clockTimer=null;clearInterval(openingTimer);openingTimer=null;clearTimeout(restartTimer);restartTimer=null;clockRun=null;showBoardClock();$('round-banner').classList.add('hide')}
 function stopSocket(){clearTimeout(retryTimer);retryTimer=null;if(socket){const old=socket;socket=null;old.onclose=null;try{old.close()}catch{}}}
-function goLobby(clear=false){BodojanResultDetail.cancel?.($('panel'));leaving=true;stopSocket();clearTimers();audio?.stop();if(clear)sessionStorage.removeItem(STORE);if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,clear);else location.replace(lobbyURL(clear?'':session.code))}
+function goLobby(clear=false){stopPlusDoraSlot();BodojanResultDetail.cancel?.($('panel'));leaving=true;stopSocket();clearTimers();audio?.stop();if(clear)sessionStorage.removeItem(STORE);if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,clear);else location.replace(lobbyURL(clear?'':session.code))}
 const PICK_LABELS=['1〜7','一〜七','①〜⑦','字牌 A','字牌 B','字牌 C','字牌 D'];
 let pickerState=null;
 const canEditAvatar=p=>!!p&&connected()&&(p.id===session.id||isHost()&&p.cpu);
@@ -53,7 +53,7 @@ function openTilePicker(slot=0){
  $('plus-picker-random').onclick=()=>{onlinePickMode='auto';hostDraft.picks=autoForSeats(hostDraft.seats,true);openTilePicker(0)};
 }
 function setup(){
- if(!g||g.phase!=='setup')return;S=null;clearTimers();const host=isHost(),me=g.players.find(p=>p.id===session.id),humans=g.players.filter(p=>!p.cpu).length,disabled=host&&connected()?'':'disabled';
+ if(!g||g.phase!=='setup')return;S=null;stopPlusDoraSlot();paintDora();clearTimers();const host=isHost(),me=g.players.find(p=>p.id===session.id),humans=g.players.filter(p=>!p.cpu).length,disabled=host&&connected()?'':'disabled';
  const opts=(options,val)=>options.map(([v,t])=>'<option value="'+v+'" '+(String(v)===String(val)?'selected':'')+'>'+esc(t)+'</option>').join('');
  const s=g.settings;
  // The host starts with their existing Plus selections, but must explicitly
@@ -121,9 +121,21 @@ function opening(v,live){
   const full=prev<0||phase!==prevPhase;
   const first=prev;prev=step;prevPhase=phase;S.phase=phase;S.dealStep=step;
   if(full)render();else if(step>first){if(first===0)paintDora();for(let j=first;j<step;j++)revealDealIndex(j);patchText($('wall'),visibleWallCount())}
+  if(step>0&&phase!=='ready'){
+   const slotElapsed=Math.max(0,elapsed-dealAt),freshDeal=live&&first<=0;
+   // A slow initial render can skip several deal frames. On a live opening,
+   // show the remainder that actually fits before ready; a reconnect never
+   // replays a missed cue or extends the authoritative timeline.
+   if(slotElapsed<PLUS_DORA_SLOT_MS||freshDeal)startPlusDoraSlot('online:'+v.serial+':'+v.phaseStart,freshDeal?Math.min(slotElapsed,Math.max(0,PLUS_DORA_SLOT_MS-Math.max(1,readyAt-elapsed))):slotElapsed,freshDeal);
+  }
   if(first<0&&elapsed<dealAt)showPlusRoundBanner(dealAt,elapsed);
   if(elapsed>=dealAt)$('round-banner').classList.add('hide');
-  if(phase==='ready'&&elapsed<duration){plusFlash('対局開始',null,live&&first>=0&&elapsed-readyAt<500);const f=$('flash');f.style.setProperty('--online-opening-duration',Math.max(0,duration-readyAt)+'ms');f.style.setProperty('--online-opening-offset',(-Math.max(0,elapsed-readyAt))+'ms');f.classList.add('onlineopeningfx')}
+  if(phase==='ready'&&(elapsed<duration||live)){
+   // A slow screen can reach the ready frame late. Never replay on a stale
+   // reconnect, and never hold the authoritative turn for the animation.
+   const span=Math.max(400,duration-readyAt),offsetMs=Math.min(Math.max(0,elapsed-readyAt),Math.max(0,span-400));
+   plusFlash('対局開始',null,live&&elapsed<duration+250);const f=$('flash');f.style.setProperty('--online-opening-duration',span+'ms');f.style.setProperty('--online-opening-offset',(-offsetMs)+'ms');f.classList.add('onlineopeningfx')
+  }
  };
  tick();openingTimer=setInterval(tick,100);
 }
@@ -149,6 +161,7 @@ function receive(nextRoom){
  clearTimers();serial++;const before=S;S=mapState(v);if(!S){goLobby();return}selected=-1;waitHold=null;if(!prev||prev.serial!==v.serial||before?.players[0]?.hand.join(",")!==S.players[0].hand.join(","))inspectIndex=-1;if(!prev||prev.serial!==v.serial||!S.players[0].hand.includes(inspectedTile)&&!S.players[0].melds.flat().includes(inspectedTile))inspectedTile=inspectIndex=-1;tsumoSkipped=false;reachSkipped=false;waitShown=false;
  const ownDecision=!!v.myOffer&&!prev?.myOffer||v.phase==='turn'&&S.turn===0&&(prev?.phase!=='turn'||prev?.turn!==v.turn);
  if(v.phase!=='result'){if(!dialogPaused||!BodojanDialogs.keepOnlineDialog($('panel').dataset.view,{sameRound:prev?.serial===v.serial,ownDecision,resync:wasResync})||v.phase==='opening')closeDialog();clearFlash();clearRonBeam();document.querySelectorAll('#plane .win-tile').forEach(el=>el.classList.remove('win-tile'));winHandsRevealed=false;$('table').classList.remove('revealing','winhold');resultKey=''}
+ if(v.phase!=='opening'&&(prev?.phase==='opening'||wasResync||prev?.serial!==v.serial))stopPlusDoraSlot();
  if(v.phase==='result'){if(wasResync)resultKey='';presentResult(v,!!prev&&!wasResync);resync=false;return}
  resync=false;syncViewportVars();
  if(v.phase==='opening'){
@@ -156,7 +169,7 @@ function receive(nextRoom){
  }else{$('round-banner').classList.add('hide');render();
  if(v.phase==='call'&&prev?.phase!=='call')plusFlash('ポン！',S.turn,!wasResync);
  else if(v.phase==='resolve'&&S.last&&prev?.stamp!==v.stamp){if(!wasResync&&prev?.serial===v.serial&&v.players[v.last.from].river.length===(prev.players[v.last.from]?.river.length??0)+1)playPlusDiscardCue(S.last.t,S.last.from,S.last.item?.reach);if(S.last.item?.reach)plusFlash('リーチ！',S.last.from,!wasResync)}
- else if(v.phase==='turn'&&prev?.phase==='draw')audio?.play('draw');}
+ else if(v.phase==='turn'&&prev?.phase==='draw'&&prev.serial===v.serial&&!wasResync){audio?.play('draw');pulsePlusDraw()}}
  updateClock();autoDecision();
 }
 function connect(){

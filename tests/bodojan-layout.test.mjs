@@ -162,8 +162,8 @@ test('portrait own and CPU seats share the same card geometry, with a dedicated 
  assert.match(html,/#game header>#top,#game #table>\.side,#game #handrow \.mine\{height:var\(--portrait-seat-h\);width:var\(--portrait-seat-w\)/);
  assert.match(html,/#game #handrow \.mine\{position:absolute;left:0;bottom:calc\(100% \+ 4px\)/);
  assert.match(html,/#handrow\{grid-area:3\/1\/4\/3\}/);
- assert.match(html,/class="mine seat">'\+seatInfo\(p,0\)/);
- assert.match(html,/el\.innerHTML=seatInfo\(p,i\)/);
+ assert.match(html,/seat\.className='mine seat';row\.prepend\(seat\)/);assert.match(html,/basePatchHTML\(seat,seatInfo\(p,0\)\)/);
+ assert.match(html,/basePatchHTML\(el,seatInfo\(p,i\)\)/);
  assert.match(html,/#handrow \.handtile \.name\{[^}]*line-height:1\.25/);
 });
 test('tile inventory shows every physical tile in its color row, with edition-specific names',()=>{

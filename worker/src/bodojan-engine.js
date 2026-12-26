@@ -310,7 +310,7 @@ function drop(g,idx,reach,now){
  const offers=[];
  for(let j=1;j<n;j++){const k=nextSeat(i,j,n),q=g.players[k];const r=ronWin(q,t,furitenEnabled(g),roleRulesFor(g));if(r)offers.push({i:k,r,answer:null,deadline:null})}
  if(offers.length){g.ron={from:i,t,offers};stage(g,'resolve',now,reach?1800:350)}
- else skipToDraw(g,i,now,reach?1800:650);
+ else skipToDraw(g,i,now,reach?1800:800);
  return true;
 }
 // Advance only authoritative time-driven stages. DO alarms call this at the

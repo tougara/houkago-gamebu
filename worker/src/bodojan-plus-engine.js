@@ -293,7 +293,7 @@ function drop(g,i,reach,now){
  const p=g.players[g.turn];if(!Number.isInteger(i)||i<0||i>=p.hand.length||p.hand.length+p.melds.length*3!==WIN_SIZE||typeof reach!=='boolean'||p.reach&&i!==p.hand.length-1)return false;
  if(reach&&(g.wall.length<4||!reachOptions(p,gameTileTypes(g),gameRules(g)).includes(i)))return false;
  if(!autoDrop(p,g))charge(g,p,now);const t=p.hand.splice(i,1)[0];p.hand.sort((a,b)=>a-b);p.drawn=null;p.ippatsu=reach;if(reach){p.reach=true;p.score-=1000;g.pot+=1000}
- const index=p.river.length;p.river.push({t,reach,called:false});g.last={from:g.turn,t,index};stage(g,'resolve',now,reach?1800:350);return true
+ const index=p.river.length;p.river.push({t,reach,called:false});g.last={from:g.turn,t,index};stage(g,'resolve',now,reach?1800:450);return true
 }
 export function advanceBodojanPlus(g,now=Date.now()){
  if(!g||g.deadline===null||now<g.deadline)return false;

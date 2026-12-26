@@ -70,7 +70,7 @@ test('real room dispatcher selects isolated Plus engine; socket views and alarm 
  await object.webSocketMessage(host,JSON.stringify({type:'bodojan-start'}));assert.equal(object.room.bodojan.phase,'setup');
  const g=object.room.bodojan;await object.webSocketMessage(host,JSON.stringify({type:'bodojan-action',action:'begin',stamp:g.stamp}));assert.equal(g.phase,'opening');assert.equal(storage.alarm,g.deadline);
  for(const s of sockets){const v=s.events.at(-1).room.bodojan;assert.equal(v.players.filter(p=>'hand'in p).length,1);assert.equal(v.wallCount,100-2-7*4-1)}
- const health=await (await service.fetch(new Request('https://api.test/api/health'),{})).json();assert(health.bodojanPlus);assert.equal(health.bodojanPlusRules,10);assert.equal(health.version,36);assert.equal(health.bodojanNegativeBust,true);
+ const health=await (await service.fetch(new Request('https://api.test/api/health'),{})).json();assert(health.bodojanPlus);assert.equal(health.bodojanPlusRules,10);assert.equal(health.version,37);assert.equal(health.bodojanTempo,800);assert.equal(health.bodojanNegativeBust,true);
 });
 
 // Reference examples use the same tile IDs and winning-hand rules as the engine.
@@ -314,4 +314,11 @@ test('Plus new matches continue at zero and stop below zero, legacy matches keep
   assert.equal(g.phase,'result');assert.equal(g.plan.finished,expected);assert.equal(g.plan.finishReason,expected?'bust':'');
   assert.equal(view(g,'p0').negativeBust,!legacyBust);
  }
+});
+
+test('normal no-call online Plus discard reaches the next draw at 800ms',()=>{
+ const g=start();g.turn=0;g.wall=[1,2,3,4,5,6];g.players.forEach(p=>Object.assign(p,{hand:[0,2,4,7,9,11,14],reach:false,melds:[],river:[],drawn:null}));
+ g.players[0].hand.push(24);g.players[0].drawn=24;
+ const at=g.phaseStart+1;assert(act(g,0,'discard',{index:7,reach:false},at));assert.equal(g.phase,'resolve');
+ step(g);assert.equal(g.phase,'draw');assert.equal(g.deadline-at,800);
 });

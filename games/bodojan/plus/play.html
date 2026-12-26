@@ -1941,9 +1941,9 @@ body.plus-booting #game{visibility:hidden;pointer-events:none}
  #plane #backs-left.opened{left:calc(var(--side-rail-inset) + clamp(7px,1.2vw,13px))}
  #plane #backs-right.opened{left:calc(100% - var(--side-rail-inset) - clamp(7px,1.2vw,13px))}
 }
-</style></head><body class="plus-booting"><div id="game"><header><div class="header-brand"><b><span data-game-title>ボド雀＋</span> <small style="font-size:10px;color:#aac1b9">v0.102</small></b><span id="round">対局準備</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay" class="hide"><div class="panel" id="panel"></div></div>
+</style></head><body class="plus-booting"><div id="game"><header><div class="header-brand"><b><span data-game-title>ボド雀＋</span> <small style="font-size:10px;color:#aac1b9">v0.103</small></b><span id="round">対局準備</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay" class="hide"><div class="panel" id="panel"></div></div>
 
-<script>window.bodojanAudioProfile="plus";try{if(window.parent!==window&&new URLSearchParams(location.search).get('hosted')==='1'){const host=window.parent.attachPlusAudioHost?.(window);if(host){window.bodojanAudioHost=host;window.BodojanSE=host.BodojanSE;window.BodojanBGM=host.BodojanBGM;window.syncBodojanBGM=()=>host.syncBodojanBGM?.()}}}catch{}</script><script src="./audio.js?v=082"></script><script src="./art.js?v=080"></script><script src="./selection.js?v=093"></script><script src="./reference.js?v=100"></script><script src="../result-flow.js?v=1"></script><script src="../dialog-ui.js?v=3"></script><script>
+<script>window.bodojanAudioProfile="plus";try{if(window.parent!==window&&new URLSearchParams(location.search).get('hosted')==='1'){const host=window.parent.attachPlusAudioHost?.(window);if(host){window.bodojanAudioHost=host;window.BodojanSE=host.BodojanSE;window.BodojanBGM=host.BodojanBGM;window.syncBodojanBGM=()=>host.syncBodojanBGM?.()}}}catch{}</script><script src="./audio.js?v=083"></script><script src="./art.js?v=080"></script><script src="./selection.js?v=093"></script><script src="./reference.js?v=100"></script><script src="../result-flow.js?v=1"></script><script src="../dialog-ui.js?v=3"></script><script>
 'use strict';
 const $=id=>document.getElementById(id),next=(i,n=S?.n||4)=>(i+n-1)%n,names=['あなた','CPU 1','CPU 2','CPU 3'];
 function shuffle(a,rng=Math.random){for(let i=a.length-1;i>0;i--){let j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -2043,7 +2043,30 @@ function patchHandChildren(root,marks,keep=null){
  return ordered
 }
 function patchAttr(el,key,value){value=String(value);if(el.getAttribute(key)!==value)el.setAttribute(key,value)}
-function paintDora(){const e=$('dora-hud'),t=S?.dora;if(t==null||S.phase==='intro'||(S.phase==='dealing'&&!S.dealStep)){if(!e.hidden)e.hidden=true;return}if(e.hidden)e.hidden=false;if(e.dataset.dora===String(t))return;e.dataset.dora=String(t);$('game').style.setProperty('--dora-offset',-(Date.now()%5000)+'ms');e.title='今局のドラ：'+faceTitle(t);e.setAttribute('aria-label',e.title);const n=picks[suit(t)];e.innerHTML='<span class="dora-caption"><strong>ドラ</strong><span class="dora-character">'+nameOf(t)+'</span></span><span class="dora-window"><span class="dora-art plus-dora-art'+(isHonor(t)?' plus-honor':'')+'" data-suit="'+suit(t)+'" style="--c:'+COLORS[C[n]]+'">'+faceMarkup(t)+'</span></span>';positionPortraitDora()}
+function plusDoraArt(t,stable=true){const n=picks[suit(t)];return '<span class="dora-art plus-dora-art'+(isHonor(t)?' plus-honor':'')+'" data-suit="'+suit(t)+'" style="--c:'+COLORS[C[n]]+'">'+faceMarkup(t,stable)+'</span>'}
+const PLUS_DORA_SLOT_MS=800;
+let plusDoraSlotKey='',plusDoraSlotTrack=null,plusDoraSlotTimer=null;
+function stopPlusDoraSlot(){clearTimeout(plusDoraSlotTimer);plusDoraSlotTimer=null;plusDoraSlotTrack?.remove();plusDoraSlotTrack=null;$('dora-hud')?.classList.remove('dora-spinning','dora-lock')}
+function paintDora(){const e=$('dora-hud'),t=S?.dora;if(t==null||S.phase==='intro'||(S.phase==='dealing'&&!S.dealStep)){if(!e.hidden){stopPlusDoraSlot();e.hidden=true}return}if(plusDoraSlotTrack&&S.phase!=='dealing'&&S.phase!=='sorting')stopPlusDoraSlot();if(e.hidden)e.hidden=false;if(e.dataset.dora===String(t))return;stopPlusDoraSlot();e.dataset.dora=String(t);$('game').style.setProperty('--dora-offset',-(Date.now()%5000)+'ms');e.title='今局のドラ：'+faceTitle(t);e.setAttribute('aria-label',e.title);e.innerHTML='<span class="dora-caption"><strong>ドラ</strong><span class="dora-character">'+nameOf(t)+'</span></span><span class="dora-window">'+plusDoraArt(t)+'</span>';positionPortraitDora()}
+function startPlusDoraSlot(key,elapsed=0,audible=true){
+ const t=S?.dora,e=$('dora-hud');if(!validTile(t)||plusDoraSlotKey===key)return;
+ plusDoraSlotKey=key;paintDora();const box=e?.querySelector('.dora-window');if(!box||elapsed>=PLUS_DORA_SLOT_MS)return;
+ stopPlusDoraSlot();if(audible)audio?.play('dora-slot');
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(!reduced&&typeof box.animate==='function'){
+  const track=document.createElement('span');track.className='dora-track';track.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:1';track.setAttribute('aria-hidden','true');
+  const deck=[3,7,10,13,17,20,23,0].map(d=>(t+d)%activeTileTypes);
+  track.innerHTML=deck.map(x=>plusDoraArt(x,false)).join('');box.append(track);plusDoraSlotTrack=track;e.classList.add('dora-spinning');
+  const anim=track.animate(deck.map((_,i)=>({offset:[0,.085,.17,.26,.36,.48,.66,1][i],transform:'translateY(-'+(i*100)+'%)'})),{duration:PLUS_DORA_SLOT_MS,fill:'forwards'});
+  anim.currentTime=Math.max(0,elapsed);
+ }
+ plusDoraSlotTimer=setTimeout(()=>{if(plusDoraSlotKey!==key)return;stopPlusDoraSlot();if(!e.hidden&&S?.dora===t)e.classList.add('dora-lock')},Math.max(0,PLUS_DORA_SLOT_MS-elapsed));
+}
+function pulsePlusDraw(){
+ if(!S||S.phase!=='turn'||S.players[S.turn]?.drawn===null||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const key=['top','left','right'][seatPositions().indexOf(S.turn)],el=S.turn===0?$('handrow').querySelector('.handtile.drawn'):$('backs-'+key)?.querySelector('.drawn-slot');
+ if(!el)return;el.classList.add('drawpulse');setTimeout(()=>el.classList.remove('drawpulse'),450)
+}
 let riverColumns=0,winHandsRevealed=false;
 function winnerHand(i){if(S?.phase!=='result'||!winHandsRevealed)return null;const hand=S.results.find(r=>r.i===i)?.groups.flat();if(!hand)return null;if(S.winFrom!==null){const j=hand.indexOf(S.last.t);if(j>=0)hand.push(hand.splice(j,1)[0])}return hand}
 function standTile(t=null,idx=0,ron=false,drawn=false,open=false){return '<i class="'+(ron?'ron-added ':drawn?'drawn-slot ':'')+(open?'plus-pon-open':'')+dealHidden(idx)+'" data-deal-index="'+idx+'" style="--reveal-index:'+idx+'"><span class="back-cap"></span><span class="back-front"></span><span class="back-side"></span><span class="back-side other"></span><span class="back-rear'+(t===null?'':' revealed-face')+'">'+(t===null?'':tile(t,'openface'))+'</span></i>'}
@@ -2121,8 +2144,9 @@ function syncPortraitRiverProfile(){
  plane.style.setProperty('--side-rail-pad',pad+'px');
  return {wide,pad}
 }
-function riverCols(){if(!S)return 6;const max=Math.max(0,...S.players.map(p=>p.river.length)),capacity=riverCapacity(S.n);if(innerWidth>innerHeight)return Math.ceil(Math.max(capacity,max)/(compactRiver(S.n)?3:2));return Math.ceil(capacity/riverPortraitRows(S.n,innerHeight<=500))}
-function riverLayoutRows(cols){if(innerWidth>innerHeight)return compactRiver(S.n)?3:2;return Math.max(riverPortraitRows(S.n,innerHeight<=500),...S.players.map(p=>Math.ceil(p.river.length/cols)))}
+function landscapeRiverRows(){return compactRiver(S.n)?3:S.n===4?(landscapeRiverLayout?.rows||2):2}
+function riverCols(){if(!S)return 6;const max=Math.max(0,...S.players.map(p=>p.river.length)),capacity=riverCapacity(S.n);if(innerWidth>innerHeight)return Math.ceil(Math.max(capacity,max)/landscapeRiverRows());return Math.ceil(capacity/riverPortraitRows(S.n,innerHeight<=500))}
+function riverLayoutRows(cols){if(innerWidth>innerHeight)return landscapeRiverRows();return Math.max(riverPortraitRows(S.n,innerHeight<=500),...S.players.map(p=>Math.ceil(p.river.length/cols)))}
 // Keep all three landing-guide rows visible from the first discard in the 4-player three-row layout.
 function guideRows(cols){const reserved=riverLayoutRows(cols);return innerWidth>innerHeight||(S.n===4&&reserved===3)?reserved:Math.min(reserved,Math.max(2,...S.players.map(p=>Math.ceil((p.river.length+(S.deck.length>0?1:0))/cols))))}
 function seatPositions(n=S.n){return n===4?[2,1,3]:n===3?[1,null,2]:[1,null,null]}
@@ -2357,17 +2381,17 @@ function sizeLandscapeTopSeat(stand){
 // dimensions are used before the first discard and after every reveal.
 let landscapeRiverLayout=null;
 function sizeLandscapeRivers(plane,w,h,cols,stand){
- const rows=riverLayoutRows(cols),compact=compactRiver(S.n);
+ const compact=compactRiver(S.n),compare=S.n===4&&!compact;let rows=riverLayoutRows(cols);const maxRiver=Math.max(riverCapacity(S.n),...S.players.map(p=>p.river.length));
  const keys=S.n===4?['top','own','left','right']:S.n===3?['top','own','right']:['top','own'];
  const hud=$('table-hud'),hr=hud.getBoundingClientRect(),role=$('role-candidates').getBoundingClientRect();
  const center=$('center-anchor'),tr=$('table').getBoundingClientRect();
- const key=[innerWidth,innerHeight,S.n,cols,w,h,stand,tr.left,tr.top,hr.left,hr.top,hr.width].join('|');
+ const key=[innerWidth,innerHeight,S.n,compact,compare?maxRiver:cols,w,h,stand,tr.left,tr.top,hr.left,hr.top,hr.width].join('|');
  // Stand size and depth also remain unchanged until the viewport changes.
  plane.style.setProperty('--depth',Math.max(180,h*2.05)+'px');
  sizeLandscapeTopSeat(stand);
  const apply=(size,cy)=>{const rf=size*.72,rw=cols*rf+(size-rf)+(cols-1),rh=rows*size+rows-1,cw=center.offsetWidth/2+7.5,cx=Math.max(cw,rw/2+13);for(const [k,v] of Object.entries({'--rt':size,'--rf':rf,'--rg':1,'--rw':rw,'--rheight':rh,'--cx':cx,'--cy':cy}))plane.style.setProperty(k,v+'px')};
  const place=lift=>{plane.style.setProperty('--river-lift',lift+'px');sizeCenterPanel()};
- if(landscapeRiverLayout?.key===key){place(landscapeRiverLayout.lift);apply(landscapeRiverLayout.rt,landscapeRiverLayout.cy);return}
+ if(landscapeRiverLayout?.key===key){rows=landscapeRiverLayout.rows;cols=landscapeRiverLayout.cols;place(landscapeRiverLayout.lift);apply(landscapeRiverLayout.rt,landscapeRiverLayout.cy);if(riverColumns!==cols)paintRivers();return}
  const cy=center.offsetHeight/2+5.5+Math.max(0,(h-140)*.04);
  // Reserve the entire decision slot even while its buttons are hidden.
  const hs=getComputedStyle(hud),tracks=hs.gridTemplateColumns.split(/\s+/).map(parseFloat),gap=parseFloat(hs.columnGap)||0;
@@ -2386,23 +2410,26 @@ function sizeLandscapeRivers(plane,w,h,cols,stand){
  const fill=atEnd=>roots.forEach(root=>{root.innerHTML=Array.from({length:rows},()=>'<div class="river-row">'+Array.from({length:cols},(_,i)=>{const reach=i===(atEnd?cols-1:0),edge=i===0||i===cols-1;return '<div class="river-cell '+(reach?'reach-cell':'')+'">'+(edge?riverTile(0,reach?'riichi ':''):'')+'</div>'}).join('')+'</div>').join('')});
  const scene= $('table-scene').getBoundingClientRect();
  const fit=()=>{const rivers=keys.map(k=>{const edge='#river-'+k+' .river-cell:is(:first-child,:last-child)';return layoutBounds(edge+','+edge+' .river-face,'+edge+' .river-side')}).filter(Boolean);
-  for(let i=0;i<rivers.length;i++){if(compact&&(rivers[i].left<scene.left||rivers[i].right>scene.right||rivers[i].top<scene.top||rivers[i].bottom>scene.bottom))return false;for(const o of obstacles)if(layoutRectGap(rivers[i],o)<2)return false;for(let j=i+1;j<rivers.length;j++)if(layoutRectGap(rivers[i],rivers[j])<2)return false}return true};
+  for(let i=0;i<rivers.length;i++){if((compact||compare&&rows===3)&&(rivers[i].left<scene.left||rivers[i].right>scene.right||rivers[i].top<scene.top||rivers[i].bottom>scene.bottom))return false;for(const o of obstacles)if(layoutRectGap(rivers[i],o)<2)return false;for(let j=i+1;j<rivers.length;j++)if(layoutRectGap(rivers[i],rivers[j])<2)return false}return true};
  // Compare deterministic center offsets. The taller table gives room below
  // the center, so the best location can be slightly lower on short phones.
  // This search happens only at the viewport/seat-count boundary.
- const upper=Math.max(5,Math.min(55,(h/2-cy-3)/rows,(w*.82-(cols-1))/(cols*.72+.28),S.n===2?Infinity:(h-8-(cols-1))/(cols*.72+.28)));
- const shift=Math.min(16,Math.max(5,h*.045));let best={rt:5,lift:0};
- try{
+ const measure=()=>{const upper=Math.max(5,Math.min(55,(h/2-cy-3)/rows,(w*.82-(cols-1))/(cols*.72+.28),S.n===2?Infinity:(h-8-(cols-1))/(cols*.72+.28)));
+ const shift=Math.min(16,Math.max(5,h*.045));let best={rt:5,lift:0,valid:false};
   for(const lift of (compact?[0,-shift,shift,-shift*1.6,shift*1.6,-shift*2.4,shift*2.4]:[0,-shift,shift,-shift*1.6])){
    place(lift);obstacles=[layoutBounds('#center'),...fixedObstacles].filter(Boolean);
    fill(true);let low=5,high=upper;
    for(let i=0;i<10;i++){const mid=(low+high)/2;apply(mid,cy);if(fit())low=mid;else high=mid}
    fill(false);apply(low,cy);
    if(!fit()){high=low;low=5;for(let i=0;i<9;i++){const mid=(low+high)/2;apply(mid,cy);if(fit())low=mid;else high=mid}}
-   if(low>best.rt+.05)best={rt:low,lift};
+   apply(low,cy);if(fit()&&low>best.rt+.05)best={rt:low,lift,valid:true};
   }
- }finally{roots.forEach((r,i)=>r.replaceChildren(...saved[i]))}
- const rt=Math.max(5,Math.floor(best.rt*100)/100);place(best.lift);apply(rt,cy);landscapeRiverLayout={key,rt,cy,lift:best.lift};
+ return {...best,rows,cols};};
+ let best;
+ try{if(compare){rows=2;cols=Math.ceil(maxRiver/rows);best=measure();rows=3;cols=Math.ceil(maxRiver/rows);const three=measure();if(three.valid&&three.rt>best.rt+.05)best=three;}else best=measure();}finally{roots.forEach((r,i)=>r.replaceChildren(...saved[i]))}
+ rows=best.rows;cols=best.cols;
+ const rt=Math.max(5,Math.floor(best.rt*100)/100);place(best.lift);apply(rt,cy);landscapeRiverLayout={key,rt,cy,lift:best.lift,rows,cols};
+ if(riverColumns!==cols||guideRows(cols)!==roots[0].children.length)paintRivers();
 }
 // Fit the optional own rail against the maximum legal river, independent
 // of the visible discard count. Only repeat after the viewport geometry changes.
@@ -2739,14 +2766,15 @@ function planRound(winners){const tenpai=winners.length?[]:S.players.flatMap((p,
 function totalRounds(){return S.length===0?1:S.n*S.length}
 function roundLabel(){return (S.round<S.n?'東':'南')+['一','二','三','四'][S.round%S.n]+'局'}
 function isFinalRound(){return S.length!==0&&S.round>=totalRounds()-1}
+function plusRoundRemaining(state=S){const total=state.length===0?1:state.n*state.length,plan=state.phase==='result'?state.plan:null;return plan?.finished?0:Math.max(0,total-(Number.isInteger(plan?.moves)?plan.moves:state.round))}
 function acceptedWinners(list){return S.multi?list:list.slice(0,1)}
 
 function finishDraw(){if(dialogPaused)closeDialog();S.phase='result';S.results=[];S.winFrom=null;planRound([])}
 function advanceNoCall(){S.turn=next(S.last.from);S.phase='draw';S.pending=null}
 function schedule(fn,delay=550){const token=serial;clearTimeout(restartTimer);restartTimer=setTimeout(()=>{if(token!==serial||!S)return;fn()},delay)}
-function step(){if(!S)return;if(S.phase==='draw'){if(!takeDraw()){presentPlusResult();return}render()}if(S.phase!=='turn')return;if(S.turn===0){if(dialogPaused)closeDialog();const p=S.players[0],win=p.drawn!==null&&complete(p.hand,p.melds,strictWinNow());if(autoWin&&win){finishWin([0],true);return}if(p.reach&&!win&&p.drawn!==null)schedule(()=>{if(S?.turn===0&&S.phase==='turn'&&S.players[0].reach){if(dialogPaused)closeDialog();reachSkipped=true;tsumoSkipped=true;humanDiscard(S.players[0].hand.length-1)}},850);return}schedule(cpuStep,cpuThinkDelay(S.players[S.turn].reach))}
-function cpuStep(){if(!S||S.phase!=='turn'||S.turn===0)return;const p=S.players[S.turn];if(p.drawn!==null&&complete(p.hand,p.melds,strictWinNow())&&cpuAcceptWin(S.cpuDifficulty,'tsumo',S.deck.length,S.n,Math.random,activeScoreRules>=10)){finishWin([S.turn],true);return}const level=S.cpuDifficulty,info=level==='hard'&&!p.reach?cpuVisibleInfo(S.players,S.turn,S.dora,S.furiten):null,plan=p.reach?{i:p.hand.length-1,w:[]}:cpuDiscardPlan(p.hand,p.melds,activeTileTypes,S.requireYaku===true,level,info);const reach=!p.reach&&!p.melds.length&&p.score>=1000&&plan.w.length>0&&S.deck.length>=4&&(level!=='hard'||cpuShouldReach(plan,S.deck.length,info,activeScoreRules));applyDiscard(plan.i,reach);render();schedule(resolveReactions,reach?1800:600)}
-function humanDiscard(i){if(!S||S.phase!=='turn'||S.turn!==0||dialogPaused)return;inspectedTile=inspectIndex=-1;waitHold=null;let p=S.players[0];if(S.declare&&!reachOptions(p).includes(i))return;if(p.reach&&i!==p.hand.length-1)return;const riichi=S.declare;if(!applyDiscard(i,riichi))return;render();schedule(resolveReactions,riichi?1800:180)}
+function step(){if(!S)return;if(S.phase==='draw'){if(!takeDraw()){presentPlusResult();return}render();pulsePlusDraw()}if(S.phase!=='turn')return;if(S.turn===0){if(dialogPaused)closeDialog();const p=S.players[0],win=p.drawn!==null&&complete(p.hand,p.melds,strictWinNow());if(autoWin&&win){finishWin([0],true);return}if(p.reach&&!win&&p.drawn!==null)schedule(()=>{if(S?.turn===0&&S.phase==='turn'&&S.players[0].reach){if(dialogPaused)closeDialog();reachSkipped=true;tsumoSkipped=true;humanDiscard(S.players[0].hand.length-1)}},850);return}schedule(cpuStep,cpuThinkDelay(S.players[S.turn].reach))}
+function cpuStep(){if(!S||S.phase!=='turn'||S.turn===0)return;const p=S.players[S.turn];if(p.drawn!==null&&complete(p.hand,p.melds,strictWinNow())&&cpuAcceptWin(S.cpuDifficulty,'tsumo',S.deck.length,S.n,Math.random,activeScoreRules>=10)){finishWin([S.turn],true);return}const level=S.cpuDifficulty,info=level==='hard'&&!p.reach?cpuVisibleInfo(S.players,S.turn,S.dora,S.furiten):null,plan=p.reach?{i:p.hand.length-1,w:[]}:cpuDiscardPlan(p.hand,p.melds,activeTileTypes,S.requireYaku===true,level,info);const reach=!p.reach&&!p.melds.length&&p.score>=1000&&plan.w.length>0&&S.deck.length>=4&&(level!=='hard'||cpuShouldReach(plan,S.deck.length,info,activeScoreRules));applyDiscard(plan.i,reach);render();schedule(resolveReactions,reach?1800:450)}
+function humanDiscard(i){if(!S||S.phase!=='turn'||S.turn!==0||dialogPaused)return;inspectedTile=inspectIndex=-1;waitHold=null;let p=S.players[0];if(S.declare&&!reachOptions(p).includes(i))return;if(p.reach&&i!==p.hand.length-1)return;const riichi=S.declare;if(!applyDiscard(i,riichi))return;render();schedule(resolveReactions,riichi?1800:450)}
 function resolveReactions(){if(!S||S.phase!=='react')return;const offered=reactions(),pons=offered.pons,rons=offered.rons.filter(i=>{if(i===0||cpuAcceptWin(S.cpuDifficulty,'ron',S.deck.length,S.n,Math.random,activeScoreRules>=10))return true;if(S.furiten)S.players[i].furitenPassed=true;return false});if(rons.length&&!S.multi&&rons[0]!==0){finishWin(rons.slice(0,1),false);return}if(rons.includes(0)&&autoWin){finishWin(acceptedWinners(rons),false);return}if(rons.includes(0)){if(dialogPaused)closeDialog();S.pending={kind:'ron',rons,pons};S.phase='decision';render();return}if(rons.length){finishWin(acceptedWinners(rons),false);return}resolvePon(pons)}
 function resolvePon(pons){if(pons.includes(0)){if(dialogPaused)closeDialog();S.pending={kind:'pon',pons};S.phase='decision';render();return}let i=pons.find(cpuWantsPon);if(i!==undefined){presentPon(i)}else{advanceNoCall();render();schedule(step,350)}}
 function decision(yes){if(S?.phase!=='decision')return;const p=S.pending;if(p.kind==='ron'){if(!yes&&S.furiten)S.players[0].furitenPassed=true;let winners=acceptedWinners(p.rons.filter(i=>i!==0||yes));S.phase='react';S.pending=null;if(winners.length)finishWin(winners,false);else resolvePon(p.pons)}else{S.phase='react';S.pending=null;if(yes){presentPon(0)}else resolvePon(p.pons.filter(i=>i!==0))}}
@@ -2826,7 +2854,7 @@ function visibleCounts(){
 }
 
 function startRound(round,scores,pot=0,continuation=null){
- serial++;gameGeometry='';clearTimeout(restartTimer);stopClock();audio?.stop();clearFlash();clearRonBeam();
+ serial++;gameGeometry='';stopPlusDoraSlot();clearTimeout(restartTimer);stopClock();audio?.stop();clearFlash();clearRonBeam();
  const rosterScores=scores||Array(matchSettings.count).fill(25000);
  S=newState(rosterScores,round,pot);Object.assign(S,{length:matchSettings.length,multi:matchSettings.multi,furiten:matchSettings.furiten,requireYaku:matchSettings.requireYaku,cpuDifficulty:matchSettings.cpuDifficulty,dealerBonus:matchSettings.dealerBonus,honbaBonus:matchSettings.honbaBonus,limit:matchSettings.limit,dealer:continuation?.dealer??Math.floor(Math.random()*rosterScores.length),honba:continuation?.honba??0,before:rosterScores.slice()});S.turn=S.dealer;reserveMs=S.limit>=60?0:20000;S.dealStep=0;S.phase=continuation?'dealing':'intro';
  const dealer=S.players[S.turn];dealer.drawn=S.deck.pop();dealer.hand.push(dealer.drawn);
@@ -2857,7 +2885,7 @@ function beginDeal(){
 function revealDealIndex(j){document.querySelectorAll('#handrow .handtile[data-i="'+j+'"],#plane .handbacks i[data-deal-index="'+j+'"]').forEach(el=>el.classList.remove('deal-hidden'));}
 function dealNext(){
  if(S?.phase!=='dealing')return;const j=S.dealStep++;
- if(j===0){$('round-banner').classList.add('hide');paintDora()}
+ if(j===0){$('round-banner').classList.add('hide');startPlusDoraSlot('cpu:'+serial)}
  revealDealIndex(j);
  $('wall').textContent=visibleWallCount();audio?.play('deal',j);
  if(S.dealStep<8)schedule(dealNext,110);else schedule(sortOpeningHands,210)
@@ -3015,15 +3043,15 @@ function paintCandidates(){const root=$('role-candidates'),header='<div class="c
 let clockRun=null,turnTimer=null,reserveMs=20000;
 function clockParts(now=Date.now()){const r=clockRun,elapsed=r?Math.max(0,now-r.start):0,limit=r?r.limit:(S?.limit??30)*1000;return {base:Math.ceil(Math.max(0,limit-elapsed)/1000),reserve:Math.ceil((r?Math.max(0,r.reserve-Math.max(0,elapsed-limit)):reserveMs)/1000),extra:!!r&&elapsed>=limit,expired:!!r&&elapsed>=limit+r.reserve}}
 function stopClock(){clearTimeout(turnTimer);turnTimer=null;if(clockRun){reserveMs=Math.max(0,clockRun.reserve-Math.max(0,Date.now()-clockRun.start-clockRun.limit));clockRun=null}}
-function showBoardClock(c=clockParts()){const e=$('boardclock');if(!e)return;const on=!!clockRun;e.classList.toggle('hide',!on);e.classList.toggle('urgent',on&&!c.extra&&c.base<=5);e.classList.toggle('reserve-active',on&&c.extra);e.classList.toggle('reserve-urgent',on&&c.extra&&c.reserve<=5);patchText(e.querySelector('b'),c.base);patchText($('reserveclock'),c.reserve);const label='残り'+c.base+'秒、予備'+c.reserve+'秒';if(e.getAttribute('aria-label')!==label)e.setAttribute('aria-label',label)}
+function showBoardClock(c=clockParts()){const e=$('boardclock');if(!e)return;const on=!!clockRun;e.classList.toggle('hide',!on);e.classList.remove('urgent');e.classList.toggle('reserve-active',on&&c.extra);e.classList.toggle('reserve-urgent',on&&c.extra&&c.reserve<=5);patchText(e.querySelector('b'),c.base);patchText($('reserveclock'),c.reserve);const label='残り'+c.base+'秒、予備'+c.reserve+'秒';if(e.getAttribute('aria-label')!==label)e.setAttribute('aria-label',label)}
 function clockKey(){return !S?null:S.phase==='decision'&&S.pending?S.pending:S.phase==='turn'&&S.turn===0?'turn':null}
 function expireTurn(){if(dialogPaused)closeDialog();if(S?.phase==='decision'){decision(false);return}if(S?.phase!=='turn'||S.turn!==0)return;const p=S.players[0];reachSkipped=true;tsumoSkipped=true;let index=S.declare?reachOptions(p)[0]:preferredDiscard(p,S.requireYaku===true);if(index===undefined){S.declare=false;index=preferredDiscard(p,S.requireYaku===true)}selected=-1;inspectedTile=inspectIndex=-1;waitHold=null;waitShown=false;humanDiscard(index)}
-function plusClockCue(run,c){const cue=c.expired?'end':c.extra?(c.reserve>0&&c.reserve<=5?'reserve:'+c.reserve:null):(c.base>0&&c.base<=5?'base:'+c.base:null);if(cue&&!run.seen.has(cue)){run.seen.add(cue);audio?.play(cue==='end'?'clock-end':'clock')}}
+function plusClockCue(run,c){const cue=c.expired?'end':c.extra&&c.reserve>0&&c.reserve<=5?'reserve:'+c.reserve:null;if(cue&&!run.seen.has(cue)){run.seen.add(cue);audio?.play(cue==='end'?'clock-end':'clock')}}
 function syncClock(){const key=clockKey();if(!key){stopClock();showBoardClock();return}if(clockRun?.key===key)return;stopClock();const run={key,start:Date.now(),limit:S.limit*1000,reserve:reserveMs,seen:new Set()};clockRun=run;const ref=S;function tick(){if(clockRun!==run||S!==ref||clockKey()!==key)return;const c=clockParts();showBoardClock(c);plusClockCue(run,c);if(c.expired){stopClock();showBoardClock();expireTurn();return}turnTimer=setTimeout(tick,100)}tick()}
 
 function render(){if(!S)return;audio?.sync();const p=S.players[0],my=S.turn===0&&S.phase==='turn',mode=getMode();
  if(!my||selected>=p.hand.length)selected=-1;
- patchHTML($('round'),'<span class="round-name">'+roundLabel()+'</span>'+(S.honba?'<span class="round-honba">'+S.honba+'本場</span>':'')+' <span class="round-rest '+(isFinalRound()?'final':'')+'">'+(isFinalRound()?'オーラス・':'')+'残り'+Math.max(0,totalRounds()-S.round)+'局</span>');
+ patchHTML($('round'),'<span class="round-name">'+roundLabel()+'</span>'+(S.honba?'<span class="round-honba">'+S.honba+'本場</span>':'')+' <span class="round-rest '+(isFinalRound()?'final':'')+'">'+(isFinalRound()&&plusRoundRemaining()>0?'オーラス・':'')+'残り'+plusRoundRemaining()+'局</span>');
  patchText($('wall'),visibleWallCount());patchText($('pot'),'供託 '+formatPoints(S.pot));patchText($('status'),S.phase==='result'?'上がり・精算中':openingStatus()|| (S.pending?S.pending.kind==='ron'?'ロンできます！':'ポンできます！':S.phase==='react'?'判定中':S.players[S.turn].name+' の手番'));paintDora();
  let scoreChanged=false;for(const [id,i] of ['top','left','right'].map((k,j)=>[k,seatPositions()[j]])){const el=$(id);el.style.display=i===null?'none':'';el.className='seat '+(id==='top'?'':'side ')+(S.turn===i&&S.phase!=='result'?'active':'');scoreChanged=patchHTML(el,i===null?'':seatInfo(S.players[i],i))||scoreChanged}
  patchHTML($('actions'),'<div class="action-info"><span id="tenpai-badge" hidden>テンパイ</span><span class="hint" id="hint">'+(openingStatus()|| (mode==='ron'?'ロン／スキップを選択':mode==='pon'?'ポン／スキップを選択':mode==='tsumo'?'ツモ／スキップを選択':mode==='reach'?'リーチ／スキップを選択':S.declare?'リーチ：光っている牌を選択して打牌':p.reach?'リーチ中':my?'牌を選択して打牌':'相手の手番'))+'</span></div><div class="game-controls"><button type="button" class="auto-win" aria-pressed="'+autoWin+'" id="auto-win">自動和了 <b>'+(autoWin?'ON':'OFF')+'</b></button><button type="button" id="wait-button" class="wait-open" disabled>待ち牌</button></div>');
@@ -3064,7 +3092,7 @@ function openGameSettings(){if(presenting())return;openDialog('<div class="compa
 function openPlusAudio(){if(!audio)return;openDialog(audio.markup(!!S),'plus-audio');audio.update()}
 function closePlusAudio(){audio?.stopPreview();openGameSettings()}
 function confirmExit(){if(!S||presenting())return;openDialog(BodojanDialogs.exitMarkup('cpu'),'exit-confirm');BodojanDialogs.bindExit($('panel'),goHome,closeDialog)}
-function goHome(){BodojanResultDetail.cancel?.($('panel'));serial++;clearTimeout(restartTimer);audio?.stop();stopClock();if(window.bodojanAudioHost){window.bodojanAudioHost.leavePlusHostedMatch(window);return}location.href='./?v=102'}
+function goHome(){BodojanResultDetail.cancel?.($('panel'));serial++;stopPlusDoraSlot();clearTimeout(restartTimer);audio?.stop();stopClock();if(window.bodojanAudioHost){window.bodojanAudioHost.leavePlusHostedMatch(window);return}location.href='./?v=103'}
 // The original game's detail sheet: title/points, condition, completion
 // example, and a return button. In Plus the example uses the current
 // candidate search, including existing calls, rather than an unrelated hand.
@@ -3168,4 +3196,4 @@ document.addEventListener('keydown',()=>audio?.gesture(),{once:true,capture:true
 window.syncBodojanTitleEntryReady=playIntroSE;window.onBodojanAudioReady=playIntroSE;
 if(new URLSearchParams(location.search).get('online')!=='1')startRound(0);
 
-</script><script src="../../../online/config.js"></script><script src="./online.js?v=100"></script><script type="module" src="../game-audio.mjs?v=108"></script><script type="module" src="../bgm.mjs?v=96"></script></body></html>
+</script><script src="../../../online/config.js"></script><script src="./online.js?v=103"></script><script type="module" src="../game-audio.mjs?v=108"></script><script type="module" src="../bgm.mjs?v=96"></script></body></html>

@@ -294,3 +294,38 @@ test('Plus portrait tablet keeps both revealed side hands within the table witho
   assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });
+
+test('large landscape four-player rivers expand to three rows offline and online without changing on discard or rotation',async()=>{
+ for(const [edition,plus] of [['classic',false],['blacklist',false],['plus',true]]){
+  const context=await browser.newContext({viewport:{width:1024,height:768}}),page=await context.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await context.route('**/*',r=>r.request().resourceType()==='media'||/\/game-audio\.mjs|\/bgm\.mjs/.test(r.request().url())?r.abort():r.continue());
+  try{
+   await context.addInitScript(({edition})=>{
+    sessionStorage.setItem('houkago-online-session-v1',JSON.stringify({code:'ABCD2345',id:'p0',token:'a'.repeat(64)}));
+    if(edition==='classic')sessionStorage.setItem('bodojan.displayEdition','classic');
+    class FakeSocket{static OPEN=1;constructor(){this.readyState=1;window.testSocket=this;setTimeout(()=>this.onopen?.(),0)}send(){}close(){}}
+    window.WebSocket=FakeSocket;
+   },{edition});
+   await page.goto(base+(plus?'plus/play.html':'')+'?online=1&room=ABCD2345');
+   await page.waitForFunction(()=>!!window.testSocket?.onmessage);
+   await page.evaluate(m=>window.testSocket.onmessage({data:JSON.stringify(m)}),fixture(plus,4));
+   await page.waitForFunction(()=>typeof S!=='undefined'&&S?.phase==='turn'&&S.n===4);
+   const measureRiver=()=>page.evaluate(()=>{
+    const plane=$('plane'),face=document.querySelector('#river-own .river-face'),r=face?.getBoundingClientRect(),scene=$('table-scene').getBoundingClientRect();
+    return {rt:parseFloat(plane.style.getPropertyValue('--rt')),cols:riverCols(),rows:riverLayoutRows(riverCols()),tiles:document.querySelectorAll('#river-own .tile').length,face:r&&[r.x,r.y,r.width,r.height],clip:[...document.querySelectorAll('#plane .river .river-face')].filter(el=>{const a=el.getBoundingClientRect();return a.left<scene.left-1||a.right>scene.right+1||a.top<scene.top-1||a.bottom>scene.bottom+1}).length};
+   });
+   const large=await measureRiver();assert.equal(large.rows,3);assert.equal(large.cols,plus?8:4);
+   const max=plus?22:12;
+   let first;
+   for(const count of [1,max]){
+    await page.evaluate(({count,plus})=>{if(plus){S.players.forEach(p=>p.river=Array.from({length:count},(_,j)=>({t:j%25,reach:j===1,called:false})));paintRivers()}else{S.players.forEach(p=>p.d=Array.from({length:count},(_,j)=>({t:j%14,riichi:j===1})));paintRivers([2,1,3])}resizeGame(true)},{count,plus});
+    const m=await measureRiver();assert.equal(m.tiles,count);assert.equal(m.clip,0);assert.equal(m.rows,3);assert.equal(m.rt,large.rt);
+    if(first)m.face.forEach((v,i)=>closeTo(v,first.face[i],.1));else first=m;
+   }
+   await resize(page,844,390);const short=await measureRiver();assert.equal(short.rows,plus?3:2);assert.equal(short.clip,0);
+   await resize(page,1024,768);const again=await measureRiver();assert.equal(again.rows,3);assert.equal(again.cols,large.cols);closeTo(again.rt,large.rt,.1);
+   assert.deepEqual(errors,[]);
+  }finally{await context.close()}
+ }
+});

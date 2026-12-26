@@ -200,7 +200,7 @@ function receive(nextRoom){
  // participant's screen, and never re-announce on a duplicate snapshot.
  if(g.last&&g.last.riichi){const key=g.serial+':'+g.last.i+':'+g.players[g.last.i].d.length;if(lastPlayedDiscard!==key){lastPlayedDiscard=key;if(newDiscard)flash('リーチ！',mapped.local(g.last.i))}}
  if(newDiscard)playDiscardCue(last.t,mapped.local(last.i),last.riichi);
- if(newDraw)playSE('draw');
+ if(newDraw){playSE('draw');pulseBaseDraw()}
  autoDecision();
 }
 function connect(){

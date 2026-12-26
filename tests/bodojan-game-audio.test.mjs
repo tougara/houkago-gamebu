@@ -273,7 +273,7 @@ test('Momo extra recordings are shared across editions, and the two Kan takes ar
  assert.deepEqual(heard.slice(-2),['title-plus','pon']);
  const base=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8');
  const plus=readFileSync(new URL('../games/bodojan/plus/audio.js',import.meta.url),'utf8');
- assert.match(base,/function cvPreviewLines\(\)\{const rows=cv==='juri'\|\|cv==='momo'/);
+ assert.match(base,/function cvPreviewLines\(\)\{const bank=window\.BodojanSE/);
  assert.match(plus,/\['ichika','yudai','kiho','momo','juri'\]\.includes\(prefs.cv\)/);
  assert.match(plus,/function titleVoice\(\).*\['ichika','yudai','kiho','momo'\]/);
 });

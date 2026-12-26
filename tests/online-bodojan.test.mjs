@@ -236,16 +236,26 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
   function inspectionTiles(ids){return ids.map(t=>Object.assign(new El(),{dataset:{tile:String(t)}}))}
   function queryTiles(selector){return selector==='#plane .river .tile'?riverTiles:['.handtile','#handrow .handtile'].includes(selector)?handTiles:[]}
   class El{
-   constructor(){this.innerHTML='';this.textContent='';this.dataset={};this.style={setProperty(){}};this.offsetWidth=20;this.clientWidth=0;this.classSet=new Set();this.classList={contains:x=>this.classSet.has(x),add:(...a)=>a.forEach(x=>this.classSet.add(x)),remove:(...a)=>a.forEach(x=>this.classSet.delete(x)),toggle:(x,y)=>y?this.classSet.add(x):this.classSet.delete(x)}}
-   getBoundingClientRect(){return {left:0,top:0,right:0,bottom:0,width:0,height:0}}querySelector(s){return s==='b'?new El():null}querySelectorAll(){return []}append(...children){for(const child of children)this.appendChild(child)}
-   appendChild(child){child.parentElement=this;if(child.id)nodes.set(child.id,child);if(child.id==='titleGate'){const button=new El();button.id='titleEnter';button.disabled=true;nodes.set(button.id,button)}return child}
-   insertBefore(child){child.parentElement=this;return child}
-   remove(){if(this.id)nodes.delete(this.id);if(this.id==='titleGate')nodes.delete('titleEnter');this.parentElement=null}focus(){}addEventListener(){}setAttribute(){}removeAttribute(){}
+   constructor(tag='div'){this.tagName=tag.toUpperCase();this._html='';this.children=[];this.attrs={};this.textContent='';this.dataset={};this.style={setProperty(){}};this.offsetWidth=20;this.clientWidth=0;this.classSet=new Set();this.classList={contains:x=>this.classSet.has(x),add:(...a)=>a.forEach(x=>this.classSet.add(x)),remove:(...a)=>a.forEach(x=>this.classSet.delete(x)),toggle:(x,y)=>{const on=y===undefined?!this.classSet.has(x):!!y;if(on)this.classSet.add(x);else this.classSet.delete(x);return on}}}
+   get className(){return [...this.classSet].join(' ')}set className(v){this.classSet=new Set(String(v).split(/\s+/).filter(Boolean))}
+   get innerHTML(){return this.children.length?this.children.map(n=>n.outerHTML).join(''):this._html}
+   set innerHTML(v){this._html=String(v);for(const n of this.children)n.parentElement=null;this.children=[]}
+   get outerHTML(){const attrs={...this.attrs};if(this.className||'class' in attrs)attrs.class=this.className;if(this.id)attrs.id=this.id;for(const [k,v] of Object.entries(this.dataset))attrs['data-'+k]=v;return '<'+this.tagName.toLowerCase()+Object.entries(attrs).map(([k,v])=>' '+k+'="'+v+'"').join('')+'>'+this.innerHTML+'</'+this.tagName.toLowerCase()+'>'}
+   get firstChild(){return this.children[0]||null}get firstElementChild(){return this.firstChild}get lastElementChild(){return this.children.at(-1)||null}
+   get nextElementSibling(){const p=this.parentElement;return p?.children[p.children.indexOf(this)+1]||null}
+   getBoundingClientRect(){return {left:0,top:0,right:0,bottom:0,width:0,height:0}}querySelector(s){return s==='b'?new El():null}querySelectorAll(){return []}
+   append(...children){for(const child of children)this.appendChild(child)}appendChild(child){return this.insertBefore(child,null)}prepend(child){return this.insertBefore(child,this.firstChild)}
+   insertBefore(child,before=null){if(child===before)return child;if(child.parentElement){const p=child.parentElement,j=p.children.indexOf(child);if(j>=0)p.children.splice(j,1)}const i=before===null?this.children.length:this.children.indexOf(before);this.children.splice(i<0?this.children.length:i,0,child);child.parentElement=this;if(child.id)nodes.set(child.id,child);if(child.id==='titleGate'&&!nodes.has('titleEnter')){const button=new El('button');button.id='titleEnter';button.disabled=true;nodes.set(button.id,button)}return child}
+   replaceWith(child){const p=this.parentElement;if(p){p.insertBefore(child,this);this.remove()}}
+   remove(){const p=this.parentElement;if(p){const j=p.children.indexOf(this);if(j>=0)p.children.splice(j,1)}if(this.id)nodes.delete(this.id);if(this.id==='titleGate')nodes.delete('titleEnter');this.parentElement=null}
+   focus(){}addEventListener(){}setAttribute(k,v){this.attrs[k]=String(v);if(k==='class')this.className=v;if(k.startsWith('data-'))this.dataset[k.slice(5)]=String(v)}getAttribute(k){return this.attrs[k]??null}removeAttribute(k){delete this.attrs[k]}
   }
-  const get=id=>{if(['titleGate','titleEnter','seriesHub'].includes(id))return nodes.get(id)||null;if(!nodes.has(id))nodes.set(id,new El());return nodes.get(id)};
+  function markupNode(html){const m=html.match(/^<([a-z]+)([^>]*)>([\s\S]*)<\/\1>$/i);assert.ok(m,'markup node');const el=new El(m[1]);for(const a of m[2].matchAll(/([\w-]+)="([^"]*)"/g))el.setAttribute(a[1],a[2]);el._html=m[3];if(el.classList.contains('river-cell')&&m[3].startsWith('<div')){el._html='';el.append(markupNode(m[3]))}return el}
+  const createMockElement=tag=>tag==='template'?{content:{firstElementChild:null},set innerHTML(html){this.content.firstElementChild=markupNode(html)}}:new El(tag);
+  const get=id=>{if(['titleGate','titleEnter','seriesHub','self-seat'].includes(id))return nodes.get(id)||null;if(!nodes.has(id))nodes.set(id,new El());return nodes.get(id)};
   let socket=null;
   class Socket{static OPEN=1;constructor(){socket=this;this.readyState=1;this.sent=[]}send(x){this.sent.push(JSON.parse(x))}close(){}}
-  const context={console,document:{getElementById:get,createElement:()=>new El(),body:Object.assign(new El(),{dataset:{}}),addEventListener(name,fn){listeners.set(name,fn)},querySelectorAll:queryTiles,querySelector:s=>s==='#plane .tile.last'?beamSource:s==='.header-brand'||s.startsWith('header button')?get(s):null},window:{addEventListener(){},HOUKAGO_ONLINE_API_URL:'https://example.com',BodojanBGM:{gesture(){},duck(){},setSettings(){}},BodojanSE:{stopVoice(){},playVoice:id=>audioLog.push(['voice',id]),play:(id,step,preview,voice)=>audioLog.push([id,step,voice]),stop(){},gesture(){audioReady=true},ready(){return audioReady}}},localStorage:{getItem(){return null}},sessionStorage:{getItem(k){return k==='houkago-online-session-v1'?JSON.stringify({code:'ABCD2345',id,token:'a'.repeat(64)}):storage.get(k)||null},setItem(k,v){storage.set(k,v)},removeItem(k){storage.delete(k)}},location:{search,replace(){}},URLSearchParams,WebSocket:Socket,matchMedia:()=>({matches:true}),setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},clearTimeout(){},setInterval:()=>1,clearInterval(){},innerWidth:688,innerHeight:294,confirm:()=>true};
+  const context={console,document:{getElementById:get,createElement:createMockElement,body:Object.assign(new El(),{dataset:{}}),addEventListener(name,fn){listeners.set(name,fn)},querySelectorAll:queryTiles,querySelector:s=>s==='#plane .tile.last'?beamSource:s==='.header-brand'||s.startsWith('header button')?get(s):null},window:{addEventListener(){},HOUKAGO_ONLINE_API_URL:'https://example.com',BodojanBGM:{gesture(){},duck(){},setSettings(){}},BodojanSE:{stopVoice(){},playVoice:id=>audioLog.push(['voice',id]),play:(id,step,preview,voice)=>audioLog.push([id,step,voice]),stop(){},gesture(){audioReady=true},ready(){return audioReady}}},localStorage:{getItem(){return null}},sessionStorage:{getItem(k){return k==='houkago-online-session-v1'?JSON.stringify({code:'ABCD2345',id,token:'a'.repeat(64)}):storage.get(k)||null},setItem(k,v){storage.set(k,v)},removeItem(k){storage.delete(k)}},location:{search,replace(){}},URLSearchParams,WebSocket:Socket,matchMedia:()=>({matches:true}),setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},clearTimeout(){},setInterval:()=>1,clearInterval(){},innerWidth:688,innerHeight:294,confirm:()=>true};
   vm.createContext(context);vm.runInContext(readFileSync(new URL('../games/bodojan/result-flow.js',import.meta.url),'utf8'),context);vm.runInContext(readFileSync(new URL('../games/bodojan/dialog-ui.js',import.meta.url),'utf8'),context);vm.runInContext(readFileSync(new URL('../games/bodojan/result-detail.js',import.meta.url),'utf8'),context);vm.runInContext(cpu,context);if(isOnline)vm.runInContext(online,context);vm.runInContext('sound=false',context);
   if(!search.includes('entryTest=1')){vm.runInContext("if($('titleGate'))enterTitle()",context);audioLog.length=0}
   const title=new El();title.closest=()=>title;
@@ -312,8 +322,8 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  assert.deepEqual(audioLocal.audioLog.map(x=>x[0]),['start',...Array(9).fill('deal'),'sort','start']);
  audioLocal.run('reachSkipped=true;tsumoSkipped=true;choose(0);choose(0)');
  assert.deepEqual(audioLocal.audioLog.slice(-2).map(x=>x[0]),['select','discard']);
- audioLocal.run("clockCue('test',{base:5});clockCue('test',{base:5});clockCue('test',{base:4});clockCue('test',{extra:true,reserve:5});clockCue('test',{expired:true});clockCue('test',{expired:true})");
- assert.deepEqual(audioLocal.audioLog.slice(-4).map(x=>x[0]),['clock','clock','clock','clock-end']);
+ audioLocal.run("clockCue('test',{base:5});clockCue('test',{base:5});clockCue('test',{base:4});clockCue('test',{extra:true,reserve:5});clockCue('test',{extra:true,reserve:5});clockCue('test',{extra:true,reserve:4});clockCue('test',{expired:true});clockCue('test',{expired:true})");
+ assert.deepEqual(audioLocal.audioLog.slice(-3).map(x=>x[0]),['clock','clock','clock-end']);
  audioLocal.run("sound=false;playSE('ron')");assert.equal(audioLocal.audioLog.at(-1)[0],'clock-end');
  assert.equal(audioLocal.run("roundBannerText({n:4,length:2,moves:7,honba:3,phase:'dealing'}).title"),'オーラス');
  assert.equal(audioLocal.run("roundBannerText({n:4,length:2,moves:7,honba:3,phase:'dealing'}).detail"),'南四局 3本場');
@@ -535,9 +545,9 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  assert.ok(act(g,0,'settings',{settings:{length:1,multi:true,limit:15,furiten:true}}));
  for(const b of browsers){b.send(g);assert.match(b.get('panel').innerHTML,/value="1" selected>あり/)}
 
- // Title double-tapping changes presentation, not room or game commands.
+ // Title double-tapping is restricted to the title screen, not online setup.
  browsers[1].tapTitle();browsers[1].tapTitle();
- assert.equal(browsers[1].run('gameTitle()'),'ボド雀');
+ assert.equal(browsers[1].run('gameTitle()'),'ブラックリスト雀');
  assert.equal(browsers[1].sent().length,0);
  browsers[1]=browser('p1',true,'?online=1&room=ABCD2345','classic');browsers[1].send(g);
  assert.equal(browsers[1].storage.get('bodojan.displayEdition'),'classic');
@@ -553,6 +563,9 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  for(let i=0;i<4;i++){const b=browsers[i];b.send(g);assert.equal(b.run('S.phase'),'dealing');assert.equal(b.run('S.furiten'),true);assert.equal(b.run('S.turn'),(2-i+4)%4);assert.deepEqual([...b.run('S.players[0].h')],g.players[i].h);assert.equal((b.get('handrow').innerHTML.match(/deal-hidden/g)||[]).length,g.players[i].h.length);assert.equal(b.sent().length,0)}
  step(g);
  for(let i=0;i<4;i++){const b=browsers[i];b.send(g);assert.equal(b.run('S.phase'),'turn');assert.deepEqual([...b.run('S.players[0].h')],g.players[i].h);assert.equal(b.run('!!clockRun'),i===2);assert.equal(b.get('backs-left').innerHTML.includes('openface'),false)}
+ // The displayed edition cannot be switched during a real match.
+ browsers[0].tapTitle();browsers[0].tapTitle();assert.equal(browsers[0].run('gameTitle()'),'ブラックリスト雀');
+ browsers[1].tapTitle();browsers[1].tapTitle();assert.equal(browsers[1].run('gameTitle()'),'ボド雀');
  // Both local editions use the same clickable candidate/detail surface.
  for(let i=0;i<4;i++){
   const b=browsers[i],markup=b.get('role-candidates').innerHTML,match=markup.match(/onclick="showRoleDetail\((\d+)\)"/);
@@ -637,7 +650,7 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  localPicker.run('start()');assert.equal(localPicker.run('S.players[1].avatar'),14);assert.equal(localPicker.run('new Set(S.players.map(p=>p.avatar)).size'),4);
  assert.ok(act(mixed,0,'begin'));step(mixed);hostBrowser.send(mixed);
  assert.equal(hostBrowser.run('S.n'),4);assert.equal(hostBrowser.run('S.scoreVersion'),2);
- assert.match(hostBrowser.get('handrow').innerHTML,/25,000/);
+ assert.match(hostBrowser.get('self-seat').innerHTML,/25,000/);
 
 });
 
@@ -1022,4 +1035,12 @@ test('new matches continue at zero, stop below zero; already-started legacy matc
   assert.equal(g.finished,expected);assert.equal(g.result.finishReason,expected?'bust':'');
   assert.equal(bodojanView(g,'p0').negativeBust,!legacyBust);
  }
+});
+
+test('normal no-call online discard reaches the next draw at the agreed 800ms',()=>{
+ const g=fixture();act(g,0,'begin');step(g);g.turn=0;
+ g.players[0].h=[0,1,2,3,4,5,6,7,8];g.players[0].reach=false;
+ g.players.slice(1).forEach(p=>p.reach=false);
+ const at=g.phaseStart+1;assert(act(g,0,'discard',{index:8,reach:false},at));
+ assert.equal(g.phase,'draw');assert.equal(g.deadline-at,800);
 });

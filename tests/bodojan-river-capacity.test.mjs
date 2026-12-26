@@ -36,7 +36,7 @@ test('Plus four-player compact boards enlarge rivers without sacrificing capacit
  Object.defineProperty(sizes['center-anchor'],'offsetWidth',{get(){return Math.min(170,Math.max(100,sizes.plane.clientWidth*.35))}});
  Object.defineProperty(sizes['center-anchor'],'offsetHeight',{get(){return Math.min(62,Math.max(34,sizes.plane.clientHeight*.15))}});
  const ctx=vm.createContext({innerWidth:390,innerHeight:660,S:{n:4,players:[]},$:id=>sizes[id]});
- vm.runInContext(source.slice(source.indexOf('function riverCapacity('),source.indexOf('function syncPortraitRiverProfile('))+source.slice(source.indexOf('function riverCols('),source.indexOf('function guideRows(')),ctx);
+ vm.runInContext(source.slice(source.indexOf('function riverCapacity('),source.indexOf('function syncPortraitRiverProfile('))+'let landscapeRiverLayout=null;'+source.slice(source.indexOf('function landscapeRiverRows('),source.indexOf('function guideRows(')),ctx);
  const evaluate=()=>Array.from(vm.runInContext('[riverCols(),riverLayoutRows(riverCols())]',ctx));
  assert.deepEqual(evaluate(),[8,3]);
  // Short portraits keep the previous capacity instead of making faces smaller.
@@ -56,4 +56,6 @@ test('Plus four-player compact boards enlarge rivers without sacrificing capacit
  ctx.S.n=3;assert.deepEqual(evaluate(),[15,2]);assert.equal(vm.runInContext('compactRiver(S.n)',ctx),false);
  ctx.S.n=2;assert.deepEqual(evaluate(),[22,2]);
  ctx.S.n=4;ctx.innerHeight=768;assert.deepEqual(evaluate(),[11,2]);assert.equal(vm.runInContext('compactRiver(S.n)',ctx),false);
+ vm.runInContext('landscapeRiverLayout={rows:3}',ctx);assert.deepEqual(evaluate(),[8,3]);
+ ctx.S.n=3;assert.deepEqual(evaluate(),[15,2]);
 });
