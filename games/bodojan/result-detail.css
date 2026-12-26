@@ -235,8 +235,8 @@
 .result-details .rd-card{animation:rd-card-enter .25s both}
 @keyframes rd-card-enter{from{opacity:.2}to{opacity:1}}
 .result-details .rd-pending{visibility:hidden;opacity:0;pointer-events:none}
-.result-details .rd-row-pop{animation:rd-score-row .25s cubic-bezier(.18,.75,.3,1) both}
-.result-details .rd-total-pop strong{animation:rd-score-total .43s cubic-bezier(.18,.78,.25,1) both;transform-origin:right bottom}
+.result-details .rd-row-pop{animation:rd-score-row .40s cubic-bezier(.18,.75,.3,1) both}
+.result-details .rd-total-pop strong{animation:rd-score-total .64s cubic-bezier(.18,.78,.25,1) both;transform-origin:right bottom}
 @keyframes rd-score-row{0%{opacity:0;background-color:#f3d18444}60%{opacity:1;background-color:#f3d18436}100%{opacity:1}}
 @keyframes rd-score-total{0%{opacity:0;transform:scale(.74)}55%{opacity:1;transform:scale(1.09);filter:brightness(1.45)}100%{opacity:1;transform:none;filter:none}}
 @media(prefers-reduced-motion:reduce){

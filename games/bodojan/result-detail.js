@@ -58,7 +58,7 @@
  }
  root.addEventListener?.('resize',fitOnResize);
  root.visualViewport?.addEventListener('resize',fitOnResize);
- const reveals=new WeakMap(),ROW_DELAY=420,FIRST_DELAY=100,FINAL_PAUSE=180,FINAL_CUE_TAIL=1100;
+ const reveals=new WeakMap(),ROW_DELAY=650,FIRST_DELAY=250,FINAL_PAUSE=350,FINAL_CUE_TAIL=1450;
  const nodesOf=panel=>Array.from(panel.querySelectorAll?.('.rd-breakdown dl>div,.rd-secondary,.rd-subtotal,.rd-amount')||[]);
  const show=(nodes,animated=false,final=false)=>nodes.forEach(el=>{
   el.classList?.remove('rd-pending');

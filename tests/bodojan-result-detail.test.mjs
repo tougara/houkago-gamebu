@@ -73,12 +73,12 @@ function revealFixture(counts=[3,2],{reduced=false,pot=false}={}){
 test('score rows reveal one wave at a time, deposit before final amount, with one existing SE per wave',()=>{
  const f=revealFixture([3,2],{pot:true});const [a,b]=f.cards;
  assert.equal(f.run(),true);assert.ok(f.nodes.every(f.hidden));
- assert.equal(f.step(),100);assert.deepEqual(f.calls,['role']);assert.equal(f.hidden(a.rows[0]),false);assert.equal(f.hidden(b.rows[0]),false);assert.equal(f.hidden(a.rows[1]),true);
- assert.equal(f.step(),420);assert.equal(f.hidden(a.rows[1]),false);assert.equal(f.hidden(b.rows[1]),false);
- assert.equal(f.step(),420);assert.equal(f.hidden(a.rows[2]),false);assert.ok(f.hidden(a.total));assert.ok(f.hidden(b.total));
- assert.equal(f.step(),420);assert.equal(f.hidden(a.subtotals[0]),false);assert.equal(f.hidden(b.refs[0]),false);assert.ok(f.hidden(a.total));
- assert.equal(f.step(),600);assert.equal(f.hidden(a.total),false);assert.equal(f.hidden(b.total),false);assert.deepEqual(f.calls,['role','role','role','role','role-high']);
- assert.equal(f.step(),1100);assert.equal(f.stopCount(),0);assert.equal(f.timers.size,0);
+ assert.equal(f.step(),250);assert.deepEqual(f.calls,['role']);assert.equal(f.hidden(a.rows[0]),false);assert.equal(f.hidden(b.rows[0]),false);assert.equal(f.hidden(a.rows[1]),true);
+ assert.equal(f.step(),650);assert.equal(f.hidden(a.rows[1]),false);assert.equal(f.hidden(b.rows[1]),false);
+ assert.equal(f.step(),650);assert.equal(f.hidden(a.rows[2]),false);assert.ok(f.hidden(a.total));assert.ok(f.hidden(b.total));
+ assert.equal(f.step(),650);assert.equal(f.hidden(a.subtotals[0]),false);assert.equal(f.hidden(b.refs[0]),false);assert.ok(f.hidden(a.total));
+ assert.equal(f.step(),1000);assert.equal(f.hidden(a.total),false);assert.equal(f.hidden(b.total),false);assert.deepEqual(f.calls,['role','role','role','role','role-high']);
+ assert.equal(f.step(),1450);assert.equal(f.stopCount(),0);assert.equal(f.timers.size,0);
  assert.equal(f.run('round'),false);assert.deepEqual(f.calls,['role','role','role','role','role-high']);
 });
 test('proceed, exit, or rerender cancels pending and currently playing cues; re-opening the same result is silent',()=>{

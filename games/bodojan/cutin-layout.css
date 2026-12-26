@@ -67,3 +67,26 @@
  .cutin-cast[data-count="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
  .cutin-cast[data-count="4"] .cutin-character:last-child{grid-column:auto / span 2}
 }
+
+/* Match-opening 勝負: the band fades at its edges, including the gold rules.
+   Keep the lettering opaque and the original row height/angle intact. */
+.introgrid .introtitle{
+ isolation:isolate;
+ width:min(86%,640px);
+ background:transparent;
+ border-color:transparent;
+ text-align:center;
+}
+.introgrid .introtitle::before{
+ content:"";
+ position:absolute;
+ inset:-2px 0;
+ z-index:-1;
+ background:linear-gradient(100deg,#5c1e22f5,#ac4d2cf5);
+ border-block:2px solid #f4c47b;
+ -webkit-mask-image:linear-gradient(90deg,transparent,#000 23%,#000 77%,transparent);
+ mask-image:linear-gradient(90deg,transparent,#000 23%,#000 77%,transparent);
+}
+@media(orientation:portrait){
+ .introgrid .introtitle{width:min(100%,540px)}
+}
