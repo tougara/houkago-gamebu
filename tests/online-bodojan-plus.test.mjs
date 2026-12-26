@@ -70,7 +70,7 @@ test('real room dispatcher selects isolated Plus engine; socket views and alarm 
  await object.webSocketMessage(host,JSON.stringify({type:'bodojan-start'}));assert.equal(object.room.bodojan.phase,'setup');
  const g=object.room.bodojan;await object.webSocketMessage(host,JSON.stringify({type:'bodojan-action',action:'begin',stamp:g.stamp}));assert.equal(g.phase,'opening');assert.equal(storage.alarm,g.deadline);
  for(const s of sockets){const v=s.events.at(-1).room.bodojan;assert.equal(v.players.filter(p=>'hand'in p).length,1);assert.equal(v.wallCount,100-2-7*4-1)}
- const health=await (await service.fetch(new Request('https://api.test/api/health'),{})).json();assert(health.bodojanPlus);assert.equal(health.bodojanPlusRules,8);assert.equal(health.version,32);
+ const health=await (await service.fetch(new Request('https://api.test/api/health'),{})).json();assert(health.bodojanPlus);assert.equal(health.bodojanPlusRules,8);assert.equal(health.version,33);
 });
 
 // Reference examples use the same tile IDs and winning-hand rules as the engine.

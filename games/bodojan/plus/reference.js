@@ -82,7 +82,10 @@ function tabs(page,list,active){return '<div class="pr-tabs" data-pr-count="'+li
 function card(title,html){return '<section class="pr-card"><h3>'+title+'</h3>'+html+'</section>'}
 function action(page,label,arg=''){return '<button type="button" class="pr-link" onclick="openPlusReference(\''+page+'\',\''+arg+'\')">'+label+'</button>'}
 function roleList(picks,tab='all',scoreRules=8){
- const table=scoringRoles(scoreRules),values=[...new Set(table.filter(r=>r[4]!=='base'&&r[4]!=='dora').map(r=>r[1]))].sort((a,b)=>b-a);
+ // The base payment is explained first; real bonuses descend by their
+ // current value, and the per-tile dora bonuses remain separate at the end.
+ const section=r=>r[4]==='base'?0:r[4]==='dora'?2:1;
+ const table=scoringRoles(scoreRules).slice().sort((a,b)=>section(a)-section(b)||b[1]-a[1]),values=[...new Set(table.filter(r=>r[4]!=='base'&&r[4]!=='dora').map(r=>r[1]))].sort((a,b)=>b-a);
  const roleTabs=[['all','すべて'],['base','基本'],...values.map(n=>[String(n),'＋'+fmt(n)+'点']),['dora','ドラ・裏ドラ']];
  if(!roleTabs.some(([id])=>id===tab))tab='all';
  const items=table.filter(r=>tab==='all'||r[4]===tab).map(([name,n,desc,gs,k])=>card('<span>'+roleNameMarkup(name)+'</span><strong>'+(k==='base'?'':'＋')+fmt(n)+'点</strong>','<p>'+desc+'</p>'+grouped(gs,picks,k==='dora'?21:-1)+(k==='dora'?'<p class="pr-note">この例の加点牌は字牌A。2枚あるので＋600点。</p>':['リーチ','門前ツモ','一発','海底','河底'].includes(name)?'<p class="pr-note">完成形の一例。和了時の状況によって成立します。</p>':''))).join('');
