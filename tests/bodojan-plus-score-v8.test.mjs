@@ -21,9 +21,9 @@ const cases=[
  ['スートイツ',[0,0,9,9,18,18,21,21],1000,1000]
 ];
 test('new role values, legacy rules, stacked character triplets and CPU/server parity',()=>{
- for(const [name,hand,old,latest,lastTsumo] of cases)for(const scoreRules of [5,6,7,8]){
+ for(const [name,hand,old,latest,lastTsumo] of cases)for(const scoreRules of [5,6,7,8,9]){
   if(name==='スートイツ'&&scoreRules<7)continue;
-  const extra={scoreRules,lastWall:lastTsumo!==undefined},tsumo=lastTsumo===true,expected=scoreRules>=8?latest:scoreRules===5&&['二色同刻','イーペーコー'].includes(name)?1000:old;
+  const extra={scoreRules,lastWall:lastTsumo!==undefined},tsumo=lastTsumo===true,expected=scoreRules>=9&&name==='タンヤオ(中の数字)'?800:scoreRules>=8?latest:scoreRules===5&&['二色同刻','イーペーコー'].includes(name)?1000:old;
   const server=roleScore(p,hand,tsumo,null,false,extra);
   Object.assign(c,{p,hand,tsumo,extra});
   const browser=JSON.parse(vm.runInContext('JSON.stringify(roleScore(p,hand,tsumo,null,false,extra))',c));
@@ -38,12 +38,14 @@ test('role list tabs and descriptions match v8 and preserve v7',()=>{
  vm.runInContext(fs.readFileSync(new URL('art.js',dir),'utf8')+fs.readFileSync(new URL('reference.js',dir),'utf8'),ctx);
  const r=ctx.window.PlusReference,picks=[0,1,2,3,4,5,6];
  for(const [name,hand,old,latest] of cases.filter(x=>!x[0].includes('×'))){
-  const row=r.roles.find(x=>x[0]===name);assert.equal(row?.[1],latest,name);
+  const row=r.roles.find(x=>x[0]===name);assert.equal(row?.[1],name==='タンヤオ(中の数字)'?800:latest,name);
  }
- for(const version of [7,8]){
-  const all=r.roleList(picks,'all',version),count=version===8?8:6;
+ for(const version of [7,8,9]){
+  const all=r.roleList(picks,'all',version),count=version>=8?8:6;
   assert.equal((all.match(/data-pr-tab=/g)||[]).length,count);
-  assert.match(r.roleList(picks,version===8?'800':'500',version),version===8?/2組なら＋1,600点/:/2組なら＋1,000点/);
-  assert.match(r.rules(picks,'roles',{},version),version===8?/どちらも＋1,000点/:/どちらも＋500点/);
+  assert.match(r.roleList(picks,version>=8?'800':'500',version),version>=8?/2組なら＋1,600点/:/2組なら＋1,000点/);
+  assert.match(r.rules(picks,'roles',{},version),version>=8?/どちらも＋1,000点/:/どちらも＋500点/);
  }
 });
+
+test('Tanyao tab changes only on rules 9 and remains in +500 for rules 8',()=>{const ctx=vm.createContext({window:{}}),dir=new URL('../games/bodojan/plus/',import.meta.url);vm.runInContext(fs.readFileSync(new URL('art.js',dir),'utf8')+fs.readFileSync(new URL('reference.js',dir),'utf8'),ctx);const r=ctx.window.PlusReference,p=[0,1,2,3,4,5,6];assert.match(r.roleList(p,'800',9),/タンヤオ/);assert.doesNotMatch(r.roleList(p,'500',9),/タンヤオ/);assert.match(r.roleList(p,'500',8),/タンヤオ/);assert.doesNotMatch(r.roleList(p,'800',8),/タンヤオ/)});

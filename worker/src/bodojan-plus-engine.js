@@ -14,7 +14,7 @@ function fourPairGroups(h){
 }
 function fourPairQuality(h){return counts(h).map(n=>Math.min(2,n)).sort((a,b)=>b-a).slice(0,4).reduce((a,n)=>a+n,0)}
 function fourPairReady(h){const a=counts(h);return h.length===REST_SIZE&&a.filter(n=>n===2).length===3&&a.filter(n=>n===1).length===1}
-function partitions(h,scoreRules=8){
+function partitions(h,scoreRules=9){
  if(h.length%3!==2||!h.every(validTile))return [];
  const a=counts(h),out=[];if(a.some(n=>n>COPIES))return out;
  function rec(gs,pair){const t=a.findIndex(n=>n>0);if(t<0){out.push([...gs,pair]);return}
@@ -25,10 +25,10 @@ function partitions(h,scoreRules=8){
  if(scoreRules>=7){const pairs=fourPairGroups(h);if(pairs)out.push(pairs)}
  return out
 }
-function complete(h,melds=[],requireYaku=false,scoreRules=8){return melds.length<=2&&melds.every(g=>g.every(validTile)&&(triplet(g)||sequence(g)))&&h.length+melds.length*3===WIN_SIZE&&h.every(validTile)&&counts(h.concat(melds.flat())).every(n=>n<=COPIES)&&partitions(h,scoreRules).some(part=>!requireYaku||!melds.length||groupRoles([...melds,...part],melds.length===0).some(Boolean))}
-function waitTiles(h,melds=[],tileTypes=TILE_TYPES,requireYaku=false,scoreRules=8){if(h.length+melds.length*3!==REST_SIZE)return [];const tiles=h.concat(melds.flat());if(tiles.some(t=>!Number.isInteger(t)||t<0||t>=tileTypes))return [];const a=counts(tiles);return Array.from({length:tileTypes},(_,t)=>t).filter(t=>a[t]<COPIES&&complete([...h,t],melds,requireYaku,scoreRules))}
+function complete(h,melds=[],requireYaku=false,scoreRules=9){return melds.length<=2&&melds.every(g=>g.every(validTile)&&(triplet(g)||sequence(g)))&&h.length+melds.length*3===WIN_SIZE&&h.every(validTile)&&counts(h.concat(melds.flat())).every(n=>n<=COPIES)&&partitions(h,scoreRules).some(part=>!requireYaku||!melds.length||groupRoles([...melds,...part],melds.length===0).some(Boolean))}
+function waitTiles(h,melds=[],tileTypes=TILE_TYPES,requireYaku=false,scoreRules=9){if(h.length+melds.length*3!==REST_SIZE)return [];const tiles=h.concat(melds.flat());if(tiles.some(t=>!Number.isInteger(t)||t<0||t>=tileTypes))return [];const a=counts(tiles);return Array.from({length:tileTypes},(_,t)=>t).filter(t=>a[t]<COPIES&&complete([...h,t],melds,requireYaku,scoreRules))}
 // Timing out is not a strategic decision to break an existing tenpai.
-function preferredDiscard(p,tileTypes=TILE_TYPES,requireYaku=false,scoreRules=8){
+function preferredDiscard(p,tileTypes=TILE_TYPES,requireYaku=false,scoreRules=9){
  const last=p.hand.length-1;if(p.reach)return last;
  if(p.hand.length+p.melds.length*3!==WIN_SIZE)return last;
  const options=p.hand.map((_,i)=>waitTiles(p.hand.filter((_,j)=>j!==i),p.melds,tileTypes,requireYaku,scoreRules));
@@ -36,7 +36,7 @@ function preferredDiscard(p,tileTypes=TILE_TYPES,requireYaku=false,scoreRules=8)
  let best=-1;for(let i=0;i<options.length;i++)if(options[i].length&&(best<0||options[i].length>options[best].length))best=i;
  return best<0?last:best
 }
-function reachOptions(p,tileTypes=TILE_TYPES,scoreRules=8){if(p.reach||p.melds.length||p.score<1000)return [];return p.hand.map((_,i)=>i).filter(i=>waitTiles(p.hand.filter((_,j)=>j!==i),p.melds,tileTypes,false,scoreRules).length)}
+function reachOptions(p,tileTypes=TILE_TYPES,scoreRules=9){if(p.reach||p.melds.length||p.score<1000)return [];return p.hand.map((_,i)=>i).filter(i=>waitTiles(p.hand.filter((_,j)=>j!==i),p.melds,tileTypes,false,scoreRules).length)}
 const allPatterns=[...Array.from({length:TILE_TYPES},(_,t)=>[t,t,t]),...Array.from({length:3},(_,s)=>Array.from({length:5},(_,r)=>[7*s+r,7*s+r+1,7*s+r+2])).flat()];
 /* Exact local overlap with every valid combination of 0–2 melds and 0–1 pair.
    Dynamic programming combines suits so CPU reserves a pair instead of chasing three sets. */
@@ -48,8 +48,8 @@ function makeLocalTargets(len){const patterns=[...Array.from({length:len},(_,t)=
 }
 for(const len of [7,4])localTargets.set(len,makeLocalTargets(len));
 function suitQuality(a){const key=a.length+':'+a.join('');if(qualityCache.has(key))return qualityCache.get(key);const available=a.reduce((s,n)=>s+n,0),out=localTargets.get(a.length).map((ps,m)=>ps.map((targets,p)=>{let best=0;for(const t of targets){let v=0;for(let i=0;i<a.length;i++)v+=Math.min(a[i],t[i]);best=Math.max(best,v);if(best===Math.min(available,m*3+p*2))break}return best}));if(qualityCache.size>30000)qualityCache.clear();qualityCache.set(key,out);return out}
-function quality(h,melds=[],scoreRules=8){const a=counts(h),qs=[a.slice(0,7),a.slice(7,14),a.slice(14,21),a.slice(21)].map(suitQuality),n=2-melds.length;if(n<0)return 0;let dp=Array.from({length:n+1},()=>[-Infinity,-Infinity]);dp[0][0]=0;for(const q of qs){const next=Array.from({length:n+1},()=>[-Infinity,-Infinity]);for(let m=0;m<=n;m++)for(let p=0;p<2;p++)for(let k=0;k<=n-m;k++)for(let j=0;j<=1-p;j++)next[m+k][p+j]=Math.max(next[m+k][p+j],dp[m][p]+q[k][j]);dp=next}return Math.max(dp[n][1],scoreRules>=7&&!melds.length?fourPairQuality(h):0)}
-function discardPlan(h,melds,tileTypes=TILE_TYPES,requireYaku=false,scoreRules=8){let best=null;const seen=new Set();for(let i=0;i<h.length;i++){if(seen.has(h[i]))continue;seen.add(h[i]);let rest=h.filter((_,j)=>j!==i),w=waitTiles(rest,melds,tileTypes,requireYaku,scoreRules),q=qualityFor(rest,melds,requireYaku,tileTypes,scoreRules)*100+w.length*9;const a=counts(rest);q+=a.reduce((v,n,t)=>v+(n>=2?2:0)+(!isHonor(t)&&rank(t)<7&&n&&a[t+1]?1:0),0)/10;if(!best||q>best.q)best={i,q,w}}return best}
+function quality(h,melds=[],scoreRules=9){const a=counts(h),qs=[a.slice(0,7),a.slice(7,14),a.slice(14,21),a.slice(21)].map(suitQuality),n=2-melds.length;if(n<0)return 0;let dp=Array.from({length:n+1},()=>[-Infinity,-Infinity]);dp[0][0]=0;for(const q of qs){const next=Array.from({length:n+1},()=>[-Infinity,-Infinity]);for(let m=0;m<=n;m++)for(let p=0;p<2;p++)for(let k=0;k<=n-m;k++)for(let j=0;j<=1-p;j++)next[m+k][p+j]=Math.max(next[m+k][p+j],dp[m][p]+q[k][j]);dp=next}return Math.max(dp[n][1],scoreRules>=7&&!melds.length?fourPairQuality(h):0)}
+function discardPlan(h,melds,tileTypes=TILE_TYPES,requireYaku=false,scoreRules=9){let best=null;const seen=new Set();for(let i=0;i<h.length;i++){if(seen.has(h[i]))continue;seen.add(h[i]);let rest=h.filter((_,j)=>j!==i),w=waitTiles(rest,melds,tileTypes,requireYaku,scoreRules),q=qualityFor(rest,melds,requireYaku,tileTypes,scoreRules)*100+w.length*9;const a=counts(rest);q+=a.reduce((v,n,t)=>v+(n>=2?2:0)+(!isHonor(t)&&rank(t)<7&&n&&a[t+1]?1:0),0)/10;if(!best||q>best.q)best={i,q,w}}return best}
 // CPU levels only affect voluntary CPU choices; human assistance, timeouts and
 // all legal wins retain the original rules. Hard evaluates only visible tiles.
 function cpuVisibleInfo(players,i,dora,furiten=false){
@@ -61,7 +61,7 @@ function cpuVisibleInfo(players,i,dora,furiten=false){
   for(const r of q.river)if(!r.called)seen[r.t]++;
   if(furiten&&j!==i&&q.reach)threats.push(new Set(q.river.map(r=>r.t)));
  }
- return {available:seen.map(n=>Math.max(0,COPIES-n)),ownRiver:new Set(p.river.map(r=>r.t)),threats,dora,furiten};
+ return {available:seen.map(n=>Math.max(0,COPIES-n)),ownRiver:new Set(p.river.map(r=>r.t)),threats,dora,furiten,reached:players.filter((q,j)=>j!==i&&q.reach).length};
 }
 // Easy CPU deliberately passes some legal wins; actual human wins and
 // ordinary/hard CPUs are untouched. With three remaining draws per seat,
@@ -76,7 +76,35 @@ function cpuAcceptWin(level,kind,remaining,seats,rng=Math.random){
  const late=remaining<=seats*3;
  return rng()<(kind==='ron'?(late?0.55:0.35):(late?0.60:0.35));
 }
-function cpuDiscardPlan(h,melds,tileTypes=TILE_TYPES,requireYaku=false,level='normal',info=null,rng=Math.random,scoreRules=8){
+// Rules 9: use the actual scoring function on each still-available winning tile.
+function cpuWaitValue(rest,melds,w,available,dora,requireYaku,scoreRules){
+ let live=0,weighted=0;
+ for(const t of w){const n=available[t]||0;if(!n)continue;
+  const score=roleScore({melds,reach:false,ippatsu:false},[...rest,t],false,dora,requireYaku,{scoreRules});
+  if(score){live+=n;weighted+=n*score.total}
+ }
+ return {live,mean:live?weighted/live:0};
+}
+// Only small bonuses before tenpai: don't lose a full step chasing a rare role.
+function cpuRolePotential(rest,melds,available,dora){
+ const all=rest.concat(melds.flat()),a=counts(all),colors=[0,0,0],honors=all.filter(isHonor).length;
+ let middle=0,trip=0,pairs=0;
+ for(const t of all)if(!isHonor(t)){colors[suit(t)]++;if(rank(t)>1&&rank(t)<7)middle++}
+ for(let t=0;t<a.length;t++){if(a[t]>=2){pairs++;if(a[t]>=3||available[t]>0)trip+=a[t]>=3?3:2}}
+ const max=Math.max(...colors),flush=max>=5?12+(max-5)*5:0,mixed=max>=3&&honors>=2&&max+honors>=6?12:0;
+ const toitoi=trip>=4?10+(trip-4)*3:0,pairValue=!melds.length&&pairs>=3?10:0;
+ return Math.min(44,Math.max(flush,mixed,toitoi,pairValue)+(middle>=6?10:middle>=5?5:0)+(validTile(dora)?a[dora]*3:0));
+}
+// A dama hand keeps flexibility and can take ron immediately. Prefer riichi for
+// low-value/wide waits, and conceal a strong narrow or threatened late hand.
+function cpuShouldReach(plan,remaining,info,scoreRules){
+ if(!plan.live||plan.ronBlocked)return false;
+ if(scoreRules<9)return true;
+ if(plan.mean>=3200&&(plan.live<=3||remaining<=12||(info?.reached||0)>0))return false;
+ if(plan.mean>=2200&&remaining<=8&&plan.live<=2)return false;
+ return true;
+}
+function cpuDiscardPlan(h,melds,tileTypes=TILE_TYPES,requireYaku=false,level='normal',info=null,rng=Math.random,scoreRules=9){
  if(level!=='easy'&&level!=='hard')return discardPlan(h,melds,tileTypes,requireYaku,scoreRules);
  const candidates=[],seen=new Set();
  for(let i=0;i<h.length;i++){
@@ -112,19 +140,28 @@ function cpuDiscardPlan(h,melds,tileTypes=TILE_TYPES,requireYaku=false,level='no
   // only a small tie-break, so hand development still takes precedence.
   if(info?.threats.length&&!live)q+=info.threats.filter(s=>s.has(h[i])).length*10;
   if(h[i]===info?.dora)q-=1;
+  if(scoreRules>=9){
+   if(live){
+    const v=cpuWaitValue(rest,melds,w,available,info?.dora,requireYaku,scoreRules);
+    c.mean=v.mean;
+    // Smooth live-copy preference rather than maximize points at any cost.
+    q=shape*100+25+Math.sqrt(live)*(furiten?12:26)+Math.min(65,v.mean/75)+tie;
+    if(info?.threats.length)q+=info.threats.filter(s=>s.has(h[i])).length*3;
+   }else if(!w.length)q+=cpuRolePotential(rest,melds,available,info?.dora);
+  }
   c.live=live;c.hardQ=q;c.ronBlocked=!!furiten;
  }
  candidates.sort((a,b)=>b.hardQ-a.hardQ||b.q-a.q||a.i-b.i);
- const c=candidates[0];return {i:c.i,q:c.q,w:c.w,live:c.live,ronBlocked:c.ronBlocked};
+ const c=candidates[0];return {i:c.i,q:c.q,w:c.w,live:c.live,ronBlocked:c.ronBlocked,...(scoreRules>=9?{mean:c.mean||0}:{})};
 }
 const bonusDefs=[['トイトイ',1000,'刻子（同じ牌3枚）が2組'],['一色揃え',1500,'雀頭を含め全8枚が同じ数字色'],['二色同順',1000,'異なる数字色で同じ並びの順子2組'],['二色同刻',1500,'異なる数字色で同じ数字の刻子2組'],['タンヤオ(中の数字)',500,'雀頭を含め全8枚が2〜6の数字'],['キャラ刻子',500,'数字のないキャラ牌の刻子（1組につき）'],['ホンイツ',1000,'数字色1種類とキャラ牌の両方'],['イーペーコー',1500,'門前で同じ数字色の同じ順子2組'],['スートイツ',1000,'異なる4種類の対子（同じ牌2枚）を4組。ポンなし。']];
 // In-progress legacy online rounds retain the scoring table they began with.
-const bonusPoints=(i,scoreRules=8)=>scoreRules>=8?[2000,2000,1500,2000,500,800,1500,2000,1000][i]:scoreRules===5&&(i===3||i===7)?1000:bonusDefs[i][1];
+const bonusPoints=(i,scoreRules=9)=>scoreRules>=8?[2000,2000,1500,2000,scoreRules>=9?800:500,800,1500,2000,1000][i]:scoreRules===5&&(i===3||i===7)?1000:bonusDefs[i][1];
 function groupRoles(gs,closed=true){const all=gs.flat(),ms=gs.filter(g=>g.length===3),trip=ms.length===2&&ms.every(triplet),seq=ms.length===2&&ms.every(sequence),same=ms.length===2&&ms.every(g=>!isHonor(g[0]))&&suit(ms[0][0])!==suit(ms[1][0])&&rank(ms[0][0])===rank(ms[1][0]);return [Number(trip),Number(all.every(t=>!isHonor(t)&&suit(t)===suit(all[0]))),Number(seq&&same),Number(trip&&same),Number(all.every(t=>!isHonor(t)&&rank(t)>1&&rank(t)<7)),ms.filter(g=>triplet(g)&&isHonor(g[0])).length,Number(all.some(isHonor)&&all.some(t=>!isHonor(t))&&new Set(all.filter(t=>!isHonor(t)).map(suit)).size===1),Number(closed&&seq&&ms[0][0]===ms[1][0]),Number(closed&&ms.length===0&&!!fourPairGroups(all))]}
 // When just one numeric Pon is open, the role requirement restricts possible
 // completions. Cache compact target counts; two Pons or a character Pon already guarantee a role.
 const yakuQualityTargets=new Map();
-function qualityFor(h,melds,requireYaku=false,tileTypes=TILE_TYPES,scoreRules=8){
+function qualityFor(h,melds,requireYaku=false,tileTypes=TILE_TYPES,scoreRules=9){
  if(!requireYaku||melds.length!==1||isHonor(melds[0][0]))return quality(h,melds,scoreRules);
  const key=tileTypes+':'+melds[0].join(',');let targets=yakuQualityTargets.get(key);
  if(!targets){targets=[];for(const g of allPatterns){if(g.some(t=>t>=tileTypes))continue;
@@ -133,7 +170,7 @@ function qualityFor(h,melds,requireYaku=false,tileTypes=TILE_TYPES,scoreRules=8)
  }if(yakuQualityTargets.size>=64)yakuQualityTargets.clear();yakuQualityTargets.set(key,targets)}
  const a=counts(h);let best=0;for(const target of targets){let score=0;for(const [t,n] of target)score+=Math.min(a[t],n);if(score>best)best=score;if(best===Math.min(h.length,5))break}return best;
 }
-function roleScore(p,full,tsumo,dora,requireYaku=false,extra={}){const scoreRules=extra.scoreRules??8;if(!complete(full,p.melds,requireYaku&&!extra.lastWall,scoreRules))return null;let best=null;for(const part of partitions(full,scoreRules)){const gs=[...p.melds,...part],yaku=groupRoles(gs,!p.melds.length);if(requireYaku&&!extra.lastWall&&p.melds.length&&!yaku.some(Boolean))continue;const all=gs.flat(),roles=[['基本の和了',1000]];if(p.reach){roles.push(['リーチ',1000]);if(p.ippatsu)roles.push(['一発',500])}if(extra.lastWall)roles.push([tsumo?'海底':'河底',scoreRules>=8?1000:500]);if(tsumo&&!p.melds.length)roles.push(['門前ツモ',500]);yaku.forEach((v,i)=>{if(v)roles.push([bonusDefs[i][0]+(v>1?'×'+v:''),bonusPoints(i,scoreRules)*v])});let dc=all.filter(t=>t===dora).length;if(dc)roles.push(['ドラ×'+dc,dc*300]);if(p.reach&&validTile(extra.uraDora)){const uc=all.filter(t=>t===extra.uraDora).length;if(uc)roles.push(['裏ドラ×'+uc,uc*300])}let total=roles.reduce((sum,r)=>sum+r[1],0);if(!best||total>best.total)best={roles,total,groups:gs}}return best}
+function roleScore(p,full,tsumo,dora,requireYaku=false,extra={}){const scoreRules=extra.scoreRules??9;if(!complete(full,p.melds,requireYaku&&!extra.lastWall,scoreRules))return null;let best=null;for(const part of partitions(full,scoreRules)){const gs=[...p.melds,...part],yaku=groupRoles(gs,!p.melds.length);if(requireYaku&&!extra.lastWall&&p.melds.length&&!yaku.some(Boolean))continue;const all=gs.flat(),roles=[['基本の和了',1000]];if(p.reach){roles.push(['リーチ',1000]);if(p.ippatsu)roles.push(['一発',500])}if(extra.lastWall)roles.push([tsumo?'海底':'河底',scoreRules>=8?1000:500]);if(tsumo&&!p.melds.length)roles.push(['門前ツモ',500]);yaku.forEach((v,i)=>{if(v)roles.push([bonusDefs[i][0]+(v>1?'×'+v:''),bonusPoints(i,scoreRules)*v])});let dc=all.filter(t=>t===dora).length;if(dc)roles.push(['ドラ×'+dc,dc*300]);if(p.reach&&validTile(extra.uraDora)){const uc=all.filter(t=>t===extra.uraDora).length;if(uc)roles.push(['裏ドラ×'+uc,uc*300])}let total=roles.reduce((sum,r)=>sum+r[1],0);if(!best||total>best.total)best={roles,total,groups:gs}}return best}
 
 function endRoundPlan({n,length,moves,honba,dealer,scores,pot},winnerSeats,tenpai=[]){
  const draw=winnerSeats.length===0;
@@ -172,7 +209,7 @@ function freshPlayer(id,name,avatar,cpu=false){return {id,name,avatar,cpu,cv:'ic
 function resize(g,n){const humans=g.players.filter(p=>!p.cpu);if(!Number.isInteger(n)||n<humans.length||n>4)return false;const bots=g.players.filter(p=>p.cpu).slice(0,n-humans.length),used=new Set(humans.concat(bots).map(p=>p.avatar));while(humans.length+bots.length<n){let i=bots.length+1,a=PLUS_AVATARS.filter(j=>!used.has(j));const avatar=a[randomIndex(a.length)];used.add(avatar);bots.push(freshPlayer('cpu:'+i,'CPU '+i,avatar,true))}g.players=humans.concat(bots);return true}
 export function createBodojanPlus(members,hostId,now=Date.now()){
  if(members.length<2||members.length>4)throw Error('2〜4人専用');
- const g={hostId,scoreRules:8,phase:'setup',stamp:0,phaseStart:now,deadline:null,players:members.map((m,i)=>freshPlayer(m.id,m.name,i)),settings:{...defaults,picks:DEFAULT_PICKS.slice()},serial:0,round:0,honba:0,dealer:0,turn:0,pot:0,wall:[],dora:null,uraDora:null,last:null,offers:null,results:[],before:[],plan:null,tenpai:[],winFrom:null,winWord:'',resultReadyAt:null};
+ const g={hostId,scoreRules:9,phase:'setup',stamp:0,phaseStart:now,deadline:null,players:members.map((m,i)=>freshPlayer(m.id,m.name,i)),settings:{...defaults,picks:DEFAULT_PICKS.slice()},serial:0,round:0,honba:0,dealer:0,turn:0,pot:0,wall:[],dora:null,uraDora:null,last:null,offers:null,results:[],before:[],plan:null,tenpai:[],winFrom:null,winWord:'',resultReadyAt:null};
  resize(g,4);return g
 }
 function stage(g,phase,now,delay=null){g.phase=phase;g.stamp++;g.phaseStart=now;g.deadline=delay===null?null:now+delay}
@@ -190,7 +227,7 @@ function opening(g,now){
  for(const p of g.players){p.hand=g.wall.splice(0,REST_SIZE).sort((a,b)=>a-b);p.melds=[];p.meldSources=[];p.river=[];p.reach=false;p.ippatsu=false;p.drawn=null;p.furitenPassed=false;p.reserve=g.settings.limit>=60?0:RESERVE}
  const p=g.players[g.dealer];p.drawn=g.wall.pop();p.hand.push(p.drawn);stage(g,'opening',now,4000)
 }
-const canWin=(p,requireYaku=false,lastWall=false,scoreRules=8)=>p.drawn!==null&&complete(p.hand,p.melds,requireYaku&&!lastWall,scoreRules);
+const canWin=(p,requireYaku=false,lastWall=false,scoreRules=9)=>p.drawn!==null&&complete(p.hand,p.melds,requireYaku&&!lastWall,scoreRules);
 const autoDrop=(p,g)=>p.reach&&!canWin(p,false,false,gameRules(g));
 function turn(g,now){const p=g.players[g.turn];stage(g,'turn',now,p.cpu?cpuThinkDelay(p.reach,()=>randomIndex(1000)/1000):autoDrop(p,g)?850:g.settings.limit*1000+p.reserve)}
 function charge(g,p,now){p.reserve=Math.max(0,p.reserve-Math.max(0,now-g.phaseStart-g.settings.limit*1000))}
@@ -198,6 +235,11 @@ function canRon(g,i){const p=g.players[i],t=g.last.t;return complete(p.hand.conc
 function canPon(g,i){const p=g.players[i];return g.wall.length>0&&!p.reach&&p.melds.length<2&&p.hand.filter(t=>t===g.last.t).length>=2}
 function wantsPon(g,i){const p=g.players[i],h=p.hand.slice(),t=g.last.t,level=g.settings.cpuDifficulty,requireYaku=g.settings.requireYaku===true,tileTypes=gameTileTypes(g),rules=gameRules(g);if(rules>=7&&!p.melds.length&&fourPairReady(p.hand))return false;for(let k=0;k<2;k++)h.splice(h.indexOf(t),1);const melds=[...p.melds,[t,t,t]],info=level==='hard'?cpuVisibleInfo(g.players,i,g.dora,g.settings.furiten):null,plan=cpuDiscardPlan(h,melds,tileTypes,requireYaku,level,info,()=>randomIndex(1000)/1000,rules);if(!plan)return false;
  if(level==='easy'&&!plan.w.length&&randomIndex(100)<60)return false;
+ if(level==='hard'&&rules>=9&&!p.melds.length){
+  const closed=cpuWaitValue(p.hand,p.melds,waitTiles(p.hand,p.melds,tileTypes,requireYaku,rules),info.available,info.dora,requireYaku,rules);
+  // Do not trade a working closed wait (riichi bonus and flexibility) for an inferior call.
+  if(closed.live&&(!plan.live||Math.sqrt(plan.live)*plan.mean<Math.sqrt(closed.live)*(closed.mean+550)))return false;
+ }
  if(level==='hard'&&plan.w.length)return plan.live>0;
  return plan.w.length>0||qualityFor(h.filter((_,j)=>j!==plan.i),melds,requireYaku,tileTypes,rules)+3>qualityFor(p.hand,p.melds,requireYaku,tileTypes,rules)}
 
@@ -258,7 +300,7 @@ export function advanceBodojanPlus(g,now=Date.now()){
  if(g.phase==='opening'||g.phase==='call'){turn(g,now);return true}
  if(g.phase==='draw'){const p=g.players[g.turn];if(!p.reach)p.furitenPassed=false;p.hand.sort((a,b)=>a-b);p.drawn=g.wall.pop();p.hand.push(p.drawn);turn(g,now);return true}
  if(g.phase==='turn'){const p=g.players[g.turn];if(p.cpu&&canWin(p,g.settings.requireYaku===true,g.wall.length===0,gameRules(g))&&cpuAcceptWin(g.settings.cpuDifficulty,'tsumo',g.wall.length,g.players.length,()=>randomIndex(100)/100)){settle(g,[g.turn],null,now);return true}
- const level=g.settings.cpuDifficulty,plan=p.cpu&&!p.reach?cpuDiscardPlan(p.hand,p.melds,gameTileTypes(g),g.settings.requireYaku===true,level,level==='hard'?cpuVisibleInfo(g.players,g.turn,g.dora,g.settings.furiten):null,()=>randomIndex(1000)/1000,gameRules(g)):null;return drop(g,plan?.i??preferredDiscard(p,gameTileTypes(g),g.settings.requireYaku===true,gameRules(g)),!!plan&&g.wall.length>=4&&!p.reach&&!p.melds.length&&p.score>=1000&&plan.w.length>0&&(level!=='hard'||plan.live>0&&!plan.ronBlocked),now)}
+ const level=g.settings.cpuDifficulty,info=level==='hard'&&p.cpu&&!p.reach?cpuVisibleInfo(g.players,g.turn,g.dora,g.settings.furiten):null,plan=p.cpu&&!p.reach?cpuDiscardPlan(p.hand,p.melds,gameTileTypes(g),g.settings.requireYaku===true,level,info,()=>randomIndex(1000)/1000,gameRules(g)):null;return drop(g,plan?.i??preferredDiscard(p,gameTileTypes(g),g.settings.requireYaku===true,gameRules(g)),!!plan&&g.wall.length>=4&&!p.reach&&!p.melds.length&&p.score>=1000&&plan.w.length>0&&(level!=='hard'||cpuShouldReach(plan,g.wall.length,info,gameRules(g))),now)}
  if(g.phase==='resolve'){startOffers(g,'ron',now);return true}
  if(g.phase==='ron'||g.phase==='pon'){for(const o of g.offers)if(o.answer===null&&now>=o.deadline){o.answer=false;const p=g.players[o.i];if(g.phase==='ron'&&g.settings.furiten)p.furitenPassed=true;charge(g,p,o.deadline)}if(g.offers.every(o=>o.answer!==null))finishOffers(g,now);else updateDeadline(g);return true}
  return false
@@ -269,7 +311,7 @@ export function bodojanPlusAction(g,id,data,now=Date.now(),allConnected=true){
   if(data.action==='cv'&&CVS.includes(data.cv)){p.cv=data.cv;return true}
   if(data.action==='avatar'||data.action==='cpu-avatar'){const q=data.action==='avatar'?p:id===g.hostId?player(g,data.cpuId):null;if(!q||data.action==='cpu-avatar'&&!q.cpu||!validAvatar(data.avatar))return false;const other=g.players.find(x=>x!==q&&x.avatar===data.avatar);if(other&&!other.cpu)return false;const old=q.avatar;q.avatar=data.avatar;if(other)other.avatar=old;return true}
   if(data.action==='settings'&&id===g.hostId&&validSettings(data.settings)&&(data.settings.picks.length===7||g.settings.picks.length===6)&&resize(g,data.settings.seats)){const {seats,length,multi,furiten,limit,picks}=data.settings,requireYaku=data.settings.requireYaku??(g.settings.requireYaku===true),cpuDifficulty=data.settings.cpuDifficulty??g.settings.cpuDifficulty??'normal',dealerBonus=data.settings.dealerBonus??(g.settings.dealerBonus===true),honbaBonus=data.settings.honbaBonus??(g.settings.honbaBonus===true);g.settings={seats,length,multi,furiten,requireYaku,cpuDifficulty,dealerBonus,honbaBonus,limit,picks:picks.slice()};return true}
-  if(data.action==='begin'&&id===g.hostId&&allConnected){g.scoreRules=8;g.dealer=randomIndex(g.players.length);assignVoices(g);startAchievementMatch(g);opening(g,now);return true}
+  if(data.action==='begin'&&id===g.hostId&&allConnected){g.scoreRules=9;g.dealer=randomIndex(g.players.length);assignVoices(g);startAchievementMatch(g);opening(g,now);return true}
   return false
  }
  if(g.deadline!==null&&now>=g.deadline)return false;
@@ -277,14 +319,14 @@ export function bodojanPlusAction(g,id,data,now=Date.now(),allConnected=true){
  if((g.phase==='ron'||g.phase==='pon')&&data.action===g.phase&&typeof data.accept==='boolean'){const o=g.offers.find(o=>g.players[o.i]===p&&o.answer===null);if(!o||now>=o.deadline)return false;o.answer=data.accept;if(!data.accept&&g.phase==='ron'&&g.settings.furiten)p.furitenPassed=true;charge(g,p,now);if(g.offers.every(o=>o.answer!==null))finishOffers(g,now);else updateDeadline(g);return true}
  if(g.phase==='result'&&id===g.hostId&&now>=g.resultReadyAt&&allConnected){
   if(data.action==='next'&&!g.plan.finished){g.round=g.plan.moves;g.honba=g.plan.honba;g.dealer=g.plan.dealer;opening(g,now);return true}
-  if(data.action==='rematch'&&g.plan.finished){g.scoreRules=8;g.round=0;g.honba=0;g.pot=0;g.dealer=randomIndex(g.players.length);for(const p of g.players)p.score=START;assignVoices(g);startAchievementMatch(g);opening(g,now);return true}
+  if(data.action==='rematch'&&g.plan.finished){g.scoreRules=9;g.round=0;g.honba=0;g.pot=0;g.dealer=randomIndex(g.players.length);for(const p of g.players)p.score=START;assignVoices(g);startAchievementMatch(g);opening(g,now);return true}
  }
  return false
 }
 export function bodojanPlusView(g,id,now=Date.now()){
  if(!g)return null;const i=g.players.findIndex(p=>p.id===id);if(i<0)return null;const p=g.players[i],offer=(g.phase==='ron'||g.phase==='pon')?g.offers.find(o=>o.i===i&&o.answer===null):null,ownTurn=g.phase==='turn'&&g.turn===i;
  const myClock=offer?{start:g.phaseStart,deadline:offer.deadline,reserve:p.reserve}:ownTurn&&!autoDrop(p,g)?{start:g.phaseStart,deadline:g.deadline,reserve:p.reserve}:null;
- return {achievement:achievementResult(g,i,g.phase==='result'&&g.plan?.finished),tileTypes:gameTileTypes(g),scoreRules:g.phase==='setup'?8:gameRules(g),phase:g.phase,stamp:g.stamp,phaseStart:g.phaseStart,serverNow:now,settings:{...g.settings,requireYaku:g.settings.requireYaku===true,cpuDifficulty:g.settings.cpuDifficulty||'normal',dealerBonus:g.settings.dealerBonus===true,honbaBonus:g.settings.honbaBonus===true,picks:g.settings.picks.slice()},serial:g.serial,round:g.round,honba:g.honba,dealer:g.dealer,turn:g.turn,pot:g.pot,dora:g.dora,wallCount:g.wall.length,last:g.last?{...g.last}:null,
+ return {achievement:achievementResult(g,i,g.phase==='result'&&g.plan?.finished),tileTypes:gameTileTypes(g),scoreRules:g.phase==='setup'?9:gameRules(g),phase:g.phase,stamp:g.stamp,phaseStart:g.phaseStart,serverNow:now,settings:{...g.settings,requireYaku:g.settings.requireYaku===true,cpuDifficulty:g.settings.cpuDifficulty||'normal',dealerBonus:g.settings.dealerBonus===true,honbaBonus:g.settings.honbaBonus===true,picks:g.settings.picks.slice()},serial:g.serial,round:g.round,honba:g.honba,dealer:g.dealer,turn:g.turn,pot:g.pot,dora:g.dora,wallCount:g.wall.length,last:g.last?{...g.last}:null,
  players:g.players.map((q,j)=>({id:q.id,name:q.name,cpu:q.cpu,avatar:q.avatar,cv:q.cv,score:q.score,count:q.hand.length,drawn:q.drawn!==null,river:q.river.map(x=>({...x})),melds:q.melds.map(m=>m.slice()),meldSources:q.meldSources.slice(),reach:q.reach,ippatsu:q.ippatsu===true,...(i===j?{hand:q.hand.slice(),drawnTile:q.drawn,furitenPassed:q.furitenPassed}: {})})),
  myOffer:offer?g.phase:null,myClock,myReserve:p.reserve,results:g.results.map(r=>({...r,roles:r.roles.map(x=>x.slice()),groups:r.groups.map(x=>x.slice())})),before:g.before.slice(),plan:g.plan?{...g.plan}:null,tenpai:g.tenpai.slice(),winFrom:g.winFrom,winWord:g.winWord,resultReadyAt:g.resultReadyAt}
 }

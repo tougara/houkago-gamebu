@@ -1943,9 +1943,9 @@ body.plus-booting #game{visibility:hidden;pointer-events:none}
  #plane #backs-left.opened{left:calc(var(--side-rail-inset) + clamp(7px,1.2vw,13px))}
  #plane #backs-right.opened{left:calc(100% - var(--side-rail-inset) - clamp(7px,1.2vw,13px))}
 }
-</style></head><body class="plus-booting"><div id="game"><header><div class="header-brand"><b><span data-game-title>ボド雀＋</span> <small style="font-size:10px;color:#aac1b9">v0.97</small></b><span id="round">対局準備</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay" class="hide"><div class="panel" id="panel"></div></div>
+</style></head><body class="plus-booting"><div id="game"><header><div class="header-brand"><b><span data-game-title>ボド雀＋</span> <small style="font-size:10px;color:#aac1b9">v0.98</small></b><span id="round">対局準備</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay" class="hide"><div class="panel" id="panel"></div></div>
 
-<script>window.bodojanAudioProfile="plus";try{if(window.parent!==window&&new URLSearchParams(location.search).get('hosted')==='1'){const host=window.parent.attachPlusAudioHost?.(window);if(host){window.bodojanAudioHost=host;window.BodojanSE=host.BodojanSE;window.BodojanBGM=host.BodojanBGM;window.syncBodojanBGM=()=>host.syncBodojanBGM?.()}}}catch{}</script><script src="./audio.js?v=081"></script><script src="./art.js?v=080"></script><script src="./selection.js?v=093"></script><script src="./reference.js?v=097"></script><script src="../result-flow.js?v=1"></script><script src="../dialog-ui.js?v=3"></script><script>
+<script>window.bodojanAudioProfile="plus";try{if(window.parent!==window&&new URLSearchParams(location.search).get('hosted')==='1'){const host=window.parent.attachPlusAudioHost?.(window);if(host){window.bodojanAudioHost=host;window.BodojanSE=host.BodojanSE;window.BodojanBGM=host.BodojanBGM;window.syncBodojanBGM=()=>host.syncBodojanBGM?.()}}}catch{}</script><script src="./audio.js?v=081"></script><script src="./art.js?v=080"></script><script src="./selection.js?v=093"></script><script src="./reference.js?v=098"></script><script src="../result-flow.js?v=1"></script><script src="../dialog-ui.js?v=3"></script><script>
 'use strict';
 const $=id=>document.getElementById(id),next=(i,n=S?.n||4)=>(i+n-1)%n,names=['あなた','CPU 1','CPU 2','CPU 3'];
 function shuffle(a,rng=Math.random){for(let i=a.length-1;i>0;i--){let j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -2465,7 +2465,7 @@ function sizeRivers(){if(!S){sizeCenterPanel();return}let plane=$('plane');plane
 
 const TILE_TYPES=25,COPIES=4,WIN_SIZE=8,REST_SIZE=7;
 // Stored 96-tile online rounds remain playable; new rounds use 100 tiles.
-let activeTileTypes=TILE_TYPES,activeScoreRules=8;
+let activeTileTypes=TILE_TYPES,activeScoreRules=9;
 const isHonor=t=>t>=21&&t<TILE_TYPES,suit=t=>isHonor(t)?t-18:Math.floor(t/7),rank=t=>isHonor(t)?0:t%7+1;
 function counts(h,types=activeTileTypes){let a=Array(types).fill(0);for(const t of h)a[t]++;return a}
 const validTile=t=>Number.isInteger(t)&&t>=0&&t<activeTileTypes;
@@ -2544,7 +2544,7 @@ function cpuVisibleInfo(players,i,dora,furiten=false){
   for(const r of q.river)if(!r.called)seen[r.t]++;
   if(furiten&&j!==i&&q.reach)threats.push(new Set(q.river.map(r=>r.t)));
  }
- return {available:seen.map(n=>Math.max(0,COPIES-n)),ownRiver:new Set(p.river.map(r=>r.t)),threats,dora,furiten};
+ return {available:seen.map(n=>Math.max(0,COPIES-n)),ownRiver:new Set(p.river.map(r=>r.t)),threats,dora,furiten,reached:players.filter((q,j)=>j!==i&&q.reach).length};
 }
 // Easy CPU deliberately passes some legal wins; actual human wins and
 // ordinary/hard CPUs are untouched. With three remaining draws per seat,
@@ -2558,6 +2558,34 @@ function cpuAcceptWin(level,kind,remaining,seats,rng=Math.random){
  if(level!=='easy')return true;
  const late=remaining<=seats*3;
  return rng()<(kind==='ron'?(late?0.55:0.35):(late?0.60:0.35));
+}
+// Rules 9: use the actual scoring function on each still-available winning tile.
+function cpuWaitValue(rest,melds,w,available,dora,requireYaku,scoreRules){
+ let live=0,weighted=0;
+ for(const t of w){const n=available[t]||0;if(!n)continue;
+  const score=roleScore({melds,reach:false,ippatsu:false},[...rest,t],false,dora,requireYaku,{scoreRules});
+  if(score){live+=n;weighted+=n*score.total}
+ }
+ return {live,mean:live?weighted/live:0};
+}
+// Only small bonuses before tenpai: don't lose a full step chasing a rare role.
+function cpuRolePotential(rest,melds,available,dora){
+ const all=rest.concat(melds.flat()),a=counts(all),colors=[0,0,0],honors=all.filter(isHonor).length;
+ let middle=0,trip=0,pairs=0;
+ for(const t of all)if(!isHonor(t)){colors[suit(t)]++;if(rank(t)>1&&rank(t)<7)middle++}
+ for(let t=0;t<a.length;t++){if(a[t]>=2){pairs++;if(a[t]>=3||available[t]>0)trip+=a[t]>=3?3:2}}
+ const max=Math.max(...colors),flush=max>=5?12+(max-5)*5:0,mixed=max>=3&&honors>=2&&max+honors>=6?12:0;
+ const toitoi=trip>=4?10+(trip-4)*3:0,pairValue=!melds.length&&pairs>=3?10:0;
+ return Math.min(44,Math.max(flush,mixed,toitoi,pairValue)+(middle>=6?10:middle>=5?5:0)+(validTile(dora)?a[dora]*3:0));
+}
+// A dama hand keeps flexibility and can take ron immediately. Prefer riichi for
+// low-value/wide waits, and conceal a strong narrow or threatened late hand.
+function cpuShouldReach(plan,remaining,info,scoreRules){
+ if(!plan.live||plan.ronBlocked)return false;
+ if(scoreRules<9)return true;
+ if(plan.mean>=3200&&(plan.live<=3||remaining<=12||(info?.reached||0)>0))return false;
+ if(plan.mean>=2200&&remaining<=8&&plan.live<=2)return false;
+ return true;
 }
 function cpuDiscardPlan(h,melds,tileTypes=activeTileTypes,requireYaku=false,level='normal',info=null,rng=Math.random,scoreRules=activeScoreRules){
  if(level!=='easy'&&level!=='hard')return discardPlan(h,melds,requireYaku,scoreRules);
@@ -2595,14 +2623,23 @@ function cpuDiscardPlan(h,melds,tileTypes=activeTileTypes,requireYaku=false,leve
   // only a small tie-break, so hand development still takes precedence.
   if(info?.threats.length&&!live)q+=info.threats.filter(s=>s.has(h[i])).length*10;
   if(h[i]===info?.dora)q-=1;
+  if(scoreRules>=9){
+   if(live){
+    const v=cpuWaitValue(rest,melds,w,available,info?.dora,requireYaku,scoreRules);
+    c.mean=v.mean;
+    // Smooth live-copy preference rather than maximize points at any cost.
+    q=shape*100+25+Math.sqrt(live)*(furiten?12:26)+Math.min(65,v.mean/75)+tie;
+    if(info?.threats.length)q+=info.threats.filter(s=>s.has(h[i])).length*3;
+   }else if(!w.length)q+=cpuRolePotential(rest,melds,available,info?.dora);
+  }
   c.live=live;c.hardQ=q;c.ronBlocked=!!furiten;
  }
  candidates.sort((a,b)=>b.hardQ-a.hardQ||b.q-a.q||a.i-b.i);
- const c=candidates[0];return {i:c.i,q:c.q,w:c.w,live:c.live,ronBlocked:c.ronBlocked};
+ const c=candidates[0];return {i:c.i,q:c.q,w:c.w,live:c.live,ronBlocked:c.ronBlocked,...(scoreRules>=9?{mean:c.mean||0}:{})};
 }
 const bonusDefs=[['トイトイ',1000,'刻子（同じ牌3枚）が2組'],['一色揃え',1500,'雀頭を含め全8枚が同じ数字色'],['二色同順',1000,'異なる数字色で同じ並びの順子2組'],['二色同刻',1500,'異なる数字色で同じ数字の刻子2組'],['タンヤオ(中の数字)',500,'雀頭を含め全8枚が2〜6の数字'],['キャラ刻子',500,'数字のないキャラ牌の刻子（1組につき）'],['ホンイツ',1000,'同じ数字色とキャラ牌だけで8枚'],['イーペーコー',1500,'同じ色・数字の順子2組（門前）'],['スートイツ',1000,'異なる4種類の対子（同じ牌2枚）を4組。ポンなし。']];
 // In-progress legacy online rounds retain the scoring table they began with.
-const bonusPoints=(i,scoreRules=8)=>scoreRules>=8?[2000,2000,1500,2000,500,800,1500,2000,1000][i]:scoreRules===5&&(i===3||i===7)?1000:bonusDefs[i][1];
+const bonusPoints=(i,scoreRules=9)=>scoreRules>=8?[2000,2000,1500,2000,scoreRules>=9?800:500,800,1500,2000,1000][i]:scoreRules===5&&(i===3||i===7)?1000:bonusDefs[i][1];
 function groupRoles(gs,openCount=0){const all=gs.flat(),ms=gs.filter(g=>g.length===3),trip=ms.length===2&&ms.every(triplet),seq=ms.length===2&&ms.every(sequence),same=ms.length===2&&ms.every(g=>!isHonor(g[0]))&&suit(ms[0][0])!==suit(ms[1][0])&&rank(ms[0][0])===rank(ms[1][0]),numeric=all.find(t=>!isHonor(t));
  return [Number(trip),Number(all.every(t=>!isHonor(t)&&suit(t)===suit(all[0]))),Number(seq&&same),Number(trip&&same),Number(all.every(t=>!isHonor(t)&&rank(t)>1&&rank(t)<7)),ms.filter(g=>triplet(g)&&isHonor(g[0])).length,Number(numeric!==undefined&&all.some(isHonor)&&all.every(t=>isHonor(t)||suit(t)===suit(numeric))),Number(!openCount&&seq&&ms[0][0]===ms[1][0]),Number(!openCount&&ms.length===0&&!!fourPairGroups(all))]}
 // When just one numeric Pon is open, the role requirement restricts possible
@@ -2638,7 +2675,7 @@ function lastWallNow(){return !!S&&S.deck.length===0}
 function strictWinNow(){return S.requireYaku===true&&!lastWallNow()}
 function liveWinScore(p,full,tsumo,reveal=false){return roleScore(p,full,tsumo,S.dora,S.requireYaku===true,{lastWall:lastWallNow()&&(!tsumo||p.drawn!==null),uraDora:reveal?S.uraDora:null,scoreRules:S.scoreRules??activeScoreRules})}
 
-function newState(scores=[25000,25000,25000,25000],round=0,pot=0,rng=Math.random){let deck=shuffle(Array.from({length:activeTileTypes*COPIES},(_,i)=>Math.floor(i/COPIES)),rng),players=scores.map((score,i)=>({name:names[i],score,hand:deck.splice(0,REST_SIZE),melds:[],meldSources:[],river:[],reach:false,ippatsu:false,drawn:null,furitenPassed:false})),dora=deck.pop(),uraDora=deck.pop(),n=scores.length,dealer=(n-round%n)%n;return {players,deck,dora,uraDora,scoreRules:8,round,pot,n,dealer,turn:dealer,length:1,multi:true,furiten:false,requireYaku:false,limit:30,honba:0,phase:'draw',last:null,declare:false,pending:null,results:[]}}
+function newState(scores=[25000,25000,25000,25000],round=0,pot=0,rng=Math.random){let deck=shuffle(Array.from({length:activeTileTypes*COPIES},(_,i)=>Math.floor(i/COPIES)),rng),players=scores.map((score,i)=>({name:names[i],score,hand:deck.splice(0,REST_SIZE),melds:[],meldSources:[],river:[],reach:false,ippatsu:false,drawn:null,furitenPassed:false})),dora=deck.pop(),uraDora=deck.pop(),n=scores.length,dealer=(n-round%n)%n;return {players,deck,dora,uraDora,scoreRules:9,round,pot,n,dealer,turn:dealer,length:1,multi:true,furiten:false,requireYaku:false,limit:30,honba:0,phase:'draw',last:null,declare:false,pending:null,results:[]}}
 function takeDraw(){if(!S.deck.length){finishDraw();return false}let p=S.players[S.turn];if(!p.reach)p.furitenPassed=false;p.hand.sort((a,b)=>a-b);p.drawn=S.deck.pop();p.hand.push(p.drawn);audio?.play('draw');if(S.turn===0){inspectIndex=selected=-1;tsumoSkipped=false;reachSkipped=false;waitShown=false}S.phase='turn';S.declare=false;return true}
 function applyDiscard(i,reach=false){let p=S.players[S.turn];if(S.phase!=='turn'||i<0||i>=p.hand.length||p.reach&&i!==p.hand.length-1||reach&&!reachOptions(p).includes(i))return null;const t=p.hand.splice(i,1)[0];p.hand.sort((a,b)=>a-b);p.drawn=null;p.ippatsu=!!reach;if(reach){p.reach=true;p.score-=1000;S.pot+=1000}const item={t,called:false,reach};p.river.push(item);S.last={from:S.turn,t,item};S.declare=false;S.phase='react';if(reach)plusFlash('リーチ！',S.turn);audio?.play('discard');return S.last}
 function isFuriten(p){if(p.furitenPassed)return true;const waits=waitTiles(p.hand,p.melds);return p.river.some(x=>waits.includes(x.t))}
@@ -2646,6 +2683,11 @@ function reactions(){const {from,t}=S.last,ordered=Array.from({length:S.n-1},(_,
 function applyPon(i){const {from,t,item}=S.last,p=S.players[i];if(!reactions().pons.includes(i))return false;for(let k=0;k<2;k++)p.hand.splice(p.hand.indexOf(t),1);p.melds.push([t,t,t]);p.meldSources.push(from);p.drawn=null;for(const q of S.players)q.ippatsu=false;item.called=true;S.turn=i;S.phase='call';S.pending=null;S.declare=false;return true}
 function cpuWantsPon(i){const p=S.players[i],h=p.hand.slice(),t=S.last.t,level=S.cpuDifficulty,requireYaku=S.requireYaku===true;if(activeScoreRules>=7&&!p.melds.length&&fourPairReady(p.hand))return false;for(let k=0;k<2;k++)h.splice(h.indexOf(t),1);const melds=[...p.melds,[t,t,t]],info=level==='hard'?cpuVisibleInfo(S.players,i,S.dora,S.furiten):null,plan=cpuDiscardPlan(h,melds,activeTileTypes,requireYaku,level,info);if(!plan)return false;
  if(level==='easy'&&!plan.w.length&&Math.random()<0.6)return false;
+ if(level==='hard'&&activeScoreRules>=9&&!p.melds.length){
+  const closed=cpuWaitValue(p.hand,p.melds,waitTiles(p.hand,p.melds,requireYaku,activeScoreRules),info.available,info.dora,requireYaku,activeScoreRules);
+  // Do not trade a working closed wait (riichi bonus and flexibility) for an inferior call.
+  if(closed.live&&(!plan.live||Math.sqrt(plan.live)*plan.mean<Math.sqrt(closed.live)*(closed.mean+550)))return false;
+ }
  if(level==='hard'&&plan.w.length)return plan.live>0;
  return plan.w.length>0||qualityFor(h.filter((_,j)=>j!==plan.i),melds,requireYaku)+3>qualityFor(p.hand,p.melds,requireYaku)}
 
@@ -2704,7 +2746,7 @@ function finishDraw(){if(dialogPaused)closeDialog();S.phase='result';S.results=[
 function advanceNoCall(){S.turn=next(S.last.from);S.phase='draw';S.pending=null}
 function schedule(fn,delay=550){const token=serial;clearTimeout(restartTimer);restartTimer=setTimeout(()=>{if(token!==serial||!S)return;fn()},delay)}
 function step(){if(!S)return;if(S.phase==='draw'){if(!takeDraw()){presentPlusResult();return}render()}if(S.phase!=='turn')return;if(S.turn===0){if(dialogPaused)closeDialog();const p=S.players[0],win=p.drawn!==null&&complete(p.hand,p.melds,strictWinNow());if(autoWin&&win){finishWin([0],true);return}if(p.reach&&!win&&p.drawn!==null)schedule(()=>{if(S?.turn===0&&S.phase==='turn'&&S.players[0].reach){if(dialogPaused)closeDialog();reachSkipped=true;tsumoSkipped=true;humanDiscard(S.players[0].hand.length-1)}},850);return}schedule(cpuStep,cpuThinkDelay(S.players[S.turn].reach))}
-function cpuStep(){if(!S||S.phase!=='turn'||S.turn===0)return;const p=S.players[S.turn];if(p.drawn!==null&&complete(p.hand,p.melds,strictWinNow())&&cpuAcceptWin(S.cpuDifficulty,'tsumo',S.deck.length,S.n)){finishWin([S.turn],true);return}const level=S.cpuDifficulty,plan=p.reach?{i:p.hand.length-1,w:[]}:cpuDiscardPlan(p.hand,p.melds,activeTileTypes,S.requireYaku===true,level,level==='hard'?cpuVisibleInfo(S.players,S.turn,S.dora,S.furiten):null);const reach=!p.reach&&!p.melds.length&&p.score>=1000&&plan.w.length>0&&S.deck.length>=4&&(level!=='hard'||plan.live>0&&!plan.ronBlocked);applyDiscard(plan.i,reach);render();schedule(resolveReactions,reach?1800:600)}
+function cpuStep(){if(!S||S.phase!=='turn'||S.turn===0)return;const p=S.players[S.turn];if(p.drawn!==null&&complete(p.hand,p.melds,strictWinNow())&&cpuAcceptWin(S.cpuDifficulty,'tsumo',S.deck.length,S.n)){finishWin([S.turn],true);return}const level=S.cpuDifficulty,info=level==='hard'&&!p.reach?cpuVisibleInfo(S.players,S.turn,S.dora,S.furiten):null,plan=p.reach?{i:p.hand.length-1,w:[]}:cpuDiscardPlan(p.hand,p.melds,activeTileTypes,S.requireYaku===true,level,info);const reach=!p.reach&&!p.melds.length&&p.score>=1000&&plan.w.length>0&&S.deck.length>=4&&(level!=='hard'||cpuShouldReach(plan,S.deck.length,info,activeScoreRules));applyDiscard(plan.i,reach);render();schedule(resolveReactions,reach?1800:600)}
 function humanDiscard(i){if(!S||S.phase!=='turn'||S.turn!==0||dialogPaused)return;inspectedTile=inspectIndex=-1;waitHold=null;let p=S.players[0];if(S.declare&&!reachOptions(p).includes(i))return;if(p.reach&&i!==p.hand.length-1)return;const riichi=S.declare;if(!applyDiscard(i,riichi))return;render();schedule(resolveReactions,riichi?1800:180)}
 function resolveReactions(){if(!S||S.phase!=='react')return;const offered=reactions(),pons=offered.pons,rons=offered.rons.filter(i=>{if(i===0||cpuAcceptWin(S.cpuDifficulty,'ron',S.deck.length,S.n))return true;if(S.furiten)S.players[i].furitenPassed=true;return false});if(rons.length&&!S.multi&&rons[0]!==0){finishWin(rons.slice(0,1),false);return}if(rons.includes(0)&&autoWin){finishWin(acceptedWinners(rons),false);return}if(rons.includes(0)){if(dialogPaused)closeDialog();S.pending={kind:'ron',rons,pons};S.phase='decision';render();return}if(rons.length){finishWin(acceptedWinners(rons),false);return}resolvePon(pons)}
 function resolvePon(pons){if(pons.includes(0)){if(dialogPaused)closeDialog();S.pending={kind:'pon',pons};S.phase='decision';render();return}let i=pons.find(cpuWantsPon);if(i!==undefined){presentPon(i)}else{advanceNoCall();render();schedule(step,350)}}
@@ -3009,7 +3051,7 @@ function openDialog(html,view='plus-info'){BodojanResultDetail.cancel?.($('panel
 function closeDialog(){BodojanResultDetail.cancel?.($('panel'));dialogPaused=false;$('overlay').classList.remove('intro-overlay','role-cutin-overlay');$('overlay').classList.add('hide')}
 let plusReferenceBack='game',plusRefPage='',plusRefRoleFromRules=false,plusRefInventoryFromRules=false;
 function closePlusReference(){if(plusRefPage==='inventory'&&plusRefInventoryFromRules){plusRefInventoryFromRules=false;openPlusReference('rules','roles');return}if(plusRefPage==='roles'&&plusRefRoleFromRules){plusRefRoleFromRules=false;openPlusReference('rules','roles');return}plusRefPage='';plusRefRoleFromRules=false;plusRefInventoryFromRules=false;if(plusReferenceBack==='settings')openGameSettings();else closeDialog()}
-function openPlusReference(page,tab){if($('panel').dataset.view!=='plus-reference'){plusRefPage='';plusRefRoleFromRules=false;plusRefInventoryFromRules=false}if(page==='inventory'&&plusRefPage==='rules')plusRefInventoryFromRules=true;if(page==='roles'&&plusRefPage==='rules')plusRefRoleFromRules=true;plusRefPage=page;const r=PlusReference,html=page==='roles'?r.roleList(picks,tab,S?.scoreRules??window.plusOnlineScoreRules?.()??8):page==='rules'?r.rules(picks,tab,S||window.plusOnlineRuleSettings?.()||matchSettings,S?.scoreRules??window.plusOnlineScoreRules?.()??8):page==='inventory'?r.inventory(window.plusOnlineInventoryPicks?.()||picks,tab):r.themes(picks,theme);if((dialogPaused&&$('panel').dataset.view==='plus-reference')&&['roles','rules'].includes(page)&&r.updateTab($('panel'),page,html))return;openDialog(html,'plus-reference')}
+function openPlusReference(page,tab){if($('panel').dataset.view!=='plus-reference'){plusRefPage='';plusRefRoleFromRules=false;plusRefInventoryFromRules=false}if(page==='inventory'&&plusRefPage==='rules')plusRefInventoryFromRules=true;if(page==='roles'&&plusRefPage==='rules')plusRefRoleFromRules=true;plusRefPage=page;const r=PlusReference,html=page==='roles'?r.roleList(picks,tab,S?.scoreRules??window.plusOnlineScoreRules?.()??9):page==='rules'?r.rules(picks,tab,S||window.plusOnlineRuleSettings?.()||matchSettings,S?.scoreRules??window.plusOnlineScoreRules?.()??9):page==='inventory'?r.inventory(window.plusOnlineInventoryPicks?.()||picks,tab):r.themes(picks,theme);if((dialogPaused&&$('panel').dataset.view==='plus-reference')&&['roles','rules'].includes(page)&&r.updateTab($('panel'),page,html))return;openDialog(html,'plus-reference')}
 function showRoles(){if(presenting())return;plusReferenceBack='game';openPlusReference('roles','all')}
 function showHelp(){plusReferenceBack='settings';openPlusReference('rules','play')}
 function showInventory(){openPlusReference('inventory')}
@@ -3019,7 +3061,7 @@ function openGameSettings(){if(presenting())return;openDialog('<div class="compa
 function openPlusAudio(){if(!audio)return;openDialog(audio.markup(!!S),'plus-audio');audio.update()}
 function closePlusAudio(){audio?.stopPreview();openGameSettings()}
 function confirmExit(){if(!S||presenting())return;openDialog(BodojanDialogs.exitMarkup('cpu'),'exit-confirm');BodojanDialogs.bindExit($('panel'),goHome,closeDialog)}
-function goHome(){BodojanResultDetail.cancel?.($('panel'));serial++;clearTimeout(restartTimer);audio?.stop();stopClock();if(window.bodojanAudioHost){window.bodojanAudioHost.leavePlusHostedMatch(window);return}location.href='./?v=097'}
+function goHome(){BodojanResultDetail.cancel?.($('panel'));serial++;clearTimeout(restartTimer);audio?.stop();stopClock();if(window.bodojanAudioHost){window.bodojanAudioHost.leavePlusHostedMatch(window);return}location.href='./?v=098'}
 // The original game's detail sheet: title/points, condition, completion
 // example, and a return button. In Plus the example uses the current
 // candidate search, including existing calls, rather than an unrelated hand.
@@ -3123,4 +3165,4 @@ document.addEventListener('keydown',()=>audio?.gesture(),{once:true,capture:true
 window.syncBodojanTitleEntryReady=playIntroSE;window.onBodojanAudioReady=playIntroSE;
 if(new URLSearchParams(location.search).get('online')!=='1')startRound(0);
 
-</script><script src="../../../online/config.js"></script><script src="./online.js?v=096"></script><script type="module" src="../game-audio.mjs?v=106"></script><script type="module" src="../bgm.mjs?v=96"></script></body></html>
+</script><script src="../../../online/config.js"></script><script src="./online.js?v=098"></script><script type="module" src="../game-audio.mjs?v=106"></script><script type="module" src="../bgm.mjs?v=96"></script></body></html>

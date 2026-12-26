@@ -8,7 +8,7 @@ const roles=[
  ['一色揃え',2000,'雀頭も含めて、8枚すべてが同じ数字色。字牌は含めない。',[[0,1,2],[3,4,5],[6,6]],'2000'],
  ['二色同順',1500,'異なる数字色で、同じ数字の並びの順子を2組。ボド雀＋独自の役（麻雀では三色同順）。',[[1,2,3],[8,9,10],[21,21]],'1500'],
  ['二色同刻',2000,'異なる数字色で、同じ数字の刻子を2組。ボド雀＋独自の役（麻雀では三色同刻）。',[[1,1,1],[8,8,8],[21,21]],'2000'],
- ['タンヤオ(中の数字)',500,'雀頭も含めて、8枚すべてが2〜6の数字牌。',[[1,2,3],[10,11,12],[15,15]],'500'],
+ ['タンヤオ(中の数字)',800,'雀頭も含めて、8枚すべてが2〜6の数字牌。',[[1,2,3],[10,11,12],[15,15]],'800'],
  ['キャラ刻子',800,'字牌（数字なしのキャラ牌）の刻子1組につき加点。2組なら＋1,600点。',[[21,21,21],[0,1,2],[7,7]],'800'],
  ['ホンイツ',1500,'数字牌1色と字牌だけで和了。数字牌と字牌の両方を含み、数字牌だけのチンイツとは重なりません。ポンしても成立。',[[0,1,2],[3,4,5],[21,21]],'1500'],
  ['イーペーコー',2000,'同じ数字色・同じ数字の順子を2組。ポンしていないときだけ成立。',[[1,2,3],[1,2,3],[21,21]],'2000'],
@@ -61,9 +61,10 @@ function roleNameMarkup(name){
 }
 const examples=roles.slice(0,10).map(r=>r[3]);
 const ruleTabs=[['play','遊び方'],['roles','役・ドラ'],['reach','リーチ'],['points','得点・進行']];
-const legacyRolePoints={'トイトイ':1000,'一色揃え':1500,'二色同順':1000,'二色同刻':1500,'キャラ刻子':500,'ホンイツ':1000,'イーペーコー':1500,'海底':500,'河底':500};
+const legacyRolePoints={'タンヤオ(中の数字)':500,'トイトイ':1000,'一色揃え':1500,'二色同順':1000,'二色同刻':1500,'キャラ刻子':500,'ホンイツ':1000,'イーペーコー':1500,'海底':500,'河底':500};
 function scoringRoles(scoreRules){return roles.filter(r=>scoreRules>=7||r[0]!=='スートイツ').map(r=>{
- if(scoreRules>=8)return r;
+ if(scoreRules>=9)return r;
+ if(scoreRules===8)return r[0]==='タンヤオ(中の数字)'?[r[0],500,r[2],r[3],'500']:r;
  const [name,points,desc,groups,tab]=r,n=scoreRules===5&&['二色同刻','イーペーコー'].includes(name)?1000:legacyRolePoints[name]??points;
  return [name,n,name==='キャラ刻子'?desc.replace('1,600点','1,000点'):desc,groups,tab==='base'||tab==='dora'?tab:String(n)];
 })}
@@ -81,7 +82,7 @@ function head(title,back='closePlusReference()'){return '<div class="pr-head"><h
 function tabs(page,list,active){return '<div class="pr-tabs" data-pr-count="'+list.length+'" role="tablist" aria-label="'+(page==='roles'?'役の加点':'ルールの項目')+'">'+list.map(([id,n])=>'<button type="button" role="tab" data-pr-tab="'+id+'" aria-selected="'+(active===id)+'" onclick="openPlusReference(\''+page+'\',\''+id+'\')">'+n+'</button>').join('')+'</div>'}
 function card(title,html){return '<section class="pr-card"><h3>'+title+'</h3>'+html+'</section>'}
 function action(page,label,arg=''){return '<button type="button" class="pr-link" onclick="openPlusReference(\''+page+'\',\''+arg+'\')">'+label+'</button>'}
-function roleList(picks,tab='all',scoreRules=8){
+function roleList(picks,tab='all',scoreRules=9){
  // The base payment is explained first; real bonuses descend by their
  // current value, and the per-tile dora bonuses remain separate at the end.
  const section=r=>r[4]==='base'?0:r[4]==='dora'?2:1;
@@ -91,7 +92,7 @@ function roleList(picks,tab='all',scoreRules=8){
  const items=table.filter(r=>tab==='all'||r[4]===tab).map(([name,n,desc,gs,k])=>card('<span>'+roleNameMarkup(name)+'</span><strong>'+(k==='base'?'':'＋')+fmt(n)+'点</strong>','<p>'+desc+'</p>'+grouped(gs,picks,k==='dora'?21:-1)+(k==='dora'?'<p class="pr-note">この例の加点牌は字牌A。2枚あるので＋600点。</p>':['リーチ','門前ツモ','一発','海底','河底'].includes(name)?'<p class="pr-note">完成形の一例。和了時の状況によって成立します。</p>':''))).join('');
  return '<div class="pr-screen">'+head('役一覧')+'<p class="pr-lead">基本1,000点＋'+(scoreRules>=7?14:13)+'種類の加点役＋ドラ・裏ドラ。成立した役を加算します。</p>'+tabs('roles',roleTabs,tab)+'<div class="pr-scroll" role="region" aria-label="説明・一覧" tabindex="0">'+items+'</div></div>'
 }
-function rules(picks,tab='play',settings={dealerBonus:true,honbaBonus:true},scoreRules=8){
+function rules(picks,tab='play',settings={dealerBonus:true,honbaBonus:true},scoreRules=9){
  if(!ruleTabs.some(([id])=>id===tab))tab='play';
  let content='';
  if(tab==='play')content=[
@@ -117,7 +118,7 @@ function rules(picks,tab='play',settings={dealerBonus:true,honbaBonus:true},scor
  card('親・局・連荘','<p>親が和了するか、流局時に親がテンパイしていると連荘します。流局・連荘で本場が増え、子が和了すると0本場に戻ります。役必須設定でも流局時は形のテンパイを数えます。流局時の罰点はありません。</p>'),
  card('親倍率・本場ボーナス（選択）','<p>親の得点倍率：'+(settings.dealerBonus?'あり':'なし')+' ／ 本場の追加点：'+(settings.honbaBonus?'あり':'なし')+'（現在の設定）</p><p>親倍率ありでは親の和了が基本役点の1.5倍（100点単位で切り上げ）。子のツモは親が他の子の2倍を負担します。本場ボーナスありでは、ロンは1本場につき300点、ツモは他の各プレイヤーが100点ずつ支払います。初期設定は両方あり。入門向けには個別にオフにできます。</p>'),
  card('対局の終了','<p>1局勝負は1局、東風戦は親1周、半荘戦は親2周。誰かが0点以下になったときも終了します。最後の局で親が首位（同点含む）で連荘条件を満たした場合は終了。残った供託は首位に渡ります。</p>'),
- card('CPU難易度','<p>やさしい：初心者向け。CPUはロン・ツモを見送ることがあります。ふつう：これまでの強さ。むずかしい：場に見えている牌も活用して判断します。オンライン対局ではホストが選び、CPUのみの強さに影響します。</p>'),
+ card('CPU難易度','<p>やさしい：初心者向け。CPUはロン・ツモを見送ることがあります。ふつう：これまでの強さ。むずかしい：'+(scoreRules>=9?'見えている牌・待ちの残り枚数・役の得点を考え、リーチせずに和了を狙うダマテンも選びます。':'場に見えている牌も活用して判断します。')+'オンライン対局ではホストが選び、CPUのみの強さに影響します。</p>'),
  card('持ち時間','<p>対局設定で1手番の制限時間を選べます。5〜30秒の場合は使い切りの予備20秒、60秒以上は予備なしです。時間切れでは自動で打牌・見送りになります。</p>')
  ].join('');
  return '<div class="pr-screen">'+head('ルール')+tabs('rules',ruleTabs,tab)+'<div class="pr-scroll" role="region" aria-label="説明・一覧" tabindex="0">'+content+'</div></div>'
