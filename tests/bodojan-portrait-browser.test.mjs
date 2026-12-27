@@ -372,3 +372,29 @@ test('wide desktop scales tiles without changing touch or phone layout; full riv
   }
  }
 });
+
+test('base hand portraits reserve an identical name band for short and long names in both editions',async()=>{
+ for(const edition of ['classic','blacklist']){
+  const context=await browser.newContext({viewport:{width:390,height:660}}),page=await context.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await context.route('**/*',r=>r.request().resourceType()==='media'||/\/game-audio\.mjs|\/bgm\.mjs/.test(r.request().url())?r.abort():r.continue());
+  try{
+   await page.goto(base+'?layoutTest=dense&edition='+edition);
+   for(const [width,height] of [[320,450],[390,660],[640,245],[844,390],[768,1024],[1366,768]]){
+    await page.setViewportSize({width,height});
+    const stats=[];
+    for(const tiles of [[8,9,10,11,0,1,2,3,4],[5,6,7,12,13,14,0,1,2]]){
+     await page.evaluate(tiles=>{showLayoutPreview('dense',4);S.turn=0;S.phase='turn';S.players[0].h=tiles;render()},tiles);
+     await page.evaluate(()=>Promise.all([...document.querySelectorAll('#handrow .handtile img')].map(i=>i.decode())));
+     stats.push(...await page.evaluate(()=>[...document.querySelectorAll('#handrow .handtile')].map(t=>{
+      const img=t.querySelector('img'),art=t.querySelector('.art').getBoundingClientRect(),name=t.querySelector('.name').getBoundingClientRect(),r=img.getBoundingClientRect();
+      const range=document.createRange();range.selectNodeContents(t.querySelector('.name'));const text=range.getBoundingClientRect();
+      return {art:art.height,name:name.height,scale:Math.min(r.width/img.naturalWidth,r.height/img.naturalHeight)*img.naturalHeight,overflow:text.left<name.left-.5||text.right>name.right+.5||text.top<name.top-.5||text.bottom>name.bottom+.5}
+     })));
+    }
+    for(const m of stats){closeTo(m.art,stats[0].art,.05);closeTo(m.name,stats[0].name,.05);closeTo(m.scale,stats[0].scale,.2);assert.equal(m.overflow,false)}
+   }
+   assert.deepEqual(errors,[]);
+  }finally{await context.close()}
+ }
+});

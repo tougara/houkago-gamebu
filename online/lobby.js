@@ -37,7 +37,7 @@ function prepareBoardAudio(){
  window.bodojanAudioSettings=()=>boardWindow?.bodojanAudioSettings?.()??boardPrefs();
  window.bodojanSEEnabled=()=>boardWindow?.bodojanSEEnabled?.()??(isBodojan(room?.gameId)&&boardPrefs().enabled);
  window.bodojanSEUnlockEnabled=()=>boardWindow?.bodojanSEUnlockEnabled?.()??(isBodojan(room?.gameId)&&boardPrefs().enabled);
- window.bodojanBGMState=()=>boardFrame?(boardWindow?.bodojanBGMState?.()||{phase:'intro',connected:true}):{plus:room?.gameId==='bodojan-plus',phase:'setup',connected:true,preview:!isBodojan(room?.gameId)};
+ window.bodojanBGMState=()=>boardFrame?(boardWindow?.bodojanBGMState?.()||{phase:'intro',connected:true}):{plus:room?.gameId==='bodojan-plus',classic:room?.gameId==='bodojan'&&boardEdition()==='classic',phase:'setup',connected:true,preview:!isBodojan(room?.gameId)};
  window.onBodojanAudioReady=()=>boardWindow?.onBodojanAudioReady?.();
  boardAudioLoading=Promise.all([import('../games/bodojan/game-audio.mjs?v=112'),import('../games/bodojan/bgm.mjs?v=97')])
   .catch(()=>{boardAudioFailed=true}).finally(()=>{if(room?.phase==='lobby')draw()});
@@ -56,8 +56,15 @@ window.leaveBodojanHostedMatch=(child,clear=false)=>{
  if(clear)sessionStorage.removeItem(STORE);
  location.replace(clear?'?game='+encodeURIComponent(room?.gameId||'bodojan'):'?room='+encodeURIComponent(session.code))
 };
+const boardEditionKey='bodojan.displayEdition';
+function boardEdition(){try{return sessionStorage.getItem(boardEditionKey)==='classic'?'classic':'blacklist'}catch{return 'blacklist'}}
+function boardEditionTitle(){return boardEdition()==='classic'?'ボド雀':'ブラックリスト雀'}
+function setBoardEdition(value){
+ if(!['classic','blacklist'].includes(value))return;
+ try{if(value==='classic')sessionStorage.setItem(boardEditionKey,'classic');else sessionStorage.removeItem(boardEditionKey)}catch{}
+}
 function enterBoardGame(){
- const url='../games/bodojan/'+(room.gameId==='bodojan-plus'?'plus/play.html?online=1&v=121&room=':'?online=1&v=146&room=')+encodeURIComponent(session.code);
+ const url='../games/bodojan/'+(room.gameId==='bodojan-plus'?'plus/play.html?online=1&v=121&room=':'?online=1&v=147&edition='+boardEdition()+'&room=')+encodeURIComponent(session.code);
  if(!audioReady()){location.replace(url);return}
  if(boardFrame)return;
  const frame=document.createElement('iframe');frame.title=names[room.gameId]+' 対局';frame.id='board-online-frame';frame.allow='autoplay';frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#102834;z-index:1000';
@@ -65,12 +72,23 @@ function enterBoardGame(){
 }
 const supplied=(new URLSearchParams(location.search).get('room')||'').toUpperCase();
 if(/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(supplied))$('code').value=supplied;
-const preferred=new URLSearchParams(location.search).get('game');
+const entryParams=new URLSearchParams(location.search);
+const preferred=entryParams.get('game');
+if(preferred==='bodojan')setBoardEdition(entryParams.get('edition'));
+function syncEditionPicker(gameId){
+ const show=gameId==='bodojan';
+ $('entry-edition').hidden=!show;$('room-edition').hidden=!show;
+ for(const id of ['board-edition','room-board-edition'])$(id).value=boardEdition()
+}
+for(const id of ['board-edition','room-board-edition'])$(id).addEventListener('change',()=>{
+ setBoardEdition($(id).value);syncEditionPicker('bodojan');
+ if(room?.gameId==='bodojan'){$('game-name').textContent=boardEditionTitle();window.syncBodojanBGM?.()}
+});
 if(preferred!=='gesture-battle'&&names[preferred])$('game').value=preferred;
 // Only the Bodojan entry and rooms use a compact series-specific lobby.
 // The shared room protocol and all other games keep their existing presentation.
 function syncBoardLobby(gameId){
- const board=isBodojan(gameId);document.body.classList.toggle('bodojan-lobby',board);
+ const board=isBodojan(gameId);document.body.classList.toggle('bodojan-lobby',board);syncEditionPicker(gameId);
  const hero=document.querySelector('.hero');
  hero.querySelector('h1').textContent=board?'ボド雀シリーズ オンライン':'友達と同じ部屋に集合！';
  hero.querySelector('p:last-child').textContent=board?'2〜4人。部屋作成・招待コードで参加。':'招待コードで集まるオンラインルーム。会員登録はいらないよ。';
@@ -154,7 +172,7 @@ function draw(){
    return;
  }
  $('room-code').textContent=room.code;
- $('game-name').textContent=names[room.gameId]||room.gameId;
+ $('game-name').textContent=room.gameId==='bodojan'?boardEditionTitle():(names[room.gameId]||room.gameId);
  $('game-in-room').value=room.gameId;
  $('member-count').textContent=room.members.length+' / '+(room.maxPlayers||10)+'人';
  const host=room.hostId===session?.id;

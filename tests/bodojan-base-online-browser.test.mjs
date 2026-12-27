@@ -58,6 +58,20 @@ test('both base editions keep character-led online setup and read-only guest set
     assert.equal(await page.locator('button.bodo-lobby-player').count(),1);
     assert.equal(await page.locator('.bodo-online-fields select').count(),0);
     assert.equal(await page.locator('#bodo-begin').count(),isH?1:0);
+    const heading=page.locator('.bodo-lobby-heading [data-game-title]');
+    const original=edition==='classic'?'ボド雀':'ブラックリスト雀',other=edition==='classic'?'ブラックリスト雀':'ボド雀';
+    assert.equal(await heading.textContent(),original);
+    const before=await page.locator('#bodo-setup-settings').textContent();
+    await page.locator('#bodo-edition-switch').click();
+    assert.equal(await heading.textContent(),other);
+    assert.equal(await page.locator('#bodo-setup-settings').textContent(),before);
+    assert.equal(new URL(page.url()).searchParams.get('edition'),edition==='classic'?'blacklist':'classic');
+    assert.equal(await page.evaluate(()=>classicEdition),edition!=='classic');
+    await heading.dblclick();
+    assert.equal(await heading.textContent(),original);
+    assert.equal(new URL(page.url()).searchParams.get('edition'),edition);
+    assert.equal(await page.evaluate(()=>classicEdition),edition==='classic');
+
     for(const size of dimensions){
      await geometry(page,size);
      await page.locator('#bodo-setup-settings').click();await geometry(page,size);
@@ -84,4 +98,25 @@ test('both base editions keep character-led online setup and read-only guest set
    assert.deepEqual(host.errors,[]);assert.deepEqual(guest.errors,[]);
   }finally{await host.ctx.close();await guest.ctx.close()}
  }
+});
+
+test('common online entry exposes both display editions while preserving canonical room game',async()=>{
+ const ctx=await browser.newContext({viewport:{width:390,height:660}}),page=await ctx.newPage(),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ try{
+  await page.goto(new URL('../../online/?game=bodojan&edition=classic',base).href);
+  const selector=page.locator('#board-edition');
+  assert(await selector.isVisible());
+  assert.equal(await selector.inputValue(),'classic');
+  await selector.selectOption('blacklist');
+  assert.equal(await page.locator('#game').inputValue(),'bodojan');
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem('bodojan.displayEdition')),null);
+  await selector.selectOption('classic');
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem('bodojan.displayEdition')),'classic');
+  await page.locator('#game').selectOption('bodojan-plus');
+  assert.equal(await selector.isVisible(),false);
+  await page.locator('#game').selectOption('bodojan');
+  assert.equal(await selector.inputValue(),'classic');
+  assert.deepEqual(errors,[]);
+ }finally{await ctx.close()}
 });

@@ -205,3 +205,10 @@
 @media (orientation:landscape) and (max-height:330px) {
  #panel[data-view="online-setup"]>.bodo-lobby-footer button {min-height:30px;padding:3px 2px}
 }
+
+/* The two titles share one online game; switching the presentation never changes the room. */
+#panel .bodo-lobby-edition{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none;min-width:0}
+#panel .bodo-lobby-edition small{color:#b6d9e4;font-size:clamp(9px,2.3vmin,13px);white-space:nowrap}
+#panel #bodo-edition-switch{margin:0;padding:3px 8px;min-height:27px;font-size:clamp(10px,2.6vmin,14px);white-space:nowrap;line-height:1.1;touch-action:manipulation}
+#panel .bodo-lobby-heading h2{min-width:0;overflow-wrap:anywhere}
+@media(orientation:landscape) and (max-height:270px){#panel .bodo-lobby-edition{flex-direction:row;align-items:center;gap:4px}#panel #bodo-edition-switch{min-height:25px}}

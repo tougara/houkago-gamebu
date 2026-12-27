@@ -24,7 +24,7 @@
      <option value="sabotage">サボタージュ</option>
      <option value="bodojan" aria-label="ボド雀／ブラックリスト雀（2〜4人）">ボド雀／BL雀</option><option value="bodojan-plus">ボド雀＋</option>
      <option value="shusse-race">副長を目指せ！（オンライン試作・2〜6人）</option>
-    </select><button id="create" type="button" class="primary">部屋をつくる</button></div>
+    </select><div id="entry-edition" hidden><label for="board-edition">自分の作品表示</label><select id="board-edition"><option value="classic">ボド雀</option><option value="blacklist">ブラックリスト雀</option></select></div><button id="create" type="button" class="primary">部屋をつくる</button></div>
    <div class="entry-part"><h2>友達の部屋に参加する</h2><label for="code">4桁の招待コード</label>
     <input id="code" type="text" inputmode="numeric" enterkeyhint="done" maxlength="4" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="例：0123">
     <button id="join" type="button">部屋に参加する</button></div>
@@ -42,7 +42,7 @@
    <button id="change-game" type="button" hidden>変更</button></div>
   <div id="game-change" class="game-change" hidden><label for="game-in-room">ゲームを選び直す（準備完了は解除されるよ）</label><select id="game-in-room"></select>
    <button type="button" id="apply-game">変更する</button></div>
-  <div id="sabotage-settings" class="sab-lobby-settings" hidden></div>
+  <div id="room-edition" hidden><label for="room-board-edition">自分の作品表示（対局ルールは共通）</label><select id="room-board-edition"><option value="classic">ボド雀</option><option value="blacklist">ブラックリスト雀</option></select></div><div id="sabotage-settings" class="sab-lobby-settings" hidden></div>
   </div><div class="room-players"><div class="member-head"><h2>参加メンバー</h2><span id="member-count">0 / 10人</span></div>
   <div id="members" class="members"></div>
   <div class="room-bottom">
@@ -54,5 +54,5 @@
 </main>
 <script src="../player-registry.js?v=20261024-sabtitle1"></script><script src="./config.js"></script>
 <script src="./shared-ui.js?v=20261018-shared2"></script>
-<script type="module" src="./lobby.js?v=162"></script>
+<script type="module" src="./lobby.js?v=163"></script>
 </body></html>

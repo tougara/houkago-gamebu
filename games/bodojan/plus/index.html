@@ -430,13 +430,13 @@ document.addEventListener('click',e=>{
  const title=e.target.closest?.('[data-game-title]');
  if(!title||$('home').hidden||!$('overlay').hidden){lastTitleTap=null;return}
  const now=Date.now();
- if(lastTitleTap?.title===title&&now-lastTitleTap.time<=450){lastTitleTap=null;e.preventDefault();try{sessionStorage.removeItem('bodojan.displayEdition')}catch{}if(window.bodojanSeries?.open('../?from=plus&v=146','title-blacklist'))return;location.href='../?from=plus&v=146';}
+ if(lastTitleTap?.title===title&&now-lastTitleTap.time<=450){lastTitleTap=null;e.preventDefault();try{sessionStorage.removeItem('bodojan.displayEdition')}catch{}if(window.bodojanSeries?.open('../?from=plus&v=147','title-blacklist'))return;location.href='../?from=plus&v=147';}
  else lastTitleTap={title,time:now};
 });
 $('home-roles').onclick=openRoles;$('home-inventory').onclick=()=>openPlusReference('inventory');$('home-help').onclick=()=>$('help').click();$('home-audio').onclick=()=>$('audio-settings').click();
 renderHome();
 if(window.BodojanSeriesBridge){
  window.bodojanSeries=BodojanSeriesBridge.install({ownTitle:'title-plus',restore(){avatars=getRoster();refreshAutoPicks();PlusAudio.reloadPrefs();renderHome();window.plusTitlePlayed=true}});
- BodojanSeriesBridge.prefetch(['play.html?v=121&hosted=1','../result-flow.js?v=1','../dialog-ui.js?v=3','./online.js?v=121','../?from=plus&v=146&seriesHosted=1']);
+ BodojanSeriesBridge.prefetch(['play.html?v=121&hosted=1','../result-flow.js?v=1','../dialog-ui.js?v=3','./online.js?v=121','../?from=plus&v=147&seriesHosted=1']);
 }
 </script><script type="module" src="../game-audio.mjs?v=112"></script><script type="module" src="../bgm.mjs?v=97"></script></body></html>
