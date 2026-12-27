@@ -24,7 +24,7 @@ test('DX title and audio CV names stay whole, and eighteen character cards fit a
  await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
  try{
   browser=await chromium.launch({executablePath:process.env.BODO_CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
-  const p=await browser.newPage({viewport:{width:390,height:660}});await p.goto('http://127.0.0.1:'+server.address().port+'/games/bodojan/dx/?v=012');
+  const p=await browser.newPage({viewport:{width:390,height:660}});await p.goto('http://127.0.0.1:'+server.address().port+'/games/bodojan/dx/?v=013');
   await p.locator('#home-cv .bodo-cv-open').waitFor();
   for(const [width,height] of [[320,450],[390,660],[640,245],[780,333],[844,390],[1024,768],[1366,768]]){
    await p.setViewportSize({width,height});await raf(p);

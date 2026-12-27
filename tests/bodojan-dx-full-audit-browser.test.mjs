@@ -25,7 +25,7 @@ test('DX real multi-ron settlement, score transfer and final result stay accessi
  try{
   browser=await chromium.launch({executablePath:process.env.BODO_CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
   const page=await browser.newPage({viewport:{width:390,height:660},reducedMotion:'reduce'});const errors=[];page.on('pageerror',e=>errors.push(String(e)));
-  await page.goto('http://127.0.0.1:'+server.address().port+'/games/bodojan/dx/?v=012');
+  await page.goto('http://127.0.0.1:'+server.address().port+'/games/bodojan/dx/?v=013');
   await page.setViewportSize({width:390,height:660});await raf(page);
   await page.locator('#match-settings').click();await page.locator('#match-length').selectOption('0');await page.locator('#dialog button.gold').click();
   await page.locator('#home-start').click();await page.frameLocator('#plus-match-frame').locator('#game').waitFor({state:'attached'});

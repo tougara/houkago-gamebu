@@ -19,7 +19,7 @@ test('DX controls, catalog width/counts, glyphs and intro banner remain legible 
   browser=await chromium.launch({executablePath:process.env.BODO_CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
   const p=await browser.newPage({viewport:{width:390,height:720},reducedMotion:'reduce'});
   const errors=[];p.on('pageerror',e=>errors.push(String(e)));
-  await p.goto('http://127.0.0.1:'+server.address().port+'/games/bodojan/dx/?v=012');
+  await p.goto('http://127.0.0.1:'+server.address().port+'/games/bodojan/dx/?v=013');
   const metrics=[];
   for(const [width,height] of sizes){
    await p.setViewportSize({width,height});await raf(p);

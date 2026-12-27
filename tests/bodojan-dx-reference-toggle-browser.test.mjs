@@ -43,7 +43,7 @@ test('DX reference headers switch the same local tile preference without resetti
  try{
   browser=await chromium.launch({executablePath:process.env.BODO_CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
   const page=await browser.newPage({viewport:{width:390,height:720}});const errors=[];page.on('pageerror',e=>errors.push(String(e)));
-  await page.goto('http://127.0.0.1:'+server.address().port+'/games/bodojan/dx/?v=012');
+  await page.goto('http://127.0.0.1:'+server.address().port+'/games/bodojan/dx/?v=013');
   for(const [width,height] of sizes){
    await page.setViewportSize({width,height});await raf(page);
    await page.locator('#home-roles').click();await page.locator('#dialog [data-pr-tab="1"]').click();
