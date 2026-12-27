@@ -91,7 +91,7 @@ test('six-row score with deposit and ura-dora fits typical phone sizes without c
   const plus=edition==='plus',context=await browser.newContext({viewport:{width:780,height:330},reducedMotion:'reduce'}),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   try{
-   await page.goto(base+(plus?'plus/play.html':'?layoutTest=home&edition='+edition));
+   await page.goto(base+(plus?'plus/play.html?cpu=1':'?layoutTest=home&edition='+edition));
    if(plus){await page.waitForFunction(()=>typeof S!=='undefined'&&!!S);await page.evaluate(()=>{serial++;clearTimeout(restartTimer);stopClock();closeDialog()})}
    for(const [width,height] of [[780,330],[393,665],[390,600],[320,450],[640,245],[844,390],[768,1024],[1366,768]]){
     await page.setViewportSize({width,height});

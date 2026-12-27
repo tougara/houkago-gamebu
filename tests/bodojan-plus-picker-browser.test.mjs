@@ -178,3 +178,40 @@ test('Plus online roster-first home, read-only guest settings and one-click host
   assert.deepEqual(host.errors,[]);assert.deepEqual(guest.errors,[]);
  }finally{await host.ctx.close();await guest.ctx.close()}
 });
+
+async function assertContainedPickerCards(page,gridSelector,cardSelector,footerSelector){
+ const grid=page.locator(gridSelector),cards=grid.locator(cardSelector);assert.equal(await cards.count(),18);
+ await grid.evaluate(g=>Promise.all([...g.querySelectorAll('img')].map(i=>i.decode())));
+ const stats=await grid.evaluate(g=>{
+  const rect=e=>e.getBoundingClientRect(),r=rect(g),p=rect(g.closest('#panel,#setup,.plus-avatar-dialog'));
+  const cards=[...g.children].map(b=>{
+   const c=rect(b),i=rect(b.querySelector('.avatar')),label=b.querySelector('strong,.char-label'),n=rect(label),range=document.createRange();range.selectNodeContents(label);const text=range.getBoundingClientRect();
+   return {name:label.textContent,contains:i.top>=c.top-.5&&i.bottom<=n.top+.5&&n.bottom<=c.bottom+.5&&i.left>=c.left-.5&&i.right<=c.right+.5&&text.left>=c.left-.5&&text.right<=c.right+.5&&text.bottom<=c.bottom+.5,cardHeight:c.height};
+  });
+  return {cards,scroll:g.scrollHeight-g.clientHeight,height:r.height,bottom:r.bottom,panelBottom:p.bottom,horizontal:g.scrollWidth-g.clientWidth};
+ });
+ for(const c of stats.cards)assert.ok(c.contains,JSON.stringify(c));
+ assert.ok(stats.horizontal<=1&&stats.height>=Math.min(...stats.cards.map(c=>c.cardHeight))-.5,JSON.stringify(stats));
+ const last=cards.last();await last.scrollIntoViewIfNeeded();
+ assert.ok(await last.evaluate(b=>{const r=b.getBoundingClientRect(),g=b.parentElement.getBoundingClientRect(),l=b.querySelector('strong,.char-label').getBoundingClientRect();return r.top>=g.top-.5&&l.bottom<=g.bottom+.5&&r.bottom<=g.bottom+.5&&b.contains(document.elementFromPoint(l.x+l.width/2,l.y+l.height/2))}));
+ if(footerSelector){const footer=await page.locator(footerSelector).boundingBox();assert.ok(stats.bottom<=footer.y+.5);await visibleAction(page,footerSelector)}
+}
+test('Plus online and offline cards contain the full name and image; only the list scrolls',async()=>{
+ const viewport={width:390,height:660},local=await browser.newPage({viewport}),online=await browser.newPage({viewport}),errors=[];
+ for(const page of [local,online]){page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',r=>r.request().resourceType()==='media'||/\/game-audio\.mjs|\/bgm\.mjs/.test(r.request().url())?r.abort():r.continue())}
+ try{
+  await online.addInitScript(()=>{sessionStorage.setItem('houkago-online-session-v1',JSON.stringify({code:'ABCD2345',id:'p0',token:'a'.repeat(64)}));class FakeSocket{static OPEN=1;constructor(){this.readyState=1;window.testSocket=this;setTimeout(()=>this.onopen?.(),0)}send(){}close(){}}window.WebSocket=FakeSocket});
+  await local.goto(base);await online.goto(base+'play.html?online=1&room=ABCD2345');await online.waitForFunction(()=>!!window.testSocket?.onmessage);
+  const members=[{id:'p0',name:'対戦プレイヤー',connected:true},{id:'p1',name:'参加者',connected:true}];
+  const g=createBodojanPlus(members,'p0',Date.now());await online.evaluate(m=>window.testSocket.onmessage({data:JSON.stringify(m)}),{type:'room',room:{code:'ABCD2345',gameId:'bodojan-plus',phase:'bodojan',hostId:'p0',members,bodojan:bodojanPlusView(g,'p0',Date.now())}});
+  for(const [width,height] of [[320,450],[390,660],[430,800],[390,922],[640,245],[844,390],[768,1024],[1366,768]]){
+   for(const page of [local,online])await page.setViewportSize({width,height});
+   await local.locator('#own-avatar').click();await assertContainedPickerCards(local,'.plus-avatar-dialog .char-grid','.char');await local.locator('.plus-avatar-dialog .char').last().click();
+   await local.locator('#tile-settings').click();await assertContainedPickerCards(local,'#chars','.char','#setup #start');await local.locator('#chars .char').last().click();await local.locator('#setup-back').click();
+   await online.locator('[data-plus-avatar]').click();await assertContainedPickerCards(online,'.plus-picker-avatar .plus-picker-grid','.plus-picker-char');await online.locator('#plus-picker-back').click();
+   await online.locator('#plus-setup-settings').click();await online.locator('[data-plus-pick]').first().click();await assertContainedPickerCards(online,'.plus-picker-tiles .plus-picker-grid','.plus-picker-char','#plus-picker-done');
+   await online.locator('.plus-picker-char').last().click();await visibleAction(online,'#plus-picker-done');await online.locator('#plus-picker-done').click();await online.locator('#plus-detail-back').click();
+  }
+  assert.deepEqual(errors,[]);
+ }finally{await local.close();await online.close()}
+});

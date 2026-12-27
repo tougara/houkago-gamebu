@@ -309,3 +309,44 @@
  #setup .setup-picker-heading {grid-row:1}
  #setup #setup-back {min-height:30px;min-width:44px;padding:2px 8px;font-size:12px}
 }
+
+/* Keep a complete portrait and its wrapped label inside every selection card.
+   Auto grid tracks could previously shrink to a button's min-height instead
+   of its actual image + label height, placing names below their card. */
+#setup .char-grid,
+.dialog.plus-avatar-dialog .char-grid,
+#panel .plus-picker .plus-picker-grid {
+ grid-auto-rows:max-content;align-content:start;align-items:stretch;
+ min-width:0;min-height:0;overflow-x:hidden;overflow-y:auto;
+ overscroll-behavior:contain;scroll-padding-block:4px;touch-action:pan-y;
+}
+#setup .char-grid .char,
+.dialog.plus-avatar-dialog .char-grid .char,
+#panel .plus-picker-grid .plus-picker-char {
+ display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+ height:auto;min-height:max-content;max-height:none;overflow:visible;align-self:stretch;
+}
+#setup .char-grid .char>.avatar,
+.dialog.plus-avatar-dialog .char-grid .char>.avatar,
+#panel .plus-picker-grid .plus-picker-char>.avatar,
+#setup .char-grid .char>.char-label,
+.dialog.plus-avatar-dialog .char-grid .char>.char-label,
+#panel .plus-picker-grid .plus-picker-char>strong {flex:none}
+#panel[data-view="plus-online-picker"]:has(.plus-picker-tiles) {
+ height:min(calc(100dvh - 16px),780px);min-height:0;display:flex;flex-direction:column;overflow:hidden;
+}
+#panel .plus-picker-tiles {
+ min-height:0;flex:1 1 auto;grid-template-rows:auto auto auto auto minmax(0,1fr) auto;
+}
+#panel .plus-picker-tiles>.plus-picker-grid {align-self:stretch}
+#panel .plus-picker-tiles #plus-picker-done {
+ position:static;box-shadow:none;
+}
+@media(orientation:landscape) and (max-height:460px) {
+ #panel .plus-picker-tiles {grid-template-rows:auto auto auto minmax(0,1fr) auto}
+ #panel .plus-picker-tiles #plus-picker-done {min-height:36px}
+}
+#setup .char-grid {align-self:stretch}
+@media(orientation:portrait) {
+ #panel[data-view="plus-online-picker"]:has(.plus-picker-tiles) {height:calc(100dvh - 16px)}
+}

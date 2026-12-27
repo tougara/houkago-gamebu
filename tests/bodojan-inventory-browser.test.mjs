@@ -128,7 +128,7 @@ test('live CPU and online game settings open the catalog and return to the same 
    await p.waitForFunction(()=>typeof S!=='undefined'&&S?.phase==='turn')
   }else{
    ctx=await browser.newContext({viewport:{width:390,height:660}});p=await ctx.newPage();
-   await p.goto(base+(plus?'plus/play.html':'?layoutTest=dense&edition=classic'));
+   await p.goto(base+(plus?'plus/play.html?cpu=1':'?layoutTest=dense&edition=classic'));
    if(plus){await p.waitForFunction(()=>typeof S!=='undefined'&&S!==null);await p.evaluate(()=>{serial++;clearTimeout(restartTimer);stopClock();closeDialog();document.body.classList.remove('plus-booting');S.phase='turn';S.turn=1;render()})}
    else await p.waitForFunction(()=>typeof S!=='undefined'&&S?.phase==='turn');
   }
@@ -174,7 +174,7 @@ test('Pon and skip have identical size, font and neutral styling offline and onl
    g.turn=1;g.phase='pon';g.last={from:1,t:21,index:0};g.players[1].river=[{t:21,called:false,reach:false}];g.players[0].hand=[21,21,2,3,7,8,12];g.players[0].drawn=null;g.offers=[{i:0,answer:null,deadline:Date.now()+50000}];g.phaseStart=Date.now();g.deadline=g.offers[0].deadline;
    await send(p,g,true);await p.waitForFunction(()=>typeof S!=='undefined'&&S?.pending?.kind==='pon');
   }else{
-   ctx=await browser.newContext({viewport:{width:390,height:660}});p=await ctx.newPage();await p.goto(base+'plus/play.html');await p.waitForFunction(()=>typeof S!=='undefined'&&S!==null);
+   ctx=await browser.newContext({viewport:{width:390,height:660}});p=await ctx.newPage();await p.goto(base+'plus/play.html?cpu=1');await p.waitForFunction(()=>typeof S!=='undefined'&&S!==null);
    await p.evaluate(()=>{serial++;clearTimeout(restartTimer);stopClock();closeDialog();document.body.classList.remove('plus-booting');S.phase='decision';S.turn=1;S.last={from:1,t:21,item:{t:21,called:false}};S.players[0].hand=[21,21,2,3,7,8,12];S.players[0].melds=[];S.pending={kind:'pon',rons:[],pons:[0]};render()})
   }
   try{
@@ -222,7 +222,7 @@ test('Ron and Tsumo action buttons show only their action labels, in CPU and onl
       assert.equal((await p.locator('#decision .decision-main').textContent()).trim(),mode==='ron'?'ロン':'ツモ');
      }
     }else{
-     await p.goto(base+'plus/play.html');await p.waitForFunction(()=>typeof S!=='undefined'&&S!==null);
+     await p.goto(base+'plus/play.html?cpu=1');await p.waitForFunction(()=>typeof S!=='undefined'&&S!==null);
      await p.evaluate(()=>{serial++;clearTimeout(restartTimer);stopClock();closeDialog();document.body.classList.remove('plus-booting');S.phase='decision';S.turn=1;S.last={from:1,t:21,item:{t:21,called:false}};S.players[0].hand=[0,1,2,7,8,9,21];S.players[0].drawn=null;S.players[0].melds=[];S.players[0].reach=true;S.pending={kind:'ron',rons:[0],pons:[]};render()});
      await p.waitForSelector('#decision[data-mode="ron"] .decision-main',{timeout:10000});assert.equal((await p.locator('#decision .decision-main').textContent()).trim(),'ロン');
      await p.evaluate(()=>{stopClock();S.pending=null;S.phase='turn';S.turn=0;S.players[0].hand.push(21);S.players[0].drawn=21;tsumoSkipped=false;render()});

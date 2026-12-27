@@ -7,9 +7,9 @@ if(params.get('online')!=='1')return;
 const STORE='houkago-online-session-v1',base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
 const requested=params.get('room')||'';
 let session;try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
-const lobbyURL=code=>'../../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan-plus');
+const lobbyURL=code=>'../../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan-plus')+'&v=164';
 if(!session||!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||(requested&&requested!==session.code)||!/^https?:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(base)){if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,true);else location.replace(lobbyURL(requested));return}
-let room=null,g=null,socket=null,retryTimer=null,retry=0,busy=false,leaving=false,clockTimer=null,openingTimer=null,resultKey='',offset=0,notice='',resync=false,cvSent=false,akaSentResult=false,hostDraft=null,onlineClockCueState=null;
+let room=null,g=null,socket=null,retryTimer=null,retry=0,busy=false,leaving=false,clockTimer=null,openingTimer=null,resultKey='',offset=0,notice='',resync=false,cvSent=false,akaSentResult=false,hostDraft=null,onlineClockCueState=null,returning=false;
 const esc=escapePlusName,connected=()=>socket?.readyState===WebSocket.OPEN,isHost=()=>room?.hostId===session.id,allConnected=()=>room?.members.every(m=>m.connected);
 const status=document.createElement('span');status.className='plus-online-status';status.textContent='接続中…';document.querySelector('.header-brand').append(status);
 const localDefaults={...matchSettings,picks:picks.slice()};
@@ -24,10 +24,10 @@ function autoForSeats(seats,force=false){
 }
 
 function message(s){notice=s||'';status.textContent=notice|| (connected()?'オンライン':'再接続中');status.title='ルーム '+session.code;const el=$('plus-online-notice');if(el)el.textContent=notice}
-function send(action,extra={},wait=true){if(!connected()||!g){message('再接続を待ってね');return false}if(wait&&busy)return false;try{socket.send(JSON.stringify({type:'bodojan-action',stamp:g.stamp,action,...extra}));if(wait)busy=true;return true}catch{message('通信に失敗したよ');return false}}
+function send(action,extra={},wait=true){if(leaving||returning)return false;if(!connected()||!g){message('再接続を待ってね');return false}if(wait&&busy)return false;try{socket.send(JSON.stringify({type:'bodojan-action',stamp:g.stamp,action,...extra}));if(wait)busy=true;return true}catch{message('通信に失敗したよ');return false}}
 function clearTimers(){clearInterval(clockTimer);clockTimer=null;clearInterval(openingTimer);openingTimer=null;clearTimeout(restartTimer);restartTimer=null;clockRun=null;showBoardClock();$('round-banner').classList.add('hide')}
 function stopSocket(){clearTimeout(retryTimer);retryTimer=null;if(socket){const old=socket;socket=null;old.onclose=null;try{old.close()}catch{}}}
-function goLobby(clear=false){stopPlusDoraSlot();BodojanResultDetail.cancel?.($('panel'));leaving=true;stopSocket();clearTimers();audio?.stop();if(clear)sessionStorage.removeItem(STORE);if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,clear);else location.replace(lobbyURL(clear?'':session.code))}
+function goLobby(clear=false){if(returning)return;returning=true;serial++;stopPlusDoraSlot();BodojanResultDetail.cancel?.($('panel'));leaving=true;stopSocket();clearTimers();audio?.stop();if(clear)sessionStorage.removeItem(STORE);if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,clear);else location.replace(lobbyURL(clear?'':session.code))}
 const PICK_LABELS=['1〜7','一〜七','①〜⑦','字牌 A','字牌 B','字牌 C','字牌 D'];
 let pickerState=null,settingsOpen=false,detailSnapshot=null,pendingSettings=null,hostDraftInitialized=false;
 const canEditAvatar=p=>!!p&&connected()&&(p.id===session.id||isHost()&&p.cpu);
@@ -242,6 +242,7 @@ function presentResult(v,live){
 }
 function autoDecision(){if(!autoWin||busy||!connected()||!g||!S)return;if(g.myOffer==='ron')send('ron',{accept:true});else if(g.phase==='turn'&&S.turn===0&&getMode()==='tsumo')send('tsumo')}
 function receive(nextRoom){
+ if(leaving||returning)return;
  if(nextRoom?.code!==session.code)return;room=nextRoom;
  if(room.gameId!=='bodojan-plus'||room.phase!=='bodojan'||!room.bodojan){goLobby();return}
  const v=room.bodojan,prev=g,changed=!prev||prev.stamp!==v.stamp||prev.phase!==v.phase||prev.myOffer!==v.myOffer||resync,wasResync=resync;
@@ -268,6 +269,7 @@ function receive(nextRoom){
  updateClock();autoDecision();
 }
 function connect(){
+ if(leaving||returning)return;
  stopSocket();cvSent=false;akaSentResult=false;message('接続中…');
  const ws=new WebSocket(base.replace(/^http/,'ws')+'/api/rooms/'+session.code+'/ws?token='+encodeURIComponent(session.token));socket=ws;
  ws.onopen=()=>{if(socket===ws){retry=0;message('接続確認中…')}};
@@ -293,7 +295,7 @@ function confirmOnlineExit(mode){
 }
 async function exit(mode){if(leaving)return;leaving=true;BodojanDialogs.exitStatus($('panel'),'確認中…',true);
  try{const r=await fetch(base+'/api/rooms/'+session.code+'/exit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:session.token,mode}),cache:'no-store'});const a=await r.json();if(!r.ok||!a.ok)throw Error(a.error||'退出できませんでした');goLobby(mode==='leave')}
- catch(e){leaving=false;message(e.message||'通信エラー');BodojanDialogs.exitStatus($('panel'),notice,false)}
+ catch(e){leaving=false;message(e.message||'通信エラー');BodojanDialogs.exitStatus($('panel'),notice,false);if(!connected())connect()}
 }
 function updateResultButtons(){
  if(g?.phase!=='result')return;
@@ -319,10 +321,7 @@ nextPlusRound=()=>{
 };
 showPlusFinalResult=()=>{
  if(g?.phase!=='result'||!g.plan.finished)return;
- localFinal();
- const again=$('rematch'),out=$('exit-match');
- if(again)again.onclick=()=>{if(isHost()&&!again.disabled&&send('rematch',{aka:true}))updateResultButtons()};
- if(out){out.textContent='終了／退室';out.onclick=exitMenu;}
+ localFinal({rematch:()=>{const again=$('rematch');if(g?.phase==='result'&&g.plan.finished&&!leaving&&isHost()&&again&&!again.disabled&&send('rematch',{aka:true}))updateResultButtons()},exit:exitMenu});
  updateResultButtons()
 };
 const localCan=canDiscard,localAct=act;

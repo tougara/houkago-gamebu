@@ -1,0 +1,108 @@
+import {test,before,after} from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {resolve,sep,extname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {createRequire} from 'node:module';
+import {createBodojan,bodojanAction,bodojanView,advanceBodojan} from '../worker/src/bodojan-engine.js';
+import {createBodojanPlus,bodojanPlusAction,bodojanPlusView,advanceBodojanPlus} from '../worker/src/bodojan-plus-engine.js';
+const {chromium}=createRequire(import.meta.url)('playwright'),root=resolve(fileURLToPath(new URL('../',import.meta.url)));
+const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.webp':'image/webp'};
+let browser,server,base;
+before(async()=>{
+ server=createServer(async(req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://localhost').pathname),file=resolve(root,'.'+p);if(!file.startsWith(root+sep)){res.writeHead(403).end();return}if(p.endsWith('/'))file=resolve(file,'index.html');try{res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream'}).end(await readFile(file))}catch{if(!res.headersSent)res.writeHead(404);res.end()}});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+server.address().port+'/games/bodojan/';
+ browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.BODO_CHROMIUM_PATH?{executablePath:process.env.BODO_CHROMIUM_PATH}:{})});
+});
+after(async()=>{await browser?.close();if(server)await new Promise(r=>server.close(r))});
+const members=[{id:'p0',name:'ホスト',connected:true},{id:'p1',name:'ゲスト',connected:true}];
+function finalRoom(plus,id){
+ const now=Date.now(),[create,act,advance,view]=plus?[createBodojanPlus,bodojanPlusAction,advanceBodojanPlus,bodojanPlusView]:[createBodojan,bodojanAction,advanceBodojan,bodojanView];
+ const g=create(members,'p0',now),a=(action,extra={},at=g.phaseStart+1)=>assert(act(g,'p0',{stamp:g.stamp,action,...extra},at));
+ a('settings',{settings:{...g.settings,seats:2,length:0}});a('begin');assert(advance(g,g.deadline));
+ g.turn=g.dealer=0;
+ if(plus){g.players[0].hand=[0,1,2,7,8,9,21,21];g.players[0].drawn=21;}
+ else{g.players[0].h=Array(9).fill(0);g.players[0].drawn=true;g.initialDealer=true;}
+ a('tsumo');
+ if(!plus)a('next',{},g.resultReadyAt+1);
+ const gameId=plus?'bodojan-plus':'bodojan';
+ return {room:{code:'1234',gameId,phase:'bodojan',hostId:'p0',members,bodojan:view(g,id,Date.now()+100000)},gameId};
+}
+async function install(ctx,id){
+ await ctx.addInitScript(id=>{
+  // Seed only the first page, so a successful leave must really clear the session.
+  if(!sessionStorage.getItem('exit-fixture-installed')){sessionStorage.setItem('exit-fixture-installed','1');sessionStorage.setItem('houkago-online-session-v1',JSON.stringify({code:'1234',id,token:'a'.repeat(64)}))}
+  window.sent=[];class FakeSocket{static OPEN=1;constructor(){this.readyState=1;window.testSocket=this;setTimeout(()=>this.onopen?.(),0)}send(s){window.sent.push(JSON.parse(s))}close(){this.readyState=3}}
+  window.WebSocket=FakeSocket;
+ },id);
+}
+const feed=(page,room)=>page.evaluate(room=>window.testSocket?.onmessage?.({data:JSON.stringify({type:'room',room})}),room);
+test('host and guest final online pages cannot fall through to CPU, exit ignores early room snapshots',async()=>{
+ for(const edition of ['classic','blacklist','plus'])for(const id of ['p0','p1']){
+  const plus=edition==='plus',ctx=await browser.newContext({viewport:{width:390,height:720},reducedMotion:'reduce'}),page=await ctx.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));await install(ctx,id);
+  await ctx.route('**/*',route=>/\.(mp3|m4a|wav)(\?|$)/.test(route.request().url())?route.abort():route.continue());
+  try{
+   const {room,gameId}=finalRoom(plus,id);
+   await page.goto(base+(plus?'plus/play.html':'')+'?online=1&room=1234&edition='+edition);
+   await page.waitForFunction(()=>!!window.testSocket?.onmessage);await feed(page,room);
+   if(plus){await page.waitForFunction(()=>S?.phase==='result');await page.evaluate(()=>showPlusFinalResult())}
+   await page.waitForSelector(plus?'#exit-match':'#final-home');
+   const replay=plus?'#rematch':'#final-rematch';
+   // Even if an old local action somehow fires on an online document, it cannot start CPUs.
+   const before=await page.evaluate(()=>S.players.map(p=>p.name));
+   await page.evaluate(plus=>plus?startRound(0):startLocalMatch(S,S.players),plus);
+   assert.deepEqual(await page.evaluate(()=>S.players.map(p=>p.name)),before);
+   if(id==='p1')assert(!await page.locator(replay).isEnabled());
+   await page.locator(plus?'#exit-match':'#final-home').click();
+   const mode=id==='p0'?'stop':'leave';
+   await page.locator(mode==='stop'?'#series-online-stop':'#series-online-leave').click();
+   let exits=0;
+   await page.route('**/api/rooms/1234/exit',async route=>{
+    exits++;assert.equal(route.request().postDataJSON().mode,mode);
+    // The real worker broadcasts the lobby before returning HTTP success.
+    await feed(page,{...room,phase:'lobby',bodojan:null});
+    assert.match(await page.locator('#panel').getAttribute('data-view'),/online-exit-confirm/);
+    await feed(page,room); // a late duplicate cannot re-open the final screen
+    assert.match(await page.locator('#panel').getAttribute('data-view'),/online-exit-confirm/);
+    await route.fulfill({json:{ok:true,mode},headers:{'access-control-allow-origin':'*'}})
+   });
+   await page.locator('#series-exit-yes').click();
+   await page.waitForURL(u=>u.pathname.endsWith('/online/'));
+   assert.equal(exits,1);
+   assert.equal(new URL(page.url()).searchParams.get(mode==='stop'?'room':'game'),mode==='stop'?'1234':gameId);
+   if(mode==='leave')assert.equal(await page.evaluate(()=>sessionStorage.getItem('houkago-online-session-v1')),null);
+   assert.equal(await page.locator('#handrow').count(),0);
+   assert.deepEqual(errors,[]);
+  }finally{await ctx.close()}
+ }
+});
+test('Plus direct/stale play URL returns to title; a fresh explicit CPU start and rematch remain possible',async()=>{
+ const ctx=await browser.newContext({viewport:{width:390,height:720}}),page=await ctx.newPage();
+ try{
+  await page.goto(base+'plus/play.html');await page.waitForURL(u=>u.pathname.endsWith('/plus/'));
+  await page.locator('#home-start').click();
+  // A hosted CPU iframe consumes its one-shot marker before the first round.
+  const frame=page.frameLocator('#plus-match-frame');
+  await frame.locator('#game').waitFor();const child=page.frames().find(f=>f.url().includes('/plus/play'));
+  assert(child);await child.waitForFunction(()=>!!S);assert.equal(new URL(child.url()).searchParams.get('cpu'),null);
+  assert.equal(await child.evaluate(()=>plusCpuMatchAllowed),true);
+  await page.goto(base+'plus/play.html?room=1234');await page.waitForURL(u=>u.pathname.endsWith('/online/'));
+ }finally{await ctx.close()}
+});
+
+test('red fives use their character background and a white outline in hand and reference, including red and pink characters',async()=>{
+ const ctx=await browser.newContext({viewport:{width:390,height:660}}),page=await ctx.newPage();
+ try{
+  await ctx.addInitScript(()=>{localStorage.setItem('bodojan.plus.characters',JSON.stringify([0,2,15,1,3,4,5]));localStorage.setItem('bodojan.plus.pickMode','manual')});
+  await page.goto(base+'plus/');await page.locator('#home-inventory').click();await page.locator('[data-inventory-mode="all"]').click();
+  const read=els=>els.map(e=>{const style=getComputedStyle(e),bg=getComputedStyle(e.parentElement).backgroundColor;return {text:e.textContent,bg:style.backgroundColor,expected:bg,stroke:style.webkitTextStrokeColor,width:parseFloat(style.webkitTextStrokeWidth),red:style.color,glow:e.closest('.pr-tile,.tile')?.matches('.pr-dora,.dora-tile')}});
+  let red=await page.locator('.pr-number.pr-aka').evaluateAll(read);assert.equal(red.length,3);
+  for(const x of red){assert.equal(x.bg,x.expected);assert.equal(x.stroke,'rgb(255, 255, 255)');assert.equal(x.red,'rgb(200, 23, 48)');assert(x.width>0&&x.glow)}
+  await page.goto(base+'plus/play.html?cpu=1');await page.waitForFunction(()=>!!S);
+  await page.evaluate(()=>{serial++;clearTimeout(restartTimer);stopClock();closeDialog();document.body.classList.remove('plus-booting');S.phase='turn';S.turn=1;S.dealStep=8;S.players[0].hand=[25,26,27,4,11,18,0,21];render()});
+  red=await page.locator('#handrow .plus-number.plus-aka').evaluateAll(read);assert.equal(red.length,3);
+  for(const x of red){assert.equal(x.bg,x.expected);assert.equal(x.stroke,'rgb(255, 255, 255)');assert.equal(x.red,'rgb(200, 23, 48)');assert(x.width>0&&x.glow)}
+ }finally{await ctx.close()}
+});

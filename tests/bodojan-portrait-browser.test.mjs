@@ -94,7 +94,7 @@ test('offline uses the same larger portrait hand while preserving table geometry
   const plus=edition==='plus',context=await browser.newContext({viewport:{width:390,height:660}}),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   try{
-   await page.goto(base+(plus?'plus/play.html':'?layoutTest=dense&edition='+edition));
+   await page.goto(base+(plus?'plus/play.html?cpu=1':'?layoutTest=dense&edition='+edition));
    await page.waitForFunction(()=>typeof S!=='undefined'&&!!S);
    if(plus)await page.evaluate(()=>{clearTimeout(restartTimer);stopClock();closeDialog();S.phase='turn';S.turn=0;document.body.classList.remove('plus-booting');render()});
    const normal=await measure(page);contained(normal);
@@ -111,7 +111,7 @@ test('discard faces keep their exact size and position from the first tile to a 
    const context=await browser.newContext({viewport:{width:w,height:h}}),page=await context.newPage(),errors=[];
    page.on('pageerror',e=>errors.push(e.message));
    try{
-    await page.goto(base+(plus?'plus/play.html':'?layoutTest=dense&edition=classic'));
+    await page.goto(base+(plus?'plus/play.html?cpu=1':'?layoutTest=dense&edition=classic'));
     await page.waitForFunction(()=>typeof S!=='undefined'&&!!S);
     if(plus)await page.evaluate(()=>{clearTimeout(restartTimer);stopClock();closeDialog();S.phase='turn';document.body.classList.remove('plus-booting');render()});
     for(const n of [2,3,4]){
@@ -196,7 +196,7 @@ test('Plus three-row discard guides show every planned slot and highlight the ne
     class FakeSocket{static OPEN=1;constructor(){this.readyState=1;window.testSocket=this;setTimeout(()=>this.onopen?.(),0)}send(){}close(){}}
     window.WebSocket=FakeSocket;
    });
-   await page.goto(base+'plus/play.html'+(online?'?online=1&room=ABCD2345':''));
+   await page.goto(base+'plus/play.html'+(online?'?online=1&room=ABCD2345':'?cpu=1'));
    if(online){
     await page.waitForFunction(()=>!!window.testSocket?.onmessage);
     await page.evaluate(m=>window.testSocket.onmessage({data:JSON.stringify(m)}),fixture(true,4));
@@ -232,7 +232,7 @@ test('larger game menu buttons fit beside all table information in all editions,
     if(classic)sessionStorage.setItem('bodojan.displayEdition','classic');
     if(online){sessionStorage.setItem('houkago-online-session-v1',JSON.stringify({code:'ABCD2345',id:'p0',token:'a'.repeat(64)}));class FakeSocket{static OPEN=1;constructor(){this.readyState=1;window.testSocket=this;setTimeout(()=>this.onopen?.(),0)}send(){}close(){}}window.WebSocket=FakeSocket;}
    },{classic:edition==='classic',online});
-   await page.goto(base+(plus?'plus/play.html':'')+(online?'?online=1&room=ABCD2345':plus?'':'?layoutTest=dense&edition='+edition));
+   await page.goto(base+(plus?'plus/play.html':'')+(online?'?online=1&room=ABCD2345':plus?'?cpu=1':'?layoutTest=dense&edition='+edition));
    if(online){await page.waitForFunction(()=>!!window.testSocket?.onmessage);await page.evaluate(m=>window.testSocket.onmessage({data:JSON.stringify(m)}),fixture(plus,4))}
    await page.waitForFunction(()=>typeof S!=='undefined'&&!!S);
    if(!online&&plus)await page.evaluate(()=>{serial++;clearTimeout(restartTimer);stopClock();closeDialog();S.n=4;const p=S.players[0];S.players=Array.from({length:4},(_,i)=>({...p,name:'P'+i,hand:[0,1,2,7,8,9,21],melds:[],river:[],drawn:null}));S.turn=0;S.phase='turn';S.deck=[0];document.body.classList.remove('plus-booting');render()});
@@ -269,7 +269,7 @@ test('Plus portrait tablet keeps both revealed side hands within the table witho
  const context=await browser.newContext({viewport:{width:768,height:1024},reducedMotion:'reduce'}),page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  try{
-  await page.goto(base+'plus/play.html');await page.waitForFunction(()=>typeof S!=='undefined'&&!!S);
+  await page.goto(base+'plus/play.html?cpu=1');await page.waitForFunction(()=>typeof S!=='undefined'&&!!S);
   for(const [width,height] of [[600,960],[768,1024],[800,1280]]){
    await page.setViewportSize({width,height});
    for(const [n,seat,side] of [[4,1,'left'],[4,3,'right'],[3,2,'right'],[2,1,'top']]){
@@ -345,7 +345,7 @@ test('wide desktop scales tiles without changing touch or phone layout; full riv
      if(edition==='classic')sessionStorage.setItem('bodojan.displayEdition','classic');
      if(online){sessionStorage.setItem('houkago-online-session-v1',JSON.stringify({code:'ABCD2345',id:'p0',token:'a'.repeat(64)}));class WS{static OPEN=1;constructor(){this.readyState=1;window.testSocket=this;queueMicrotask(()=>this.onopen?.())}send(){}close(){}}window.WebSocket=WS}
     },{edition,online});
-    await page.goto(base+(plus?'plus/play.html':'')+(online?'?online=1&room=ABCD2345':plus?'':'?layoutTest=dense&edition='+edition));
+    await page.goto(base+(plus?'plus/play.html':'')+(online?'?online=1&room=ABCD2345':plus?'?cpu=1':'?layoutTest=dense&edition='+edition));
     if(online){await page.waitForFunction(()=>!!window.testSocket?.onmessage);await page.evaluate(m=>window.testSocket.onmessage({data:JSON.stringify(m)}),fixture(plus,4))}
     else{await page.waitForFunction(()=>typeof S!=='undefined'&&!!S);if(plus)await page.evaluate(()=>{serial++;clearTimeout(restartTimer);stopClock();closeDialog();document.body.classList.remove('plus-booting');S.phase='turn';S.turn=0;render()})}
     await page.evaluate(plus=>{

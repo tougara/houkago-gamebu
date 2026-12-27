@@ -70,7 +70,7 @@ test('win detail keeps score movement reachable while dense single/double/triple
   const plus=edition==='plus',context=await browser.newContext({viewport:{width:390,height:844}}),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   try{
-   await page.goto(base+'/games/bodojan/'+(plus?'plus/play.html':'?layoutTest=triple-ron&edition='+edition));
+   await page.goto(base+'/games/bodojan/'+(plus?'plus/play.html?cpu=1':'?layoutTest=triple-ron&edition='+edition));
    if(plus){await page.waitForFunction(()=>typeof S!=='undefined'&&S!==null);
     await page.evaluate(()=>{serial++;clearTimeout(restartTimer);stopClock();closeDialog();S.phase='result';S.winFrom=3;S.winWord='トリプルロン！';S.last={from:3,t:21};S.plan={repeat:true};S.players.forEach(p=>{p.melds=[]});S.results=Array.from({length:3},(_,i)=>({i,points:4400,groups:[[0,1,2],[7,8,9],[21,21]],winningTile:21,uraDora:14,pot:i===0?1000:0,roles:[['基本の和了',1000],['リーチ',1000],['一発',500],['門前ツモ',500],['ドラ×3',900],['裏ドラ×1',300]],adjustments:[] }));window.auditWins=S.results.slice()});
    }else{await page.waitForSelector('#panel .rd-multi');await page.evaluate(()=>window.auditWins=roundResult.wins.slice())}

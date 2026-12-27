@@ -44,11 +44,11 @@ if(params.get('online')!=='1'){
 const STORE='houkago-online-session-v1',base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
 let session;try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
 const requested=params.get('room')||'';
-const lobbyURL=code=>'../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan');
+const lobbyURL=code=>'../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan&edition='+(classicEdition?'classic':'blacklist'))+'&v=164';
 if(!session||!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||(requested&&session.code!==requested)||!/^https?:\/\/(?:[a-z0-9.-]+)(?::\d+)?$/i.test(base)){
  if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,true);else location.replace(lobbyURL(requested));return;
 }
-let room=null,g=null,socket=null,retry=0,retryTimer=null,leaving=false,busy=false,stamp=null,phase=null,serial=null;
+let room=null,g=null,socket=null,retry=0,retryTimer=null,leaving=false,returning=false,busy=false,stamp=null,phase=null,serial=null;
 let autoSent='',avatarPicker=null,notice='',statusText='接続中',clockInterval=null,exitPrevious=null,lastPlayedDiscard=null,serverOffset=0,resync=false;
  let settingsOpen=false,settingsDraft=null,pendingSettings=null;
 const originalChoose=choose,originalTry=tryDiscard,originalReach=toggleReach,originalNext=nextRound,originalScore=showScoreResult,originalRoles=showRoles,originalSkipTsumo=skipTsumo;
@@ -63,12 +63,13 @@ const isHost=()=>room?.hostId===session.id;
 function setStatus(value){statusText=value;status.textContent=value;status.title='ルーム '+session.code;document.body.classList.toggle('online-offline',value!=='オンライン');window.syncBodojanBGM?.()}
 function message(text){notice=text||'';let el=$('online-message');if(el)el.textContent=notice;else if(notice){status.textContent=notice;status.title=notice}}
 function send(action,extra={},wait=true){
+ if(leaving||returning)return false;
  if(!connected()||!g){message('再接続を待ってね');return false}
  if(wait&&busy)return false;
  try{socket.send(JSON.stringify({type:'bodojan-action',action,stamp:g.stamp,...extra}));if(wait)busy=true;return true}catch{message('通信に失敗したよ');return false}
 }
 function stopSocket(){clearTimeout(retryTimer);retryTimer=null;if(socket){const old=socket;socket=null;old.onclose=null;try{old.close()}catch{}}}
-function goLobby(clear=false){BodojanResultDetail.cancel?.($('panel'));leaving=true;stopSocket();clearInterval(clockInterval);epoch++;stopGameSE();stopClock();if(clear)sessionStorage.removeItem(STORE);if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,clear);else location.replace(lobbyURL(clear?'':session.code))}
+function goLobby(clear=false){if(returning)return;returning=true;BodojanResultDetail.cancel?.($('panel'));leaving=true;stopSocket();clearInterval(clockInterval);epoch++;stopGameSE();stopClock();if(clear)sessionStorage.removeItem(STORE);if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,clear);else location.replace(lobbyURL(clear?'':session.code))}
 function stopLocalClock(){clearInterval(clockInterval);clockInterval=null;stopClock();clockText='';showBoardClock()}
 const clockKey=v=>v.serial+':'+v.stamp+':'+v.myClock.start;
 function syncClock(){
@@ -203,6 +204,7 @@ function autoDecision(){
  if(send(action,action==='ron'?{accept:true}:{}))autoSent=g.stamp+':'+action;
 }
 function receive(nextRoom){
+ if(leaving||returning)return;
  if(!nextRoom||nextRoom.code!==session.code)return;room=nextRoom;
  if(room.phase!=='bodojan'||!room.bodojan){goLobby();return}
  const next=room.bodojan,previous=g,restoring=resync||!previous,changed=resync||stamp!==next.stamp||phase!==next.phase||modal==='online-connect';
@@ -256,6 +258,7 @@ function receive(nextRoom){
  autoDecision();
 }
 function connect(){
+ if(leaving||returning)return;
  if(leaving)return;stopSocket();setStatus('接続中');
  const ws=new WebSocket(base.replace(/^http/,'ws')+'/api/rooms/'+session.code+'/ws?token='+encodeURIComponent(session.token));socket=ws;
  ws.onopen=()=>{if(socket!==ws)return;retry=0;setStatus('オンライン')};
@@ -292,7 +295,7 @@ window.bodoExit=async mode=>{
  if(leaving)return;leaving=true;
  BodojanDialogs.exitStatus($('panel'),'確認中…',true);
  try{message('確認中…');const r=await fetch(base+'/api/rooms/'+session.code+'/exit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:session.token,mode}),cache:'no-store'});const answer=await r.json();if(!r.ok||!answer.ok)throw Error(answer.error||'退出できませんでした');goLobby(mode==='leave')}
- catch(e){leaving=false;message(e.message||'通信エラー。再度試してね');BodojanDialogs.exitStatus($('panel'),notice,false)}
+ catch(e){leaving=false;message(e.message||'通信エラー。再度試してね');BodojanDialogs.exitStatus($('panel'),notice,false);if(!connected())connect()}
 };
 home=exitMenu;
 openGameSettings=exitMenu;

@@ -22,7 +22,7 @@ const fixture=(plus,phase='turn')=>{
 async function connect(ctx,page,edition,online){
  const plus=edition==='plus';
  await ctx.addInitScript(({edition,online})=>{if(edition==='classic')sessionStorage.setItem('bodojan.displayEdition','classic');localStorage.setItem('bodojan.audio',JSON.stringify({cv:'yudai',enabled:true,bgmEnabled:false,master:55,voice:100}));if(online){sessionStorage.setItem('houkago-online-session-v1',JSON.stringify({code:'ABCD2345',id:'p0',token:'a'.repeat(64)}));class WS{static OPEN=1;constructor(){this.readyState=1;window.auditSocket=this;setTimeout(()=>this.onopen?.(),0)}send(){}close(){}}window.WebSocket=WS}},{edition,online});
- await page.goto(base+(plus?'plus/play.html':'')+(online?'?online=1&room=ABCD2345':plus?'':'?layoutTest=clock&edition='+edition));
+ await page.goto(base+(plus?'plus/play.html':'')+(online?'?online=1&room=ABCD2345':plus?'?cpu=1':'?layoutTest=clock&edition='+edition));
  if(online)await page.waitForFunction(()=>!!window.auditSocket?.onmessage);
  else await page.waitForFunction(()=>typeof S!=='undefined'&&!!S);
 }
