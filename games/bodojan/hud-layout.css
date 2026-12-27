@@ -1,0 +1,42 @@
+/* The timer has room for 300 plus a two-digit reserve, without flex
+   shrinking the first number beneath its own text. Size against its actual
+   grid cell, not simply the height of the whole screen. */
+#table-hud #boardclock {
+ width:100%;max-width:100%;min-width:0;container-type:inline-size;
+ justify-content:flex-end;align-items:baseline;gap:3px;white-space:nowrap;
+}
+#table-hud #boardclock>b,#table-hud #boardclock.reserve-active>b {
+ flex:none;min-width:0;white-space:nowrap;
+ font-size:min(calc(var(--hud-h)*.83),7vw);
+ font-size:min(calc(var(--hud-h)*.83),24cqi);
+}
+#table-hud #boardclock>.reserve-time,#table-hud #boardclock.reserve-active>.reserve-time {
+ flex:none;min-width:0;white-space:nowrap;gap:2px;
+ font-size:min(calc(var(--hud-h)*.48),4vw);
+ font-size:min(calc(var(--hud-h)*.48),15cqi);
+}
+#table-hud #boardclock .reserve-time>* {flex:none;min-width:0;white-space:nowrap}
+#table-hud #boardclock .reserve-time small {font-size:.8em}
+#table-hud #boardclock #reserveclock {min-width:0;font-size:1em}
+#table-hud #boardclock.reserve-urgent>.reserve-time {
+ font-size:min(calc(var(--hud-h)*.60),5vw);
+ font-size:min(calc(var(--hud-h)*.60),18cqi);
+}
+@media (orientation:portrait) {
+ #game #table-hud {grid-template-columns:minmax(0,.7fr) minmax(0,2.2fr) minmax(106px,1.45fr)}
+}
+
+/* A candidate that uses two lines must own their height. The list scrolls
+   within its existing panel on exceptionally short screens, never letting
+   rows paint into one another or into the interactive hand. */
+#game #role-candidates .candidate-list {
+ grid-auto-rows:max-content;align-content:start;min-height:0;
+ overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+}
+#game #role-candidates .candidate {
+ min-height:max-content;align-items:center;line-height:1.15;
+}
+#game #role-candidates .candidate-name {
+ min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.17;
+}
+#game #role-candidates .candidate-detail {min-width:0;white-space:nowrap}

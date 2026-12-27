@@ -112,9 +112,11 @@ test('Plus online roster-first home, read-only guest settings and one-click host
  const host=await make('p0'),guest=await make('p1');
  async function geometry(page,size){
   await page.setViewportSize({width:size[0],height:size[1]});
-  const x=await page.evaluate(()=>{const r=e=>e.getBoundingClientRect(),panel=document.querySelector('#panel'),body=panel.querySelector('.plus-lobby-home,.plus-lobby-detail-body'),footer=panel.querySelector('.plus-lobby-footer,.plus-lobby-detail-footer');return {panel:{top:r(panel).top,bottom:r(panel).bottom,left:r(panel).left,right:r(panel).right},bodyBottom:r(body).bottom,footerTop:r(footer).top,overflow:body.scrollWidth-body.clientWidth,bodyHeight:body.clientHeight}});
+  const x=await page.evaluate(()=>{const r=e=>e.getBoundingClientRect(),panel=document.querySelector('#panel'),body=panel.querySelector('.plus-lobby-home,.plus-lobby-detail-body'),footer=panel.querySelector('.plus-lobby-footer,.plus-lobby-detail-footer');return {panel:{top:r(panel).top,bottom:r(panel).bottom,left:r(panel).left,right:r(panel).right},bodyBottom:r(body).bottom,footerTop:r(footer).top,overflow:body.scrollWidth-body.clientWidth,bodyHeight:body.clientHeight,buttons:[...footer.querySelectorAll('button')].map(b=>({x:r(b).x,y:r(b).y,w:r(b).width,h:r(b).height,right:r(b).right,bottom:r(b).bottom,scroll:b.scrollWidth-b.clientWidth})),footerRight:r(footer).right,footerBottom:r(footer).bottom,footerLeft:r(footer).left}});
   assert.ok(x.panel.top>=-.5&&x.panel.bottom<=size[1]+.5&&x.panel.left>=-.5&&x.panel.right<=size[0]+.5,JSON.stringify({size,x}));
   assert.ok(x.bodyBottom<=x.footerTop+.5&&x.overflow<=1&&x.bodyHeight>20,JSON.stringify({size,x}));
+  for(const b of x.buttons)assert.ok(b.x>=x.footerLeft-1&&b.right<=x.footerRight+1&&b.bottom<=x.footerBottom+1&&b.w>=28&&b.h>=28&&b.scroll<=1,JSON.stringify({size:size,b,x}));
+
  }
  try{
   for(const {page} of [host,guest]){

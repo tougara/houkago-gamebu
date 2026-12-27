@@ -43,13 +43,18 @@ test('the exact inspected tile lifts during opponent updates without becoming a 
    else await page.evaluate(h=>{showLayoutPreview('clock',4);epoch++;stopClock();closePop();S.phase='turn';S.turn=1;S.players[0].h=h;S.players[0].drawn=false;S.players[1].d=[{t:0,riichi:false}];render()},HAND(false));
    if(!plus){const reuse=await page.evaluate(()=>{const hand=[...document.querySelectorAll('#handrow .handtile img')],rail=[...document.querySelectorAll('#plane .handbacks i')],river=[...document.querySelectorAll('#plane .river .tile img')],score=$('self-seat').querySelector('img');const obs=new MutationObserver(()=>{});obs.observe($('handrow'),{childList:true,subtree:true});obs.observe($('plane'),{childList:true,subtree:true});const t=performance.now();render();const ms=performance.now()-t,changes=obs.takeRecords().length;obs.disconnect();window.baseRenderRefs={hand,rail,river};return {hand:hand.every((x,i)=>x===document.querySelectorAll('#handrow .handtile img')[i]),rail:rail.every((x,i)=>x===document.querySelectorAll('#plane .handbacks i')[i]),river:river.every((x,i)=>x===document.querySelectorAll('#plane .river .tile img')[i]),score:score===$('self-seat').querySelector('img'),ms,changes}});assert(reuse.hand&&reuse.rail&&reuse.river&&reuse.score,JSON.stringify(reuse));console.log('stable images',edition,online,viewport,reuse.ms,reuse.changes)}
    const tile=i=>page.locator('#handrow .handtile[data-i="'+i+'"]');
+   const tapOutside=async()=>{const box=await page.locator('#center').boundingBox();assert(box);await page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2)};
    const waitLift=()=>page.waitForFunction(()=>{const el=document.querySelector('#handrow .inspect-lift');return el&&Math.abs(new DOMMatrixReadOnly(getComputedStyle(el).transform).m42+6)<.1});
    const handColors=()=>page.evaluate(()=>[...document.querySelectorAll('#handrow .handtile[data-i] .art')].map(e=>[getComputedStyle(e).filter,getComputedStyle(e).backgroundColor]));
    const originalColors=await handColors();
    await tile(0).tap();await waitLift();assert.deepEqual(await handColors(),originalColors);
    let state=await lift(page);assert.deepEqual(state.lift,[{i:0,dy:-6}],JSON.stringify({edition,online,viewport,state}));assert.equal(state.selected,-1);assert.equal(state.other,0);assert(state.river>0);
-   // Two matching tiles, only the tapped physical tile lifts; repeating the tap cannot discard.
-   await tile(1).tap();await tile(1).tap();await waitLift();state=await lift(page);assert.deepEqual(await handColors(),originalColors);assert.deepEqual(state.lift,[{i:1,dy:-6}]);assert.equal(state.selected,-1);
+   // Two matching tiles, only the tapped physical tile lifts; repeating the tap deselects, never discards.
+   await tile(1).tap();await waitLift();assert.deepEqual((await lift(page)).lift,[{i:1,dy:-6}]);
+   await tile(1).tap();state=await lift(page);assert.equal(state.idx,-1);assert.deepEqual(state.lift,[]);assert.equal(state.river,0);assert.equal(state.selected,-1);
+   await tile(0).tap();await waitLift();
+   await tapOutside();state=await lift(page);assert.equal(state.idx,-1);assert.deepEqual(state.lift,[]);assert.equal(state.river,0);
+   await tile(1).tap();await waitLift();state=await lift(page);assert.deepEqual(await handColors(),originalColors);assert.deepEqual(state.lift,[{i:1,dy:-6}]);assert.equal(state.selected,-1);
    if(online){assert.equal(await page.evaluate(()=>window.sent.filter(x=>x.action==='discard').length),0);await page.evaluate(m=>window.auditSocket.onmessage({data:JSON.stringify(m)}),fixture.next)}
    else await page.evaluate(()=>{S.turn=2;render()});
    await waitLift();assert.deepEqual((await lift(page)).lift,[{i:1,dy:-6}]);
@@ -62,6 +67,12 @@ test('the exact inspected tile lifts during opponent updates without becoming a 
    state=await lift(page);assert.equal(state.selected,1);assert.equal(state.other,1);assert.equal(state.lift.length,0);
    assert.equal(await tile(1).evaluate(el=>Math.round(new DOMMatrixReadOnly(getComputedStyle(el).transform).m42)),-6);
    if(online)assert.equal(await page.evaluate(()=>window.sent.filter(x=>x.action==='discard').length),0);
+   // Outside taps also undo an uncommitted own-turn selection; a second tap still discards on that turn.
+   await tapOutside();state=await lift(page);assert.equal(state.selected,-1);assert.equal(state.other,0);assert.equal(state.river,0);
+   await tile(1).tap();assert.equal((await lift(page)).selected,1);
+   await tile(1).tap();
+   if(online)assert.equal(await page.evaluate(()=>window.sent.filter(x=>x.action==='discard').length),1);
+   else assert.equal(await page.evaluate(plus=>plus?S.players[0].hand.length:S.players[0].h.length,plus),HAND(plus).length);
    assert.deepEqual(errors,[]);console.log(edition,online?"online":"CPU",viewport.width+"x"+viewport.height,"OK");
   }finally{await context.close()}
  }

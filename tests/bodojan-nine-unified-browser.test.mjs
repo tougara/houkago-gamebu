@@ -73,3 +73,33 @@ test('Plus dora slot uses one 800ms SE and preserves decoded final image; CPU/on
   }finally{await ctx.close()}
  }
 });
+test('three-digit clock and wrapped candidate names fit every representative viewport',async()=>{
+ for(const edition of ['classic','blacklist','plus'])for(const online of [false,true]){
+  const plus=edition==='plus',ctx=await browser.newContext({viewport:{width:390,height:776}}),page=await ctx.newPage();
+  try{
+   await connect(ctx,page,edition,online);
+   if(online){const f=fixture(plus);await page.evaluate(m=>window.auditSocket.onmessage({data:JSON.stringify(m)}),f.current)}
+   else if(plus)await page.evaluate(()=>{serial++;clearTimeout(restartTimer);stopClock();closeDialog();document.body.classList.remove('plus-booting');S.phase='turn';S.turn=0;render()});
+   for(const [width,height] of [[320,450],[390,776],[640,245],[844,390],[768,1024],[1366,768]]){
+    await page.setViewportSize({width,height});
+    // Measure actual DOM text ink, not just the flex items' boxes:
+    // a shrunken flex child can have narrower bounds than its digits.
+    const result=await page.evaluate(()=>{
+     const clock=document.querySelector('#boardclock'),base=clock.querySelector('b'),reserve=clock.querySelector('.reserve-time'),extra=reserve.querySelector('strong');
+     clock.classList.remove('hide','urgent','reserve-active','reserve-urgent');
+     base.textContent='300';extra.textContent='20';
+     const textRect=x=>{const range=document.createRange();range.selectNodeContents(x);return range.getBoundingClientRect()};
+     const rect=x=>x.getBoundingClientRect();
+     const b=textRect(base),r=textRect(reserve),c=rect(clock);
+     const root=document.querySelector('#role-candidates');
+     root.innerHTML='<div class="candidate-head">役候補<small>タップで詳細</small></div><div class="candidate-list">'+['ニショクドウジュン','ショウサンゲン','イーペーコー'].map((n,i)=>'<button class="candidate"><span class="candidate-name">'+n+'</span><span class="candidate-detail">あと3枚<strong>4,000点</strong></span></button>').join('')+'</div>';
+     const rows=[...root.querySelectorAll('.candidate')].map(x=>{const row=rect(x),name=textRect(x.querySelector('.candidate-name'));return {top:row.top,bottom:row.bottom,nameBottom:name.bottom,nameTop:name.top}});
+     return {timer:{baseRight:b.right,reserveLeft:r.left,left:b.left,right:r.right,clockLeft:c.left,clockRight:c.right},rows};
+    });
+    const t=result.timer;
+    assert.ok(t.baseRight<=t.reserveLeft+1&&t.left>=t.clockLeft-1&&t.right<=t.clockRight+1,JSON.stringify({edition,online,width,height,t}));
+    for(let i=0;i<result.rows.length;i++){const a=result.rows[i];assert.ok(a.nameBottom<=a.bottom+1&&a.nameTop>=a.top-1,JSON.stringify({edition,online,width,height,a}));if(i)assert.ok(a.top>=result.rows[i-1].bottom-1)}
+   }
+  }finally{await ctx.close()}
+ }
+});

@@ -41,7 +41,11 @@ async function measure(page){
  return page.evaluate(()=>{
   const r=id=>{const b=document.getElementById(id).getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height,bottom:b.bottom}};
   const tile=document.querySelector('#handrow .handtile').getBoundingClientRect();
-  return {game:r('game'),table:r('table'),plane:r('plane'),hand:r('handrow'),center:r('center'),tile:{w:tile.width,h:tile.height},width:innerWidth,height:innerHeight,scroll:document.documentElement.scrollWidth-innerWidth,title:document.querySelector('[data-game-title]').textContent,phase:S.phase};
+  const tiles=[...document.querySelectorAll('#handrow .handtile:not(.plus-meld)')].map(e=>e.getBoundingClientRect());
+  const hr=document.querySelector('#handrow').getBoundingClientRect();
+  const handClipped=tiles.some(b=>b.left<hr.left-.5||b.right>hr.right+.5||b.top<hr.top-.5||b.bottom>hr.bottom+.5);
+  const handOverlap=tiles.some((b,i)=>tiles.slice(i+1).some(c=>Math.min(b.right,c.right)-Math.max(b.left,c.left)>.5&&Math.min(b.bottom,c.bottom)-Math.max(b.top,c.top)>.5));
+  return {game:r('game'),table:r('table'),plane:r('plane'),hand:r('handrow'),handClipped,handOverlap,center:r('center'),tile:{w:tile.width,h:tile.height},width:innerWidth,height:innerHeight,scroll:document.documentElement.scrollWidth-innerWidth,title:document.querySelector('[data-game-title]').textContent,phase:S.phase};
  });
 }
 async function resize(page,w,h){
@@ -54,10 +58,10 @@ function contained(m){
  assert.ok(m.game.y>=-.5 && m.game.bottom<=m.height+.5);
  assert.ok(m.table.y>=m.game.y && m.hand.bottom<=m.game.bottom+.5);
  assert.ok(m.center.y>=m.table.y && m.center.bottom<=m.table.bottom);
- assert.ok(m.tile.w>10 && m.tile.h>10);
+ assert.ok(m.tile.w>10 && m.tile.h>10);assert.equal(m.handClipped,false);assert.equal(m.handOverlap,false);
 }
 function closeTo(a,b,tolerance=4){assert.ok(Math.abs(a-b)<=tolerance,`${a} vs ${b}`)}
-test('portrait game stays compact through toolbar changes for all three online editions; landscape and rotation are unaffected',async()=>{
+test('tall portrait gives spare height only to the hand for all three online editions; landscape and rotation remain unaffected',async()=>{
  for(const [edition,title] of [['blacklist','ブラックリスト雀'],['classic','ボド雀'],['plus','ボド雀＋']]){
   const plus=edition==='plus',context=await browser.newContext({viewport:{width:390,height:660}}),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
@@ -74,9 +78,9 @@ test('portrait game stays compact through toolbar changes for all three online e
    await page.waitForFunction(()=>typeof S!=='undefined'&&S?.phase==='turn');
    const normal=await measure(page);contained(normal);assert.equal(normal.title,title);
    const tall=await resize(page,390,776);contained(tall);assert.equal(tall.title,title);
-   closeTo(tall.game.h,663,.6);closeTo(tall.table.h,normal.table.h);
-   closeTo(tall.plane.h,normal.plane.h);closeTo(tall.tile.w,normal.tile.w,.1);closeTo(tall.tile.h,normal.tile.h,.1);
-   const veryTall=await resize(page,390,844);contained(veryTall);closeTo(veryTall.table.h,tall.table.h,.1);closeTo(veryTall.plane.h,tall.plane.h,.1);
+   closeTo(tall.game.h,663+23.4,.7);closeTo(tall.table.h,normal.table.h);
+   closeTo(tall.plane.h,normal.plane.h);assert.ok(tall.tile.w>normal.tile.w+2);assert.ok(tall.tile.h>normal.tile.h+2);
+   const veryTall=await resize(page,390,844);contained(veryTall);closeTo(veryTall.table.h,tall.table.h,.1);closeTo(veryTall.plane.h,tall.plane.h,.1);closeTo(veryTall.tile.w,tall.tile.w,.1);closeTo(veryTall.tile.h,tall.tile.h,.1);
    const landscape=await resize(page,844,390);contained(landscape);closeTo(landscape.game.h,390,.6);closeTo(landscape.game.y,0,.6);
    const tablet=await resize(page,768,1024);contained(tablet);closeTo(tablet.game.h,1024,.6);
    const returned=await resize(page,390,660);contained(returned);closeTo(returned.table.h,normal.table.h,.1);
@@ -85,7 +89,7 @@ test('portrait game stays compact through toolbar changes for all three online e
  }
 });
 
-test('offline uses the same compact portrait play area without moving or shrinking the tiles',async()=>{
+test('offline uses the same larger portrait hand while preserving table geometry',async()=>{
  for(const edition of ['blacklist','classic','plus']){
   const plus=edition==='plus',context=await browser.newContext({viewport:{width:390,height:660}}),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
@@ -95,7 +99,7 @@ test('offline uses the same compact portrait play area without moving or shrinki
    if(plus)await page.evaluate(()=>{clearTimeout(restartTimer);stopClock();closeDialog();S.phase='turn';S.turn=0;document.body.classList.remove('plus-booting');render()});
    const normal=await measure(page);contained(normal);
    const tall=await resize(page,390,776);contained(tall);closeTo(tall.table.h,normal.table.h);closeTo(tall.plane.h,normal.plane.h);
-   closeTo(tall.tile.w,normal.tile.w,.1);closeTo(tall.tile.h,normal.tile.h,.1);
+   assert.ok(tall.tile.w>normal.tile.w+2);assert.ok(tall.tile.h>normal.tile.h+2);
    assert.deepEqual(errors,[]);
   }finally{await context.close()}
  }

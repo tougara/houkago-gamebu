@@ -10,6 +10,8 @@ export const PLUS_VOICE_IDS=Object.freeze(['pon','title-plus']);
 export const DORA_DISCARD_CVS=Object.freeze(['yudai','kiho','ichika','momo']);
 const EXTRA_GAME_VOICE_IDS=Object.freeze(['dora-discard']);
 const PLUS_PREVIEW_ONLY=Object.freeze(['kan','chi','kan2']);
+const VICTORY_VOICE_IDS=Object.freeze(['first-place','first-place-high']);
+export function victoryVoiceAge(id,preview=false){return preview||VICTORY_VOICE_IDS.includes(id)?5000:id.startsWith('title-')?3000:id==='start'?2500:500}
 // Fetch small, locally hosted recordings ahead of the first gesture. Decode
 // after the same trusted Web Audio activation used for the original effects.
 export class VoiceBank {
@@ -71,14 +73,14 @@ export class GameAudio {
   // Audio activation is a local browser permission, not a network action.
   // A tap during WebSocket connection/reconnection is still a valid gesture.
   if(!this.unlockEnabled()||!this.visible())return;
-  if(this.ready()){this.prepareStart?.();this.warmCVs?.();if(!this.deferVoiceWarm)this.voices?.warm(this.player.context);return}
+  if(this.ready()){this.prepareStart?.();this.prepareVictory?.();this.warmCVs?.();if(!this.deferVoiceWarm)this.voices?.warm(this.player.context);return}
   this.gestureAt=this.now();
   // Safari can leave resume() pending until a later trusted touch-end. Retry
   // on that gesture instead of letting the earlier pending promise block it.
   try{
    const pending=Promise.resolve(this.player.unlock()).catch(()=>{});
    this.unlocking=pending;
-   pending.finally(()=>{if(this.unlocking===pending)this.unlocking=null;if(this.ready()){this.prepareStart?.();this.warmCVs?.();if(!this.deferVoiceWarm)this.voices?.warm(this.player.context)}this.onStateChange()});
+   pending.finally(()=>{if(this.unlocking===pending)this.unlocking=null;if(this.ready()){this.prepareStart?.();this.prepareVictory?.();this.warmCVs?.();if(!this.deferVoiceWarm)this.voices?.warm(this.player.context)}this.onStateChange()});
   }catch{this.onStateChange()}
  }
  stopVoice(){this.voiceToken++;const old=this.voiceSource;this.voiceSource=null;this.voiceGain=null;if(old)try{old.stop()}catch{}}
@@ -91,7 +93,7 @@ export class GameAudio {
   const asset=bank?.assetId?.(id)||id;
   if(![...VOICE_IDS,...PLUS_VOICE_IDS,...EXTRA_GAME_VOICE_IDS,...(preview?PLUS_PREVIEW_ONLY:[])].includes(id)||!bank||(bank.urls&&!bank.urls.has(asset))||(bank.failed?.has(asset)&&!bank.canAttempt?.(asset))||!allowed()||!this.levels.master||!this.levels.voice)return false;
   let completed=false;const finish=ok=>{if(!completed){completed=true;onComplete?.(ok)}};
-  const at=this.now(),maxAge=preview?5000:id.startsWith('title-')?3000:id==='start'?2500:500;this.stopVoice();const token=this.voiceToken,generation=this.generation;
+  const at=this.now(),maxAge=victoryVoiceAge(id,preview);this.stopVoice();const token=this.voiceToken,generation=this.generation;
   const valid=()=>token===this.voiceToken&&generation===this.generation&&allowed()&&this.levels.master&&this.levels.voice&&this.ready()&&this.now()-at<=maxAge;
   const run=async()=>{
    if(!valid()){finish(false);return}
@@ -105,7 +107,7 @@ export class GameAudio {
    }catch{finish(false)/* A failed recording has no effect on play. */}
   };
   if(this.ready()){void run();return true}
-  if(this.unlocking&&at-this.gestureAt<((id==='start'||id.startsWith('title-'))?2500:350)){this.unlocking.then(run);return true}
+  if(this.unlocking&&at-this.gestureAt<(VICTORY_VOICE_IDS.includes(id)?5000:(id==='start'||id.startsWith('title-'))?2500:350)){this.unlocking.then(run);return true}
   return false;
  }
  play(id,dealStep=null,preview=false,voice=null,cv=null){
@@ -147,7 +149,8 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
  game.deferVoiceWarm=staged;
  const banks=new Map([['ichika',game.voices]]);
  game.getCVBank=cv=>{if(!['ichika','kiho','yudai','momo','juri'].includes(cv))cv='ichika';if(!banks.has(cv))banks.set(cv,new VoiceBank(undefined,cv,staged,true));return banks.get(cv)};
- game.setCV=cv=>{if(!['ichika','kiho','yudai','momo','juri'].includes(cv))cv='ichika';if(!banks.has(cv))banks.set(cv,new VoiceBank(undefined,cv,staged,true));if(game.voices!==banks.get(cv)){game.stopVoice();game.voices=banks.get(cv)}game.voices.prefetch('start');game.voices.prefetch('title-plus');game.voices.prefetch('title-classic');game.voices.prefetch('title-blacklist');if(game.ready()){game.voices.load('start',game.player.context);game.voices.load('title-plus',game.player.context);if(!staged)game.voices.warm(game.player.context)}};
+ game.setCV=cv=>{if(!['ichika','kiho','yudai','momo','juri'].includes(cv))cv='ichika';if(!banks.has(cv))banks.set(cv,new VoiceBank(undefined,cv,staged,true));if(game.voices!==banks.get(cv)){game.stopVoice();game.voices=banks.get(cv)}game.voices.prefetch('start');game.prepareVictory?.(cv);game.voices.prefetch('title-plus');game.voices.prefetch('title-classic');game.voices.prefetch('title-blacklist');if(game.ready()){game.voices.load('start',game.player.context);game.voices.load('title-plus',game.player.context);if(!staged)game.voices.warm(game.player.context)}};
+ game.prepareVictory=(cv=window.bodojanAudioSettings?.()?.cv)=>{const bank=game.getCVBank(cv);return Promise.all(VICTORY_VOICE_IDS.filter(id=>bank.urls.has(id)).map(id=>game.ready()?bank.load(id,game.player.context):bank.prefetch(id)))};
  game.prepareStart=(cv=window.bodojanAudioSettings?.()?.cv)=>{const bank=game.getCVBank(cv);return game.ready()?bank.load('start',game.player.context):bank.prefetch('start')};
  for(const cv of ['ichika','kiho','yudai','momo','juri'])game.getCVBank(cv);
  let warmed=false;

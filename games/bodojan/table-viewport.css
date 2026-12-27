@@ -1,13 +1,20 @@
-/* The portrait board uses the same width-based play area in CPU games,
-   online rooms, and standalone/fullscreen browser windows. A disappearing
-   browser toolbar must not stretch the perspective plane vertically.
-   Keep dialogs and cut-ins on the full visual viewport. */
+/* Keep the compact portrait table and all controls at their original
+   positions. On a tall phone spend only the unused space BELOW that table
+   on a taller interactive hand; the side rails and rivers do not stretch.
+   Short screens, landscape and tablets that have no spare space are unchanged. */
 @media (orientation: portrait) {
   #game {
     --portrait-play-height: min(var(--viewport-height, 100vh), 170vw);
+    --portrait-hand-extra: 0px;
     --viewport-vh: calc(var(--portrait-play-height) / 100);
-    height: var(--portrait-play-height);
+    height: calc(var(--portrait-play-height) + var(--portrait-hand-extra));
     margin-top: max(0px, calc((var(--viewport-height, 100vh) - var(--portrait-play-height)) / 2));
+  }
+}
+@media (orientation: portrait) and (max-width: 599px) and (min-height: 501px) {
+  #game {
+    --portrait-hand-extra: min(6vw, 30px, max(0px, calc((var(--viewport-height, 100vh) - var(--portrait-play-height)) / 2)));
+    --portrait-hand-h: calc(clamp(50px,15.5vw,114px) + var(--portrait-hand-extra));
   }
 }
 

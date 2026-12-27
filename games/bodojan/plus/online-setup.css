@@ -171,3 +171,38 @@
 @media(min-width:1000px) and (min-height:650px){
  #panel[data-view="plus-online-setup"]>.plus-lobby-home{overflow:visible}
 }
+
+/* Roster and action controls are separate flex siblings. Explicit tracks
+   override the legacy online-footer grid (which assumed direct buttons). */
+#panel[data-view="plus-online-setup"]>.plus-lobby-home {
+ flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
+ scrollbar-width:thin;touch-action:pan-y;padding-bottom:3px;
+}
+#panel[data-view="plus-online-setup"]>.plus-lobby-footer {
+ flex:none;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);
+ width:100%;min-width:0;align-items:stretch;gap:5px;padding-top:5px;
+ border-top:1px solid #7196a555;position:static;
+}
+#panel[data-view="plus-online-setup"] .plus-lobby-links {
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;min-width:0;gap:4px;
+}
+#panel[data-view="plus-online-setup"] .plus-lobby-primary {
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.65fr);width:100%;min-width:0;gap:5px;
+}
+#panel[data-view="plus-online-setup"]>.plus-lobby-footer button {
+ width:100%;min-width:0;min-height:36px;margin:0;padding:5px 2px;
+ font-size:clamp(10px,2.8vmin,14px);line-height:1.15;white-space:nowrap;word-break:keep-all;
+}
+#panel[data-view="plus-online-setup"]>.plus-lobby-footer #plus-begin {
+ font-size:clamp(13px,3.4vmin,18px);
+}
+#panel[data-view="plus-online-setup"] .plus-lobby-waiting {min-width:0;overflow-wrap:anywhere}
+@media (orientation:portrait), (max-width:580px) {
+ #panel[data-view="plus-online-setup"]>.plus-lobby-footer {grid-template-columns:minmax(0,1fr);gap:4px}
+}
+@media (orientation:portrait) and (max-width:650px) {
+ #panel[data-view="plus-online-setup"] .plus-lobby-player>.avatar {height:clamp(48px,11dvh,96px)}
+}
+@media (orientation:landscape) and (max-height:330px) {
+ #panel[data-view="plus-online-setup"]>.plus-lobby-footer button {min-height:30px;padding:3px 2px}
+}
