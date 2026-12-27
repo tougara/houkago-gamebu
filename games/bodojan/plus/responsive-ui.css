@@ -293,3 +293,19 @@
  #panel .plus-picker-tiles .plus-picker-grid {min-height:0;overflow:auto;overscroll-behavior:contain;align-content:start}
  #panel .plus-picker-tiles #plus-picker-done {position:static;box-shadow:none;min-height:36px}
 }
+
+/* The same top-right return affordance as the avatar/online pickers. The
+   current tile choices are already saved; return never silently resets them. */
+#setup .setup-picker-heading {
+ display:flex;align-items:center;justify-content:space-between;gap:7px;
+ grid-column:1/-1;min-width:0;
+}
+#setup .setup-picker-heading h2 {min-width:0;line-height:1.2}
+#setup #setup-back {
+ flex:none;min-width:52px;min-height:36px;margin:0;
+ padding:4px 10px;white-space:nowrap;
+}
+@media(orientation:landscape) and (max-height:460px) {
+ #setup .setup-picker-heading {grid-row:1}
+ #setup #setup-back {min-height:30px;min-width:44px;padding:2px 8px;font-size:12px}
+}

@@ -50,8 +50,8 @@ test('Plus avatar and tile selection enlarge portrait images, keep all 18 choice
     const tileImage=await tileCards.first().locator('.avatar').boundingBox();assert.ok(tileImage.height>=48);
     assert.equal(await page.locator('#chars').evaluate(e=>getComputedStyle(e).overflowY),'auto');
    }
-   await visibleAction(page,'#setup #start');await tileCards.last().click();
-   await visibleAction(page,'#setup #start');await page.locator('#setup #start').click();
+   await visibleAction(page,'#setup #start');assert.ok(await page.locator('#setup-back').isVisible());await tileCards.last().click();
+   await visibleAction(page,'#setup #start');await page.locator('#setup-back').click();assert.ok(await page.locator('#home').isVisible());
   }
  }finally{await page.close()}
 });
