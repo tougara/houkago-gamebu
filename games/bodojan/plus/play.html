@@ -1497,6 +1497,10 @@ body[data-edition="classic"] .inventory-group{background:#2b424c;border-color:#7
 .dora-caption{display:flex;flex-direction:column;gap:2px;font-size:clamp(8px,2.3vmin,13px)}
 .dora-caption strong{font-size:clamp(10px,3.3vmin,17px);color:#ffe0a0}
 .dora-character{font-weight:700;color:#f6f1df}
+/* Both mode labels reserve the same width, so toggling does not move the dora tile. */
+#dora-hud .dora-character{display:grid;grid-template-columns:minmax(0,auto)}
+html[data-mahjong-display] #dora-hud .dora-character>span{display:block!important;grid-area:1/1;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+html[data-mahjong-display="traditional"] #dora-hud .mj-character-label,html[data-mahjong-display="character"] #dora-hud .mj-traditional-label{visibility:hidden}
 .dora-spinning .dora-character{visibility:hidden}
 .dora-window{position:relative;display:block;flex:none;width:clamp(19px,7.7vmin,39px);height:clamp(24px,9vmin,46px);overflow:hidden;background:var(--tile-face);border:1px solid var(--tile-edge);border-radius:3px}
 .dora-art{display:grid;place-items:center;width:100%;height:100%;background:var(--c);overflow:hidden}
@@ -1932,7 +1936,7 @@ body.plus-booting #game{visibility:hidden;pointer-events:none}
  #plane[data-river-wide="1"]{width:100%}
  #plane[data-river-wide="1"] #center-anchor{width:clamp(100px,35.1%,170px)}
 }
-</style><link rel="stylesheet" href="./reference.css?v=122"><link rel="stylesheet" href="../settings-ui.css?v=4"><link rel="stylesheet" href="../cv-picker.css?v=1"><script src="../cv-picker.js?v=1"></script><link rel="stylesheet" href="../cutin-layout.css?v=4"><link rel="stylesheet" href="../result-detail.css?v=10"><script src="../result-detail.js?v=7"></script><style>
+</style><link rel="stylesheet" href="./reference.css?v=123"><link rel="stylesheet" href="../settings-ui.css?v=4"><link rel="stylesheet" href="../cv-picker.css?v=1"><script src="../cv-picker.js?v=1"></script><link rel="stylesheet" href="../cutin-layout.css?v=4"><link rel="stylesheet" href="../result-detail.css?v=10"><script src="../result-detail.js?v=7"></script><style>
 /* Result tiles: reserve a definite portrait-shaped box even on tablet Safari.
    Size from the actual hand row, not the surrounding winner card. */
 .rd-hand .rd-tiles{display:flex;align-items:flex-start;gap:4px;container-type:inline-size}
@@ -1953,9 +1957,9 @@ body.plus-booting #game{visibility:hidden;pointer-events:none}
 }
 /* Red bonus numerals retain readable contrast on every character colour. */
 .plus-number.plus-aka{color:#c81730!important;background:var(--c)!important;-webkit-text-stroke:.105em #fff!important;paint-order:stroke fill;text-shadow:0 1px 2px #000b!important}
-</style></head><body class="plus-booting"><div id="game"><header><div class="header-brand"><b><span data-game-title>ボド雀＋</span> <small style="font-size:10px;color:#aac1b9">v0.122</small></b><span id="round">対局準備</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay" class="hide"><div class="panel" id="panel"></div></div>
+</style><link rel="stylesheet" href="../mahjong-display.css?v=1"><script src="../mahjong-display.js?v=1"></script></head><body class="plus-booting"><div id="game"><header><div class="header-brand"><b><span data-game-title>ボド雀＋</span> <small style="font-size:10px;color:#aac1b9">v0.123</small></b><span id="round">対局準備</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button type="button" data-mahjong-toggle aria-pressed="false" title="牌表示を切替">牌切替</button> <button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay" class="hide"><div class="panel" id="panel"></div></div>
 
-<script>window.bodojanAudioProfile="plus";try{if(window.parent!==window&&new URLSearchParams(location.search).get('hosted')==='1'){const host=window.parent.attachPlusAudioHost?.(window);if(host){window.bodojanAudioHost=host;window.BodojanSE=host.BodojanSE;window.BodojanBGM=host.BodojanBGM;window.syncBodojanBGM=()=>host.syncBodojanBGM?.()}}}catch{}</script><script src="./audio.js?v=083"></script><script src="./art.js?v=081"></script><script src="./selection.js?v=094"></script><script src="./reference.js?v=122"></script><script src="../result-flow.js?v=1"></script><script src="../dialog-ui.js?v=3"></script><script>
+<script>window.bodojanAudioProfile="plus";try{if(window.parent!==window&&new URLSearchParams(location.search).get('hosted')==='1'){const host=window.parent.attachPlusAudioHost?.(window);if(host){window.bodojanAudioHost=host;window.BodojanSE=host.BodojanSE;window.BodojanBGM=host.BodojanBGM;window.syncBodojanBGM=()=>host.syncBodojanBGM?.()}}}catch{}</script><script src="./audio.js?v=083"></script><script src="./art.js?v=081"></script><script src="./selection.js?v=094"></script><script src="./reference.js?v=123"></script><script src="../result-flow.js?v=1"></script><script src="../dialog-ui.js?v=3"></script><script>
 'use strict';
 // A play document must never infer a new CPU match from a missing online flag.
 const plusLaunchParams=new URLSearchParams(location.search);
@@ -2012,7 +2016,7 @@ function escapePlusName(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&am
 function seatInfo(p,i){return '<div class="info">'+avatar(avatarIds[i])+'<div class="seattext"><span>'+escapePlusName(p.name)+'</span><strong>'+formatPoints(p.score)+'</strong><span class="flags">'+(i===S.dealer?'<b class="flag">親</b>':'')+(p.reach?'<b class="flag reachflag">リーチ</b>':'')+'</span></div></div>'}
 function tile(t,cl='',attr='',river=false){
  const n=picks[suit(t)],name=NAMES[n],dora=S?.dora!=null&&sameTile(S.dora,t);
- const face='<div class="art">'+faceMarkup(t,!river)+'</div>';
+ const face='<div class="art" data-mahjong-face="'+(window.MahjongDisplay?.face(suit(t),rank(t),isHonor(t),isRed(t))||'')+'">'+faceMarkup(t,!river)+'</div>';
  return '<div class="tile '+cl+(river?' plus-river':' plus-face')+(isHonor(t)?' plus-honor':'')+(dora||isRed(t)?' dora-tile':'')+'" '+attr+' data-tile="'+t+'" data-suit="'+suit(t)+'" style="--art-width:'+(100*TILE_ART_WIDTHS[n]/218).toFixed(3)+'%;--name-chars:'+name.length+';--c:'+COLORS[C[n]]+'" title="'+faceTitle(t)+(dora?'（ドラ）':'')+'" aria-label="'+faceTitle(t)+(dora?'（ドラ）':'')+'">'+(river?'<div class="river-face">'+face+'</div><i class="river-side front"></i><i class="river-side rear"></i><i class="river-side left"></i><i class="river-side right"></i>':face)+'</div>';
 }
 function riverTile(t,cl=''){return tile(t,cl,'',true)}
@@ -2060,11 +2064,11 @@ function patchHandChildren(root,marks,keep=null){
  return ordered
 }
 function patchAttr(el,key,value){value=String(value);if(el.getAttribute(key)!==value)el.setAttribute(key,value)}
-function plusDoraArt(t,stable=true){const n=picks[suit(t)];return '<span class="dora-art plus-dora-art'+(isHonor(t)?' plus-honor':'')+'" data-suit="'+suit(t)+'" style="--c:'+COLORS[C[n]]+'">'+faceMarkup(t,stable)+'</span>'}
+function plusDoraArt(t,stable=true){const n=picks[suit(t)];return '<span class="dora-art plus-dora-art'+(isHonor(t)?' plus-honor':'')+'" data-suit="'+suit(t)+'" data-mahjong-face="'+(window.MahjongDisplay?.face(suit(t),rank(t),isHonor(t),isRed(t))||'')+'" style="--c:'+COLORS[C[n]]+'">'+faceMarkup(t,stable)+'</span>'}
 const PLUS_DORA_SLOT_MS=800;
 let plusDoraSlotKey='',plusDoraSlotTrack=null,plusDoraSlotTimer=null;
 function stopPlusDoraSlot(){clearTimeout(plusDoraSlotTimer);plusDoraSlotTimer=null;plusDoraSlotTrack?.remove();plusDoraSlotTrack=null;$('dora-hud')?.classList.remove('dora-spinning','dora-lock')}
-function paintDora(){const e=$('dora-hud'),t=S?.dora;if(t==null||S.phase==='intro'||(S.phase==='dealing'&&!S.dealStep)){if(!e.hidden){stopPlusDoraSlot();e.hidden=true}return}if(plusDoraSlotTrack&&S.phase!=='dealing'&&S.phase!=='sorting')stopPlusDoraSlot();if(e.hidden)e.hidden=false;if(e.dataset.dora===String(t))return;stopPlusDoraSlot();e.dataset.dora=String(t);$('game').style.setProperty('--dora-offset',-(Date.now()%5000)+'ms');e.title='今局のドラ：'+faceTitle(t);e.setAttribute('aria-label',e.title);e.innerHTML='<span class="dora-caption"><strong>ドラ</strong><span class="dora-character">'+nameOf(t)+'</span></span><span class="dora-window">'+plusDoraArt(t)+'</span>';positionPortraitDora()}
+function paintDora(){const e=$('dora-hud'),t=S?.dora;if(t==null||S.phase==='intro'||(S.phase==='dealing'&&!S.dealStep)){if(!e.hidden){stopPlusDoraSlot();e.hidden=true}return}if(plusDoraSlotTrack&&S.phase!=='dealing'&&S.phase!=='sorting')stopPlusDoraSlot();if(e.hidden)e.hidden=false;if(e.dataset.dora===String(t))return;stopPlusDoraSlot();e.dataset.dora=String(t);$('game').style.setProperty('--dora-offset',-(Date.now()%5000)+'ms');e.title='今局のドラ：'+faceTitle(t);e.setAttribute('aria-label',e.title);e.innerHTML='<span class="dora-caption"><strong>ドラ</strong><span class="dora-character">'+(window.MahjongDisplay?.labels(nameOf(t),window.MahjongDisplay.label(suit(t),rank(t),isHonor(t),false))||nameOf(t))+'</span></span><span class="dora-window">'+plusDoraArt(t)+'</span>';positionPortraitDora()}
 function startPlusDoraSlot(key,elapsed=0,audible=true){
  const t=S?.dora,e=$('dora-hud');if(!validTile(t)||plusDoraSlotKey===key)return;
  plusDoraSlotKey=key;paintDora();const box=e?.querySelector('.dora-window');if(!box||elapsed>=PLUS_DORA_SLOT_MS)return;
@@ -3205,7 +3209,7 @@ function confirmExit(){if(!S||presenting())return;openDialog(BodojanDialogs.exit
 function goHome(){BodojanResultDetail.cancel?.($('panel'));serial++;stopPlusDoraSlot();clearTimeout(restartTimer);audio?.stop();stopClock();
  if(plusOnlinePage){if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window);else location.replace('../../../online/?game=bodojan-plus');return}
  if(window.bodojanAudioHost?.leavePlusHostedMatch){window.bodojanAudioHost.leavePlusHostedMatch(window);return}
- location.replace('./?v=122')
+ location.replace('./?v=123')
 }
 // The original game's detail sheet: title/points, condition, completion
 // example, and a return button. In Plus the example uses the current
@@ -3324,7 +3328,7 @@ if(plusCpuMatchAllowed){
  startRound(0);
 }else if(plusLaunchParams.get('online')!=='1'){
  const room=plusLaunchParams.get('room');
- location.replace(room?'../../../online/?room='+encodeURIComponent(room):'./?v=122');
+ location.replace(room?'../../../online/?room='+encodeURIComponent(room):'./?v=123');
 }
 
-</script><script src="../../../online/config.js"></script><script src="./online.js?v=122"></script><script type="module" src="../game-audio.mjs?v=112"></script><script type="module" src="../bgm.mjs?v=97"></script></body></html>
+</script><script src="../../../online/config.js"></script><script src="./online.js?v=123"></script><script type="module" src="../game-audio.mjs?v=112"></script><script type="module" src="../bgm.mjs?v=97"></script></body></html>

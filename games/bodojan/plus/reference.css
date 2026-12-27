@@ -66,7 +66,7 @@
 @media(orientation:landscape) and (max-height:500px){
  .pr-scroll:not(.pr-theme-layout){grid-template-columns:repeat(2,minmax(0,1fr))}
  .pr-theme-layout{grid-template-columns:repeat(2,minmax(0,1fr))}
- .pr-theme-preview{grid-row:span 4;align-self:start;position:sticky;top:0}
+ .pr-theme-preview{grid-row:span 5;align-self:start;position:sticky;top:0}
  .pr-head h2,.pr-screen .pr-head h2{font-size:19px}
  .pr-tabs button{min-height:30px;padding:4px 1px}
  :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-scroll{grid-template-columns:repeat(2,minmax(0,1fr))}

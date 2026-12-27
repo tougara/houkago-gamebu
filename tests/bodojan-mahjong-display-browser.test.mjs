@@ -1,0 +1,84 @@
+import {test,before,after} from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {resolve,sep,extname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {createRequire} from 'node:module';
+import {createBodojanPlus,bodojanPlusAction,bodojanPlusView,advanceBodojanPlus} from '../worker/src/bodojan-plus-engine.js';
+const {chromium}=createRequire(import.meta.url)('playwright'),root=resolve(fileURLToPath(new URL('../',import.meta.url)));
+const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.webp':'image/webp'};
+let browser,server,base;
+before(async()=>{
+ server=createServer(async(req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://localhost').pathname),file=resolve(root,'.'+p);if(!file.startsWith(root+sep)){res.writeHead(403).end();return}if(p.endsWith('/'))file=resolve(file,'index.html');try{res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream'}).end(await readFile(file))}catch{if(!res.headersSent)res.writeHead(404);res.end()}});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+server.address().port+'/games/bodojan/plus/';
+ browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.BODO_CHROMIUM_PATH?{executablePath:process.env.BODO_CHROMIUM_PATH}:{})});
+});
+after(async()=>{await browser?.close();if(server)await new Promise(r=>server.close(r))});
+const sizes=[[320,450],[390,720],[640,245],[844,390],[768,1024],[1024,768],[1920,940]];
+const routeAudio=ctx=>ctx.route('**/*',r=>/\.(mp3|m4a|wav)(\?|$)/.test(r.request().url())?r.abort():r.continue());
+const toggle='header [data-mahjong-toggle]';
+const frames=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+async function checkFace(page,traditional=true){
+ const result=await page.locator('[data-mahjong-face]').evaluateAll((els,traditional)=>els.map(e=>{const s=getComputedStyle(e);return {kind:e.dataset.mahjongFace,background:s.backgroundImage,hidden:[...e.children].filter(c=>c.matches('.plus-artwork,.plus-number,.pr-art,.pr-number')).every(c=>getComputedStyle(c).visibility==='hidden')}}),traditional);
+ assert(result.length>0);for(const x of result){assert(x.kind&&x.kind!=='undefined');if(traditional){assert.match(x.background,/data:image\/svg\+xml/);assert(x.hidden)}else{assert.equal(x.background,'none');assert(!x.hidden)}}
+}
+test('all 100 catalog tiles map to 25 normal faces plus red fives; title preference persists into CPU match',async()=>{
+ const ctx=await browser.newContext({viewport:{width:390,height:720},reducedMotion:'reduce'});await routeAudio(ctx);
+ const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ try{
+  await page.goto(base);await page.locator('#themes').click();await page.locator('.mj-mode-setting button').click();assert.equal(await page.locator('html').getAttribute('data-mahjong-display'),'traditional');
+  await page.locator('.pr-head button').click();await page.locator('#home-inventory').click();await page.locator('[data-inventory-mode="all"]').click();
+  const tokens=await page.locator('.pr-face').evaluateAll(els=>els.map(e=>e.dataset.mahjongFace));assert.equal(tokens.length,100);assert.equal(new Set(tokens).size,28);
+  for(const kind of ['m5r','p5r','s5r'])assert.equal(tokens.filter(x=>x===kind).length,1);
+  for(const kind of ['east','south','west','north'])assert.equal(tokens.filter(x=>x===kind).length,4);
+  await checkFace(page);
+  if(process.env.BODO_SCREENSHOTS)await page.screenshot({path:'/tmp/plus-mahjong-catalog.png'});
+  await page.locator('.pr-head button').click();await page.locator('#home-start').click();
+  await page.frameLocator('#plus-match-frame').locator('#game').waitFor();const child=page.frames().find(f=>f.url().includes('/plus/play.html'));
+  assert(child);await child.waitForFunction(()=>S?.phase==='turn');assert.equal(await child.locator('html').getAttribute('data-mahjong-display'),'traditional');
+  assert.deepEqual(errors,[]);
+ }finally{await ctx.close()}
+});
+test('in-match switch preserves nodes, selection, clock and state across 7 viewport sizes',async()=>{
+ const ctx=await browser.newContext({viewport:{width:390,height:720},reducedMotion:'reduce'});await routeAudio(ctx);
+ const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ try{
+  await page.goto(base+'play.html?cpu=1');await page.waitForFunction(()=>!!S);
+  // Deterministic visible hand, Pon, river and wait preview; keep the real render path.
+  await page.evaluate(()=>{serial++;clearTimeout(restartTimer);closeDialog();document.body.classList.remove('plus-booting');S.phase='turn';S.turn=0;S.dealer=0;S.dora=25;S.limit=300;S.players[0].hand=[0,1,2,25,21];S.players[0].melds=[[26,11,11]];S.players[0].meldSources=[1];S.players[0].drawn=21;S.players[1].river=[{t:4},{t:27},{t:22}];S.players[0].river=[{t:14}];tsumoSkipped=reachSkipped=true;selected=3;inspectedTile=25;render();waitShown=true;paintWait()});
+  const durations=[];
+  for(const [width,height] of sizes){
+   await page.setViewportSize({width,height});await page.evaluate(frames);
+   await page.evaluate(()=>{window.oldNodes=[...document.querySelectorAll('#handrow .tile,#plane .river .tile,#dora-hud .plus-dora-art')];window.oldState=JSON.stringify(S);window.oldClock=clockRun;window.oldSelection=selected;window.oldBoxes=oldNodes.map(e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]});});
+   const b=page.locator(toggle),box=await b.boundingBox();assert(box&&box.x>=0&&box.y>=0&&box.x+box.width<=width+.5&&box.y+box.height<=height+.5,JSON.stringify({width,height,box}));
+   assert(await b.evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}));
+   await b.click();await checkFace(page);
+   assert(await page.evaluate(()=>oldNodes.every(n=>n.isConnected)&&oldState===JSON.stringify(S)&&oldClock===clockRun&&oldSelection===selected&&oldNodes.every((n,i)=>{const r=n.getBoundingClientRect();return [r.x,r.y,r.width,r.height].every((v,j)=>Math.abs(v-oldBoxes[i][j])<.5)})));
+   if(process.env.BODO_SCREENSHOTS&&width===390)await page.screenshot({path:'/tmp/plus-mahjong-match.png'});
+   await b.click();await checkFace(page,false);
+   durations.push(await page.evaluate(()=>{const t=performance.now();MahjongDisplay.toggle();document.querySelector('#handrow').getBoundingClientRect();const d=performance.now()-t;MahjongDisplay.toggle();return d}));
+  }
+  console.log('Plus switch style/layout ms across 7 sizes:',durations.map(x=>x.toFixed(2)).join(', '));
+  assert.deepEqual(errors,[]);
+ }finally{await ctx.close()}
+});
+test('online display selection only changes this client, not the room or messages',async()=>{
+ const now=Date.now(),members=[{id:'p0',name:'ホスト',connected:true},{id:'p1',name:'ゲスト',connected:true}],g=createBodojanPlus(members,'p0',now);
+ assert(bodojanPlusAction(g,'p0',{stamp:g.stamp,action:'begin'},now+1));assert(advanceBodojanPlus(g,g.deadline));g.turn=g.dealer=0;
+ const room={code:'1234',gameId:'bodojan-plus',phase:'bodojan',hostId:'p0',members};
+ const contexts=[];
+ try{
+  for(const id of ['p0','p1']){
+   const ctx=await browser.newContext({viewport:{width:390,height:720},reducedMotion:'reduce'});contexts.push(ctx);await routeAudio(ctx);
+   await ctx.addInitScript(id=>{sessionStorage.setItem('houkago-online-session-v1',JSON.stringify({code:'1234',id,token:'a'.repeat(64)}));window.sent=[];class FakeSocket{static OPEN=1;constructor(){this.readyState=1;window.testSocket=this;setTimeout(()=>this.onopen?.(),0)}send(s){sent.push(s)}close(){}}window.WebSocket=FakeSocket},id);
+   const p=await ctx.newPage();await p.goto(base+'play.html?online=1&room=1234');await p.waitForFunction(()=>!!window.testSocket?.onmessage);
+   const payload={type:'room',room:{...room,bodojan:bodojanPlusView(g,id,Date.now())}};
+   await p.evaluate(payload=>testSocket.onmessage({data:JSON.stringify(payload)}),payload);await p.waitForFunction(()=>S?.phase==='turn');await p.waitForSelector('#handrow .handtile');
+  }
+  const [a,b]=contexts.map(c=>c.pages()[0]);
+  const before=await a.evaluate(()=>({sent:sent.length,S:JSON.stringify(S)}));
+  await a.locator(toggle).click();assert.equal(await a.locator('html').getAttribute('data-mahjong-display'),'traditional');assert.equal(await b.locator('html').getAttribute('data-mahjong-display'),'character');
+  assert.deepEqual(await a.evaluate(()=>({sent:sent.length,S:JSON.stringify(S)})),before);
+ }finally{for(const c of contexts)await c.close()}
+});
