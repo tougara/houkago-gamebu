@@ -324,3 +324,31 @@ test('dora discard voice is optional, actual dora only, own actor CV, riichi tak
   assert.deepEqual(calls.map(x=>x[2]),['dora-discard',null,null,null,null]);
  }
 });
+
+test('mobile interruption recovers current cues without replaying a stale cue or autoplaying before the first tap',async()=>{
+ const f=fixture();let resumed=0;
+ f.player.unlock=()=>{resumed++;f.player.context.state='running';return Promise.resolve()};
+ f.engine.play('start');assert.equal(resumed,0);
+ f.engine.gesture();await f.engine.unlocking;assert.equal(resumed,1);
+ f.advance(2000);f.player.context.state='interrupted';
+ f.engine.play('discard');assert.equal(resumed,2);assert.deepEqual(f.played,[['discard','standard']]);
+ f.advance(2000);f.player.context.state='suspended';f.engine.recover();assert.equal(resumed,3);
+ f.mute();f.player.context.state='interrupted';f.advance(2000);f.engine.recover();assert.equal(resumed,3)
+});
+test('a second trusted mobile gesture flushes a fresh cue even if the first resume promise never settles',async()=>{
+ const f=fixture(),ctx=f.player.context;let attempts=0;
+ f.player.unlock=()=>{attempts++;if(attempts===1)return new Promise(()=>{});ctx.state='running';return Promise.resolve()};
+ f.engine.gesture();f.engine.play('draw');f.advance(100);
+ f.engine.gesture();await f.engine.unlocking;await Promise.resolve();
+ assert.deepEqual(f.played,[['draw','standard']]);assert.equal(attempts,2);
+ f.advance(2000);ctx.state='interrupted';
+ f.player.unlock=()=>new Promise(()=>{});f.engine.play('discard');f.advance(300);
+ f.player.unlock=()=>{ctx.state='running';return Promise.resolve()};f.engine.gesture();await f.engine.unlocking;
+ assert.deepEqual(f.played,[['draw','standard']])
+});
+test('callback-only WebKit audio decoding caches the actual voice',async()=>{
+ const bank=new VoiceBank(async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(8)}),'ichika',true);
+ const ctx={decodeAudioData(bytes,done){queueMicrotask(()=>done({duration:1}));}};
+ assert.deepEqual(await bank.load('start',ctx),{duration:1});
+ assert.equal(bank.failed.has('start'),false)
+});

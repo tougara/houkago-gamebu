@@ -115,15 +115,21 @@ export function renderSE(id,variant='standard',rate=44100){
 // Playback is explicitly unlocked by a button gesture, including on iOS Safari.
 export class SEPlayer {
  constructor(){this.context=null;this.gain=null;this.active=new Set();this.cache=new Map();this.volume=.55}
- async unlock(){
+ async unlock(trusted=false){
   const C=globalThis.AudioContext||globalThis.webkitAudioContext;
   if(!C)throw new Error('このブラウザは音声再生に対応していません');
-  if(!this.context){this.context=new C();this.gain=this.context.createGain();this.gain.gain.value=this.volume;this.gain.connect(this.context.destination)}
-  if(this.context.state!=='running')await this.context.resume();
+  if(!this.context||this.context.state==='closed'){
+   this.active.clear();this.cache.clear();this.context=new C();this.gain=this.context.createGain();this.gain.gain.value=this.volume;this.gain.connect(this.context.destination);this.primed=false
+  }
+  const pending=this.context.state!=='running'?this.context.resume():null;
+  // A silent, one-sample buffer started inside the actual tap also activates
+  // older touch WebViews that do not fully activate on resume() alone.
+  if(trusted&&!this.primed)try{const source=this.context.createBufferSource();source.buffer=this.context.createBuffer(1,1,this.context.sampleRate);source.connect(this.gain);source.onended=()=>source.disconnect();source.start();this.primed=true}catch{}
+  if(pending)await pending;
   if(this.context.state!=='running')throw new Error('音声を有効にするため、もう一度タップしてください');
  }
  setVolume(v){this.volume=clamp(Number(v)||0,0,1);if(this.gain)this.gain.gain.setTargetAtTime(this.volume,this.context.currentTime,.02)}
- buffer(id,variant){const key=id+':'+variant;if(!this.cache.has(key)){const samples=renderSE(id,variant,this.context.sampleRate),buffer=this.context.createBuffer(1,samples.length,this.context.sampleRate);buffer.getChannelData(0).set(samples);this.cache.set(key,buffer)}return this.cache.get(key)}
+ buffer(id,variant){const key=id+':'+variant;if(!this.cache.has(key)){const actual=this.context.sampleRate,rate=Number.isInteger(actual)&&actual>=16000&&actual<=96000?actual:44100,samples=renderSE(id,variant,rate),buffer=this.context.createBuffer(1,samples.length,rate);buffer.getChannelData(0).set(samples);this.cache.set(key,buffer)}return this.cache.get(key)}
  play(id,variant='standard',when=this.context.currentTime){const source=this.context.createBufferSource();source.buffer=this.buffer(id,variant);source.connect(this.gain);this.active.add(source);source.onended=()=>{this.active.delete(source);source.disconnect()};source.start(Math.max(this.context.currentTime,when));return source}
  stop(){for(const source of this.active){try{source.stop()}catch{} }this.active.clear()}
 }

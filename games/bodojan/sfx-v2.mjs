@@ -1,7 +1,7 @@
 // Original SE revision. v1 is intentionally kept byte-for-byte for A/B comparison.
 // Mahjong sound design: dry tile transients, distinct cue priorities, silence between events.
 // No recording, sample, melody or proprietary game asset is used.
-import {SE_GROUPS as V1_GROUPS,renderSE as renderV1,SEPlayer as PlayerV1} from './sfx.mjs?v=1';
+import {SE_GROUPS as V1_GROUPS,renderSE as renderV1,SEPlayer as PlayerV1} from './sfx.mjs?v=2';
 export const SE_VERSION=2;
 export const DEAL_INTERVAL=.110;
 export const RON_BEAM_IMPACT=.180; // Same onset as the visual beam-hit animation.
@@ -146,7 +146,7 @@ export class SEPlayer extends PlayerV1{
  buffer(id,variant='standard'){
   const key=this.version+':'+id+':'+variant;
   if(!this.cache.has(key)){
-   const s=renderSE(id,variant,this.context.sampleRate,this.version),b=this.context.createBuffer(1,s.length,this.context.sampleRate);
+   const actual=this.context.sampleRate,rate=Number.isInteger(actual)&&actual>=16000&&actual<=96000?actual:44100,s=renderSE(id,variant,rate,this.version),b=this.context.createBuffer(1,s.length,rate);
    b.getChannelData(0).set(s);this.cache.set(key,b);
   }
   return this.cache.get(key)

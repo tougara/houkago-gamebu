@@ -1,6 +1,6 @@
 // Game-only adapter for the approved v2 effects and supplied voices. No sound can change
 // a game state or delay a move. The same renderer is used in both editions.
-import {SEPlayer,DEAL_INTERVAL,SE_ITEMS} from './sfx-v2.mjs?v=4';
+import {SEPlayer,DEAL_INTERVAL,SE_ITEMS} from './sfx-v2.mjs?v=5';
 import './cv-juri.js?v=2';
 const JURI_VOICES=globalThis.BodojanJuriVoiceIds;
 
@@ -14,6 +14,12 @@ const VICTORY_VOICE_IDS=Object.freeze(['first-place','first-place-high']);
 export function victoryVoiceAge(id,preview=false){return preview||VICTORY_VOICE_IDS.includes(id)?5000:id.startsWith('title-')?3000:id==='start'?2500:500}
 // Fetch small, locally hosted recordings ahead of the first gesture. Decode
 // after the same trusted Web Audio activation used for the original effects.
+function decodeVoice(context,bytes){
+ return new Promise((resolve,reject)=>{
+  // WebKit's older callback form and current Promise form can coexist.
+  try{const result=context.decodeAudioData(bytes.slice(0),resolve,reject);if(result?.then)result.then(resolve,reject)}catch(error){reject(error)}
+ })
+}
 export class VoiceBank {
  constructor(fetcher=url=>fetch(url),cv="ichika",lazy=false,series=false){
   this.fetcher=fetcher;this.plusWarm=lazy;this.urls=new Map();this.bytes=new Map();this.decoded=new Map();this.failed=new Set();this.retryAt=new Map();
@@ -53,7 +59,7 @@ export class VoiceBank {
  load(id,context){
   if(!this.urls.has(id))return Promise.resolve(null);
   this.reopenFailure(id);
-  if(!this.decoded.has(id))this.decoded.set(id,this.prefetch(id).then(bytes=>bytes?context.decodeAudioData(bytes.slice(0)):null).catch(error=>this.recordFailure(id,['AbortError','InvalidStateError','NotAllowedError'].includes(error?.name))));
+  if(!this.decoded.has(id))this.decoded.set(id,this.prefetch(id).then(bytes=>bytes?decodeVoice(context,bytes):null).catch(error=>this.recordFailure(id,['AbortError','InvalidStateError','NotAllowedError'].includes(error?.name))));
   return this.decoded.get(id);
  }
  warm(context){for(const id of this.urls.keys())if(!PLUS_PREVIEW_ONLY.includes(id)&&(this.plusWarm||!PLUS_VOICE_IDS.includes(id)))this.load(id,context)}
@@ -63,28 +69,60 @@ export class GameAudio {
  constructor({player=new SEPlayer(),enabled=()=>true,unlockEnabled=enabled,visible=()=>true,titleAllowed=()=>true,now=()=>performance.now(),onStateChange=()=>{},voices=null}={}){
   this.player=player;this.enabled=enabled;this.unlockEnabled=unlockEnabled;this.visible=visible;this.titleAllowed=titleAllowed;this.now=now;this.onStateChange=onStateChange;
   this.voices=voices;this.voiceToken=0;this.voiceSource=null;this.voiceGain=null;
-  this.levels={master:55,tiles:100,scene:100,timer:100,voice:100};this.generation=0;this.unlocking=null;this.gestureAt=-Infinity;this.last=new Map();
+  this.levels={master:55,tiles:100,scene:100,timer:100,voice:100};this.generation=0;this.unlocking=null;this.gestureAt=-Infinity;this.last=new Map();this.activated=false;this.lastRecovery=-Infinity;this.queued=[];this.watchedContext=null;
  }
  allowed(preview=false){return (preview?this.unlockEnabled():this.enabled())&&this.visible()}
  setLevels(levels){for(const key of Object.keys(this.levels)){if(Number.isFinite(levels?.[key]))this.levels[key]=Math.max(0,Math.min(100,levels[key]))}this.player.setVolume?.(this.levels.master/100);if(this.voiceGain)this.voiceGain.gain.value=this.levels.voice/100;if(!this.levels.voice||!this.levels.master)this.stopVoice()}
  category(id){return id==='clock'||id==='clock-end'?'timer':['button','select','draw','discard','deal','sort','stick','reveal'].includes(id)?'tiles':'scene'}
  ready(){return this.player.context?.state==='running'}
- gesture(){
-  // Audio activation is a local browser permission, not a network action.
-  // A tap during WebSocket connection/reconnection is still a valid gesture.
+ warmReady(){
+  this.prepareStart?.();this.prepareVictory?.();this.warmCVs?.();
+  if(!this.deferVoiceWarm)this.voices?.warm(this.player.context)
+ }
+ flush(){
+  if(!this.ready())return;
+  const jobs=this.queued;this.queued=[];for(const job of jobs)job()
+ }
+ watchContext(){
+  const ctx=this.player.context;if(!ctx||ctx===this.watchedContext)return;
+  this.watchedContext=ctx;
+  ctx.addEventListener?.('statechange',()=>{
+   if(ctx!==this.player.context)return;
+   if(this.ready()){this.flush();this.warmReady();this.onStateChange()}
+   else if(this.visible())this.recover()
+  })
+ }
+ activate(trusted){
   if(!this.unlockEnabled()||!this.visible())return;
-  if(this.ready()){this.prepareStart?.();this.prepareVictory?.();this.warmCVs?.();if(!this.deferVoiceWarm)this.voices?.warm(this.player.context);return}
-  this.gestureAt=this.now();
-  // Safari can leave resume() pending until a later trusted touch-end. Retry
-  // on that gesture instead of letting the earlier pending promise block it.
+  if(trusted)this.activated=true;
+  if(this.ready()){this.watchContext();this.flush();if(trusted)this.warmReady();return}
+  if(!this.activated)return;
+  const at=this.now();
+  if(!trusted&&at-this.lastRecovery<750)return;
+  this.lastRecovery=at;this.gestureAt=at;
+  // A pending resume on iOS may not resolve until a later trusted touch.
+  // Retry on that touch; queued cues are flushed just once, not bound to
+  // a particular (possibly never-settled) resume promise.
   try{
-   const pending=Promise.resolve(this.player.unlock()).catch(()=>{});
-   this.unlocking=pending;
-   pending.finally(()=>{if(this.unlocking===pending)this.unlocking=null;if(this.ready()){this.prepareStart?.();this.prepareVictory?.();this.warmCVs?.();if(!this.deferVoiceWarm)this.voices?.warm(this.player.context)}this.onStateChange()});
+   const pending=Promise.resolve(this.player.unlock(trusted)).catch(()=>{});
+   this.unlocking=pending;this.watchContext();
+   pending.finally(()=>{
+    if(this.unlocking===pending)this.unlocking=null;
+    if(this.ready()){this.flush();this.warmReady()}this.onStateChange()
+   })
   }catch{this.onStateChange()}
  }
+ gesture(){this.activate(true)}
+ recover(){this.activate(false)}
+ enqueue(run){
+  // No replay before the first actual activation. Bound the queue so a
+  // long interruption cannot accumulate cues. Every run checks its age.
+  if(!this.activated||!this.unlocking)return false;
+  if(this.queued.length>=24)this.queued.shift();
+  this.queued.push(run);return true
+ }
  stopVoice(){this.voiceToken++;const old=this.voiceSource;this.voiceSource=null;this.voiceGain=null;if(old)try{old.stop()}catch{}}
- stop(){this.generation++;this.last.clear();this.stopVoice();try{this.player.stop()}catch{}}
+ stop(){this.generation++;this.queued=[];this.last.clear();this.stopVoice();try{this.player.stop()}catch{}}
  playVoice(id,preview=false,cv=null,onComplete=null){
   const bank=cv?this.getCVBank?.(cv)||this.voices:this.voices;
   // A delayed title decode must not cross the home-to-match boundary.
@@ -107,8 +145,9 @@ export class GameAudio {
    }catch{finish(false)/* A failed recording has no effect on play. */}
   };
   if(this.ready()){void run();return true}
-  if(this.unlocking&&at-this.gestureAt<(VICTORY_VOICE_IDS.includes(id)?5000:(id==='start'||id.startsWith('title-'))?2500:350)){this.unlocking.then(run);return true}
-  return false;
+  this.recover();
+  if(this.ready()){void run();return true}
+  return this.enqueue(run);
  }
  play(id,dealStep=null,preview=false,voice=null,cv=null){
   if(!this.allowed(preview)||!SE_ITEMS.some(x=>x[0]===id))return;
@@ -134,8 +173,8 @@ export class GameAudio {
     source.start(p.context.currentTime,offset,duration);
    }catch{/* Unsupported audio or a hidden tab must never interrupt gameplay. */}
   };
-  if(this.player.context?.state==='running')run();
-  else if(this.unlocking&&at-this.gestureAt<(id==='start'?2500:350))this.unlocking.then(run);
+  if(this.ready())run();
+  else{this.recover();if(this.ready())run();else this.enqueue(run)}
  }
 }
 
@@ -170,7 +209,7 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
  game.setLevels(window.bodojanAudioSettings?.());
  }else{game.setCV(window.bodojanAudioSettings?.()?.cv);game.setLevels(window.bodojanAudioSettings?.())}
  // No autoplay: leave the AudioContext suspended until a real gesture.
- for(const event of ['pointerdown','pointerup','keydown','click'])document.addEventListener(event,e=>{
+ for(const event of ['pointerdown','pointerup','touchend','keydown','click'])document.addEventListener(event,e=>{
   // SE's own click handler must decide whether this is activation or mute.
   if(e.isTrusted&&!e.target?.closest?.('[data-se-toggle]')&&(event!=='pointerdown'||e.pointerType==='mouse'))game.gesture();
  },true);
@@ -181,8 +220,11 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
  },true);
  // Native dropdowns do not consistently bubble a button click.
  document.addEventListener('change',e=>{if(e.isTrusted&&e.target?.matches?.('select'))game.play('button')},true);
- if(!hosted){document.addEventListener('visibilitychange',()=>{if(document.hidden)game.stop()});
- window.addEventListener('pagehide',()=>game.stop())}
+ if(!hosted){
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)game.stop();else game.recover()});
+  window.addEventListener('pagehide',()=>game.stop());
+  window.addEventListener('pageshow',()=>game.recover());window.addEventListener('focus',()=>game.recover())
+ }
  changed();window.syncBodojanTitleEntryReady?.();
 }
 
