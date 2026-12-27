@@ -38,7 +38,8 @@ test('DX controls, catalog width/counts, glyphs and intro banner remain legible 
    });
    assert(result.noWrap&&result.fam>result.scroll*.95,JSON.stringify({width,height,result}));
    assert(result.glyphs.every(([t,g])=>g===glyph(t)),JSON.stringify(result.glyphs));
-   if(width>height)assert(result.tile>=Math.min(45,width*.07),JSON.stringify({width,height,result}));
+   // Compact landscape intentionally displays several families at once.
+   if(width>height)assert(result.tile>=(height<=500?24:38)&&result.tile<=(height<=500?44.1:76.1),JSON.stringify({width,height,result}));
    await p.locator('#dialog [data-inventory-mode="all"]').click();await raf(p);
    const all=await p.evaluate(()=>[...document.querySelectorAll('#dialog .pr-tile')].map(x=>[Number(x.dataset.tile),x.querySelector('.pr-number').textContent,x.classList.contains('pr-dora')]));
    assert.equal(all.length,136);assert(all.every(([t,g])=>g===glyph(t)));

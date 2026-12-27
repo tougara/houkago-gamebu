@@ -63,7 +63,7 @@ window.leaveBodojanHostedMatch=(child,clear=false)=>{
  const destination=new URL('./',location.href);
  if(clear||!code){destination.searchParams.set('game',gameId);if(gameId==='bodojan')destination.searchParams.set('edition',boardEdition())}
  else destination.searchParams.set('room',code);
- destination.searchParams.set('v','174');
+ destination.searchParams.set('v','175');
  location.replace(destination.href)
 };
 const boardEditionKey='bodojan.displayEdition';
@@ -74,7 +74,7 @@ function setBoardEdition(value){
  try{if(value==='classic')sessionStorage.setItem(boardEditionKey,'classic');else sessionStorage.removeItem(boardEditionKey)}catch{}
 }
 function enterBoardGame(){
- const url='../games/bodojan/'+(room.gameId==='bodojan-dx'?'dx/play.html?online=1&v=132&room=':room.gameId==='bodojan-plus'?'plus/play.html?online=1&v=132&room=':'?online=1&v=151&edition='+boardEdition()+'&room=')+encodeURIComponent(session.code);
+ const url='../games/bodojan/'+(room.gameId==='bodojan-dx'?'dx/play.html?online=1&v=133&room=':room.gameId==='bodojan-plus'?'plus/play.html?online=1&v=133&room=':'?online=1&v=152&edition='+boardEdition()+'&room=')+encodeURIComponent(session.code);
  if(!audioReady()){location.replace(url);return}
  if(boardFrame)return;
  const frame=document.createElement('iframe');frame.title=names[room.gameId]+' 対局';frame.id='board-online-frame';frame.allow='autoplay';frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#102834;z-index:1000';

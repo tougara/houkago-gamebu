@@ -325,3 +325,21 @@
  #home.plus-home .plus-player-button strong{font-size:13px}
  #home.plus-home #home-cv select{font-size:12px}
 }
+
+/* Native select arrows vary by device. Give the value a fixed content area
+   and draw a consistent arrow in its own reserved space. */
+:is(#dialog.plus-match-dialog .plus-match-fields,#panel .match-fields,#panel .bodo-lobby-detail-body .bodo-online-fields,#panel .plus-lobby-detail-body .plus-online-fields) select {
+ appearance:none;-webkit-appearance:none;width:100%;min-width:0;max-width:100%;
+ padding-inline-start:5px!important;padding-inline-end:21px!important;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' stroke='%236b91a2' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;
+ background-size:14px 14px!important;background-position:right 4px center!important;background-repeat:no-repeat!important;
+ text-overflow:ellipsis;
+}
+@media(orientation:portrait) and (max-width:360px){
+ :is(#dialog.plus-match-dialog .plus-match-fields,#panel .match-fields,#panel .bodo-lobby-detail-body .bodo-online-fields,#panel .plus-lobby-detail-body .plus-online-fields) select {font-size:12px}
+}
+/* The online settings share the horizontal view with CPU / tile previews.
+   Two columns keep values readable on the narrow side of short screens. */
+@media(orientation:landscape) and (max-width:700px) and (max-height:460px) {
+ #panel .bodo-lobby-detail-body .bodo-online-fields,#panel .plus-lobby-detail-body .plus-online-fields {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}

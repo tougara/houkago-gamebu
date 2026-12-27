@@ -130,3 +130,54 @@
  .pr-screen.inventory-plus :is(.inventory-number-types,.inventory-physical-numbers){max-width:620px;width:100%;margin-inline:auto}
  .pr-screen.inventory-plus .inventory-honor-types{max-width:420px;width:100%;margin-inline:auto}
 }
+
+/* Reference-only landscape density: spend the viewport on information rather
+   than oversized tiles or filter controls. Both 8- and 11-tile modes share
+   these selectors (DX imports this file). Portrait and the table are untouched. */
+@media(orientation:landscape){
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]):has(.pr-tabs[aria-label="役の加点"]){width:min(96vw,1120px)}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .pr-screen:has(.pr-tabs[aria-label="役の加点"]) .pr-scroll,
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .pr-screen:has(.pr-tabs[aria-label="ルールの項目"]) .pr-scroll{grid-template-columns:repeat(2,minmax(0,1fr))}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .pr-tabs[aria-label="役の加点"]{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .inventory-plus .inventory-families{grid-template-columns:repeat(2,minmax(0,1fr))}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .inventory-plus :is(.inventory-type-card .pr-tile,.inventory-physical-grid .pr-tile){max-width:clamp(25px,8.1dvh,62px)}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .inventory-plus :is(.inventory-number-types,.inventory-physical-numbers,.inventory-honor-types,.inventory-physical-honors){max-width:none;width:100%}
+}
+@media(orientation:landscape) and (max-height:500px){
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]):has(.inventory-plus,.pr-tabs[aria-label="役の加点"],.pr-tabs[aria-label="ルールの項目"]){width:min(97vw,1120px);padding:7px;max-height:calc(100dvh - 10px)}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .pr-screen:has(.inventory-scroll,.pr-tabs[aria-label="役の加点"],.pr-tabs[aria-label="ルールの項目"]){gap:3px}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .pr-screen .pr-head h2{font-size:clamp(16px,4.7vmin,21px)}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .pr-screen .pr-head-actions>button{min-height:29px;padding:3px 8px;font-size:12px}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .pr-screen .pr-lead{font-size:11px;line-height:1.2}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .pr-screen.inventory-plus{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);align-items:center;column-gap:8px}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .inventory-plus .pr-head{grid-column:1/-1}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .inventory-plus .inventory-mode-controls{min-width:0;gap:3px}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .inventory-plus .inventory-mode-controls button{min-height:28px;padding:2px 5px;font-size:12px}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .inventory-plus .inventory-scroll{grid-column:1/-1;align-self:stretch;gap:3px;padding:1px 2px 4px}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .inventory-plus .inventory-families{gap:3px}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .inventory-plus .inventory-family{padding:4px;gap:2px}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .inventory-plus .inventory-family-title{font-size:12px;line-height:1.1;margin:0 0 3px}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .inventory-plus :is(.inventory-type-grid,.inventory-physical-grid){gap:2px}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .inventory-plus .inventory-type-card{gap:2px}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .inventory-plus :is(.inventory-type-card .pr-tile,.inventory-physical-grid .pr-tile){max-width:clamp(27px,12dvh,44px);padding:1px;box-shadow:0 1px 0 #b4ad96}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .inventory-plus .inventory-count{font-size:10px;line-height:1.05;white-space:nowrap}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .inventory-plus .inventory-count>span:not(.mj-character-label):not(.mj-traditional-label){display:inline}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .inventory-plus .inventory-red-count::before{content:"・"}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .inventory-plus .inventory-honor-physical{gap:3px}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .inventory-plus .inventory-honor-row{grid-template-columns:minmax(0,42px) minmax(0,1fr);gap:3px}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .inventory-plus .inventory-honor-row strong{font-size:10px;line-height:1.1}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .pr-tabs{gap:3px}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .pr-tabs[aria-label="役の加点"] button,
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .pr-tabs[aria-label="ルールの項目"] button{min-height:28px;padding:2px 1px;font-size:clamp(10px,1.7vw,13px);line-height:1.1}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .pr-screen:has(.pr-tabs[aria-label="役の加点"],.pr-tabs[aria-label="ルールの項目"]) .pr-scroll{gap:4px;grid-auto-rows:max-content;align-content:start;padding:1px 2px 4px}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .pr-screen:has(.pr-tabs[aria-label="役の加点"],.pr-tabs[aria-label="ルールの項目"]) .pr-card{padding:5px;border-radius:7px;align-self:start}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .pr-screen:has(.pr-tabs[aria-label="役の加点"],.pr-tabs[aria-label="ルールの項目"]) .pr-card h3{font-size:13px;line-height:1.15;margin:0 0 2px;gap:3px;align-items:start}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .pr-screen:has(.pr-tabs[aria-label="役の加点"],.pr-tabs[aria-label="ルールの項目"]) .pr-card h3 .plus-role-reading{font-size:10px;line-height:1.1}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .pr-screen:has(.pr-tabs[aria-label="役の加点"],.pr-tabs[aria-label="ルールの項目"]) .pr-card p{font-size:11px;line-height:1.25;margin:2px 0 3px}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .pr-screen:has(.pr-tabs[aria-label="役の加点"],.pr-tabs[aria-label="ルールの項目"]) .pr-card .pr-tiles{max-width:calc(var(--pr-count)*clamp(22px,8.8dvh,36px));gap:2px;margin:2px auto}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .pr-screen:has(.pr-tabs[aria-label="役の加点"],.pr-tabs[aria-label="ルールの項目"]) .pr-card .pr-groups{max-width:calc(var(--pr-total)*clamp(23px,9dvh,37px));gap:3px}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .pr-screen:has(.pr-tabs[aria-label="役の加点"],.pr-tabs[aria-label="ルールの項目"]) .pr-card .pr-tile{padding:1px;box-shadow:0 1px 0 #b4ad96}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .pr-screen:has(.pr-tabs[aria-label="役の加点"],.pr-tabs[aria-label="ルールの項目"]) .pr-group small{font-size:10px;line-height:1.1}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .pr-screen:has(.pr-tabs[aria-label="役の加点"],.pr-tabs[aria-label="ルールの項目"]) .pr-equation{padding:4px;margin:3px 0;font-size:12px;line-height:1.2}
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .pr-screen:has(.pr-tabs[aria-label="ルールの項目"]) .pr-link{min-height:27px;margin:3px auto 0;padding:3px 8px;font-size:11px}
+}
