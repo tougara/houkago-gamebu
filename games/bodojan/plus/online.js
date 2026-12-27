@@ -19,7 +19,7 @@ try{const saved=JSON.parse(sessionStorage.getItem(selectionStore)||'null'),expan
 function rememberOnlinePicks(){if(validPicks(onlineSelection))try{sessionStorage.setItem(selectionStore,JSON.stringify({mode:onlinePickMode,picks:onlineSelection,roster:onlineRosterKey}))}catch{}}
 function autoForSeats(seats,force=false){
  const roster=g.players.slice(0,seats).map(p=>p.avatar),key=seats+':'+roster.slice().sort((a,b)=>a-b).join(',');
- if(force||!validPicks(onlineSelection)||key!==onlineRosterKey){onlineSelection=PlusSelection.randomPicks(roster);onlineRosterKey=key;rememberOnlinePicks()}
+ if(force||!validPicks(onlineSelection)||key!==onlineRosterKey||!PlusSelection.isOptimal(onlineSelection,roster)){onlineSelection=PlusSelection.randomPicks(roster);onlineRosterKey=key;rememberOnlinePicks()}
  return onlineSelection.slice();
 }
 
@@ -71,6 +71,7 @@ function currentDraft(){
   hostDraft=seen?base:roomSettings({...base,...localDefaults,seats:Math.max(humans,localDefaults.count)});
   hostDraftInitialized=true;
  }
+ if(pendingSettings)return roomSettings(pendingSettings.settings);
  hostDraft=hostDraft||base;hostDraft.seats=Math.max(humans,Math.min(4,hostDraft.seats));
  if(onlinePickMode==='auto'){hostDraft.picks=autoForSeats(hostDraft.seats)}
  else if(validPicks(onlineSelection)){hostDraft.picks=onlineSelection.slice()}
@@ -90,7 +91,7 @@ function setup(){
  const cards=players.map(p=>lobbyPlayer(p,connected()&&p.id===session.id)).join('');
  // Only the own-character card is a button. Other humans and CPUs are
  // displayed as information; CPU editing is grouped with host settings.
- openDialog('<div class="plus-online-setup plus-lobby-home">'+lobbyHeader()+'<section class="plus-lobby-roster"><div class="plus-lobby-section-label"><strong>プレイヤー</strong><small>自分のキャラをタップして変更</small></div><div class="plus-lobby-players" data-count="'+players.length+'">'+cards+'</div></section><div class="plus-lobby-bottom"><div class="plus-lobby-personal"><small>自分のボイス</small>'+(audio?.cvMarkup?.('onlineCV')||'')+'</div><button type="button" id="plus-setup-settings" class="plus-lobby-settings-card"><span class="plus-lobby-settings-title"><strong>'+(host?'対局設定':'現在の対局設定')+'</strong><small>'+(host?(dirty?'未反映の設定あり':'ホストが設定'):'閲覧のみ')+'</small><b>'+(host?'詳細設定 ›':'設定を見る ›')+'</b></span>'+summaryMarkup(draft)+'</button></div><p id="plus-online-notice" class="plus-online-notice">'+lobbyNote(draft,dirty)+'</p></div><div class="plus-online-actions plus-online-footer plus-lobby-footer"><div class="plus-lobby-links"><button id="plus-setup-audio">音量</button><button id="plus-setup-rules">ルール</button><button id="plus-setup-roles">役一覧</button><button id="plus-setup-inventory">牌一覧</button></div><div class="plus-lobby-primary">'+(host?'<button id="plus-begin" class="gold">対局開始</button>':'<p class="plus-lobby-waiting">ホストの開始待ち</p>')+'<button id="plus-lobby-exit">退室</button></div></div>','plus-online-setup');
+ openDialog('<div class="plus-online-setup plus-lobby-home">'+lobbyHeader()+'<section class="plus-lobby-roster"><div class="plus-lobby-section-label"><strong>プレイヤー</strong><small>'+(draft.seats!==g.players.length?'人数変更は設定保存後に反映':'自分のキャラをタップして変更')+'</small></div><div class="plus-lobby-players" data-count="'+players.length+'">'+cards+'</div></section><div class="plus-lobby-bottom"><div class="plus-lobby-personal"><small>自分のボイス</small>'+(audio?.cvMarkup?.('onlineCV')||'')+'</div><button type="button" id="plus-setup-settings" class="plus-lobby-settings-card"><span class="plus-lobby-settings-title"><strong>'+(host?'対局設定':'現在の対局設定')+'</strong><small>'+(host?(dirty?'未反映の設定あり':'ホストが設定'):'閲覧のみ')+'</small><b>'+(host?'詳細設定 ›':'設定を見る ›')+'</b></span>'+summaryMarkup(draft)+'</button></div><p id="plus-online-notice" class="plus-online-notice">'+lobbyNote(draft,dirty)+'</p></div><div class="plus-online-actions plus-online-footer plus-lobby-footer"><div class="plus-lobby-links"><button id="plus-setup-audio">音量</button><button id="plus-setup-rules">ルール</button><button id="plus-setup-roles">役一覧</button><button id="plus-setup-inventory">牌一覧</button></div><div class="plus-lobby-primary">'+(host?'<button id="plus-begin" class="gold">対局開始</button>':'<p class="plus-lobby-waiting">ホストの開始待ち</p>')+'<button id="plus-lobby-exit">退室</button></div></div>','plus-online-setup');
  audio?.update();
  document.querySelectorAll('[data-plus-avatar]').forEach(el=>el.onclick=()=>openAvatarPicker(el.dataset.plusAvatar));
  $('plus-setup-settings').onclick=openSettings;
@@ -119,6 +120,25 @@ function applySettings(settings,begin=false){
  pendingSettings={settings,begin};hostDraft=settings;message('設定を反映中…');
  for(const id of ['plus-apply','plus-detail-back','plus-begin'])if($(id))$(id).disabled=true;
  return true;
+}
+function finishSettingsAck(v){
+ if(!pendingSettings||!isHost()||!sameSettings(pendingSettings.settings,v.settings))return false;
+ const {begin}=pendingSettings;pendingSettings=null;hostDraft=roomSettings(v.settings);
+ if(onlinePickMode==='auto'){
+  // A growing roster can create CPUs whose avatars did not exist when the
+  // host selected the draft. Re-evaluate only after the authoritative resize.
+  const updated=autoForSeats(v.settings.seats);
+  if(updated.some((a,i)=>a!==v.settings.picks[i])){
+   hostDraft.picks=updated;
+   if(applySettings(roomSettings(hostDraft),begin))return true;
+   // If the correction could not be sent, never start with stale picks.
+   setup();message('牌キャラクターを再選出しました。再接続後に保存してね');return true
+  }
+ }
+ detailSnapshot=null;settingsOpen=false;setup();
+ if(begin&&allConnected()&&connected()){send('begin');if($('plus-begin'))$('plus-begin').disabled=true;return true}
+ if(begin)message('全員の接続後に開始してね');
+ return false
 }
 function renderSettings(){
  if(!g||g.phase!=='setup')return;
@@ -220,15 +240,7 @@ function receive(nextRoom){
  g=v;offset=v.serverNow-Date.now();busy=false;message('');
  if(!wasResync&&prev?.myClock&&prev.stamp!==v.stamp&&v.phaseStart>=prev.myClock.deadline&&v.serverNow-prev.myClock.deadline<=700)onlineClockCue(prev,{expired:true});
  if(v.phase==='setup'){
-  if(pendingSettings&&isHost()&&sameSettings(pendingSettings.settings,v.settings)){
-   const begin=pendingSettings.begin;pendingSettings=null;hostDraft=roomSettings(v.settings);
-   // The acknowledged roster (including freshly created CPUs) is the basis
-   // for the applied auto-selection, not a reason to change it again.
-   if(onlinePickMode==='auto'){onlineSelection=v.settings.picks.slice();onlineRosterKey=v.settings.seats+':'+v.players.slice(0,v.settings.seats).map(p=>p.avatar).sort((a,b)=>a-b).join(',');rememberOnlinePicks()}
-   detailSnapshot=null;settingsOpen=false;setup();
-   if(begin&&allConnected()&&connected()){send('begin');if($('plus-begin'))$('plus-begin').disabled=true;resync=false;return}
-   if(begin)message('全員の接続後に開始してね');
-  }
+  if(finishSettingsAck(v)){resync=false;return}
   if(!isHost()&&pendingSettings)pendingSettings=null;
   if(!cvSent||wasResync){cvSent=true;const cv=window.bodojanAudioSettings?.()?.cv;if(cv&&cv!==v.players.find(p=>p.id===session.id)?.cv)send('cv',{cv},false)}if($('panel').dataset.view==='plus-online-picker'&&pickerState){if(pickerState.kind==='avatar')openAvatarPicker(pickerState.id);else openTilePicker(pickerState.slot)}else if($('panel').dataset.view==='plus-online-detail'&&settingsOpen)renderSettings();else if(!prev||prev.phase!=='setup'||wasResync||['plus-online-setup','plus-connect'].includes($('panel').dataset.view))setup();warmOpeningCandidates();window.syncBodojanBGM?.();resync=false;return}
  if(!changed){updateClock();if(v.phase==='result')updateResultButtons();return}

@@ -35,3 +35,23 @@ test('browser/worker hard v9 decisions agree, normal/easy v8→v9 unchanged',()=
   for(const level of ['normal','easy'])assert.deepEqual(W("cpuDiscardPlan(h,melds,25,false,level,info,()=>0.2,9)",{...args,level}),W("cpuDiscardPlan(h,melds,25,false,level,info,()=>0.2,8)",{...args,level}));
  }
 });
+
+
+test('v12 additional-role potential recognizes near chanta, junchan, mini straight and small three characters',()=>{
+ for(const rest of [[0,1,21,21,6,5,4],[0,1,6,6,5,4,14],[0,1,2,3,4,5,6],[21,21,22,22,23,23,1]]){
+  const available=Array.from({length:25},(_,i)=>4-rest.filter(t=>t===i).length);
+  assert.ok(both('cpuExtraRolePotential(rest,[],available)',{rest,available})>0);
+ }
+ const rest=[21,21,22,22,23,23,1],available=Array(25).fill(0);
+ assert.equal(both('cpuExtraRolePotential(rest,[],available)',{rest,available}),0);
+});
+test('v12 hard decisions converge across browsers and Worker with actual visible availability; easy/normal unchanged',()=>{
+ let seed=653;const r=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ for(let k=0;k<160;k++){
+  const d=Array.from({length:100},(_,i)=>Math.floor(i/4)),h=Array.from({length:8},()=>d.splice(Math.floor(r()*d.length),1)[0]);
+  const v=Array.from({length:10},()=>d.splice(Math.floor(r()*d.length),1)[0]),info={available:Array.from({length:25},(_,i)=>4-h.concat(v).filter(t=>t===i).length),ownRiver:new Set(),threats:[],dora:12,furiten:k%2===0,reached:k%2},args={h,info,melds:[]};
+  const plan=both("cpuDiscardPlan(h,melds,25,false,'hard',info,()=>0.2,12)",args);
+  assert.ok(plan.i>=0&&plan.i<h.length);
+  for(const level of ['normal','easy'])assert.deepEqual(W("cpuDiscardPlan(h,melds,25,false,level,info,()=>0.2,12)",{...args,level}),W("cpuDiscardPlan(h,melds,25,false,level,info,()=>0.2,11)",{...args,level}));
+ }
+});

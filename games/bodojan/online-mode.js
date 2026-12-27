@@ -4,16 +4,28 @@
 'use strict';
 const params=new URLSearchParams(location.search);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-// Render the same lobby for real rooms and the local layout-only preview.
-function renderOnlineLobby(g,room,session,isConnected,notice=''){
- const host=room.hostId===session.id,all=room.members.every(m=>m.connected);
- const cards=g.players.map((p,i)=>{let member=room.members.find(m=>m.id===p.id),editable=p.id===session.id||host&&p.cpu;return '<'+(editable?'button type="button" onclick="bodoOpenAvatar('+i+')" aria-label="'+(p.cpu?esc(p.name):'自分')+'のキャラ変更"':'div')+' class="online-player'+(editable?' avatar-editable':'')+'">'+avatar(p.avatar)+'<div style="min-width:0;display:grid;text-align:left"><strong>'+esc(p.name)+(p.id===session.id?'（自分）':'')+'</strong><small>'+characterSpan(p.avatar)+(p.id===room.hostId?' / ホスト':'')+(p.cpu?' / CPU':member?.connected?'':' / 接続待ち')+'</small>'+(editable?'<small class="avatar-change-label">変更</small>':'')+'</div></'+(editable?'button':'div')+'>'});
- const selfIndex=g.players.findIndex(p=>p.id===session.id),playerCards=cards.filter((_,i)=>i!==selfIndex).join('');
- const options=(values,current)=>values.map(([v,label])=>'<option value="'+v+'" '+(String(v)===String(current)?'selected':'')+'>'+label+'</option>').join('');
- const disable=host&&isConnected?'':'disabled';
- const humans=g.players.filter(p=>!p.cpu).length;
- const seatOptions=Array.from({length:5-humans},(_,k)=>{const total=humans+k;return [total,total+'人'+(k?'（CPU'+k+'人）':'（CPUなし）')]});
- pop('<div class="online-setup online-lobby"><div class="online-head"><h2 class="online-title">'+gameTitleSpan()+'<small>オンライン</small></h2><div class="online-head-actions">'+seButtonMarkup()+'<button onclick="openAudioSettings(&quot;online-setup&quot;)">音量</button><button onclick="home()">退室</button></div></div><div class="online-self-row">'+(cards[selfIndex]||'')+'<div class="compact-cv"><span>CV</span>'+cvPickerMarkup('onlineCV')+'</div></div><div class="online-players">'+playerCards+'</div><div class="online-settings-card"><b>対局設定</b><div class="settings"><label class="online-seats">対戦人数<select '+disable+' onchange="bodoSettings()" id="bodo-seats">'+options(seatOptions,g.settings.seats??g.players.length)+'</select></label><label>対局<select '+disable+' onchange="bodoSettings()" id="bodo-length">'+options([[0,'1局勝負'],[1,'東風戦（親1周）'],[2,'半荘戦（親2周）']],g.settings.length)+'</select></label><label>同時ロン<select '+disable+' onchange="bodoSettings()" id="bodo-multi">'+options([[1,'全員ロン'],[0,'頭ハネ']],g.settings.multi?1:0)+'</select></label><label>持ち時間<select '+disable+' onchange="bodoSettings()" id="bodo-limit">'+options([[5,'5秒＋予備20秒'],[10,'10秒＋予備20秒'],[15,'15秒＋予備20秒'],[30,'30秒＋予備20秒'],[60,'60秒＋予備0秒'],[300,'300秒＋予備0秒']],g.settings.limit)+'</select></label><label>フリテン<select '+disable+' onchange="bodoSettings()" id="bodo-furiten">'+options([[0,'なし'],[1,'あり']],g.settings.furiten?1:0)+'</select></label><label>CPU難易度<select '+disable+' onchange="bodoSettings()" id="bodo-cpu-difficulty">'+options(CPU_DIFFICULTIES,normalizeCpuDifficulty(g.settings.cpuDifficulty))+'</select></label></div></div><div class="home-actions"><button onclick="showRoles()">役一覧</button><button onclick="showTileInventory()">牌一覧</button><button onclick="showRules()">ルール</button>'+(host?'<button class="gold" onclick="bodoBegin()" '+(all&&isConnected?'':'disabled')+'>対局開始</button>':'<button disabled>ホスト待ち</button>')+'</div><p class="online-message" id="online-message">'+esc(notice||(all?'ルーム '+session.code+' / '+g.players.length+'人対戦（人間 '+humans+'人・CPU '+(g.players.length-humans)+'人）':'全員の接続を待っています'))+'</p></div>','online-setup');
+// Roster-first lobby shared by the two editions; the host's rule controls
+// are on a separate sheet, and guests see a genuinely read-only rule summary.
+const lengthLabels=['1局勝負','東風戦','半荘戦'];
+const humanCount=g=>g.players.filter(p=>!p.cpu).length;
+const roomSettings=g=>({seats:g.settings.seats??g.players.length,length:g.settings.length,multi:!!g.settings.multi,limit:g.settings.limit,furiten:!!g.settings.furiten,cpuDifficulty:normalizeCpuDifficulty(g.settings.cpuDifficulty)});
+const sameSettings=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const seatLabel=(s,g)=>s.seats+'人'+(s.seats>humanCount(g)?'（CPU'+(s.seats-humanCount(g))+'人）':'');
+const difficultyLabel=s=>CPU_DIFFICULTIES.find(([id])=>id===s.cpuDifficulty)?.[1]||'ふつう';
+const summaryValues=(s,g)=>[['人数',seatLabel(s,g)],['対局',lengthLabels[s.length]],['持ち時間',s.limit+'秒＋'+(s.limit<60?20:0)+'秒'],['CPU難易度',difficultyLabel(s)]];
+const ruleValues=(s,g)=>[...summaryValues(s,g),['同時ロン',s.multi?'全員ロン':'頭ハネ（1人）'],['フリテン',s.furiten?'あり':'なし']];
+const summaryMarkup=(s,g)=>'<div class="bodo-lobby-summary-grid">'+summaryValues(s,g).map(([k,v])=>'<span><small>'+k+'</small><b>'+esc(v)+'</b></span>').join('')+'</div>';
+function lobbyPlayer(p,i,room,session,isConnected){
+ const mine=p.id===session.id,member=room.members.find(m=>m.id===p.id),edit=mine&&isConnected,status=p.cpu?'CPU':member?.connected?'接続中':'再接続待ち',badge=mine?'あなた':p.cpu?'CPU':p.id===room.hostId?'ホスト':'参加者';
+ const content='<span class="bodo-lobby-badge">'+badge+'</span>'+avatar(p.avatar)+'<strong>'+characterSpan(p.avatar)+'</strong><small class="bodo-lobby-player-name" title="'+esc(p.name)+'">'+esc(p.name)+'</small><small class="bodo-lobby-player-status">'+status+'</small>'+(edit?'<span class="bodo-lobby-edit-caption">キャラ変更 ›</span>':'');
+ const cls='bodo-lobby-player'+(mine?' is-mine':'')+(edit?' is-editable':'');
+ return edit?'<button type="button" class="'+cls+'" onclick="bodoOpenAvatar('+i+')" aria-label="自分のキャラクターを変更">'+content+'</button>':'<article class="'+cls+'">'+content+'</article>';
+}
+function renderOnlineLobby(g,room,session,isConnected,notice='',busy=false){
+ const host=room.hostId===session.id,all=room.members.every(m=>m.connected),self=g.players.findIndex(p=>p.id===session.id);
+ const indexes=[self,...g.players.map((_,i)=>i).filter(i=>i!==self)].filter(i=>i>=0),cards=indexes.map(i=>lobbyPlayer(g.players[i],i,room,session,isConnected&&!busy)).join('');
+ const s=roomSettings(g),message=notice||(!isConnected?'再接続を待っています':!all?'全員の接続を待っています':host?'全員が接続したら対局開始できます':'対局設定はホストが行います');
+ pop('<div class="online-lobby bodo-lobby-home"><div class="bodo-lobby-heading"><h2>'+gameTitleSpan()+'<small>オンライン</small></h2><small>ルーム '+esc(session.code)+' ・ '+(host?'ホスト':'参加者')+'</small></div><section class="bodo-lobby-roster"><div class="bodo-lobby-section-label"><strong>プレイヤー</strong><small>自分のキャラをタップして変更</small></div><div class="bodo-lobby-players" data-count="'+g.players.length+'">'+cards+'</div></section><div class="bodo-lobby-bottom"><div class="bodo-lobby-personal"><small>自分のボイス</small>'+cvPickerMarkup('onlineCV')+'</div><button type="button" id="bodo-setup-settings" class="bodo-lobby-settings-card" onclick="bodoOpenSettings()" '+(busy?'disabled':'')+'><span class="bodo-lobby-settings-title"><strong>'+(host?'対局設定':'現在の対局設定')+'</strong><small>'+(host?'ホストが設定':'閲覧のみ')+'</small><b>'+(host?'詳細設定 ›':'設定を見る ›')+'</b></span>'+summaryMarkup(s,g)+'</button></div><p id="online-message" class="bodo-online-notice">'+esc(message)+'</p></div><div class="bodo-lobby-footer"><div class="bodo-lobby-links">'+seButtonMarkup()+'<button onclick="openAudioSettings(&quot;online-setup&quot;)">音量</button><button onclick="showRules()">ルール</button><button onclick="showRoles()">役一覧</button><button onclick="showTileInventory()">牌一覧</button></div><div class="bodo-lobby-primary">'+(host?'<button id="bodo-begin" class="gold" onclick="bodoBegin()" '+(all&&isConnected&&!busy?'':'disabled')+'>対局開始</button>':'<p class="bodo-lobby-waiting">ホストの開始待ち</p>')+'<button onclick="home()">退室</button></div></div>','online-setup');
 }
 if(params.get('online')!=='1'){
  if(params.get('layoutTest')==='online-lobby'){
@@ -24,7 +36,7 @@ if(params.get('online')!=='1'){
   renderOnlineLobby({players,settings:{seats:n,length:1,multi:true,limit:30,furiten:false}},{hostId:viewer.id,members:players.map(p=>({id:p.id,connected:true}))},viewer,true);
   // This fixture can audition a CV locally, but cannot enter a room or
   // change game state. Use the identical selector and preview handler.
-  document.querySelectorAll('.online-lobby button,.online-lobby select').forEach(el=>{if(!el.closest('.cv-picker'))el.disabled=true});
+  document.querySelectorAll('#panel button,#panel select').forEach(el=>{if(!el.closest('.cv-picker'))el.disabled=true});
  }
  return;
 }
@@ -38,6 +50,7 @@ if(!session||!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)||!/^[a-f0-9]{64}$/
 }
 let room=null,g=null,socket=null,retry=0,retryTimer=null,leaving=false,busy=false,stamp=null,phase=null,serial=null;
 let autoSent='',avatarPicker=null,notice='',statusText='接続中',clockInterval=null,exitPrevious=null,lastPlayedDiscard=null,serverOffset=0,resync=false;
+ let settingsOpen=false,settingsDraft=null,pendingSettings=null;
 const originalChoose=choose,originalTry=tryDiscard,originalReach=toggleReach,originalNext=nextRound,originalScore=showScoreResult,originalRoles=showRoles,originalSkipTsumo=skipTsumo;
 document.body.classList.add('online-mode','online-offline');
 const status=document.createElement('span');status.className='online-status';status.id='online-status';status.textContent=statusText;status.title='ルーム '+session.code;
@@ -71,16 +84,48 @@ function setup(){
  if(avatarPicker!==null){
   const target=g.players.find(p=>p.id===avatarPicker);
   if(!target||(target.id!==session.id&&(!host||!target.cpu))){avatarPicker=null;setup();return}
-  pop('<div class="online-setup avatar-screen online-character-picker"><div class="online-head picker-head"><h2>'+ (target.cpu?esc(target.name):'使用')+'キャラクターを変更</h2><button onclick="bodoCloseAvatar()">戻る</button></div><div class="avatarpicker">'+NAMES.map((name,i)=>{let used=g.players.find(p=>p.id!==target.id&&p.avatar===i);return '<button '+(used&&!used.cpu?'disabled':'')+' class="'+(i===target.avatar?'chosen':'')+'" aria-pressed="'+(i===target.avatar)+'" onclick="bodoAvatar('+i+')">'+avatar(i)+characterSpan(i)+(used&&used.cpu?'<small>'+esc(used.name)+'</small>':'')+'</button>'}).join('')+'</div><p class="online-message" id="online-message">'+esc(notice||'他の人のキャラは選べません。CPUのキャラを選ぶと、そのCPUは未使用キャラに変わります。')+'</p></div>','online-setup');return;
+  pop('<div class="online-setup avatar-screen online-character-picker"><div class="online-head picker-head"><h2>'+ (target.cpu?esc(target.name):'使用')+'キャラクターを変更</h2><button onclick="bodoCloseAvatar()">戻る</button></div><div class="avatarpicker">'+NAMES.map((name,i)=>{let used=g.players.find(p=>p.id!==target.id&&p.avatar===i);return '<button '+(!connected()||busy||used&&!used.cpu?'disabled':'')+' class="'+(i===target.avatar?'chosen':'')+'" aria-pressed="'+(i===target.avatar)+'" onclick="bodoAvatar('+i+')">'+avatar(i)+characterSpan(i)+(used&&used.cpu?'<small>'+esc(used.name)+'</small>':'')+'</button>'}).join('')+'</div><p class="online-message" id="online-message">'+esc(notice||'他の人のキャラは選べません。CPUのキャラを選ぶと、そのCPUは未使用キャラに変わります。')+'</p></div>','online-setup');return;
  }
- renderOnlineLobby(g,room,session,connected(),notice);
+ if(settingsOpen){renderSettings();return}
+ renderOnlineLobby(g,room,session,connected(),notice,busy);
 }
-window.bodoOpenAvatar=(i)=>{const target=i===undefined?g?.players.find(p=>p.id===session.id):g?.players[i];if(!target||(target.id!==session.id&&(!isHost()||!target.cpu)))return;avatarPicker=target.id;setup()};
+function renderSettings(){
+ if(!g||g.phase!=='setup')return;
+ const host=isHost(),humans=humanCount(g),disabled=!connected()||busy||!!pendingSettings?'disabled':'';
+ if(!host)settingsDraft=null;
+ const s=host?(settingsDraft||(settingsDraft=roomSettings(g))):roomSettings(g);
+ if(host)s.seats=Math.max(humans,Math.min(4,s.seats));
+ const prior=modal==='online-detail'?$('bodo-detail-body')?.scrollTop||0:0;
+ const options=(values,current)=>values.map(([v,label])=>'<option value="'+v+'" '+(String(v)===String(current)?'selected':'')+'>'+esc(label)+'</option>').join('');
+ const field=(id,label,values,current)=>'<label>'+label+'<select '+disabled+' onchange="bodoDraftChange()" id="'+id+'">'+options(values,current)+'</select></label>';
+ const seatOptions=Array.from({length:5-humans},(_,k)=>[humans+k,(humans+k)+'人'+(k?'（CPU'+k+'人）':'（CPUなし）')]);
+ const fields=host?'<div class="bodo-online-fields">'+field('bodo-seats','対戦人数',seatOptions,s.seats)+field('bodo-length','対局',lengthLabels.map((v,i)=>[i,v]),s.length)+field('bodo-multi','同時ロン',[[1,'全員ロン'],[0,'頭ハネ']],s.multi?1:0)+field('bodo-limit','持ち時間',[5,10,15,30,60,300].map(v=>[v,v+'秒＋予備'+(v<60?20:0)+'秒']),s.limit)+field('bodo-furiten','フリテン',[[0,'なし'],[1,'あり']],s.furiten?1:0)+field('bodo-cpu-difficulty','CPU難易度',CPU_DIFFICULTIES,s.cpuDifficulty)+'</div>':'<dl class="bodo-lobby-readonly">'+ruleValues(s,g).map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>';
+ const cpuCards=host?g.players.map((p,i)=>p.cpu?'<button type="button" class="bodo-lobby-cpu-edit" onclick="bodoOpenAvatar('+i+')" '+disabled+'>'+avatar(p.avatar)+'<span><small>'+esc(p.name)+'</small><strong>'+characterSpan(p.avatar)+'</strong></span><small>変更 ›</small></button>':'').join(''):'';
+ pop('<div class="bodo-detail-heading"><h2>'+(host?'対局の詳細設定':'現在の設定')+'</h2><small>'+(host?'ホストのみ変更できます':'ホストが設定します。閲覧のみ')+'</small><button id="bodo-detail-back" onclick="bodoCancelSettings()" '+(pendingSettings?'disabled':'')+'>'+(host?'キャンセル':'戻る')+'</button></div><div class="bodo-lobby-detail-body" id="bodo-detail-body"><section><h3>対局ルール</h3>'+fields+'</section>'+(host?'<section><h3>CPUキャラクター <small>変更はすぐに反映</small></h3>'+(cpuCards?'<div class="bodo-lobby-cpu-grid">'+cpuCards+'</div>':'<p class="bodo-no-cpu">現在CPUはいません。</p>')+'<p class="bodo-no-cpu">人数を変更した場合、追加・削除するCPUは設定保存後に反映されます。</p></section>':'')+'</div><div class="bodo-lobby-detail-footer"><p id="online-message">'+esc(notice||(pendingSettings?'設定を反映中…':host?'保存すると全員に反映されます':'ホストの設定が全員に共有されます'))+'</p>'+(host?'<button id="bodo-apply" class="gold" onclick="bodoSettings()" '+disabled+'>設定を保存</button>':'')+'</div>','online-detail');
+ $('bodo-detail-body').scrollTop=prior;
+}
+window.bodoOpenSettings=()=>{if(g?.phase!=='setup'||busy||pendingSettings)return;settingsOpen=true;settingsDraft=isHost()?roomSettings(g):null;setup()};
+window.bodoCancelSettings=()=>{if(pendingSettings)return;settingsOpen=false;settingsDraft=null;avatarPicker=null;setup()};
+window.bodoDraftChange=()=>{
+ if(!isHost()||!settingsOpen||modal!=='online-detail'||pendingSettings)return false;
+ settingsDraft={seats:+$('bodo-seats').value,length:+$('bodo-length').value,multi:$('bodo-multi').value==='1',limit:+$('bodo-limit').value,furiten:$('bodo-furiten').value==='1',cpuDifficulty:normalizeCpuDifficulty($('bodo-cpu-difficulty').value)};
+ return true;
+};
+window.bodoOpenAvatar=i=>{
+ const target=i===undefined?g?.players.find(p=>p.id===session.id):g?.players[i];
+ if(!connected()||busy||!target||(target.id!==session.id&&(!isHost()||!target.cpu||!settingsOpen)))return;
+ avatarPicker=target.id;setup();
+};
 window.bodoCloseAvatar=()=>{avatarPicker=null;setup()};
-window.bodoAvatar=i=>{const target=g?.players.find(p=>p.id===avatarPicker);if(!target)return;if(send(target.cpu?'cpu-avatar':'avatar',target.cpu?{avatar:i,cpuId:target.id}:{avatar:i})){avatarPicker=null;message('反映中…')}};
-window.bodoSettings=()=>{send('settings',{settings:{seats:+$('bodo-seats').value,length:+$('bodo-length').value,multi:$('bodo-multi').value==='1',limit:+$('bodo-limit').value,furiten:$('bodo-furiten').value==='1',cpuDifficulty:normalizeCpuDifficulty($('bodo-cpu-difficulty')?.value)}})};
+window.bodoAvatar=i=>{const target=g?.players.find(p=>p.id===avatarPicker);if(!target||!connected()||busy||!Number.isInteger(i)||i<0||i>=NAMES.length||target.id!==session.id&&(!isHost()||!target.cpu)||g.players.some(p=>p.id!==target.id&&!p.cpu&&p.avatar===i))return;if(i===target.avatar){avatarPicker=null;setup();return}if(send(target.cpu?'cpu-avatar':'avatar',target.cpu?{avatar:i,cpuId:target.id}:{avatar:i})){avatarPicker=null;notice='反映中…';setup()}};
+window.bodoSettings=()=>{
+ if(!connected()||busy||!window.bodoDraftChange())return;
+ const current=roomSettings(g),settings=settingsDraft;
+ if(sameSettings(current,settings)){window.bodoCancelSettings();return}
+ if(send('settings',{settings})){pendingSettings={...settings};notice='設定を反映中…';renderSettings()}
+};
 window.bodoSyncCV=()=>{if(g?.phase==='setup'){const value=window.bodojanAudioSettings?.()?.cv||'ichika';if(g.players.find(p=>p.id===session.id)?.cv!==value)send('cv',{cv:value},false)}};
-window.bodoBegin=()=>send('begin');
+window.bodoBegin=()=>{if(!isHost()||settingsOpen||pendingSettings||!room?.members.every(m=>m.connected))return;if(send('begin'))setup()};
 // Authoritative CPU assignments are shared by every connected client, including
 // a reconnect that missed the start of a rematch. Local fallback is only for
 // legacy/missing assignments; reserve the server's valid voices before it runs.
@@ -156,7 +201,7 @@ function receive(nextRoom){
  const next=room.bodojan,previous=g,restoring=resync||!previous,changed=resync||stamp!==next.stamp||phase!==next.phase||modal==='online-connect';
  resync=false;
  g=next;serverOffset=next.serverNow-Date.now();busy=false;notice='';setStatus('オンライン');
- if(g.phase==='setup'){if(restoring)window.bodoSyncCV();for(const p of g.players){const bank=window.BodojanSE?.getCVBank?.(p.cv||'ichika');if(window.BodojanSE?.ready())bank?.warm(window.BodojanSE.player.context)}stamp=g.stamp;phase=g.phase;serial=g.serial;if(!isRoleModal()&&!isAudioModal()&&!['online-exit','online-exit-confirm'].includes(modal))setup();return}
+ if(g.phase==='setup'){if(pendingSettings&&sameSettings(roomSettings(g),pendingSettings)){pendingSettings=null;settingsOpen=false;settingsDraft=null;}if(!isHost()&&pendingSettings){pendingSettings=null;settingsDraft=null;}if(restoring)window.bodoSyncCV();for(const p of g.players){const bank=window.BodojanSE?.getCVBank?.(p.cv||'ichika');if(window.BodojanSE?.ready())bank?.warm(window.BodojanSE.player.context)}stamp=g.stamp;phase=g.phase;serial=g.serial;if(!isRoleModal()&&!isAudioModal()&&!['online-exit','online-exit-confirm'].includes(modal))setup();return}
  // A duplicate welcome/broadcast or peer reconnect must not replay animations.
  if(!changed&&g.phase!=='ron'){if(g.phase==='end')refreshFinalActions();syncClock();return}
  if(!changed&&g.phase==='ron'&&!!previous?.myRon===!!g.myRon){syncClock();return}
@@ -210,9 +255,9 @@ function connect(){
  ws.onmessage=e=>{if(socket!==ws)return;let msg;try{msg=JSON.parse(e.data)}catch{return}
   if(msg.type==='welcome'||msg.type==='room')receive(msg.room);
   else if(msg.type==='left')goLobby(true);
-  else if(msg.type==='error'){busy=false;autoSent='';message(msg.error||'操作できなかったよ');if(g?.phase==='end')refreshFinalActions();if(g?.phase==='setup'&&!isRoleModal()&&!isAudioModal()&&!['online-exit','online-exit-confirm'].includes(modal))setup()}
+  else if(msg.type==='error'){busy=false;pendingSettings=null;autoSent='';message(msg.error||'操作できなかったよ');if(g?.phase==='end')refreshFinalActions();if(g?.phase==='setup'&&!isRoleModal()&&!isAudioModal()&&!['online-exit','online-exit-confirm'].includes(modal))setup()}
  };
- ws.onclose=e=>{if(socket!==ws||leaving)return;socket=null;busy=false;resync=true;endWaitHold();epoch++;BodojanResultDetail.cancel?.($('panel'));stopGameSE();stopLocalClock();
+ ws.onclose=e=>{if(socket!==ws||leaving)return;socket=null;busy=false;pendingSettings=null;resync=true;endWaitHold();epoch++;BodojanResultDetail.cancel?.($('panel'));stopGameSE();stopLocalClock();
   if([4000,4002,4003].includes(e.code)){goLobby(true);return}
   if(e.code===4001){setStatus('別の端末で接続中');pop('<h2>接続が切り替わりました</h2><p>同じ参加情報が別の画面で使用されています。</p><button class="gold" onclick="bodoReconnect()">この画面で再接続</button><button onclick="bodoLocalLobby()">ロビーへ</button>','online-connect');return}
   setStatus('再接続中');notice='再接続を待っています';if(g?.phase==='end')refreshFinalActions();retry=Math.min(retry+1,5);retryTimer=setTimeout(connect,Math.min(1500*2**(retry-1),12000));if(g?.phase==='setup'&&!isRoleModal()&&!isAudioModal()&&!['online-exit','online-exit-confirm'].includes(modal))setup();

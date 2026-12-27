@@ -95,6 +95,36 @@ function cpuRolePotential(rest,melds,available,dora){
  const toitoi=trip>=4?10+(trip-4)*3:0,pairValue=!melds.length&&pairs>=3?10:0;
  return Math.min(44,Math.max(flush,mixed,toitoi,pairValue)+(middle>=6?10:middle>=5?5:0)+(validTile(dora)?a[dora]*3:0));
 }
+// Small, visible-tile-aware tie breakers for the additional eight-tile roles.
+ // Never assign them to a worse-shape discard or a completed wait.
+function cpuExtraRolePotential(rest,melds,available){
+ const all=rest.concat(melds.flat()),a=counts(all),r=counts(rest);
+ const edge=t=>!isHonor(t)&&(rank(t)===1||rank(t)===7),end=t=>edge(t)||isHonor(t);
+ const terminals=all.filter(edge).length,honors=all.filter(isHonor).length;
+ const possible=(t,n)=>a[t]+(available[t]||0)>=n;
+ const outerSeq=[0,4,7,11,14,18].some(t=>[t,t+1,t+2].filter(x=>r[x]>0).length>=2&&[t,t+1,t+2].every(x=>r[x]>0||available[x]>0));
+ let outside=0;
+ if(outerSeq&&melds.length<2&&melds.every(g=>g.some(end))&&all.every(t=>isHonor(t)||rank(t)!==4)&&terminals+honors>=3){
+  const pairReady=all.some(t=>end(t)&&possible(t,2));
+  if(pairReady)outside=honors?9:12;
+ }
+ if(melds.every(g=>g.every(end))&&terminals+honors>=6&&terminals>0)outside=Math.max(outside,honors?12:14);
+ let mini=0;
+ if(!melds.length)for(let i=0;i<21;i+=7){
+  const ids=Array.from({length:7},(_,k)=>i+k),distinct=ids.filter(t=>a[t]>0).length;
+  if(distinct>=4&&ids.every(t=>possible(t,1))&&[i,i+3,i+6].some(t=>possible(t,2)))mini=Math.max(mini,distinct*3-5);
+ }
+ let shosan=0;
+ if(honors>=4&&melds.every(g=>g.every(isHonor))){
+  const h=[21,22,23,24];
+  for(const x of h)for(const y of h)for(const z of h){
+   if(x>=y||z===x||z===y||!possible(x,3)||!possible(y,3)||!possible(z,2)||melds.some(g=>g[0]!==x&&g[0]!==y))continue;
+   const fit=Math.min(a[x],3)+Math.min(a[y],3)+Math.min(a[z],2);
+   if(fit>=4)shosan=Math.max(shosan,fit*3-4)
+  }
+ }
+ return Math.min(18,Math.max(outside,mini,shosan));
+}
 // A dama hand keeps flexibility and can take ron immediately. Prefer riichi for
 // low-value/wide waits, and conceal a strong narrow or threatened late hand.
 function cpuShouldReach(plan,remaining,info,scoreRules){
@@ -147,7 +177,10 @@ function cpuDiscardPlan(h,melds,tileTypes=TILE_TYPES,requireYaku=false,level='no
     // Smooth live-copy preference rather than maximize points at any cost.
     q=shape*100+25+Math.sqrt(live)*(furiten?12:26)+Math.min(65,v.mean/75)+tie;
     if(info?.threats.length)q+=info.threats.filter(s=>s.has(h[i])).length*3;
-   }else if(!w.length)q+=cpuRolePotential(rest,melds,available,info?.dora);
+   }else if(!w.length){
+    q+=cpuRolePotential(rest,melds,available,info?.dora);
+    if(scoreRules>=12&&shape===best.shape)q+=cpuExtraRolePotential(rest,melds,available);
+   }
   }
   c.live=live;c.hardQ=q;c.ronBlocked=!!furiten;
  }

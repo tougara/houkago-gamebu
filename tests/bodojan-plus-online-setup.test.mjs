@@ -59,3 +59,45 @@ test('cancel returns to the previous settings draft and host begin sends setting
  f.run('hostDraft.length=2;setup()');f.nodes['plus-begin'].onclick();
  assert.equal(f.sent.at(-1).action,'settings');assert.equal(f.sent.at(-1).settings.length,2);assert(f.run('pendingSettings.begin'));
 });
+
+test('automatic picks are re-evaluated against added CPU avatars before saving or beginning',()=>{
+ const g=createBodojanPlus(members,'p0',Date.now());
+ const initial={...g.settings,seats:2,picks:[2,3,4,5,6,9,12]};
+ assert(bodojanPlusAction(g,'p0',{stamp:g.stamp,action:'settings',settings:initial}));
+ const f=fixture('p0',g);
+ // Use the real browser auto-selection functions instead of the fixture stub.
+ const selection=fs.readFileSync(new URL('../games/bodojan/plus/selection.js',import.meta.url),'utf8');
+ f.ctx.C=[0,1,2,3,4,5,6,6,6,7,7,7,8,8,9,10,11];
+ f.ctx.PLUS_AVATARS=[...Array.from({length:14},(_,i)=>i),15,16];
+ vm.runInContext(selection,f.ctx);
+ vm.runInContext(source.slice(source.indexOf('function autoForSeats('),source.indexOf('function message(')),f.ctx);
+ f.run("onlinePickMode='auto';onlineRosterKey='4:0,1';onlineSelection=g.settings.picks.slice();hostDraft.seats=4;setup()");
+ f.nodes['plus-begin'].onclick();
+ const first=f.sent.at(-1);assert.equal(first.action,'settings');assert.equal(first.settings.seats,4);
+ assert(bodojanPlusAction(g,'p0',{stamp:g.stamp,...first}));
+ // Newly added CPU avatars can collide with the old selections; force
+ // this valid roster deterministically to exercise the regression.
+ g.players[2].avatar=2;g.players[3].avatar=3;
+ f.ctx.g=bodojanPlusView(g,'p0',Date.now());
+ assert.equal(f.run('finishSettingsAck(g)'),true);
+ const second=f.sent.at(-1);assert.equal(second.action,'settings');
+ assert.notDeepEqual(second.settings.picks,first.settings.picks);
+ assert(second.settings.picks.every(id=>!g.players.some(p=>p.avatar===id)));
+ assert.equal(f.sent.filter(x=>x.action==='begin').length,0);
+ assert(bodojanPlusAction(g,'p0',{stamp:g.stamp,...second}));
+ f.ctx.g=bodojanPlusView(g,'p0',Date.now());
+ assert.equal(f.run('finishSettingsAck(g)'),true);
+ assert.equal(f.sent.at(-1).action,'begin');
+ assert.equal(f.sent.filter(x=>x.action==='settings').length,2);
+});
+test('manual picks stay unchanged after resize, even if the new CPU shares the selected avatar',()=>{
+ const g=createBodojanPlus(members,'p0',Date.now()),f=fixture('p0',g);
+ f.run('hostDraft.seats=3;setup()');f.nodes['plus-begin'].onclick();
+ const first=f.sent.at(-1);assert.equal(first.action,'settings');
+ assert(bodojanPlusAction(g,'p0',{stamp:g.stamp,...first}));
+ f.ctx.g=bodojanPlusView(g,'p0',Date.now());
+ assert.equal(f.run('finishSettingsAck(g)'),true);
+ assert.equal(f.sent.at(-1).action,'begin');
+ assert.equal(f.sent.filter(x=>x.action==='settings').length,1);
+ assert.deepEqual(g.settings.picks,first.settings.picks);
+});

@@ -247,15 +247,23 @@ test('SE and auto-win have fixed grid slots rather than label-dependent wrapping
  assert.match(html,/\.audio-switch \[data-se-toggle\],\.online-head-actions \[data-se-toggle\]\{width:6.5em;flex:0 0 6.5em/);
 });
 
-test('online lobby has a dedicated non-wrapping title with a separate online label and fixed action grid',()=>{
+test('online lobby has a roster-first home, a detail sheet and fixed action footer',()=>{
  const online=readFileSync(new URL('../games/bodojan/online-mode.js',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../games/bodojan/online-setup.css',import.meta.url),'utf8');
  assert.match(online,/function renderOnlineLobby\(g,room,session,isConnected,notice/);
- assert.match(online,/<h2 class="online-title">'\+gameTitleSpan\(\)\+'<small>オンライン<\/small><\/h2>/);
- assert.match(online,/renderOnlineLobby\(g,room,session,connected\(\),notice\)/);
- assert.match(html,/\.online-lobby \.online-title\{[^}]*white-space:nowrap/);
- assert.match(html,/\.online-lobby \.online-head-actions\{display:grid;grid-template-columns:minmax\(0,1.65fr\) repeat\(2,minmax\(0,1fr\)\)/);
- assert.match(html,/\.online-lobby \.online-head\{grid-template-columns:minmax\(0,1fr\);gap:5px\}/);
- assert.match(html,/\.panel\[data-view="online-setup"\]\.online-lobby-panel\{[^}]*--viewport-height/);
+ assert.match(online,/<h2>'\+gameTitleSpan\(\)\+'<small>オンライン<\/small><\/h2>/);
+ assert.match(online,/renderOnlineLobby\(g,room,session,connected\(\),notice,busy\)/);
+ assert.match(online,/class="bodo-lobby-players"/);
+ assert.match(online,/id="bodo-setup-settings"/);
+ assert.match(online,/class="bodo-lobby-readonly"/);
+ assert.match(html,/href="\.\/online-setup\.css\?v=\d+"/);
+ assert.match(css,/#panel\[data-view="online-setup"\]\.online-lobby-panel,.*online-detail/s);
+ assert.match(css,/max-height:calc\(100dvh - 14px\)/);
+ assert.match(css,/\.bodo-lobby-players\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+ assert.match(css,/\.bodo-lobby-players,.*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(css,/\.bodo-lobby-footer\{flex:none;display:flex/);
+ assert.match(css,/\.bodo-lobby-detail-body\{[^}]*overflow:auto/);
+ assert.match(css,/\.bodo-lobby-detail-footer\{[^}]*flex:none/);
 });
 
 test('end rankings budget card and hero dimensions against the visible viewport, independent of score transfer',()=>{

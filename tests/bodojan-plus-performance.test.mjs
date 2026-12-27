@@ -229,3 +229,17 @@ test('Plus result header follows the completed plan for normal turns, repeats, s
   [{n:4,length:0,round:0,phase:'result',plan:{moves:0,finished:true}},0],
  ])assert.equal(c.plusRoundRemaining(state),want);
 });
+
+
+test('pinfu candidate cache includes the actual winning draw even for identical hand counts',()=>{
+ const c=vm.createContext({performance,formatPoints:n=>n,PlusReference:{roleLabel:s=>s},$:()=>({}),patchHTML(){},visibleCounts:()=>Array(25).fill(3)});
+ run(cut('const TILE_TYPES=25','function newState('),c);
+ run(cut('const completionCache=new Map()','let clockRun=null'),c);
+ vm.runInContext("const hand=[0,1,2,7,8,9,4,4];let S={players:[{hand,melds:[],drawn:2}],phase:'turn',scoreRules:12,requireYaku:false},selected=-1;const target={need:counts(hand).flatMap((n,i)=>n?[[i,n]]:[]),roles:Array(17).fill(0),pinfu:[0,7]};target.roles[13]=1;roleTargets=()=>[target];pairRoleTargets=()=>[];",c);
+ vm.runInContext('paintCandidates()',c);
+ assert.equal(vm.runInContext('candidateTargets[14]',c),null);
+ vm.runInContext('S.players[0].drawn=0;paintCandidates()',c);
+ assert.equal(vm.runInContext('candidateTargets[14]===target',c),true);
+ vm.runInContext('S.players[0].drawn=2;paintCandidates()',c);
+ assert.equal(vm.runInContext('candidateTargets[14]',c),null);
+});

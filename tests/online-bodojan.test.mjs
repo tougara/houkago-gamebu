@@ -538,13 +538,25 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  }
 
  for(let i=0;i<4;i++){const b=browsers[i];b.send(g);assert.ok(b.get('panel').innerHTML.includes('ブラックリスト雀</span><small>オンライン</small>'));assert.equal(b.get('panel').dataset.view,'online-setup')}
- assert.match(browsers[0].get('panel').innerHTML,/id="bodo-furiten"><option value="0" selected>なし/);
- assert.match(browsers[1].get('panel').innerHTML,/select disabled onchange="bodoSettings\(\)" id="bodo-furiten"/);
- assert.match(browsers[0].get('panel').innerHTML,/id="bodo-cpu-difficulty">[^<]*<option value="easy"[^>]*>やさしい/);
- assert.match(browsers[1].get('panel').innerHTML,/select disabled onchange="bodoSettings\(\)" id="bodo-cpu-difficulty"/);
+ // Home only exposes the viewer's character and summary. Guests can read
+ // every setting but never receive editing controls or a start button.
+ for(let i=0;i<4;i++){
+  const b=browsers[i],markup=b.get('panel').innerHTML;
+  assert.equal((markup.match(/onclick="bodoOpenAvatar\(/g)||[]).length,1);
+  assert.match(markup,new RegExp('bodoOpenAvatar\\('+i+'\\)'));
+  assert.doesNotMatch(markup,/id="bodo-(?:furiten|seats|cpu-difficulty)"/);
+  if(i)assert.doesNotMatch(markup,/id="bodo-begin"/);
+  b.run('window.bodoOpenSettings()');
+  if(i===0){
+   assert.match(b.get('panel').innerHTML,/id="bodo-furiten"><option value="0" selected>なし/);
+   assert.match(b.get('panel').innerHTML,/id="bodo-cpu-difficulty">[^<]*<option value="easy"[^>]*>やさしい/);
+  }else{
+   assert.doesNotMatch(b.get('panel').innerHTML,/<select|id="bodo-apply"|bodoOpenAvatar\(/);
+   assert.match(b.get('panel').innerHTML,/<dt>フリテン<\/dt><dd>なし<\/dd>/);
+  }
+ }
  assert.ok(act(g,0,'settings',{settings:{length:1,multi:true,limit:15,furiten:true}}));
- for(const b of browsers){b.send(g);assert.match(b.get('panel').innerHTML,/value="1" selected>あり/)}
-
+ for(let i=0;i<4;i++){const b=browsers[i];b.send(g);if(i)assert.match(b.get('panel').innerHTML,/<dt>フリテン<\/dt><dd>あり<\/dd>/);b.run('window.bodoCancelSettings()')}
  // Title double-tapping is restricted to the title screen, not online setup.
  browsers[1].tapTitle();browsers[1].tapTitle();
  assert.equal(browsers[1].run('gameTitle()'),'ブラックリスト雀');
@@ -621,25 +633,42 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
   assert.match(b.get('panel').innerHTML,/残り供託 10点/);
  }
 
- // The host can fill empty seats in the UI; guest sees choices but cannot edit.
+ // The host can fill empty seats in the detail screen; guest sees no edits.
  const mixed=fresh(2),hostBrowser=browser('p0'),guestBrowser=browser('p1');
  hostBrowser.send(mixed);guestBrowser.send(mixed);
+ const setFields=(b,values)=>{for(const [name,value] of Object.entries(values))b.get(name).value=value};
+ hostBrowser.run('window.bodoOpenSettings()');guestBrowser.run('window.bodoOpenSettings()');
  assert.match(hostBrowser.get('panel').innerHTML,/3人（CPU1人）/);
  assert.match(hostBrowser.get('panel').innerHTML,/4人（CPU2人）/);
- assert.match(guestBrowser.get('panel').innerHTML,/<select disabled[^>]*id="bodo-seats">/);
- for(const [name,value] of Object.entries({'bodo-seats':'4','bodo-length':'1','bodo-limit':'15','bodo-multi':'1','bodo-furiten':'0','bodo-cpu-difficulty':'hard'}))hostBrowser.get(name).value=value;
+ assert.doesNotMatch(guestBrowser.get('panel').innerHTML,/<select|bodoOpenAvatar\(|id="bodo-apply"/);
+ const draftFields={'bodo-seats':'4','bodo-length':'1','bodo-limit':'15','bodo-multi':'1','bodo-furiten':'0','bodo-cpu-difficulty':'hard'};
+ setFields(hostBrowser,draftFields);
+ hostBrowser.run('window.bodoDraftChange()');assert.equal(hostBrowser.sent().length,0);
+ hostBrowser.run('window.bodoCancelSettings()');assert.equal(hostBrowser.sent().length,0);
+ hostBrowser.run('window.bodoOpenSettings()');setFields(hostBrowser,draftFields);
  hostBrowser.run('window.bodoSettings()');assert.equal(hostBrowser.sent().at(-1).settings.seats,4);assert.equal(hostBrowser.sent().at(-1).settings.cpuDifficulty,'hard');
- assert.ok(act(mixed,0,'settings',{settings:{length:1,multi:true,limit:15,furiten:false,seats:4,cpuDifficulty:'hard'}}));
+ assert.match(hostBrowser.get('panel').innerHTML,/設定を反映中/);
+ assert.ok(act(mixed,0,'settings',hostBrowser.sent().at(-1)));
  hostBrowser.send(mixed);guestBrowser.send(mixed);
- assert.match(hostBrowser.get('panel').innerHTML,/人間 2人・CPU 2人/);
- assert.match(guestBrowser.get('panel').innerHTML,/CPU 2/);assert.match(guestBrowser.get('panel').innerHTML,/value="hard" selected>むずかしい/);
+ assert.equal(hostBrowser.get('panel').dataset.view,'online-setup');
+ assert.equal(guestBrowser.get('panel').dataset.view,'online-detail');
+ assert.match(hostBrowser.get('panel').innerHTML,/4人（CPU2人）/);
+ assert.match(guestBrowser.get('panel').innerHTML,/<dt>CPU難易度<\/dt><dd>むずかしい<\/dd>/);
+ guestBrowser.run('window.bodoCancelSettings()');assert.match(guestBrowser.get('panel').innerHTML,/CPU 2/);
  const pickHost=browser('p0'),pickGuest=browser('p1');pickHost.send(mixed);pickGuest.send(mixed);
- assert.match(pickHost.get('panel').innerHTML,/bodoOpenAvatar\(2\)/);
+ assert.doesNotMatch(pickHost.get('panel').innerHTML,/bodoOpenAvatar\(2\)/);
  assert.doesNotMatch(pickGuest.get('panel').innerHTML,/bodoOpenAvatar\(2\)/);
  pickGuest.run('window.bodoOpenAvatar(1)');assert.match(pickGuest.get('panel').innerHTML,/使用キャラクターを変更/);
  pickGuest.run('window.bodoAvatar('+mixed.players[2].avatar+')');assert.equal(pickGuest.sent().at(-1).action,'avatar');
+ pickHost.run('window.bodoOpenSettings()');
+ assert.match(pickHost.get('panel').innerHTML,/bodoOpenAvatar\(2\)/);
  pickHost.run('window.bodoOpenAvatar(2)');assert.match(pickHost.get('panel').innerHTML,/CPU 1キャラクターを変更/);
- pickHost.run('window.bodoAvatar(14)');assert.deepEqual(pickHost.sent().at(-1),{type:'bodojan-action',action:'cpu-avatar',stamp:mixed.stamp,avatar:14,cpuId:'cpu:1'});
+ const uniqueAvatar=Array.from({length:15},(_,i)=>i).find(i=>!mixed.players.some(p=>p.avatar===i));
+ pickHost.run('window.bodoAvatar('+uniqueAvatar+')');assert.deepEqual(pickHost.sent().at(-1),{type:'bodojan-action',action:'cpu-avatar',stamp:mixed.stamp,avatar:uniqueAvatar,cpuId:'cpu:1'});
+ assert.equal(pickHost.get('panel').dataset.view,'online-detail');
+ // The detail settings remain open after an independently applied CPU avatar.
+ assert.ok(act(mixed,0,'cpu-avatar',pickHost.sent().at(-1)));pickHost.send(mixed);
+ assert.equal(pickHost.get('panel').dataset.view,'online-detail');
  const localPicker=browser('local',false);localPicker.run('home()');localPicker.get('count').value='4';localPicker.run('renderLocalCpu()');
  const savedCpu=[...localPicker.run('cpuAvatarChoices')];assert.equal(new Set(savedCpu).size,3);assert.match(localPicker.get('cpuAvatars').innerHTML,/CPU 3/);
  localPicker.run('openAvatarPicker(0);pickAvatar('+savedCpu[0]+')');assert.equal(localPicker.run('avatarChoice'),savedCpu[0]);assert.notEqual(localPicker.run('cpuAvatarChoices[0]'),savedCpu[0]);assert.equal(localPicker.run('cpuAvatarChoices[1]'),savedCpu[1]);
