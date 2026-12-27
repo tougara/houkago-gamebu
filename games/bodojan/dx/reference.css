@@ -2,7 +2,5 @@
 @import url("../plus/reference.css?v=120");
 .inventory-plus .inventory-number-types,.inventory-plus .inventory-physical-numbers{grid-template-columns:repeat(9,minmax(0,1fr))}
 .pr-number .pr-suit{font-size:.42em;color:inherit;align-self:end;margin:0 0 .08em .03em;text-shadow:inherit}
-.pr-tile.pr-dx-honor .pr-number{color:#163d48;background:#fff9ea;font-size:clamp(4px,65cqw,48px);text-shadow:none;-webkit-text-stroke:0}
-.pr-tile[data-suit="8"].pr-dx-honor .pr-number{color:#14803c}
-.pr-tile[data-suit="9"].pr-dx-honor .pr-number{color:#b92a37}
+.pr-tile.pr-dx-honor .pr-number{color:#fff;background:var(--pr-color);font-size:clamp(4px,65cqw,48px);text-shadow:0 1px 2px #000b;-webkit-text-stroke:.025em #0008}
 .inventory-plus .inventory-count{white-space:normal;overflow-wrap:anywhere}
