@@ -20,7 +20,7 @@ test('DX home retains the Plus home, CPU roster, settings, title audio host and 
  const picks=vm.runInContext('picks.slice()',ctx);assert.equal(picks.length,10);assert.equal(vm.runInContext('new Set(picks.map(x=>C[x])).size',ctx),10);
  assert.equal((element('tile-summary').innerHTML.match(/class="avatar/g)||[]).length,10);assert.equal(element('online-start').disabled,true);
  vm.runInContext('drawSetup()',ctx);assert.equal((element('slots').innerHTML.match(/data-slot=/g)||[]).length,10);
- assert.match(home,/attachPlusAudioHost/);assert.match(home,/play\.html\?v=008&hosted=1/);
+ assert.match(home,/attachPlusAudioHost/);assert.match(home,/play\.html\?v=009&hosted=1/);
  assert.equal(vm.runInContext('matchSettings.requireYaku&&matchSettings.furiten',ctx),true)
 });
 test('all 136 physical DX tiles, 34 types, 3 red fives and 11-tile role examples match',()=>{
@@ -31,6 +31,6 @@ test('all 136 physical DX tiles, 34 types, 3 red fives and 11-tile role examples
  for(const t of [4,13,22])assert.equal((html.match(new RegExp('data-tile="'+t+'"','g'))||[]).length,3);
  for(const t of [34,35,36])assert.equal((html.match(new RegExp('data-tile="'+t+'"','g'))||[]).length,1);
  for(const role of r.roles)assert.equal(role[3].flat().length,11,role[0]);
- const list=r.roleList(p);assert.match(list,/30符固定/);assert.match(list,/赤ドラ/);assert.doesNotMatch(list,/スートイツ/);
+ const list=r.roleList(p);assert.match(list,/30符固定/);assert.match(list,/赤ドラ/);assert.doesNotMatch(list,/覚える目安|まず覚える役|pr-role-level|pr-level-picker/);for (const type of ["1","2","3","6","yakuman","dora","base"])assert.match(r.roleList(p,type),/class="pr-card"/);assert.doesNotMatch(list,/スートイツ/);
  assert.match(r.rules(p,'play'),/11枚/);assert.match(r.rules(p,'roles'),/表示牌の次/);
 });

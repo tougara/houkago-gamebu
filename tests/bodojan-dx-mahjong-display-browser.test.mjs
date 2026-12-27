@@ -20,7 +20,7 @@ test('DX traditional tile skin toggles the same nodes in the hosted match and al
   browser=await chromium.launch({executablePath:process.env.BODO_CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
   const page=await browser.newPage({viewport:{width:390,height:720}});
   const errors=[];page.on('pageerror',e=>errors.push(String(e)));
-  await page.goto('http://127.0.0.1:'+server.address().port+'/games/bodojan/dx/?v=008');
+  await page.goto('http://127.0.0.1:'+server.address().port+'/games/bodojan/dx/?v=009');
   await page.locator('#themes').click();
   await page.locator('.mj-mode-setting [data-mahjong-toggle]').click();
   assert.equal(await page.evaluate(()=>MahjongDisplay.mode()),'traditional');
@@ -62,6 +62,36 @@ test('DX traditional tile skin toggles the same nodes in the hosted match and al
    assert.deepEqual(compare.after,compare.before,'toggle must not change tile positions at '+width+'x'+height);
    timings.push(compare.elapsed);
   }
+  // Full hand + narrow/wide layout + three open calls. No tile or decision
+  // may overlap the own score, candidates or controls. Geometry is stable
+  // between a 10-tile waiting hand and its 11-tile drawn counterpart.
+  const fitSizes=[[320,450],[390,720],[640,245],[844,300],[922,350],[844,390],[768,1024],[1024,768],[1366,768],[1920,940]];
+  for(const [width,height] of fitSizes){
+   await page.setViewportSize({width,height});await f.waitForTimeout(70);await raf(f);
+   const geometry=await f.evaluate(async()=>{
+    const p=S.players[0],measure=()=>{
+     const row=$('handrow').getBoundingClientRect(),own=$('self-seat').getBoundingClientRect(),actions=$('actions').getBoundingClientRect(),candidate=$('role-candidates').getBoundingClientRect();
+     const children=[...$('handrow').querySelectorAll('.handtile')],rects=children.map(x=>x.getBoundingClientRect());
+     const overlap=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;
+     const gaps=rects.every((r,i)=>rects.every((s,j)=>i===j||!overlap(r,s))),inBounds=rects.every(r=>r.left>=row.left-1&&r.right<=row.right+1&&r.top>=row.top-1&&r.bottom<=row.bottom+1),obstacles=rects.every(r=>![own,actions,candidate].some(c=>overlap(c,r)));
+     const decision=$('decision');const decisionClear=decision.classList.contains('hide')||rects.every(r=>!overlap(r,decision.getBoundingClientRect()));
+     return {gaps,inBounds,obstacles,decisionClear,scoreClear:!overlap(own,actions)&&!overlap(own,candidate),scoreHeight:own.height,tileWidth:children.find(e=>!e.classList.contains('plus-meld')).getBoundingClientRect().width};
+    };
+    const out=[];
+    for(let calls=0;calls<=3;calls++)for(const drawn of [false,true]){
+      p.hand=Array.from({length:10-calls*3+Number(drawn)},(_,i)=>(i*3)%21);p.melds=Array.from({length:calls},(_,i)=>Array(3).fill(i*2+1));p.meldSources=Array(calls).fill(1);p.drawn=drawn?p.hand.at(-1):null;
+      clearHandSelection();S.phase='turn';S.pending=null;render();resizeGame(true);out.push({calls,drawn,...measure()});
+      // Reaction buttons use the same row geometry as normal draw.
+      if(!drawn){S.phase='decision';S.pending={kind:'pon'};render();resizeGame(true);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));out.push({calls,decision:true,...measure()});}
+    }
+    return out;
+   });
+   for(const r of geometry)assert(r.gaps&&r.inBounds&&r.obstacles&&r.decisionClear&&r.scoreClear&&r.scoreHeight>=25,JSON.stringify({width,height,...r}));
+   assert(geometry.every(r=>Math.abs(r.tileWidth-geometry[0].tileWidth)<.1),'tile width independent of draw/calls/decision');
+  }
+  // Restore the original valid result/wait fixture for the remaining checks.
+  await page.setViewportSize({width:390,height:720});await f.waitForTimeout(70);await raf(f);
+  await f.evaluate(()=>{S.phase='turn';S.turn=0;S.pending=null;S.players[0].hand=[0,34,5,9,10,11,27,27];S.players[0].melds=[[18,18,18]];S.players[0].meldSources=[1];S.players[0].drawn=27;render();choose(0);});
   // One trusted user click must preserve selection too (document click cancels selection normally).
   const before=await f.evaluate(()=>selected);await f.locator('header [data-mahjong-toggle]').click();assert.equal(await f.evaluate(()=>selected),before);
   const visibleWaits=await f.evaluate(()=>[...document.querySelectorAll('#waitbox [data-mahjong-face]')].map(x=>x.dataset.mahjongFace));
@@ -73,6 +103,7 @@ test('DX traditional tile skin toggles the same nodes in the hosted match and al
    return {count:faces.length,red:faces.filter(e=>e.dataset.mahjongFace==='m5r').length,background:faces.every(e=>getComputedStyle(e).backgroundImage.startsWith('url("data:image/svg+xml,'))}
   });
   assert.deepEqual(result,{count:13,red:2,background:true});
+  assert.equal(await f.evaluate(()=>getComputedStyle(document.querySelector('.rd-card .dora-tile .art'),'::after').animationDuration),'4s');
   await f.evaluate(()=>closeDialog());
   assert.deepEqual(errors,[]);
   // Real settings mode is shared with the parent home in its same-origin hosted frame.
