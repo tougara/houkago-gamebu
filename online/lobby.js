@@ -122,7 +122,7 @@ $('create').addEventListener('click',async()=>{
  const name=nameInput();if(!name||!configured)return;
  busy(true);notice('部屋を作成中…',true);
  try{
-  if(['bodojan','bodojan-plus'].includes($('game').value)){const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(!health.ok||health.version<37||health.bodojanTempo!==800||health.bodojanNegativeBust!==true||health.bodojanRoleRules!==3||$('game').value==='bodojan-plus'&&(!health.bodojanPlus||health.bodojanPlusRules!==10))throw Error(names[$('game').value]+'の通信サーバー更新待ちだよ。')}
+  if(['bodojan','bodojan-plus'].includes($('game').value)){const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(!health.ok||health.version<37||health.bodojanTempo!==800||health.bodojanNegativeBust!==true||health.bodojanRoleRules!==3||$('game').value==='bodojan-plus'&&(!health.bodojanPlus||![10,11].includes(health.bodojanPlusRules)))throw Error(names[$('game').value]+'の通信サーバー更新待ちだよ。')}
   enter(await post('/api/rooms',{name,icon,gameId:$('game').value}))
  }
  catch(error){notice(error.message);busy(false)}
@@ -224,7 +224,7 @@ $('start-secret').addEventListener('click',async()=>{
  if(isBodojan(room.gameId))unlockBoardAudio();
  if(['bodojan','bodojan-plus'].includes(room.gameId)&&room.members.length>=2&&room.members.length<=4){
   try{const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());
-   if(!health.ok||health.version<37||health.bodojanTempo!==800||health.bodojanNegativeBust!==true||health.bodojanRoleRules!==3||room.gameId==='bodojan-plus'&&(!health.bodojanPlus||health.bodojanPlusRules!==10)){notice(names[room.gameId]+'の通信サーバー更新待ちだよ。');return}
+   if(!health.ok||health.version<37||health.bodojanTempo!==800||health.bodojanNegativeBust!==true||health.bodojanRoleRules!==3||room.gameId==='bodojan-plus'&&(!health.bodojanPlus||![10,11].includes(health.bodojanPlusRules))){notice(names[room.gameId]+'の通信サーバー更新待ちだよ。');return}
   }catch{notice('通信サーバーを確認できないよ。');return}
   send({type:'bodojan-start'});
  }else if(room.gameId==='shusse-race'&&room.members.length>=2&&room.members.length<=6){
