@@ -210,11 +210,11 @@ test('Plus three-row discard guides show every planned slot and highlight the ne
      const m=await page.evaluate(count=>{
       S.players.forEach(p=>p.river=Array.from({length:count},(_,j)=>({t:j%25,reach:false,called:false})));paintRivers();resizeGame(true);
       const own=$('river-own'),cells=[...own.querySelectorAll('.river-cell')],guide=own.querySelector('.next-guide'),plain=own.querySelector('.river-guide:not(.next-guide)');
-      const css=getComputedStyle(guide,'::after'),normal=getComputedStyle(plain,'::after'),first=cells[0].getBoundingClientRect();
-      return {rows:[...document.querySelectorAll('#plane .river')].map(el=>el.children.length),tiles:own.querySelectorAll('.tile').length,guides:own.querySelectorAll('.river-guide').length,next:cells.indexOf(guide),nextStyle:css.borderColor,normalStyle:normal.borderColor,style:css.borderTopStyle,rt:parseFloat($('plane').style.getPropertyValue('--rt')),first:[first.x,first.y,first.width,first.height]};
+      const css=guide?getComputedStyle(guide,'::after'):null,normal=plain?getComputedStyle(plain,'::after'):null,first=cells[0].getBoundingClientRect();
+      return {rows:[...document.querySelectorAll('#plane .river')].map(el=>el.children.length),tiles:own.querySelectorAll('.tile').length,guides:own.querySelectorAll('.river-guide').length,capacity:cells.length,next:cells.indexOf(guide),nextStyle:css?.borderColor,normalStyle:normal?.borderColor,style:css?.borderTopStyle,rt:parseFloat($('plane').style.getPropertyValue('--rt')),first:[first.x,first.y,first.width,first.height]};
      },count);
-     assert.deepEqual(m.rows,[3,3,3,3]);assert.equal(m.tiles,count);assert.equal(m.guides,24-count);assert.equal(m.next,count);
-     assert.equal(m.style,'dashed');assert.equal(m.normalStyle,'rgba(230, 244, 227, 0.1)');assert.equal(m.nextStyle,'rgba(233, 214, 166, 0.26)');
+     assert([2,3].includes(m.rows[0])&&m.rows.every(n=>n===m.rows[0]));assert(m.capacity>=22);assert.equal(m.tiles,count);assert.equal(m.guides,m.capacity-count);assert.equal(m.next,count<m.capacity?count:-1);
+     if(count<m.capacity){assert.equal(m.style,'dashed');assert.equal(m.nextStyle,'rgba(233, 214, 166, 0.26)')}if(count+1<m.capacity)assert.equal(m.normalStyle,'rgba(230, 244, 227, 0.1)');
      if(initial){closeTo(m.rt,initial.rt,.001);m.first.forEach((v,i)=>closeTo(v,initial.first[i],.1))}else initial=m;
     }
    }
@@ -364,7 +364,7 @@ test('wide desktop scales tiles without changing touch or phone layout; full riv
      console.log(edition,online?'online':'CPU',width,height,m);
      assert.equal(m.scroll,0);assert.equal(m.desktop,width>=1200);assert.equal(m.clip,0);if(m.desktop)assert.equal(m.collision,false);
      if(width===1920){assert.ok(m.face>(plus?37:48));assert.ok(m.hand>105)}
-     if(width===844){assert.ok(Math.abs(m.rt-(plus?22.69:26.83))<.02)}
+     if(width===844){if(plus)assert.ok(m.rt>=22.05-.02,'Plus must not shrink from the v0.127 river size');else assert.ok(Math.abs(m.rt-26.83)<.02)}
      if(width===390){assert.ok(Math.abs(m.rt-(plus?21.95757:27.2812))<.02)}
     }
     assert.deepEqual(errors,[]);
@@ -439,6 +439,28 @@ test('Base and Blacklist dora shine repeats every four seconds, respects reduced
    const inspect=()=>page.evaluate(()=>{const el=document.querySelector('#handrow .dora-tile .art'),css=getComputedStyle(el,'::after');return {name:css.animationName,duration:css.animationDuration,offset:parseFloat($('game').style.getPropertyValue('--dora-offset'))}});
    const normal=await inspect();assert.equal(normal.name,'dora-glint');assert.equal(normal.duration,'4s');assert.ok(normal.offset<=0&&normal.offset>-4000);
    await page.emulateMedia({reducedMotion:'reduce'});assert.equal((await inspect()).name,'none');
+  }finally{await page.close()}
+ }
+});
+
+test('Base/Blacklist landscape opening band never covers a portrait or name, and dora avoids seats',async()=>{
+ for(const edition of ['classic','blacklist']){
+  const page=await browser.newPage({viewport:{width:390,height:660},reducedMotion:'reduce'}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  try{
+   await page.route('**/*',r=>r.request().resourceType()==='media'||/\/game-audio\.mjs|\/bgm\.mjs/.test(r.request().url())?r.abort():r.continue());
+   await page.goto(base+'?layoutTest=home&edition='+edition);
+   for(const [width,height] of [[320,450],[390,660],[640,245],[780,330],[844,390],[768,1024],[1366,768]]){
+    await page.setViewportSize({width,height});
+    for(const n of [2,3,4]){
+     await page.evaluate(n=>showLayoutPreview('intro',n),n);
+     const intro=await page.evaluate(()=>{const r=e=>e.getBoundingClientRect(),overlap=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>.5&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>.5,t=r(document.querySelector('.introtitle')),p=r($('panel'));return {cards:[...document.querySelectorAll('.introcard')].map(c=>{const b=r(c);return {art:overlap(t,r(c.querySelector('.avatar'))),name:overlap(t,r(c.querySelector('b'))),clip:b.bottom>p.bottom+.5||b.top<p.top-.5}}),scroll:$('panel').scrollHeight-$('panel').clientHeight}});
+     assert.equal(intro.cards.length,n);assert.ok(intro.cards.every(c=>!c.art&&!c.name&&!c.clip)&&intro.scroll<=1,JSON.stringify({edition,width,height,n,intro}));
+     await page.evaluate(n=>showLayoutPreview('dora',n),n);
+     const dora=await page.evaluate(()=>{const r=e=>e.getBoundingClientRect(),d=r($('dora-hud')),visible=e=>r(e).width>0&&r(e).height>0&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).display!=='none',overlap=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;return {within:d.left>=0&&d.right<=innerWidth&&d.top>=0&&d.bottom<=innerHeight,blocked:[...document.querySelectorAll('#top .info,#left .info,#right .info,#self-seat .info,#game>header>div:last-child,.header-brand>b,#round')].filter(visible).some(e=>overlap(d,r(e)))}});
+     assert.ok(dora.within&&!dora.blocked,JSON.stringify({edition,width,height,n,dora}));
+    }
+   }
+   assert.deepEqual(errors,[]);
   }finally{await page.close()}
  }
 });

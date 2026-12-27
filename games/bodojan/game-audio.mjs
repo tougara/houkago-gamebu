@@ -81,7 +81,7 @@ export class GameAudio {
  }
  flush(){
   if(!this.ready())return;
-  const jobs=this.queued;this.queued=[];for(const job of jobs)job()
+  const jobs=this.queued;this.queued=[];for(const job of jobs)job.run()
  }
  watchContext(){
   const ctx=this.player.context;if(!ctx||ctx===this.watchedContext)return;
@@ -114,15 +114,15 @@ export class GameAudio {
  }
  gesture(){this.activate(true)}
  recover(){this.activate(false)}
- enqueue(run){
+ enqueue(run,cancel=()=>{}){
   // No replay before the first actual activation. Bound the queue so a
   // long interruption cannot accumulate cues. Every run checks its age.
   if(!this.activated||!this.unlocking)return false;
-  if(this.queued.length>=24)this.queued.shift();
-  this.queued.push(run);return true
+  if(this.queued.length>=24)this.queued.shift().cancel();
+  this.queued.push({run,cancel});return true
  }
  stopVoice(){this.voiceToken++;const old=this.voiceSource;this.voiceSource=null;this.voiceGain=null;if(old)try{old.stop()}catch{}}
- stop(){this.generation++;this.queued=[];this.last.clear();this.stopVoice();try{this.player.stop()}catch{}}
+ stop(){this.generation++;const dropped=this.queued;this.queued=[];for(const job of dropped)job.cancel();this.last.clear();this.stopVoice();try{this.player.stop()}catch{}}
  playVoice(id,preview=false,cv=null,onComplete=null){
   const bank=cv?this.getCVBank?.(cv)||this.voices:this.voices;
   // A delayed title decode must not cross the home-to-match boundary.
@@ -147,7 +147,7 @@ export class GameAudio {
   if(this.ready()){void run();return true}
   this.recover();
   if(this.ready()){void run();return true}
-  return this.enqueue(run);
+  const queued=this.enqueue(run,()=>finish(false));if(!queued)finish(false);return queued;
  }
  play(id,dealStep=null,preview=false,voice=null,cv=null){
   if(!this.allowed(preview)||!SE_ITEMS.some(x=>x[0]===id))return;
@@ -223,8 +223,56 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
  if(!hosted){
   document.addEventListener('visibilitychange',()=>{if(document.hidden)game.stop();else game.recover()});
   window.addEventListener('pagehide',()=>game.stop());
-  window.addEventListener('pageshow',()=>game.recover());window.addEventListener('focus',()=>game.recover())
+  window.addEventListener('pageshow',()=>game.recover());window.addEventListener('focus',()=>game.recover());window.addEventListener('online',()=>{game.recover();if(game.ready())game.warmReady()})
  }
+ // A restored online game may arrive before a tap in this document.
+ // Reuse an existing setting/ready button instead of overlaying the table.
+ // The ordinary button still performs its original action and its existing
+ // trusted tap unlocks both players; the short label and inset outline do
+ // not increase the allocated space or cover a tile/character.
+ let unavailableSince=0,retry=null;
+ function restoreRetry(){
+  if(!retry)return;const {button,label,title,aria,style}=retry;
+  if(label!==null)button.textContent=label;
+  if(title===null)button.removeAttribute('title');else button.setAttribute('title',title);
+  if(aria===null)button.removeAttribute('aria-label');else button.setAttribute('aria-label',aria);
+  button.style.boxShadow=style;button.removeAttribute('data-bodojan-audio-retry');retry=null;
+ }
+ function findRetry(playing){
+  const candidates=playing?document.querySelectorAll('#game > header button[onclick="openGameSettings()"]'):
+   document.querySelectorAll('#home-audio,button[onclick="openAudioSettings()"],#audio-settings,#ready');
+  return [...candidates].find(b=>!b.disabled&&b.getBoundingClientRect().width>0&&b.getBoundingClientRect().height>0)||null;
+ }
+ function showRetry(button){
+  if(retry?.button===button)return;restoreRetry();if(!button)return;
+  const lobby=button.id==='ready',label=lobby?null:button.textContent;
+  retry={button,label,title:button.getAttribute('title'),aria:button.getAttribute('aria-label'),style:button.style.boxShadow};
+  // Keep the existing Japanese character count. In the compact in-game
+  // header "設定" becomes "音声" (same two glyphs); title "音量設定"
+  // becomes "音声有効". The lobby Ready label must remain unchanged.
+  if(!lobby)button.textContent=label.trim().length>=4?'音声有効':'音声';
+  button.title=lobby?'準備完了・端末の音声も有効化':'端末の音声を有効化・設定を開く';
+  button.setAttribute('aria-label',button.title);button.setAttribute('data-bodojan-audio-retry','');
+  button.style.boxShadow='inset 0 0 0 2px #e9c867';
+ }
+ function refreshRetry(){
+  const state=window.bodojanBGMState?.(),prefs=window.bodojanAudioSettings?.()||{},music=window.BodojanBGM;
+  const child=document.querySelector('#plus-match-frame,#board-online-frame,#bodojan-series-frame');
+  const phase=state?.phase,playing=['turn','draw','resolve','ron','dealing','sorting','ready'].includes(phase);
+  const expectedSE=prefs.enabled!==false&&!!prefs.master&&[prefs.tiles,prefs.scene,prefs.voice,prefs.timer].some(v=>v!==0);
+  const expectedBGM=!!(music&&prefs.bgmEnabled!==false&&prefs.master&&prefs.bgm&&music.track);
+  const available=(!expectedSE||game.ready())&&(!expectedBGM||music.unlocked&&!music.blocked&&!music.retryBlocked&&(!music.context||music.context.state==='running'));
+  const needs=!!(!document.hidden&&!child&&!state?.entry&&!state?.preview&&state?.connected!==false&&!available&&(playing||game.activated||music?.unlocked));
+  if(!needs){unavailableSince=0;restoreRetry();return}
+  unavailableSince=unavailableSince||Date.now();
+  if(Date.now()-unavailableSince>=1200)showRetry(findRetry(playing));
+ }
+ // The ordinary click handler also continues to open settings or Ready.
+ // This explicit call covers the existing trusted-tap recovery route.
+ document.addEventListener('click',e=>{if(e.isTrusted&&e.target?.closest?.('[data-bodojan-audio-retry]')){
+  game.gesture();window.syncBodojanBGM?.();window.BodojanBGM?.gesture();
+ }},true);
+ setInterval(refreshRetry,500);refreshRetry();
  changed();window.syncBodojanTitleEntryReady?.();
 }
 

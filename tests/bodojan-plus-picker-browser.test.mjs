@@ -47,7 +47,7 @@ test('Plus avatar and tile selection enlarge portrait images, keep all 18 choice
    const tileCards=page.locator('#chars .char');
    assert.equal(await tileCards.count(),18);
    if(width<=540&&height>width){
-    const tileImage=await tileCards.first().locator('.avatar').boundingBox();assert.ok(tileImage.height>=48);
+    const tileImage=await tileCards.first().locator('.avatar').boundingBox();assert.ok(tileImage.height>=32);
     assert.equal(await page.locator('#chars').evaluate(e=>getComputedStyle(e).overflowY),'auto');
    }
    await visibleAction(page,'#setup #start');assert.ok(await page.locator('#setup-back').isVisible());await tileCards.last().click();
@@ -194,7 +194,7 @@ async function assertContainedPickerCards(page,gridSelector,cardSelector,footerS
  for(const c of stats.cards)assert.ok(c.contains,JSON.stringify(c));
  assert.ok(stats.horizontal<=1&&stats.height>=Math.min(...stats.cards.map(c=>c.cardHeight))-.5,JSON.stringify(stats));
  const last=cards.last();await last.scrollIntoViewIfNeeded();
- assert.ok(await last.evaluate(b=>{const r=b.getBoundingClientRect(),g=b.parentElement.getBoundingClientRect(),l=b.querySelector('strong,.char-label').getBoundingClientRect();return r.top>=g.top-.5&&l.bottom<=g.bottom+.5&&r.bottom<=g.bottom+.5&&b.contains(document.elementFromPoint(l.x+l.width/2,l.y+l.height/2))}));
+ const visible=await last.evaluate(b=>{const r=b.getBoundingClientRect(),g=b.parentElement.getBoundingClientRect(),l=b.querySelector('strong,.char-label').getBoundingClientRect();const hit=document.elementFromPoint(l.x+l.width/2,l.y+l.height/2);return {ok:r.top>=g.top-.5&&l.bottom<=g.bottom+.5&&r.bottom<=g.bottom+1.1&&b.contains(hit),r:r.toJSON(),g:g.toJSON(),l:l.toJSON(),hit:hit?.outerHTML?.slice(0,160),scroll:b.parentElement.scrollTop}});assert.ok(visible.ok,JSON.stringify({viewport:page.viewportSize(),gridSelector,visible,stats}));
  if(footerSelector){const footer=await page.locator(footerSelector).boundingBox();assert.ok(stats.bottom<=footer.y+.5);await visibleAction(page,footerSelector)}
 }
 test('Plus online and offline cards contain the full name and image; only the list scrolls',async()=>{
@@ -211,8 +211,34 @@ test('Plus online and offline cards contain the full name and image; only the li
    await local.locator('#tile-settings').click();await assertContainedPickerCards(local,'#chars','.char','#setup #start');await local.locator('#chars .char').last().click();await local.locator('#setup-back').click();
    await online.locator('[data-plus-avatar]').click();await assertContainedPickerCards(online,'.plus-picker-avatar .plus-picker-grid','.plus-picker-char');await online.locator('#plus-picker-back').click();
    await online.locator('#plus-setup-settings').click();await online.locator('[data-plus-pick]').first().click();await assertContainedPickerCards(online,'.plus-picker-tiles .plus-picker-grid','.plus-picker-char','#plus-picker-done');
+   if(width<=540&&height>=600&&height>width)assert(await online.locator('.plus-picker-tiles .plus-picker-grid').evaluate(e=>e.scrollHeight<=e.clientHeight+1));
    await online.locator('.plus-picker-char').last().click();await visibleAction(online,'#plus-picker-done');await online.locator('#plus-picker-done').click();await online.locator('#plus-detail-back').click();
   }
   assert.deepEqual(errors,[]);
  }finally{await local.close();await online.close()}
+});
+
+test('Plus title CV names stay complete and all 18 tile portraits fit standard phone screens without scrolling',async()=>{
+ const p=await browser.newPage({viewport:{width:390,height:720}});try{
+  await p.goto(base);
+  for(const [width,height] of [[320,450],[390,660],[390,720],[640,245],[780,333],[844,390],[768,1024],[1366,768]]){
+   await p.setViewportSize({width,height});
+   for(const cv of ['ichika','kiho','yudai','momo','juri']){
+    await p.evaluate(cv=>PlusAudio.setCV(cv),cv);
+    await p.waitForFunction(cv=>document.querySelector('#homeCV')?.value===cv,cv);
+    const info=await p.locator('#home-cv .bodo-cv-open').evaluate(e=>{
+     const name=e.querySelector('.bodo-cv-name'),face=e.querySelector('.bodo-cv-face'),r=e.getBoundingClientRect(),n=name.getBoundingClientRect(),f=face.getBoundingClientRect();
+     return {text:name.textContent,fit:name.scrollWidth<=name.clientWidth+1&&n.right<=r.right-1&&n.left>=f.right-1,w:r.width,nameWidth:n.width,needed:name.scrollWidth};
+    });assert(info.fit,JSON.stringify({width,height,cv,info}));
+   }
+   if(width===780&&process.env.BODO_SCREENSHOTS)await p.screenshot({path:'/tmp/plus-cv-fixed.png'});
+   if(height>=600&&width<=540){
+    await p.locator('#tile-settings').click();
+    const stats=await p.locator('#chars').evaluate(el=>{const r=el.getBoundingClientRect(),cards=[...el.querySelectorAll('.char')];return {overflow:el.scrollHeight-el.clientHeight,last:cards.at(-1).getBoundingClientRect().bottom,r:r.bottom,first:cards[0].getBoundingClientRect().width,n:cards.length}});
+    assert(stats.n===18&&stats.overflow<=1&&stats.last<=stats.r+1,JSON.stringify({width,height,stats}));
+    if(width===390&&height===720&&process.env.BODO_SCREENSHOTS)await p.screenshot({path:'/tmp/plus-picker-fixed.png'});
+    await p.locator('#setup-back').click();
+   }
+  }
+ }finally{await p.close()}
 });

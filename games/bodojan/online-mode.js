@@ -44,7 +44,7 @@ if(params.get('online')!=='1'){
 const STORE='houkago-online-session-v1',base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
 let session;try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
 const requested=params.get('room')||'';
-const lobbyURL=code=>'../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan&edition='+(classicEdition?'classic':'blacklist'))+'&v=166';
+const lobbyURL=code=>'../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan&edition='+(classicEdition?'classic':'blacklist'))+'&v=170';
 if(!session||!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||(requested&&session.code!==requested)||!/^https?:\/\/(?:[a-z0-9.-]+)(?::\d+)?$/i.test(base)){
  if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,true);else location.replace(lobbyURL(requested));return;
 }

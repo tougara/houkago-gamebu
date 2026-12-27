@@ -57,3 +57,14 @@
 }
 #game .seat.active .seattext>span:first-child {color:#fff2b0}
 #game #handrow.locked .handtile {opacity:1}
+
+/* Unoccupied portrait decision tracks may be used by the countdown. The
+   decision state retains its original right-hand cell and three-digit fit. */
+@media(orientation:portrait){
+ #game #table-hud:not(:has(#decision:not(.hide))) #boardclock {grid-column:2/4}
+}
+@media(orientation:landscape){
+ #game #table-hud:not(:has(#decision:not(.hide))) #boardclock>b {font-size:min(calc(var(--hud-h)*.95),24cqi)}
+ #game #table-hud:not(:has(#decision:not(.hide))) #boardclock>.reserve-time {font-size:min(calc(var(--hud-h)*.58),15cqi)}
+ #game #table-hud:not(:has(#decision:not(.hide))) #boardclock.reserve-urgent>.reserve-time {font-size:min(calc(var(--hud-h)*.68),18cqi)}
+}

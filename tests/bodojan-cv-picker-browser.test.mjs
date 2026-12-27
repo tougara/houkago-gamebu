@@ -127,3 +127,22 @@ test('Plus retries an offline lobby CV change once after reconnect and does not 
   assert.deepEqual(errors,[]);
  }finally{await page.close()}
 });
+
+test('Base and Blacklist CV trigger shows the complete name on home, audio settings and online lobby',async()=>{
+ for(const edition of ['classic','blacklist'])for(const online of [false,true]){
+  const page=await browser.newPage({viewport:{width:390,height:660}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',r=>r.request().resourceType()==='media'||/\/game-audio\.mjs|\/bgm\.mjs/.test(r.request().url())?r.abort():r.continue());
+  try{
+   if(online)await setup(page,edition,true);else{await page.goto(base+'?layoutTest=home&edition='+edition);await page.locator('.bodo-cv-open:visible').first().waitFor()}
+   for(const [width,height] of [[320,450],[390,660],[640,245],[780,330],[844,390],[1024,768],[1366,768]]){
+    await page.setViewportSize({width,height});
+    for(const context of online?['lobby']:['home','audio']){
+     if(context==='audio')await page.getByRole('button',{name:'音量設定'}).first().click();
+     const names=await page.evaluate(()=>{const b=[...document.querySelectorAll('.bodo-cv-open')].find(e=>e.getBoundingClientRect().width>0),s=b.parentElement.querySelector('select'),original=s.value,a=[];for(const opt of s.options){s.value=opt.value;window.BodojanCVPicker.refresh();const r=b.getBoundingClientRect(),i=b.querySelector('img').getBoundingClientRect(),n=b.querySelector('.bodo-cv-name'),nr=n.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(n);const tr=range.getBoundingClientRect();a.push({name:n.textContent,clip:tr.width>nr.width+.5||tr.left<r.left-.5||tr.right>r.right+.5,overlap:Math.min(i.right,tr.right)-Math.max(i.left,tr.left)>.5&&Math.min(i.bottom,tr.bottom)-Math.max(i.top,tr.top)>.5})}s.value=original;window.BodojanCVPicker.refresh();return a});
+     assert.equal(names.length,5);assert.ok(names.every(x=>!x.clip&&!x.overlap),JSON.stringify({edition,context,width,height,names}));
+     if(context==='audio')await page.getByRole('button',{name:'戻る'}).first().click();
+    }
+   }
+   assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+ }
+});

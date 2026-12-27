@@ -156,7 +156,7 @@ function rules(picks,tab='play',settings={dealerBonus:true,honbaBonus:true},scor
 }
 function inventory(picks,mode='types',scoreRules=13){
  mode=mode==='all'?'all':'types';const types=picks.length+18,total=types*4;
- const count=t=>'<div class="inventory-type-card">'+tile(t,picks)+'<b class="inventory-count">'+(t>=21?(window.MahjongDisplay?.labels(NAMES[picks[t-18]],window.MahjongDisplay.label(t-18,0,true,false))||NAMES[picks[t-18]])+'　':'')+(scoreRules>=13&&t<21&&t%7===4?'<span>通常3</span><span class="inventory-red-count">赤1</span>':'4枚')+'</b></div>';
+ const count=t=>'<div class="inventory-type-card">'+tile(t,picks)+'<b class="inventory-count"'+(scoreRules>=13&&t<21&&t%7===4?' aria-label="通常3・赤1"':'')+'>'+(t>=21?(window.MahjongDisplay?.labels(NAMES[picks[t-18]],window.MahjongDisplay.label(t-18,0,true,false))||NAMES[picks[t-18]])+'　':'')+(scoreRules>=13&&t<21&&t%7===4?'<span>通常3</span><span class="inventory-red-count">赤1</span>':'4枚')+'</b></div>';
  const family=(title,qty,body)=>'<section class="inventory-family"><h3 class="inventory-family-title"><span>'+title+'</span><small>'+qty+'枚</small></h3>'+body+'</section>';
  const controls='<div class="inventory-mode-controls" aria-label="表示方法">'+[['types','種類別'],['all','全'+total+'枚']].map(([id,label])=>'<button type="button" aria-pressed="'+(mode===id)+'" data-inventory-mode="'+id+'" onclick="openPlusReference(\'inventory\',\''+id+'\')">'+label+'</button>').join('')+'</div>';
  const numbersGrid=Array.from({length:3},(_,i)=>{

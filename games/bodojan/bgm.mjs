@@ -69,9 +69,15 @@ export class Music{
   if(!this.priming)return;
   this.priming=false;this.primeToken++;this.media.pause();this.media.removeAttribute('src')
  }
- recover(){
+ recover(retryNetwork=false){
   if(!this.visible()){this.sync();return}
-  if(!this.unlocked)return;this.resumeContext();this.sync()
+  if(!this.unlocked)return;
+  // Background/online recovery can restore a previously exhausted network
+  // request. Policy denial remains blocked until a real tap.
+  if(retryNetwork&&this.retryBlocked){this.retries=0;this.retryBlocked=false;
+   if(this.ready&&this.media.error)try{this.media.load?.()}catch{}
+  }
+  this.resumeContext();this.sync()
  }
  retryLoad(reload=false){
   if(this.retryTimer||!this.wanted)return;
@@ -148,8 +154,8 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
  window.syncBodojanBGM=sync;
  music.setSettings(window.bodojanAudioSettings?.());sync();
  for(const event of ['pointerup','touchend','click','keydown'])document.addEventListener(event,e=>{if(e.isTrusted&&!window.bodojanBGMState?.()?.entry){sync();music.gesture()}},true);
- if(!hosted){document.addEventListener('visibilitychange',()=>{sync();music.recover()});
+ if(!hosted){document.addEventListener('visibilitychange',()=>{sync();music.recover(true)});
  window.addEventListener('pagehide',()=>{music.clearPrime();music.media.pause()});
- window.addEventListener('pageshow',()=>{sync();music.recover()});window.addEventListener('focus',()=>{sync();music.recover()})}
+ window.addEventListener('pageshow',()=>{sync();music.recover(true)});window.addEventListener('focus',()=>{sync();music.recover(true)});window.addEventListener('online',()=>{sync();music.recover(true)})}
  window.syncBodojanTitleEntryReady?.();
 }

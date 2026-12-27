@@ -128,7 +128,7 @@ test('Plus starts a hosted match from the original trusted CPU button and shares
  const adapter=readFileSync(new URL('../games/bodojan/game-audio.mjs',import.meta.url),'utf8');
  const music=readFileSync(new URL('../games/bodojan/bgm.mjs',import.meta.url),'utf8');
  assert.match(home,/PlusAudio\.gesture\(\);window\.BodojanSE\?\.prepareStart/);
- assert.match(home,/frame\.src='play\.html\?v=\d+&hosted=1'/);
+ assert.match(home,/frame\.src='play\.html\?v=\d+&cpu=1&hosted=1'/);
  assert.match(play,/window\.BodojanSE=host\.BodojanSE;window\.BodojanBGM=host\.BodojanBGM/);
  assert.match(adapter,/const game=hosted\|\|new GameAudio/);
  assert.match(music,/const music=hosted\|\|new Music/);
@@ -174,7 +174,7 @@ test('Plus raises the actor-specific Pon voice and preserves the same online pre
  assert.match(play,/function presentPon\(i\).*?plusFlash\('ポン！',i\)/);
  assert.match(online,/plusFlash\('ポン！',S.turn,!wasResync\)/);
  assert.match(adapter,/window\.plusOnlineVoices\?\.\[i\]/);
- assert.match(home,/window\.plusTitlePlayed=PlusAudio\.titleVoice\(\)/);
+ assert.match(home,/PlusAudio\.titleVoice\(complete\)/);
 
 });
 
@@ -233,7 +233,7 @@ test('Plus 勝負 plays only its introduction SE; title is limited to the home s
  assert.match(intro,/audio\.play\('start'\)/);
  assert.doesNotMatch(intro,/title-plus|plusTitlePlayed/);
  assert.match(home,/stopVoice\(\);\s*PlusAudio\.gesture\(\);window\.BodojanSE\?\.prepareStart/);
- assert.match(home,/window\.plusTitlePlayed=PlusAudio\.titleVoice\(\)/);
+ assert.match(home,/PlusAudio\.titleVoice\(complete\)/);
  assert.match(play,/S\.phase='ready';render\(\);plusFlash\('対局開始'\)/);
 });
 
@@ -275,7 +275,7 @@ test('Momo extra recordings are shared across editions, and the two Kan takes ar
  const plus=readFileSync(new URL('../games/bodojan/plus/audio.js',import.meta.url),'utf8');
  assert.match(base,/function cvPreviewLines\(\)\{const bank=window\.BodojanSE/);
  assert.match(plus,/\['ichika','yudai','kiho','momo','juri'\]\.includes\(prefs.cv\)/);
- assert.match(plus,/function titleVoice\(\).*\['ichika','yudai','kiho','momo'\]/);
+ assert.match(plus,/function titleVoice\(onComplete=null\).*\['ichika','yudai','kiho','momo'\]/);
 });
 
 test('a temporary voice network failure retries on the next eligible playback without flooding or repeating fetch/decode',async()=>{
@@ -317,7 +317,7 @@ test('dora discard voice is optional, actual dora only, own actor CV, riichi tak
  const plus=readFileSync(new URL('../games/bodojan/plus/play.html',import.meta.url),'utf8');
  for(const [source,name,cutEnd,dora] of [[base,'playDiscardCue','\nfunction discard(',9],[plus,'playPlusDiscardCue','\nfunction applyDiscard(',0]]){
   const chunk=source.slice(source.indexOf('function '+name+'('),source.indexOf(cutEnd,source.indexOf('function '+name+'(')));
-  let available=true;const calls=[],c={S:{dora},DORA_TILES:[9],validTile:t=>Number.isInteger(t)&&t>=0&&t<25,eventPlayerCV:i=>'cv'+i,playSE:(...x)=>calls.push(x),audio:{playerCV:i=>'cv'+i,play:(...x)=>calls.push(x)},window:{BodojanSE:{getCVBank:cv=>({urls:new Set(available&&cv==='cv2'?['dora-discard']:[])})}}};
+  let available=true;const calls=[],c={S:{dora},DORA_TILES:[9],validTile:t=>Number.isInteger(t)&&t>=0&&t<28,sameTile:(a,b)=>(a>=25?4+(a-25)*7:a)===(b>=25?4+(b-25)*7:b),isRed:t=>t>=25&&t<28,eventPlayerCV:i=>'cv'+i,playSE:(...x)=>calls.push(x),audio:{playerCV:i=>'cv'+i,play:(...x)=>calls.push(x)},window:{BodojanSE:{getCVBank:cv=>({urls:new Set(available&&cv==='cv2'?['dora-discard']:[])})}}};
   // Evaluate the actual UI helper, independently from the game state machine.
   const invoke=new Function(...Object.keys(c),chunk+';return '+name)(...Object.values(c));
   invoke(dora,2);invoke(dora,1);invoke(dora+1,2);invoke(dora,2,true);available=false;invoke(dora,2);

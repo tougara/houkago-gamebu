@@ -350,3 +350,29 @@
 @media(orientation:portrait) {
  #panel[data-view="plus-online-picker"]:has(.plus-picker-tiles) {height:calc(100dvh - 16px)}
 }
+
+/* Show the full cast without scrolling on ordinary phone portrait.
+   Tile selection has seven reserved family slots, unlike the simpler avatar
+   picker; six across means three rows, leaving the selection controls intact. */
+@media(orientation:portrait) and (max-width:540px){
+ #setup .char-grid,#panel .plus-picker-tiles .plus-picker-grid{
+  grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;
+  container-type:size;align-content:start
+ }
+ #setup .char-grid .char,#panel .plus-picker-tiles .plus-picker-grid .plus-picker-char{padding:3px 1px;gap:2px}
+ #setup .char-grid .char .avatar,#panel .plus-picker-tiles .plus-picker-grid .plus-picker-char .avatar{
+  height:clamp(32px,calc((100cqh - 6px)/3 - 32px),68px);width:100%;max-width:100%
+ }
+ #setup .char-grid .char-label,#panel .plus-picker-tiles .plus-picker-char strong{
+  font-size:clamp(9px,2.65vw,12px);line-height:1.1;min-height:2.2em;display:grid;place-items:center
+ }
+ #setup .slot,#setup .slot:nth-child(-n+3),#panel .plus-picker-tiles .plus-picker-slot{min-height:44px;padding:2px}
+ #setup .slot .avatar,#panel .plus-picker-tiles .plus-picker-slot .avatar{width:clamp(20px,7vw,30px);height:clamp(25px,8vw,35px)}
+}
+
+@media(orientation:portrait) and (max-width:540px) and (min-height:600px){
+ #setup .char-grid,#panel .plus-picker-tiles .plus-picker-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #setup .char-grid .char .avatar,#panel .plus-picker-tiles .plus-picker-grid .plus-picker-char .avatar{
+  height:clamp(32px,calc((100cqh - 9px)/4 - 33px),76px)
+ }
+}

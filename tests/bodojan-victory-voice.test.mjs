@@ -16,7 +16,8 @@ test('delayed final recorded victory is audible when ordinary action voice would
 test('selecting a CV and unlocking the browser explicitly prime its supplied victory lines in all modes',()=>{
  const src=readFileSync(new URL('../games/bodojan/game-audio.mjs',import.meta.url),'utf8');
  assert.match(src,/game\.voices\.prefetch\('start'\);game\.prepareVictory\?\.\(cv\)/);
- assert.equal(src.match(/this\.prepareVictory\?\.\(\)/g)?.length,2);
+ assert.match(src,/warmReady\(\)\{\s*this\.prepareStart\?\.\(\);this\.prepareVictory\?\.\(\)/);
+ assert((src.match(/this\.warmReady\(\)/g)||[]).length>=2);
  assert.match(src,/VICTORY_VOICE_IDS\.filter\(id=>bank\.urls\.has\(id\)\)/);
  assert.equal(victoryVoiceAge('first-place'),5000);assert.equal(victoryVoiceAge('first-place-high'),5000);assert.equal(victoryVoiceAge('ron'),500);
  for(const cv of ['ichika','kiho','yudai','momo','juri']){
@@ -24,13 +25,13 @@ test('selecting a CV and unlocking the browser explicitly prime its supplied vic
   assert.equal(bank.urls.has('first-place'),cv!=='juri');
   assert.equal(bank.urls.has('first-place-high'),cv==='momo');
  }
- for(const file of ['../games/bodojan/index.html','../games/bodojan/plus/index.html','../games/bodojan/plus/play.html','../online/lobby.js'])assert.match(readFileSync(new URL(file,import.meta.url),'utf8'),/game-audio\.mjs\?v=110/);
+ for(const file of ['../games/bodojan/index.html','../games/bodojan/plus/index.html','../games/bodojan/plus/play.html','../online/lobby.js'])assert.match(readFileSync(new URL(file,import.meta.url),'utf8'),/game-audio\.mjs\?v=\d+/);
 });
 test('Plus final leaderboard calls victory exactly once across a reconnect for the same match and never gives a losing local player the winner voice',()=>{
  const src=readFileSync(new URL('../games/bodojan/plus/play.html',import.meta.url),'utf8');
- const fn=src.slice(src.indexOf('function showPlusFinalResult(){'),src.indexOf("document.addEventListener('keydown'",src.indexOf('function showPlusFinalResult(){')));
+ const fn=src.slice(src.indexOf('function showPlusFinalResult(actions={}){'),src.indexOf("document.addEventListener('keydown'",src.indexOf('function showPlusFinalResult(actions={}){')));
  const simulate=new Function('args',`
-  let S,serial=0,plusFinalCueRef=null,plusFinalCuePlayedKey=null;
+  let S,serial=0,plusFinalCueRef=null,plusFinalCuePlayedKey=null;\n  const plusCpuMatchAllowed=true,plusOnlinePage=false;
   const callbacks=[],heard=[],el={dataset:{view:'end'},classList:{contains:()=>false}};
   const $=()=>el,openDialog=()=>{},avatarIds=[],avatar=()=>'',formatPoints=String,escapePlusName=String,plusFinishText=String,resultLater=()=>{},startRound=()=>{},goHome=()=>{};
   const BodojanResults={finalMarkup:()=>'',finalAudio:opts=>callbacks.push(opts)};
