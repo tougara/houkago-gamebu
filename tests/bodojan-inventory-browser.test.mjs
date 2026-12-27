@@ -43,7 +43,7 @@ async function catalog(p,plus,mode='types',{tileTypes=25,aka=plus}={}){
   if(mode==='types'){
    for(const t of [4,11,18]){
     const label=await p.locator(catalogTile+'[data-tile="'+t+'"] + .inventory-count').textContent();
-    assert.equal(label,aka?'通常3・赤1':'4枚');
+    assert.equal(label,aka?'通常3赤1':'4枚');
    }
   }
  }

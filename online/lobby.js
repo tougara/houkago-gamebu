@@ -72,7 +72,7 @@ function setBoardEdition(value){
  try{if(value==='classic')sessionStorage.setItem(boardEditionKey,'classic');else sessionStorage.removeItem(boardEditionKey)}catch{}
 }
 function enterBoardGame(){
- const url='../games/bodojan/'+(room.gameId==='bodojan-plus'?'plus/play.html?online=1&v=125&room=':'?online=1&v=149&edition='+boardEdition()+'&room=')+encodeURIComponent(session.code);
+ const url='../games/bodojan/'+(room.gameId==='bodojan-plus'?'plus/play.html?online=1&v=126&room=':'?online=1&v=149&edition='+boardEdition()+'&room=')+encodeURIComponent(session.code);
  if(!audioReady()){location.replace(url);return}
  if(boardFrame)return;
  const frame=document.createElement('iframe');frame.title=names[room.gameId]+' 対局';frame.id='board-online-frame';frame.allow='autoplay';frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#102834;z-index:1000';

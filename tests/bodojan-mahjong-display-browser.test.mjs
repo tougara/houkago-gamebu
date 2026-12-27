@@ -29,7 +29,7 @@ test('all 100 catalog tiles map to 25 normal faces plus red fives; title prefere
  try{
   await page.goto(base);await page.locator('#themes').click();await page.locator('.mj-mode-setting button').click();assert.equal(await page.locator('html').getAttribute('data-mahjong-display'),'traditional');
   await page.locator('.pr-head button:not([data-mahjong-toggle])').click();await page.locator('#home-inventory').click();await page.locator('[data-inventory-mode="all"]').click();
-  const tokens=await page.locator('.pr-face').evaluateAll(els=>els.map(e=>e.dataset.mahjongFace));assert.equal(tokens.length,100);assert.equal(new Set(tokens).size,28);
+  const tokens=await page.locator('.inventory-plus .pr-face').evaluateAll(els=>els.map(e=>e.dataset.mahjongFace));assert.equal(tokens.length,100);assert.equal(new Set(tokens).size,28);
   for(const kind of ['m5r','p5r','s5r'])assert.equal(tokens.filter(x=>x===kind).length,1);
   for(const kind of ['east','south','west','north'])assert.equal(tokens.filter(x=>x===kind).length,4);
   await checkFace(page);
@@ -134,5 +134,50 @@ test('title and match reference pages switch together, keep tabs and scroll, and
   await child.locator('#panel .settings-reference button').filter({hasText:'ルール'}).click();await assertReferenceToggle(child,'#panel');
   await child.locator('#panel button').filter({hasText:'対局に戻る'}).click();
   assert.deepEqual(errors,[]);
+ }finally{await ctx.close()}
+});
+
+test('direct title control, correct digit family, wide landscape inventory and unobscured opening ribbon',async()=>{
+ const ctx=await browser.newContext({viewport:{width:780,height:333},reducedMotion:'reduce'});await routeAudio(ctx);
+ const page=await ctx.newPage();try{
+  await page.goto(base);
+  const titleButton=page.locator('#home [data-mahjong-toggle]');
+  await titleButton.click();
+  assert.equal(await titleButton.getAttribute('aria-pressed'),'true');
+  const titleFaces=await page.locator('#tile-summary [data-mahjong-face]').evaluateAll(els=>els.map(e=>e.dataset.mahjongFace));
+  assert.deepEqual(titleFaces,['s1','m1','p1','east','south','west','north']);
+  for(const [width,height] of [[640,245],[780,333],[844,390],[1024,768],[390,720]]){
+   await page.setViewportSize({width,height});await page.evaluate(frames);
+   await page.locator('#home-inventory').click();
+   const geo=await page.locator('.inventory-scroll').evaluate(el=>{
+    const tile=el.querySelector('.pr-tile'),family=el.querySelector('.inventory-families'),r=el.getBoundingClientRect();
+    return {w:tile.getBoundingClientRect().width,wrap:family.getBoundingClientRect().width/r.width,clipped:[...el.querySelectorAll('.inventory-number-types .inventory-count')].some(x=>x.scrollWidth>x.clientWidth+1),overflow:el.scrollWidth-el.clientWidth};
+   });
+   assert(geo.wrap>.94&&geo.overflow<=1,JSON.stringify({width,height,geo}));assert(!geo.clipped,JSON.stringify({width,height,geo}));
+   if(width===780){assert(geo.w>=60,JSON.stringify(geo));if(process.env.BODO_SCREENSHOTS)await page.screenshot({path:'/tmp/plus-landscape-inventory.png'})}
+   for(const [id,face] of [[0,'s1'],[7,'m1'],[14,'p1']])assert.equal(await page.locator('.inventory-scroll [data-tile="'+id+'"] .pr-face').getAttribute('data-mahjong-face'),face);
+   await page.locator('.pr-head button:not([data-mahjong-toggle])').click();
+  }
+  await page.setViewportSize({width:780,height:333});await page.locator('#home-start').click();
+  const child=page.frames().find(f=>f.url().includes('/plus/play.html'))||await (async()=>{await page.frameLocator('#plus-match-frame').locator('#game').waitFor();return page.frames().find(f=>f.url().includes('/plus/play.html'))})();
+  await child.waitForFunction(()=>!!S);
+  await child.evaluate(()=>{serial++;clearTimeout(restartTimer);S.phase='intro';showPlusIntro();clearTimeout(restartTimer)});
+  for(const [width,height] of [[640,245],[780,333],[844,390],[1024,768]]){
+   await page.setViewportSize({width,height});await child.evaluate(frames);
+   const result=await child.locator('.introgrid').evaluate(el=>{
+    const b=el.querySelector('.introtitle').getBoundingClientRect(),cards=[...el.querySelectorAll('.introcard')].map(x=>x.getBoundingClientRect());
+    return {overlap:cards.some(r=>b.left<r.right&&b.right>r.left&&b.top<r.bottom&&b.bottom>r.top),bottom:Math.max(b.bottom,...cards.map(r=>r.bottom)),top:Math.min(b.top,...cards.map(r=>r.top)),height:innerHeight};
+   });
+   assert(!result.overlap&&result.bottom<=height&&result.top>=0,JSON.stringify({width,height,result}));
+   if(width===780&&process.env.BODO_SCREENSHOTS)await page.screenshot({path:'/tmp/plus-landscape-intro.png'});
+  }
+  await child.evaluate(()=>{closeDialog();S.phase='turn';S.turn=0;S.limit=300;S.players[0].hand=[0,4,7,11,14,18,21,22];S.players[0].drawn=22;render()});
+  for(const [width,height] of [[780,333],[844,390],[1024,768],[1920,940]]){
+   await page.setViewportSize({width,height});await child.evaluate(frames);
+   const result=await child.evaluate(()=>{const r=q=>document.querySelector(q).getBoundingClientRect(),wait=r('#wait-button'),auto=r('#auto-win'),seat=r('#self-seat'),hand=r('#handrow .handtile'),actions=r('#actions');return {wait:wait.bottom,auto: auto.top,autoEnd:auto.bottom,seat:seat.top,seatEnd:seat.right,handStart:hand.left,tile:hand.width,buttonsVisible:wait.top>=actions.top&&auto.bottom<=actions.bottom+1}});
+   assert(result.wait<=result.auto+.5&&result.autoEnd<=result.seat+.5&&result.seatEnd<=result.handStart+.5&&result.buttonsVisible,JSON.stringify({width,height,result}));
+   console.log('landscape controls',width,height,result.tile);
+   if(width===780&&process.env.BODO_SCREENSHOTS)await page.screenshot({path:'/tmp/plus-landscape-match.png'});
+  }
  }finally{await ctx.close()}
 });

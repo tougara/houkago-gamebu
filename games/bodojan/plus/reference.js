@@ -98,9 +98,11 @@ const themeLabels={tileColor:'牌の裏面色',tilePattern:'牌の裏面柄',boa
 const tileColors={ivory:'#e4d7b6',silver:'#b9c7d0',gold:'#d6ae61',dark:'#46565e'},boardColors={green:'#397264',blue:'#416f96',red:'#925759',black:'#505961'};
 const fmt=n=>Number(n).toLocaleString('ja-JP');
 const refBaseTile=t=>Number.isInteger(t)&&t>=25&&t<=27?4+(t-25)*7:t;
+// Character digit styles retain original engine IDs: 1=索, 一=萬, ①=筒.
+const traditionalSuit=s=>s<3?[2,0,1][s]:s;
 function tile(t,picks,highlight=false){
  const red=t>=25&&t<=27,base=refBaseTile(t),honor=base>=21,s=honor?base-18:Math.floor(base/7),n=picks[s],number=honor?'':numbers[s][base%7],name=NAMES[n]+(honor?'（字牌）':' '+number)+(red?'（赤ドラ）':'');
- return '<span class="pr-tile'+(honor?' pr-honor':'')+(isPlusHead(n)?' pr-head-art':'')+(highlight||red?' pr-dora':'')+'" data-tile="'+t+'" data-suit="'+s+'" aria-label="'+name+'" title="'+name+'" style="--pr-color:'+COLORS[C[n]]+';--pr-art:url(&quot;'+ART[n]+'&quot;)"><span class="pr-face" data-mahjong-face="'+(window.MahjongDisplay?.face(s,base%7+1,honor,red)||"")+'"><i class="pr-art"></i>'+(honor?'':'<b class="pr-number'+(red?' pr-aka':'')+'">'+number+'</b>')+'</span></span>'
+ return '<span class="pr-tile'+(honor?' pr-honor':'')+(isPlusHead(n)?' pr-head-art':'')+(highlight||red?' pr-dora':'')+'" data-tile="'+t+'" data-suit="'+s+'" aria-label="'+name+'" title="'+name+'" style="--pr-color:'+COLORS[C[n]]+';--pr-art:url(&quot;'+ART[n]+'&quot;)"><span class="pr-face" data-mahjong-face="'+(window.MahjongDisplay?.face(traditionalSuit(s),base%7+1,honor,red)||"")+'"><i class="pr-art"></i>'+(honor?'':'<b class="pr-number'+(red?' pr-aka':'')+'">'+number+'</b>')+'</span></span>'
 }
 function flat(ts,picks,dora=-1){return '<div class="pr-tiles" style="--pr-count:'+ts.length+'">'+ts.map(t=>tile(t,picks,refBaseTile(t)===refBaseTile(dora))).join('')+'</div>'}
 function grouped(gs,picks,dora=-1,labels=false){return '<div class="pr-groups" style="--pr-total:'+gs.flat().length+'">'+gs.map((g,i)=>'<div class="pr-group" style="--pr-length:'+g.length+'">'+flat(g,picks,dora)+(labels?'<small>'+(g.length===2?(gs.length===4?'対子':'雀頭'):refBaseTile(g[0])===refBaseTile(g[1])?'刻子':'順子')+'</small>':'')+'</div>').join('')+'</div>'}
@@ -131,7 +133,7 @@ function rules(picks,tab='play',settings={dealerBonus:true,honbaBonus:true},scor
  card('4　和了する','<div class="pr-pair"><div><b>ツモ</b><p>自分で引いて完成</p></div><div><b>ロン</b><p>他の人が捨てた牌で完成</p></div></div><p>通常はポンしていても形がそろえば和了できます。対局設定の「ポン後の役」を必須にすると、ポン後はトイトイ・ホンイツ・タンヤオ(中の数字)・キャラコーツなどの加点役が1つ以上必要です。最後の牌のハイテイ・ホウテイも役になります。ドラ・裏ドラ'+(scoreRules>=13?'・赤ドラ':'')+'は役ではありません。ポンしていない手は、リーチや別の役がなくても形がそろえば和了できます。対局終了時に点数が最も高い人の勝ちです。</p>')
  ].join('');
  if(tab==='roles')content=[
- card('牌の種類','<p>数字牌は3色・各1〜7、字牌は'+(picks.length-3)+'種類。'+(picks.length+18)+'種類が各4枚、合計'+((picks.length+18)*4)+'枚です。同じ数字でも種類（萬子・筒子・索子、またはキャラの色）が違えば別の牌です。字牌は順子にできません。麻雀牌表示では数字3色を萬子・筒子・索子、字牌4種類を東・南・西・北に対応させます。表示を切り替えても8枚和了のルール・牌の種類・得点は同じです。</p>'+flat([0,7,14,...Array.from({length:picks.length-3},(_,i)=>21+i)],picks)+action('inventory','牌一覧・枚数を確認')),
+ card('牌の種類','<p>数字牌は3色・各1〜7、字牌は'+(picks.length-3)+'種類。'+(picks.length+18)+'種類が各4枚、合計'+((picks.length+18)*4)+'枚です。同じ数字でも種類（萬子・筒子・索子、またはキャラの色）が違えば別の牌です。字牌は順子にできません。麻雀牌表示では漢数字を萬子、丸数字を筒子、数字（1〜7）を索子、字牌4種類を東・南・西・北に対応させます。表示を切り替えても8枚和了のルール・牌の種類・得点は同じです。</p>'+flat([0,7,14,...Array.from({length:picks.length-3},(_,i)=>21+i)],picks)+action('inventory','牌一覧・枚数を確認')),
  card('役を組み合わせる','<p>和了の基本点は1,000点。ポン後の役必須設定では、この基本点とドラだけでは和了できません。トイトイ、ホンイツ、イーペーコーなど、成立した役の点数を加算します。ハイテイ・ホウテイはポンしていても有効な役です。複数役が重なることもあります。'+(scoreRules>=7?'面子2組＋雀頭とスートイツの両方で解釈できる手は、高い方の点数を採用し、両方の形を一度には加算しません。':'')+(scoreRules>=11?'チャンタとジュンチャン、ホンロウトウとチンロウトウ・ショウサンゲンは重複加点しません。ピンフは両面待ち、リャンアンコーは刻子2組をポンせずに完成させることが条件です。':'')+'</p>'+grouped([[1,2,3],[8,9,10],[15,15]],picks)+'<p>役候補をタップすると、狙っている完成例を確認できます。待ち方や和了時の状況が条件の役は、形だけでは確定しません。</p>'+action('roles','役一覧を見る','all')),
  card('ドラ・裏ドラ','<p>毎局、ドラ牌と裏ドラ牌を山から1枚ずつ取り分けます。表示されたドラ牌と同じ牌1枚につき＋'+fmt(scoreRules>=12?500:300)+'点（ポンした牌も含む）。裏ドラはリーチして和了した人だけが対象で、同じ牌1枚につき別に＋'+fmt(scoreRules>=12?500:300)+'点。ドラと裏ドラが同じ牌なら両方加点されます。ドラ・裏ドラは役ではありません。</p>'+flat([21],picks,21)),
  ...(scoreRules>=13?[card('赤ドラ','<p>3種類の数字牌それぞれの5は4枚中1枚が赤色（計3枚）。牌の種類や合計枚数は変わりません。通常の5と同じ牌として順子・刻子・対子、待ち牌、フリテンを判定します。和了した8枚（ポンも含む）にある赤ドラ1枚につき＋500点。通常のドラや裏ドラと重なる場合もそれぞれ加点されます。赤ドラだけでは役必須条件を満たしません。</p>'+flat([25,26,27],picks))]:[]),
@@ -154,12 +156,12 @@ function rules(picks,tab='play',settings={dealerBonus:true,honbaBonus:true},scor
 }
 function inventory(picks,mode='types',scoreRules=13){
  mode=mode==='all'?'all':'types';const types=picks.length+18,total=types*4;
- const count=t=>'<div class="inventory-type-card">'+tile(t,picks)+'<b class="inventory-count">'+(t>=21?(window.MahjongDisplay?.labels(NAMES[picks[t-18]],window.MahjongDisplay.label(t-18,0,true,false))||NAMES[picks[t-18]])+'　':'')+(scoreRules>=13&&t<21&&t%7===4?'通常3・赤1':'4枚')+'</b></div>';
+ const count=t=>'<div class="inventory-type-card">'+tile(t,picks)+'<b class="inventory-count">'+(t>=21?(window.MahjongDisplay?.labels(NAMES[picks[t-18]],window.MahjongDisplay.label(t-18,0,true,false))||NAMES[picks[t-18]])+'　':'')+(scoreRules>=13&&t<21&&t%7===4?'<span>通常3</span><span class="inventory-red-count">赤1</span>':'4枚')+'</b></div>';
  const family=(title,qty,body)=>'<section class="inventory-family"><h3 class="inventory-family-title"><span>'+title+'</span><small>'+qty+'枚</small></h3>'+body+'</section>';
  const controls='<div class="inventory-mode-controls" aria-label="表示方法">'+[['types','種類別'],['all','全'+total+'枚']].map(([id,label])=>'<button type="button" aria-pressed="'+(mode===id)+'" data-inventory-mode="'+id+'" onclick="openPlusReference(\'inventory\',\''+id+'\')">'+label+'</button>').join('')+'</div>';
  const numbersGrid=Array.from({length:3},(_,i)=>{
   const ts=Array.from({length:7},(_,j)=>i*7+j);
-  return family(NAMES[picks[i]]+'・'+(window.MahjongDisplay?.labels(['数字','漢数字','丸数字'][i],['萬子','筒子','索子'][i])||['数字','漢数字','丸数字'][i]),28,mode==='types'?'<div class="inventory-type-grid inventory-number-types">'+ts.map(count).join('')+'</div>':'<div class="inventory-physical-grid inventory-physical-numbers">'+Array.from({length:4},(_,j)=>ts.map(t=>scoreRules>=13&&j===0&&t%7===4?25+i:t)).flat().map(t=>tile(t,picks)).join('')+'</div>');
+  return family(NAMES[picks[i]]+'・'+(window.MahjongDisplay?.labels(['数字','漢数字','丸数字'][i],['索子','萬子','筒子'][i])||['数字','漢数字','丸数字'][i]),28,mode==='types'?'<div class="inventory-type-grid inventory-number-types">'+ts.map(count).join('')+'</div>':'<div class="inventory-physical-grid inventory-physical-numbers">'+Array.from({length:4},(_,j)=>ts.map(t=>scoreRules>=13&&j===0&&t%7===4?25+i:t)).flat().map(t=>tile(t,picks)).join('')+'</div>');
  }).join('');
  const honors=Array.from({length:picks.length-3},(_,i)=>21+i);
  const honorGrid=family('キャラ牌（字牌）',honors.length*4,mode==='types'?'<div class="inventory-type-grid inventory-honor-types">'+honors.map(count).join('')+'</div>':'<div class="inventory-honor-physical">'+honors.map(t=>'<div class="inventory-honor-row"><strong>'+(window.MahjongDisplay?.labels(NAMES[picks[t-18]],window.MahjongDisplay.label(t-18,0,true,false))||NAMES[picks[t-18]])+'</strong><div class="inventory-physical-grid inventory-physical-honors">'+Array.from({length:4},()=>tile(t,picks)).join('')+'</div></div>').join('')+'</div>');
@@ -179,5 +181,5 @@ function updateTab(root,page,html){
  current.querySelectorAll('[data-pr-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.prTab===active.dataset.prTab)));
  scroll.innerHTML=next.innerHTML;scroll.scrollTop=0;return true;
 }
-window.PlusReference={roles,examples,roleReading,roleKey,roleLabel,resultRoles,roleResultReading,roleNameMarkup,themeOptions,tile,grouped,roleList,rules,inventory,themes,updateTab};
+window.PlusReference={traditionalSuit,roles,examples,roleReading,roleKey,roleLabel,resultRoles,roleResultReading,roleNameMarkup,themeOptions,tile,grouped,roleList,rules,inventory,themes,updateTab};
 })();

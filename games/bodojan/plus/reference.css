@@ -113,3 +113,20 @@
 @media(orientation:landscape) and (max-height:460px){
  .pr-screen .pr-head .pr-head-actions>button{min-height:30px}
 }
+
+/* The inventory scroll has one wrapper; avoid the empty right half. */
+.pr-screen.inventory-plus .inventory-scroll{grid-template-columns:minmax(0,1fr)}
+.pr-screen.inventory-plus .inventory-count{white-space:nowrap;overflow-wrap:normal;font-size:clamp(9px,2.6vmin,13px)}
+.pr-screen.inventory-plus .inventory-count>span:not(.mj-character-label):not(.mj-traditional-label){display:block}
+.pr-screen.inventory-plus .inventory-red-count{color:#c32d3c}
+#panel[data-view="plus-reference"] .inventory-red-count{color:#ffb1a6}
+@media(orientation:landscape){
+ #dialog.plus-ref-dialog:has(.inventory-plus),#panel[data-view="plus-reference"]:has(.inventory-plus){width:min(96vw,1180px)}
+ .pr-screen.inventory-plus .inventory-families{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pr-screen.inventory-plus :is(.inventory-type-card .pr-tile,.inventory-physical-grid .pr-tile){max-width:76px}
+}
+@media(orientation:landscape) and (max-width:850px){
+ .pr-screen.inventory-plus .inventory-families{grid-template-columns:minmax(0,1fr)}
+ .pr-screen.inventory-plus :is(.inventory-number-types,.inventory-physical-numbers){max-width:620px;width:100%;margin-inline:auto}
+ .pr-screen.inventory-plus .inventory-honor-types{max-width:420px;width:100%;margin-inline:auto}
+}
