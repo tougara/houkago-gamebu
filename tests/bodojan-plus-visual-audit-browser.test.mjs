@@ -88,3 +88,32 @@ test('Plus CPU and online portrait/landscape HUD, dora, all seat counts and long
  console.log('Audit checks:',rows.length,'issues:',JSON.stringify(issues));
  assert.deepEqual(issues,[]);
 });
+
+// Actual ratio of the reported Android landscape screenshot, including the
+// browser bars: net CSS height can land just below 280 even on a large phone.
+// The 0.87 comparison values were measured using commit 06fd025's actual
+// renderer at the same viewports (not inferred from the screenshot pixels).
+test('Plus landscape switch remains below Settings and preserves legacy river size on short phone viewports',async()=>{
+ const sizes=[[560,239,13.0,26.7],[600,257,15.4,29.1],[640,272,17.04,31.4],[648,277,17.74,31.1],[688,294,19.1,34.9],[780,333,20.4,48.7],[844,390,22.69,59.6],[1180,504,27.32,60.9]];
+ for(const online of [false,true]){
+  const ctx=await browser.newContext({viewport:{width:648,height:277},reducedMotion:'reduce',hasTouch:true,isMobile:true,deviceScaleFactor:2.83});
+  try{
+   const p=await setupPage(online,ctx);
+   await p.evaluate(()=>{S.n=4;const template=S.players[0];S.players=Array.from({length:4},(_,i)=>({...template,name:i?'CPU '+i:'あなた',hand:[0,4,7,11,14,18,21,22],melds:[],river:[],drawn:null}));S.players[0].drawn=22;S.turn=0;S.dealer=0;S.phase='turn';S.limit=300;render();});
+   for(const [width,height,beforeRiver,beforeHand] of sizes){
+    await p.setViewportSize({width,height});await p.evaluate(frames);
+    const stats=await p.evaluate(()=>{
+     const q=s=>document.querySelector(s),r=s=>q(s).getBoundingClientRect(),sw=r('header [data-mahjong-toggle]'),settings=r('header>div:last-child button:last-child'),hand=r('#handrow .handtile');
+     const obstacles=['#left .info','#right .info','#top .info','#dora-hud','#center'].map(r);
+     const overlap=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;
+     return {river:parseFloat(q('#plane').style.getPropertyValue('--rt')),hand:hand.width,stacked:sw.top>=settings.bottom-.5,overlap:obstacles.some(o=>overlap(sw,o)),hit:q('header [data-mahjong-toggle]').contains(document.elementFromPoint(sw.left+sw.width/2,sw.top+sw.height/2))};
+    });
+    assert(stats.stacked&&!stats.overlap&&stats.hit&&stats.river>=beforeRiver-.06&&stats.hand>=beforeHand-.06,JSON.stringify({online,width,height,beforeRiver,beforeHand,stats}));
+    // Actual tap must change only local tile rendering, not its geometry.
+    await p.locator('header [data-mahjong-toggle]').tap();
+    const after=await p.evaluate(()=>[parseFloat($('plane').style.getPropertyValue('--rt')),document.querySelector('#handrow .handtile').getBoundingClientRect().width]);
+    assert.deepEqual(after,[stats.river,stats.hand]);
+   }
+  }finally{await ctx.close()}
+ }
+});
