@@ -23,9 +23,9 @@ function fixture(id,game){
    }
   }
  };
- const ctx=vm.createContext({g,room:{hostId:'p0',members},session:{id,code:'TEST'},S:null,window:{},NAMES:Array.from({length:20},(_,i)=>'キャラ'+i),connected:()=>true,isHost:()=>id==='p0',allConnected:()=>true,localDefaults:{...g.settings,count:4},hostDraft:null,onlinePickMode:'manual',onlineSelection:g.settings.picks.slice(),onlineRosterKey:'',selectionStore:'test',sessionStorage:{getItem:k=>sessionMap[k]||null,setItem:(k,v)=>sessionMap[k]=v},busy:false,notice:'',audio:{cvMarkup:()=>'<div>CV</div>',update(){}},esc:s=>String(s),avatar:i=>'<span class="avatar">'+i+'</span>',plusDifficultyName:x=>x,plusDifficultyChoices:[['easy','やさしい'],['normal','ふつう'],['hard','むずかしい']],validPicks:ids=>Array.isArray(ids)&&ids.length===7,rememberOnlinePicks(){},autoForSeats:()=>g.settings.picks.slice(),stopPlusDoraSlot(){},paintDora(){},clearTimers(){},openDialog,$:id=>nodes[id]||null,document:{querySelectorAll:sel=>all.filter(e=>Object.hasOwn(e.dataset,sel.slice(6,-1).replace(/-([a-z])/g,(_,c)=>c.toUpperCase())))},openPlusAudio(){},openPlusReference(){},exitMenu(){},message(s){ctx.notice=s},send(action,extra={}){sent.push({action,...plain(extra)});return true}});
+ const ctx=vm.createContext({g,room:{hostId:'p0',members},session:{id,code:'TEST'},S:null,window:{},NAMES:Array.from({length:20},(_,i)=>'キャラ'+i),connected:()=>true,isHost:()=>id==='p0',allConnected:()=>true,localDefaults:{...g.settings,count:4},hostDraft:null,onlinePickMode:'manual',onlineSelection:g.settings.picks.slice(),onlineRosterKey:'',selectionStore:'test',sessionStorage:{getItem:k=>sessionMap[k]||null,setItem:(k,v)=>sessionMap[k]=v,removeItem:k=>delete sessionMap[k]},busy:false,notice:'',audio:{cvMarkup:()=>'<div>CV</div>',update(){}},esc:s=>String(s),avatar:i=>'<span class="avatar">'+i+'</span>',plusDifficultyName:x=>x,plusDifficultyChoices:[['easy','やさしい'],['normal','ふつう'],['hard','むずかしい']],validPicks:ids=>Array.isArray(ids)&&ids.length===7,rememberOnlinePicks(){},autoForSeats:()=>g.settings.picks.slice(),stopPlusDoraSlot(){},paintDora(){},clearTimers(){},openDialog,$:id=>nodes[id]||null,document:{querySelectorAll:sel=>all.filter(e=>Object.hasOwn(e.dataset,sel.slice(6,-1).replace(/-([a-z])/g,(_,c)=>c.toUpperCase())))},openPlusAudio(){},openPlusReference(){},exitMenu(){},message(s){ctx.notice=s},send(action,extra={}){sent.push({action,...plain(extra)});return true}});
  vm.runInContext(block,ctx);vm.runInContext('setup()',ctx);
- return {ctx,nodes,all,sent,run:s=>vm.runInContext(s,ctx)};
+ return {ctx,nodes,all,sent,sessionMap,run:s=>vm.runInContext(s,ctx)};
 }
 test('online main has exactly one self character button, no hidden editing fields, role-aware settings',()=>{
  const g=createBodojanPlus(members,'p0',Date.now());
@@ -100,4 +100,23 @@ test('manual picks stay unchanged after resize, even if the new CPU shares the s
  assert.equal(f.sent.at(-1).action,'begin');
  assert.equal(f.sent.filter(x=>x.action==='settings').length,1);
  assert.deepEqual(g.settings.picks,first.settings.picks);
+});
+
+
+test('cancel restores exact room selection storage or removes a record created only by the canceled edit',()=>{
+ const g=createBodojanPlus(members,'p0',Date.now());
+ for(const existing of [null,'{ "mode": "manual", "picks": [0,1,3,2,4,5,6], "roster": "" }']){
+  const f=fixture('p0',g);
+  vm.runInContext(source.slice(source.indexOf('function rememberOnlinePicks('),source.indexOf('function autoForSeats(')),f.ctx);
+  f.run("onlineSelection="+(existing?'g.settings.picks.slice()':'null')+";onlinePickMode='manual';setup()");
+  if(existing!==null)f.sessionMap.test=existing;
+  f.nodes['plus-setup-settings'].onclick();
+  const prior=f.run('detailSnapshot.draft.picks.slice()');
+  f.run("onlineSelection=[17,1,3,2,4,5,6];hostDraft.picks=onlineSelection.slice();rememberOnlinePicks()");
+  assert.notEqual(f.sessionMap.test,existing);
+  f.nodes['plus-detail-back'].onclick();
+  assert.deepEqual(plain(f.run('hostDraft.picks')),plain(prior));
+  assert.equal(f.sessionMap.test,existing??undefined);
+  assert.equal(f.sent.length,0);
+ }
 });

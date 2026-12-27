@@ -107,12 +107,18 @@ function setup(){
 function openSettings(){
  if(!g||g.phase!=='setup')return;
  const s=currentDraft();settingsOpen=true;
- detailSnapshot=isHost()?{draft:roomSettings(s),mode:onlinePickMode,selection:onlineSelection?.slice()||null,roster:onlineRosterKey}:null;
+ let record;try{record=sessionStorage.getItem(selectionStore)}catch{}
+ detailSnapshot=isHost()?{draft:roomSettings(s),mode:onlinePickMode,selection:onlineSelection?.slice()||null,roster:onlineRosterKey,record}:null;
  renderSettings();
 }
 function cancelSettings(){
  if(pendingSettings)return;
- if(isHost()&&detailSnapshot){hostDraft=detailSnapshot.draft;onlinePickMode=detailSnapshot.mode;onlineSelection=detailSnapshot.selection;onlineRosterKey=detailSnapshot.roster;rememberOnlinePicks()}
+ if(isHost()&&detailSnapshot){
+  hostDraft=detailSnapshot.draft;onlinePickMode=detailSnapshot.mode;onlineSelection=detailSnapshot.selection;onlineRosterKey=detailSnapshot.roster;
+  // A picker can persist a draft before the settings screen is saved. Restore
+  // the exact pre-edit room record (or its absence), so cancel survives a reload.
+  try{if(detailSnapshot.record===null)sessionStorage.removeItem(selectionStore);else if(detailSnapshot.record!==undefined)sessionStorage.setItem(selectionStore,detailSnapshot.record)}catch{}
+ }
  setup();
 }
 function applySettings(settings,begin=false){
