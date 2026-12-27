@@ -45,7 +45,7 @@ const PlusSelection=(()=>{
   return next;
  }
  function readMode(){try{return localStorage.getItem('bodojan.plus.pickMode')==='manual'?'manual':'auto'}catch{return 'auto'}}
- function readOwnAvatar(){try{const raw=localStorage.getItem('bodojan.plus.avatar');if(raw!==null&&isPlusHead(Number(raw)))return Number(raw);const base=Number(localStorage.getItem('bodojan.avatar'));if(validAvatar(base)&&!isPlusHead(base))return base}catch{}return 0}
- function saveOwnAvatar(n){if(!validAvatar(n))return;try{if(isPlusHead(n)){localStorage.setItem('bodojan.plus.avatar',String(n))}else{localStorage.removeItem('bodojan.plus.avatar');localStorage.setItem('bodojan.avatar',String(n))}}catch{}}
+ function readOwnAvatar(){try{const raw=localStorage.getItem('bodojan.plus.avatar');if(raw!==null&&isPlusOnlyAvatar(Number(raw)))return Number(raw);const base=Number(localStorage.getItem('bodojan.avatar'));if(validAvatar(base)&&!isPlusOnlyAvatar(base))return base}catch{}return 0}
+ function saveOwnAvatar(n){if(!validAvatar(n))return;try{if(isPlusOnlyAvatar(n)){localStorage.setItem('bodojan.plus.avatar',String(n))}else{localStorage.removeItem('bodojan.plus.avatar');localStorage.setItem('bodojan.avatar',String(n))}}catch{}}
  return {PICK_COUNT,avatars,validAvatar,readOwnAvatar,saveOwnAvatar,validPicks,randomPicks,isOptimal,expandPicks,replacePick,readMode};
 })();

@@ -255,11 +255,11 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
   const get=id=>{if(['titleGate','titleEnter','seriesHub','self-seat'].includes(id))return nodes.get(id)||null;if(!nodes.has(id))nodes.set(id,new El());return nodes.get(id)};
   let socket=null;
   class Socket{static OPEN=1;constructor(){socket=this;this.readyState=1;this.sent=[]}send(x){this.sent.push(JSON.parse(x))}close(){}}
-  const context={console,document:{getElementById:get,createElement:createMockElement,body:Object.assign(new El(),{dataset:{}}),addEventListener(name,fn){listeners.set(name,fn)},querySelectorAll:queryTiles,querySelector:s=>s==='#plane .tile.last'?beamSource:s==='.header-brand'||s.startsWith('header button')?get(s):null},window:{addEventListener(){},HOUKAGO_ONLINE_API_URL:'https://example.com',BodojanBGM:{gesture(){},duck(){},setSettings(){}},BodojanSE:{stopVoice(){},playVoice:id=>audioLog.push(['voice',id]),play:(id,step,preview,voice)=>audioLog.push([id,step,voice]),stop(){},gesture(){audioReady=true},ready(){return audioReady}}},localStorage:{getItem(){return null}},sessionStorage:{getItem(k){return k==='houkago-online-session-v1'?JSON.stringify({code:'ABCD2345',id,token:'a'.repeat(64)}):storage.get(k)||null},setItem(k,v){storage.set(k,v)},removeItem(k){storage.delete(k)}},location:{search,replace(){}},URLSearchParams,WebSocket:Socket,matchMedia:()=>({matches:true}),setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},clearTimeout(){},setInterval:()=>1,clearInterval(){},innerWidth:688,innerHeight:294,confirm:()=>true};
+  const context={console,document:{getElementById:get,createElement:createMockElement,body:Object.assign(new El(),{dataset:{}}),addEventListener(name,fn){const handlers=listeners.get(name)||[];listeners.set(name,[...handlers,fn])},querySelectorAll:queryTiles,querySelector:s=>s==='#plane .tile.last'?beamSource:s==='.header-brand'||s.startsWith('header button')?get(s):null},window:{addEventListener(){},HOUKAGO_ONLINE_API_URL:'https://example.com',BodojanBGM:{gesture(){},duck(){},setSettings(){}},BodojanSE:{stopVoice(){},playVoice:id=>audioLog.push(['voice',id]),play:(id,step,preview,voice)=>audioLog.push([id,step,voice]),stop(){},gesture(){audioReady=true},ready(){return audioReady}}},localStorage:{getItem(){return null}},sessionStorage:{getItem(k){return k==='houkago-online-session-v1'?JSON.stringify({code:'ABCD2345',id,token:'a'.repeat(64)}):storage.get(k)||null},setItem(k,v){storage.set(k,v)},removeItem(k){storage.delete(k)}},location:{search,replace(){}},URLSearchParams,WebSocket:Socket,matchMedia:()=>({matches:true}),setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length},clearTimeout(){},setInterval:()=>1,clearInterval(){},innerWidth:688,innerHeight:294,confirm:()=>true};
   vm.createContext(context);vm.runInContext(readFileSync(new URL('../games/bodojan/result-flow.js',import.meta.url),'utf8'),context);vm.runInContext(readFileSync(new URL('../games/bodojan/dialog-ui.js',import.meta.url),'utf8'),context);vm.runInContext(readFileSync(new URL('../games/bodojan/result-detail.js',import.meta.url),'utf8'),context);vm.runInContext(cpu,context);if(isOnline)vm.runInContext(online,context);vm.runInContext('sound=false',context);
   if(!search.includes('entryTest=1')){vm.runInContext("if($('titleGate'))enterTitle()",context);audioLog.length=0}
   const title=new El();title.closest=()=>title;
-  return {audioLog,enableBeam(){beamSource=new El();beamSource.getBoundingClientRect=()=>({left:320,top:140,width:20,height:24})},disconnect(){socket.onclose({code:1006})},inspection(hand,river){handTiles=inspectionTiles(hand);riverTiles=inspectionTiles(river)},matches:()=>riverTiles.filter(el=>el.classSet.has('match-discard')).map(el=>+el.dataset.tile),inspected:()=>handTiles.filter(el=>el.classSet.has('inspect-color')).map(el=>+el.dataset.tile),tapTitle:()=>listeners.get('click')?.({target:title}),storage,get,run:expression=>vm.runInContext(expression,context),fireTimer(ms){const j=timers.findLastIndex(t=>t.ms===ms);assert.ok(j>=0,'missing timer '+ms);timers.splice(j,1)[0].fn()},send:(g,elapsed=g.phase==='result'?8000:0)=>socket.onmessage({data:JSON.stringify({type:'room',room:{code:'ABCD2345',phase:'bodojan',hostId:'p0',members:g.players.filter(p=>!p.cpu).map(p=>({id:p.id,name:p.name,connected:true})),bodojan:bodojanView(g,id,g.phaseStart+elapsed)}})}),sent:()=>socket.sent};
+  return {audioLog,enableBeam(){beamSource=new El();beamSource.getBoundingClientRect=()=>({left:320,top:140,width:20,height:24})},disconnect(){socket.onclose({code:1006})},inspection(hand,river){handTiles=inspectionTiles(hand);riverTiles=inspectionTiles(river)},matches:()=>riverTiles.filter(el=>el.classSet.has('match-discard')).map(el=>+el.dataset.tile),inspected:()=>handTiles.filter(el=>el.classSet.has('inspect-color')).map(el=>+el.dataset.tile),tapTitle:()=>listeners.get('click')?.forEach(fn=>fn({target:title})),storage,get,run:expression=>vm.runInContext(expression,context),fireTimer(ms){const j=timers.findLastIndex(t=>t.ms===ms);assert.ok(j>=0,'missing timer '+ms);timers.splice(j,1)[0].fn()},send:(g,elapsed=g.phase==='result'?8000:0)=>socket.onmessage({data:JSON.stringify({type:'room',room:{code:'ABCD2345',phase:'bodojan',hostId:'p0',members:g.players.filter(p=>!p.cpu).map(p=>({id:p.id,name:p.name,connected:true})),bodojan:bodojanView(g,id,g.phaseStart+elapsed)}})}),sent:()=>socket.sent};
  }
  // The first-touch splash is one action, opens the actual home in place,
  // and only entry / edition switches request a title voice.
@@ -280,6 +280,15 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  entry.tapTitle();entry.tapTitle();assert.match(entry.run('location.href'),/^\.\/plus\/\?v=\d+$/);
  assert.ok(entry.storage.has('bodojan.titleCycleDraft'));
  assert.deepEqual(titleVoices(),['title-blacklist','title-classic']);
+ const animals=browser('local',false);
+ assert.equal(animals.run('BASE_AVATARS.length'),17);
+ assert.equal(animals.run('displayName(17)'),'からあげチャン');assert.equal(animals.run('displayName(18)'),'コア');
+ assert.match(animals.run('avatar(17)'),/karage.webp/);assert.match(animals.run('avatar(17)'),/#a87343/);assert.match(animals.run('avatar(18)'),/#7e858d/);
+ animals.run('openAvatarPicker(0)');assert.match(animals.get('localAvatarGrid').innerHTML,/pickAvatar\(17\)/);assert.match(animals.get('localAvatarGrid').innerHTML,/pickAvatar\(18\)/);
+ animals.run('pickAvatar(17);openAvatarPicker(1);pickAvatar(18)');
+ assert.equal(animals.run('avatarChoice'),17);assert.equal(animals.run('cpuAvatarChoices[0]'),18);
+ animals.run('togglePresentation()');assert.equal(animals.run('displayName(17)'),'からあげチャン');assert.equal(animals.run('displayName(18)'),'コア');
+ assert.equal(animals.run('deck().length'),79);assert.equal(animals.run('TYPES.length'),15);
  const returned=browser('local',false,'?from=plus&v=095');
  assert.equal(returned.run('gameTitle()'),'ブラックリスト雀');
  assert.equal(returned.get('titleGate'),null);
@@ -466,7 +475,7 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  assert.deepEqual(local.inspected(),[9,10]);
  local.run("S.phase='draw';choose(2)");assert.deepEqual(local.matches(),[6,7,8]);
  local.run("S.phase='resolve';choose(3)");assert.deepEqual(local.matches(),[14]);
- local.run("S.phase='ron';choose(1);choose(1);tryDiscard(1)");assert.deepEqual(local.matches(),[9,10,11]);
+ local.run("S.phase='ron';choose(1);choose(1);tryDiscard(1)");assert.deepEqual(local.matches(),[]);
  assert.equal(local.run('selected'),-1);
  local.run("S.phase='dealing';choose(2);highlightDiscards()");assert.deepEqual(local.matches(),[]);
  local.run("S.phase='result';choose(2);highlightDiscards()");assert.deepEqual(local.matches(),[]);
@@ -597,7 +606,7 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  // Both editions identify the entire orange group during another player's turn.
  for(let i of [0,1]){
   const b=browsers[i];b.inspection(g.players[i].h,allTiles);
-  b.run('choose(6);choose(6)');
+  b.run('choose(6);choose(6)');assert.deepEqual(b.matches(),[]);b.run('choose(6)');
   assert.deepEqual(b.matches(),[9,10,11]);assert.deepEqual(b.inspected(),[9,10]);
   assert.equal(b.run('selected'),-1);assert.equal(b.sent().length,0);
   // A fresh server update rerenders the rivers without losing the inspection.
@@ -1072,4 +1081,19 @@ test('normal no-call online discard reaches the next draw at the agreed 800ms',(
  g.players.slice(1).forEach(p=>p.reach=false);
  const at=g.phaseStart+1;assert(act(g,0,'discard',{index:8,reach:false},at));
  assert.equal(g.phase,'draw');assert.equal(g.deadline-at,800);
+});
+
+test('Base and Blacklist animal avatars are selectable but never become physical tiles',()=>{
+ for(let i=0;i<20;i++){
+  const g=fresh(2);assert(g.players.every(p=>p.avatar<17)); // old-only automatic roster
+  assert(act(g,0,'avatar',{avatar:17}));assert(!act(g,1,'avatar',{avatar:17}));assert(act(g,1,'avatar',{avatar:18}));
+  const bot=g.players[2];assert(!act(g,0,'cpu-avatar',{cpuId:bot.id,avatar:15}));assert(!act(g,0,'cpu-avatar',{cpuId:bot.id,avatar:16}));
+  assert(!act(g,0,'cpu-avatar',{cpuId:bot.id,avatar:17}));assert(!act(g,1,'cpu-avatar',{cpuId:bot.id,avatar:14}));
+  assert(act(g,0,'settings',{settings:{...g.settings,seats:2}}));assert(act(g,0,'settings',{settings:{...g.settings,seats:4}}));
+  assert.equal(new Set(g.players.map(p=>p.avatar)).size,4);assert(act(g,0,'begin'));assert.equal(g.wall.concat(...g.players.map(p=>p.h)).length,79);
+  assert.deepEqual(g.wall.concat(...g.players.map(p=>p.h)).sort((a,b)=>a-b),deck().sort((a,b)=>a-b));
+  assert.equal(bodojanView(g,'p1').players[0].avatar,17);assert.equal(bodojanView(g,'p0').players[1].avatar,18);
+ }
+ const cpu=fresh(2);assert(act(cpu,0,'cpu-avatar',{cpuId:cpu.players[2].id,avatar:17}));assert(act(cpu,0,'cpu-avatar',{cpuId:cpu.players[3].id,avatar:18}));
+ assert.equal(cpu.players[2].avatar,17);assert.equal(cpu.players[3].avatar,18);
 });

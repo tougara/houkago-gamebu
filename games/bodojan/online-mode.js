@@ -84,7 +84,7 @@ function setup(){
  if(avatarPicker!==null){
   const target=g.players.find(p=>p.id===avatarPicker);
   if(!target||(target.id!==session.id&&(!host||!target.cpu))){avatarPicker=null;setup();return}
-  pop('<div class="online-setup avatar-screen online-character-picker"><div class="online-head picker-head"><h2>'+ (target.cpu?esc(target.name):'使用')+'キャラクターを変更</h2><button onclick="bodoCloseAvatar()">戻る</button></div><div class="avatarpicker">'+NAMES.map((name,i)=>{let used=g.players.find(p=>p.id!==target.id&&p.avatar===i);return '<button '+(!connected()||busy||used&&!used.cpu?'disabled':'')+' class="'+(i===target.avatar?'chosen':'')+'" aria-pressed="'+(i===target.avatar)+'" onclick="bodoAvatar('+i+')">'+avatar(i)+characterSpan(i)+(used&&used.cpu?'<small>'+esc(used.name)+'</small>':'')+'</button>'}).join('')+'</div><p class="online-message" id="online-message">'+esc(notice||'他の人のキャラは選べません。CPUのキャラを選ぶと、そのCPUは未使用キャラに変わります。')+'</p></div>','online-setup');return;
+  pop('<div class="online-setup avatar-screen online-character-picker"><div class="online-head picker-head"><h2>'+ (target.cpu?esc(target.name):'使用')+'キャラクターを変更</h2><button onclick="bodoCloseAvatar()">戻る</button></div><div class="avatarpicker">'+BASE_AVATARS.map(i=>{let used=g.players.find(p=>p.id!==target.id&&p.avatar===i);return '<button '+(!connected()||busy||used&&!used.cpu?'disabled':'')+' class="'+(i===target.avatar?'chosen':'')+'" aria-pressed="'+(i===target.avatar)+'" onclick="bodoAvatar('+i+')">'+avatar(i)+characterSpan(i)+(used&&used.cpu?'<small>'+esc(used.name)+'</small>':'')+'</button>'}).join('')+'</div><p class="online-message" id="online-message">'+esc(notice||'他の人のキャラは選べません。CPUのキャラを選ぶと、そのCPUは未使用キャラに変わります。')+'</p></div>','online-setup');return;
  }
  if(settingsOpen){renderSettings();return}
  renderOnlineLobby(g,room,session,connected(),notice,busy);
@@ -117,7 +117,7 @@ window.bodoOpenAvatar=i=>{
  avatarPicker=target.id;setup();
 };
 window.bodoCloseAvatar=()=>{avatarPicker=null;setup()};
-window.bodoAvatar=i=>{const target=g?.players.find(p=>p.id===avatarPicker);if(!target||!connected()||busy||!Number.isInteger(i)||i<0||i>=NAMES.length||target.id!==session.id&&(!isHost()||!target.cpu)||g.players.some(p=>p.id!==target.id&&!p.cpu&&p.avatar===i))return;if(i===target.avatar){avatarPicker=null;setup();return}if(send(target.cpu?'cpu-avatar':'avatar',target.cpu?{avatar:i,cpuId:target.id}:{avatar:i})){avatarPicker=null;notice='反映中…';setup()}};
+window.bodoAvatar=i=>{const target=g?.players.find(p=>p.id===avatarPicker);if(!target||!connected()||busy||!validBaseAvatar(i)||target.id!==session.id&&(!isHost()||!target.cpu)||g.players.some(p=>p.id!==target.id&&!p.cpu&&p.avatar===i))return;if(i===target.avatar){avatarPicker=null;setup();return}if(send(target.cpu?'cpu-avatar':'avatar',target.cpu?{avatar:i,cpuId:target.id}:{avatar:i})){avatarPicker=null;notice='反映中…';setup()}};
 window.bodoSettings=()=>{
  if(!connected()||busy||!window.bodoDraftChange())return;
  const current=roomSettings(g),settings=settingsDraft;

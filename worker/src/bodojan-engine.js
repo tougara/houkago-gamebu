@@ -4,6 +4,12 @@ const COLORS=['#e34444','#36a7c5','#ef87b5','#9861cb','#d9b52c','#38a064','#3064
 const C=[0,1,2,3,4,5,6,6,6,7,7,7,8,8,9];
 const TYPES=NAMES.map((_,i)=>({n:i,c:C[i]}));
 const W=14;
+// Player avatar IDs are independent from the physical deck (15/16 are Plus-only).
+const BASE_AVATARS=Object.freeze([...NAMES.map((_,i)=>i),17,18]);
+const validBaseAvatar=i=>Number.isInteger(i)&&BASE_AVATARS.includes(i);
+// Older cached clients cannot render IDs 17/18. Keep a brand-new room's auto
+// CPU roster in the legacy pool until a player explicitly selects an animal.
+const baseRandomAvatars=g=>g.players.some(p=>p.avatar>=17)?BASE_AVATARS:BASE_AVATARS.filter(i=>i<17);
 const GIRLS=new Set([2,3,4,9,10,11,12,13]);
 const roles=[['独壇場',600,'同色9枚'],['フェアリー会',420,'ゆみ・もえ・りおな'],['雄大の右腕左腕',300,'雄大・けんすけ・トミー'],['イージーパンツの会',300,'松・ゆみ・ぶち'],['ゴリラ系女子',300,'じゅり・舞・もも'],['スキー旅行',300,'いーだー・えりぬ・自由'],['おしゃべりが過ぎる',300,'同色6枚＋別色3枚'],['サプライズパーティー',300,'親の最初の9枚で上がり成立'],['謎解き会',300,'もえ・えりぬ・別色自由'],['F&M',240,'雄大・もも・じゅり'],['師弟コンビ',240,'雄大・ゆみ・自由'],['デリカシーは大事',240,'松・ゆみ・自由'],['仲良しだね',240,'もも・みおりん・自由'],['相棒',180,'雄大・松・自由'],['サウナ旅行',180,'雄大・けんすけ・自由'],['なんだかんだお似合い',180,'もも・松・自由'],['エチゴリ',180,'もも・じゅり・自由'],['雄大沼',180,'雄大の実牌3枚＋別のリスト入り1組＋自由1組'],['ボドキャン',120,'異なる3色を各3枚'],['ボドゲ会',60,'異なる9色を各1枚'],['レアボドゲ会',420,'異なるサブ3種類を実牌3枚ずつ'],['意外な仲間たち',180,'メイン1種類＋異なるサブ2種類を実牌3枚ずつ'],['女子会',240,'指定女子8人から異なる3種類を実牌3枚ずつ']];
 const patterns=[[1,[4,9,10]],[2,[0,5,6]],[3,[1,4,7]],[4,[3,12,2]],[5,[8,11]],[8,[9,11]],[9,[0,2,3]],[10,[0,4]],[11,[1,4]],[12,[2,13]],[13,[0,1]],[14,[0,5]],[15,[2,1]],[16,[2,3]]];
@@ -235,7 +241,7 @@ function resizeCpuSeats(g,seats){
  if(!Number.isInteger(target)||target<people.length||target>BODO_MAX)return false;
  const bots=g.players.filter(p=>p.cpu).slice(0,target-people.length),used=new Set(people.concat(bots).map(p=>p.avatar));
  while(people.length+bots.length<target){
-  const number=bots.length+1,available=NAMES.map((_,i)=>i).filter(i=>i!==W&&!used.has(i));
+  const number=bots.length+1,available=baseRandomAvatars(g).filter(i=>i!==W&&!used.has(i));
   const avatar=available[randomIndex(available.length)];used.add(avatar);
   bots.push({id:'cpu:'+number,cpu:true,name:'CPU '+number,avatar,score:initialPoints(g),h:[],d:[],reach:false,reserve:RESERVE});
  }
@@ -347,11 +353,11 @@ export function bodojanAction(g,id,data,now=Date.now(),allConnected=true){
   if(data.action==='cv'&&BODO_CVS.includes(data.cv)){p.cv=data.cv;return true}
   if(data.action==='avatar'||data.action==='cpu-avatar'){
    const target=data.action==='avatar'?p:(id===g.hostId?player(g,data.cpuId):null);
-   if(!target||(data.action==='cpu-avatar'&&!target.cpu)||!Number.isInteger(data.avatar)||data.avatar<0||data.avatar>=NAMES.length)return false;
+   if(!target||(data.action==='cpu-avatar'&&!target.cpu)||!validBaseAvatar(data.avatar))return false;
    const displaced=g.players.find(q=>q!==target&&q.avatar===data.avatar);
    if(displaced&&!displaced.cpu)return false;
    target.avatar=data.avatar;
-   if(displaced){const available=NAMES.map((_,i)=>i).filter(i=>i!==W&&!g.players.some(q=>q!==displaced&&q.avatar===i));displaced.avatar=available[randomIndex(available.length)]}
+   if(displaced){const available=baseRandomAvatars(g).filter(i=>i!==W&&!g.players.some(q=>q!==displaced&&q.avatar===i));displaced.avatar=available[randomIndex(available.length)]}
    return true;
   }
   if(data.action==='settings'&&id===g.hostId&&validSettings(data.settings)){

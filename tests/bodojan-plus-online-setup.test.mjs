@@ -67,8 +67,8 @@ test('automatic picks are re-evaluated against added CPU avatars before saving o
  const f=fixture('p0',g);
  // Use the real browser auto-selection functions instead of the fixture stub.
  const selection=fs.readFileSync(new URL('../games/bodojan/plus/selection.js',import.meta.url),'utf8');
- f.ctx.C=[0,1,2,3,4,5,6,6,6,7,7,7,8,8,9,10,11];
- f.ctx.PLUS_AVATARS=[...Array.from({length:14},(_,i)=>i),15,16];
+ f.ctx.C=[0,1,2,3,4,5,6,6,6,7,7,7,8,8,9,10,11,12,13];
+ f.ctx.PLUS_AVATARS=[...Array.from({length:14},(_,i)=>i),15,16,17,18];
  vm.runInContext(selection,f.ctx);
  vm.runInContext(source.slice(source.indexOf('function autoForSeats('),source.indexOf('function message(')),f.ctx);
  f.run("onlinePickMode='auto';onlineRosterKey='4:0,1';onlineSelection=g.settings.picks.slice();hostDraft.seats=4;setup()");

@@ -70,7 +70,7 @@ test('real room dispatcher selects isolated Plus engine; socket views and alarm 
  await object.webSocketMessage(host,JSON.stringify({type:'bodojan-start'}));assert.equal(object.room.bodojan.phase,'setup');
  const g=object.room.bodojan;await object.webSocketMessage(host,JSON.stringify({type:'bodojan-action',action:'begin',stamp:g.stamp}));assert.equal(g.phase,'opening');assert.equal(storage.alarm,g.deadline);
  for(const s of sockets){const v=s.events.at(-1).room.bodojan;assert.equal(v.players.filter(p=>'hand'in p).length,1);assert.equal(v.wallCount,100-2-7*4-1)}
- const health=await (await service.fetch(new Request('https://api.test/api/health'),{})).json();assert(health.bodojanPlus);assert.equal(health.bodojanPlusRules,12);assert.equal(health.version,40);assert.equal(health.bodojanTempo,800);assert.equal(health.bodojanNegativeBust,true);
+ const health=await (await service.fetch(new Request('https://api.test/api/health'),{})).json();assert(health.bodojanPlus);assert.equal(health.bodojanPlusRules,12);assert.equal(health.version,41);assert.equal(health.bodojanTempo,800);assert.equal(health.bodojanNegativeBust,true);
 });
 
 // Reference examples use the same tile IDs and winning-hand rules as the engine.
@@ -119,7 +119,7 @@ test('Plus automatic tile selection minimizes avatar overlap for every 2–4 per
   }
   if(roster.length<4)for(let i=start;i<all.length;i++)check([...roster,all[i]],i+1);
  }
- check([],0);assert.equal(rosters,2500);
+ check([],0);assert.equal(rosters,4029);
  assert(p.validPicks([0,1,2,3,4,5,6])); // Manual selections can overlap every avatar.
  assert(!p.validPicks([0,1,2,3,4,6,7])); // Tile colors are still distinct.
  const results=new Set(Array.from({length:20},()=>p.randomPicks([0,1,2,3],rng).join(',')));
@@ -291,20 +291,29 @@ test('rare Plus yaku pay 2,000 in new matches; existing rules 5 and 7 retain the
  }
 });
 
-test('Plus-only new avatars are selectable, distinct colors, and preserve the 100-tile rules',async()=>{
+test('Plus-only and shared animal avatars are selectable, distinct colors, and preserve the 100-tile rules',async()=>{
  const {readFileSync}=await import('node:fs'),{runInNewContext}=await import('node:vm');
  const dir=new URL('../games/bodojan/plus/',import.meta.url);
  const ls=new Map([['bodojan.avatar','3']]),ctx={window:{},localStorage:{getItem:k=>ls.get(k)??null,setItem:(k,v)=>ls.set(k,v),removeItem:k=>ls.delete(k)}};
  const {PlusSelection:p,C,NAMES,ART,isPlusHead}=runInNewContext(readFileSync(new URL('art.js',dir),'utf8')+readFileSync(new URL('selection.js',dir),'utf8')+';({PlusSelection,C,NAMES,ART,isPlusHead})',ctx);
- assert.equal(p.avatars.length,16);assert(!p.validAvatar(14));assert(p.validAvatar(15));assert(p.validAvatar(16));
+ assert.equal(p.avatars.length,18);assert(!p.validAvatar(14));assert(p.validAvatar(15));assert(p.validAvatar(16));
  assert.equal(NAMES[15],'きほ');assert.equal(NAMES[16],'いちか');assert(isPlusHead(15)&&isPlusHead(16));assert.notEqual(C[15],C[16]);
  assert.equal(p.readOwnAvatar(),3);p.saveOwnAvatar(15);assert.equal(p.readOwnAvatar(),15);assert.equal(ls.get('bodojan.avatar'),'3');p.saveOwnAvatar(16);assert.equal(p.readOwnAvatar(),16);p.saveOwnAvatar(1);assert.equal(ls.get('bodojan.avatar'),'1');assert(!ls.has('bodojan.plus.avatar'));
- const g=fresh(2),picks=[15,0,1,16,2,3,4];
- assert(act(g,0,'avatar',{avatar:15}));assert(!act(g,1,'avatar',{avatar:15}));assert(act(g,1,'avatar',{avatar:16}));assert(!act(g,0,'avatar',{avatar:14}));
+ assert.equal(NAMES[17],'からあげチャン');assert.equal(NAMES[18],'コア');
+ assert(p.validAvatar(17)&&p.validAvatar(18)&&isPlusHead(17)&&isPlusHead(18));assert.notEqual(C[17],C[18]);
+ assert.match(ART[17],/karage.webp$/);assert.match(ART[18],/core.webp$/);
+ p.saveOwnAvatar(18);assert.equal(p.readOwnAvatar(),18);assert.equal(ls.get('bodojan.avatar'),'18');assert(!ls.has('bodojan.plus.avatar'));
+ p.saveOwnAvatar(17);assert.equal(p.readOwnAvatar(),17);assert.equal(ls.get('bodojan.avatar'),'17');
+ let r=13,seen=new Set();const rng=()=>((r=(Math.imul(r,1664525)+1013904223)>>>0)/2**32);
+ for(let i=0;i<200;i++){const ids=p.randomPicks([0,1,2,3],rng);assert(p.validPicks(ids));ids.forEach(n=>seen.add(n));}
+ assert(seen.has(17)&&seen.has(18));
+ const g=fresh(2),picks=[17,0,1,18,2,3,4];
+ assert(g.players.every(p=>p.avatar<17));
+ assert(act(g,0,'avatar',{avatar:15}));assert(!act(g,1,'avatar',{avatar:15}));assert(act(g,1,'avatar',{avatar:16}));assert(!act(g,0,'avatar',{avatar:14}));assert(act(g,0,'avatar',{avatar:17}));assert(!act(g,1,'avatar',{avatar:17}));assert(act(g,1,'avatar',{avatar:18}));
  assert(p.validPicks(picks));assert(act(g,0,'settings',{settings:{...g.settings,picks,seats:2}}));assert.deepEqual(view(g,'p1').settings.picks,picks);
  assert(act(g,0,'begin'));assert.equal(view(g,'p1').tileTypes,25);assert.equal(g.wall.concat([g.dora,g.uraDora],...g.players.map(q=>q.hand)).length,100);
  runInNewContext(readFileSync(new URL('reference.js',dir),'utf8'),ctx);
- assert.match(ctx.window.PlusReference.tile(0,picks),/pr-head/);assert.match(ctx.window.PlusReference.tile(21,picks),/pr-honor pr-head/);assert.match(ctx.window.PlusReference.inventory(picks),/全25種類・100枚/);
+ assert.match(ctx.window.PlusReference.tile(0,picks),/pr-head/);assert.match(ctx.window.PlusReference.tile(0,picks),/からあげチャン/);assert.match(ctx.window.PlusReference.tile(21,picks),/pr-honor pr-head/);assert.match(ctx.window.PlusReference.tile(21,picks),/コア/);assert.match(ctx.window.PlusReference.inventory(picks),/全25種類・100枚/);
 });
 
 test('Plus new matches continue at zero and stop below zero, legacy matches keep zero bust',()=>{
@@ -323,4 +332,16 @@ test('normal no-call online Plus discard reaches the next draw at 800ms',()=>{
  g.players[0].hand.push(24);g.players[0].drawn=24;
  const at=g.phaseStart+1;assert(act(g,0,'discard',{index:7,reach:false},at));assert.equal(g.phase,'resolve');
  step(g);assert.equal(g.phase,'draw');assert.equal(g.deadline-at,800);
+});
+
+test('Plus animal CPU avatars are valid, unique, and old-only rooms keep the legacy automatic pool',()=>{
+ for(let i=0;i<20;i++){
+  const g=fresh(2);assert(g.players.every(p=>p.avatar<17));assert(act(g,0,'settings',{settings:{...g.settings,seats:2}}));assert(act(g,0,'settings',{settings:{...g.settings,seats:4}}));assert(g.players.every(p=>p.avatar<17));
+  assert(act(g,0,'cpu-avatar',{cpuId:g.players[2].id,avatar:17}));assert(act(g,0,'cpu-avatar',{cpuId:g.players[3].id,avatar:18}));
+  assert.equal(g.players[2].avatar,17);assert.equal(g.players[3].avatar,18);assert(!act(g,1,'cpu-avatar',{cpuId:g.players[2].id,avatar:5}));
+  assert(act(g,0,'settings',{settings:{...g.settings,picks:[17,18,0,1,2,3,4]}}));
+  assert(!act(g,0,'settings',{settings:{...g.settings,picks:[17,17,0,1,2,3,4]}}));
+  assert(act(g,0,'begin'));assert.equal(view(g,'p1').tileTypes,25);
+  assert.equal(g.wall.concat([g.dora,g.uraDora],...g.players.map(q=>q.hand)).length,100);
+ }
 });

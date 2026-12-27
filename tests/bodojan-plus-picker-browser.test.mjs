@@ -31,7 +31,7 @@ async function visibleAction(page,selector){
  assert.ok(b.height>=35,'completion must be touchable');
  assert.ok(await page.locator(selector).evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}));
 }
-test('Plus offline picker keeps completion visible while all 16 characters remain reachable',async()=>{
+test('Plus offline picker keeps completion visible while all 18 characters remain reachable',async()=>{
  const page=await browser.newPage({viewport:{width:390,height:660}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  try{
@@ -41,7 +41,7 @@ test('Plus offline picker keeps completion visible while all 16 characters remai
    await page.locator('#tile-settings').click();
    await visibleAction(page,'#setup #start');
    const chars=page.locator('#chars .char');
-   assert.equal(await chars.count(),16);
+   assert.equal(await chars.count(),18);
    assert.ok((await chars.first().boundingBox()).width>=40);
    if(width>=640&&height<=460)assert.ok((await chars.first().boundingBox()).y<height/2);
    await chars.last().click();
@@ -76,7 +76,7 @@ test('Plus online setup keeps actions outside the scroll area and the character 
    await page.locator('[data-plus-pick]').first().click();
    await visibleAction(page,'#plus-picker-done');
    const chars=page.locator('.plus-picker-char');
-   assert.equal(await chars.count(),16);
+   assert.equal(await chars.count(),18);
    assert.ok((await chars.first().boundingBox()).width>=40);
    if(width>=640&&height<=460){
     assert.ok((await chars.first().boundingBox()).y<height/2);

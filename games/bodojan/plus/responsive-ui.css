@@ -46,7 +46,7 @@
  }
 }
 /* A compact horizontal picker uses the left column for the seven families
-   and the right column for the actual 16 selectable characters. */
+   and the right column for the actual 18 selectable characters. */
 @media(orientation:landscape) and (max-height:460px) {
  #setup:not([hidden]),#panel .plus-picker:has(.plus-picker-slots) {
   display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);
@@ -70,7 +70,7 @@
  #setup .choice-label,#panel .plus-picker-choice {grid-column:2;grid-row:3}
  #setup .choice-label button,#panel .plus-picker-choice button {min-height:32px}
  #setup .char-grid,#panel .plus-picker:has(.plus-picker-slots)>.plus-picker-grid {
-  grid-column:2;grid-row:4;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;
+  grid-column:2;grid-row:4;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px;
  }
  #setup .char,#panel .plus-picker-char {
   min-height:45px;padding:2px 1px;gap:2px;align-content:start;

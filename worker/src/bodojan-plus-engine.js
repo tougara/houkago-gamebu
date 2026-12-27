@@ -239,8 +239,8 @@ function endRoundPlan({n,length,moves,honba,dealer,scores,pot,negativeBust=true}
 }
 export const BODO_PLUS_ID='bodojan-plus';
 const START=25000, RESERVE=20000, CVS=['ichika','kiho','yudai','momo','juri'];
-const COLORS_BY_AVATAR=[0,1,2,3,4,5,6,6,6,7,7,7,8,8,9,10,11];
-const PLUS_AVATARS=[...Array.from({length:14},(_,i)=>i),15,16];
+const COLORS_BY_AVATAR=[0,1,2,3,4,5,6,6,6,7,7,7,8,8,9,10,11,12,13];
+const PLUS_AVATARS=[...Array.from({length:14},(_,i)=>i),15,16,17,18];
 const DEFAULT_PICKS=[0,1,3,2,4,5,6];
 // Old in-progress matches retain their original physical 96-tile wall.
 const gameRules=g=>g.scoreRules??5;
@@ -248,6 +248,9 @@ const gameTileTypes=g=>g.settings.picks.length===6?24:TILE_TYPES;
 function randomIndex(n){const a=new Uint32Array(1),max=2**32-2**32%n;do{crypto.getRandomValues(a)}while(a[0]>=max);return a[0]%n}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=randomIndex(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
 const validAvatar=i=>Number.isInteger(i)&&PLUS_AVATARS.includes(i);
+// An old-only room never gets unfamiliar random CPU IDs just by resizing.
+// New Plus choices (player or tile art) explicitly opt the room into the full pool.
+const plusRandomAvatars=(g,picks=g.settings.picks)=>g.players.some(p=>p.avatar>=17)||picks.some(i=>i>=17)?PLUS_AVATARS:PLUS_AVATARS.filter(i=>i<17);
 const validPicks=a=>Array.isArray(a)&&[6,7].includes(a.length)&&a.every(validAvatar)&&new Set(a.map(i=>COLORS_BY_AVATAR[i])).size===a.length;
 const next=(i,n)=>(i+n-1)%n;
 const ordered=(g,from)=>Array.from({length:g.players.length-1},(_,j)=>(from+g.players.length-j-1)%g.players.length);
@@ -255,7 +258,7 @@ const player=(g,id)=>g.players.find(p=>p.id===id);
 const defaults={seats:4,length:1,multi:true,furiten:false,requireYaku:false,cpuDifficulty:'normal',dealerBonus:true,honbaBonus:true,limit:30,picks:DEFAULT_PICKS};
 function validSettings(s){return s&&[0,1,2].includes(s.length)&&typeof s.multi==='boolean'&&typeof s.furiten==='boolean'&&(s.requireYaku===undefined||typeof s.requireYaku==='boolean')&&(s.cpuDifficulty===undefined||['easy','normal','hard'].includes(s.cpuDifficulty))&&(s.dealerBonus===undefined||typeof s.dealerBonus==='boolean')&&(s.honbaBonus===undefined||typeof s.honbaBonus==='boolean')&&[5,10,15,30,60,300].includes(s.limit)&&Number.isInteger(s.seats)&&validPicks(s.picks)}
 function freshPlayer(id,name,avatar,cpu=false){return {id,name,avatar,cpu,cv:'ichika',score:START,hand:[],melds:[],meldSources:[],river:[],reach:false,ippatsu:false,drawn:null,furitenPassed:false,reserve:RESERVE}}
-function resize(g,n){const humans=g.players.filter(p=>!p.cpu);if(!Number.isInteger(n)||n<humans.length||n>4)return false;const bots=g.players.filter(p=>p.cpu).slice(0,n-humans.length),used=new Set(humans.concat(bots).map(p=>p.avatar));while(humans.length+bots.length<n){let i=bots.length+1,a=PLUS_AVATARS.filter(j=>!used.has(j));const avatar=a[randomIndex(a.length)];used.add(avatar);bots.push(freshPlayer('cpu:'+i,'CPU '+i,avatar,true))}g.players=humans.concat(bots);return true}
+function resize(g,n,picks=g.settings.picks){const humans=g.players.filter(p=>!p.cpu);if(!Number.isInteger(n)||n<humans.length||n>4)return false;const bots=g.players.filter(p=>p.cpu).slice(0,n-humans.length),used=new Set(humans.concat(bots).map(p=>p.avatar));while(humans.length+bots.length<n){let i=bots.length+1,a=plusRandomAvatars(g,picks).filter(j=>!used.has(j));const avatar=a[randomIndex(a.length)];used.add(avatar);bots.push(freshPlayer('cpu:'+i,'CPU '+i,avatar,true))}g.players=humans.concat(bots);return true}
 export function createBodojanPlus(members,hostId,now=Date.now()){
  if(members.length<2||members.length>4)throw Error('2〜4人専用');
  const g={hostId,scoreRules:12,negativeBust:true,phase:'setup',stamp:0,phaseStart:now,deadline:null,players:members.map((m,i)=>freshPlayer(m.id,m.name,i)),settings:{...defaults,picks:DEFAULT_PICKS.slice()},serial:0,round:0,honba:0,dealer:0,turn:0,pot:0,wall:[],dora:null,uraDora:null,last:null,offers:null,results:[],before:[],plan:null,tenpai:[],winFrom:null,winWord:'',resultReadyAt:null};
@@ -359,7 +362,7 @@ export function bodojanPlusAction(g,id,data,now=Date.now(),allConnected=true){
  if(g.phase==='setup'){
   if(data.action==='cv'&&CVS.includes(data.cv)){p.cv=data.cv;return true}
   if(data.action==='avatar'||data.action==='cpu-avatar'){const q=data.action==='avatar'?p:id===g.hostId?player(g,data.cpuId):null;if(!q||data.action==='cpu-avatar'&&!q.cpu||!validAvatar(data.avatar))return false;const other=g.players.find(x=>x!==q&&x.avatar===data.avatar);if(other&&!other.cpu)return false;const old=q.avatar;q.avatar=data.avatar;if(other)other.avatar=old;return true}
-  if(data.action==='settings'&&id===g.hostId&&validSettings(data.settings)&&(data.settings.picks.length===7||g.settings.picks.length===6)&&resize(g,data.settings.seats)){const {seats,length,multi,furiten,limit,picks}=data.settings,requireYaku=data.settings.requireYaku??(g.settings.requireYaku===true),cpuDifficulty=data.settings.cpuDifficulty??g.settings.cpuDifficulty??'normal',dealerBonus=data.settings.dealerBonus??(g.settings.dealerBonus===true),honbaBonus=data.settings.honbaBonus??(g.settings.honbaBonus===true);g.settings={seats,length,multi,furiten,requireYaku,cpuDifficulty,dealerBonus,honbaBonus,limit,picks:picks.slice()};return true}
+  if(data.action==='settings'&&id===g.hostId&&validSettings(data.settings)&&(data.settings.picks.length===7||g.settings.picks.length===6)&&resize(g,data.settings.seats,data.settings.picks)){const {seats,length,multi,furiten,limit,picks}=data.settings,requireYaku=data.settings.requireYaku??(g.settings.requireYaku===true),cpuDifficulty=data.settings.cpuDifficulty??g.settings.cpuDifficulty??'normal',dealerBonus=data.settings.dealerBonus??(g.settings.dealerBonus===true),honbaBonus=data.settings.honbaBonus??(g.settings.honbaBonus===true);g.settings={seats,length,multi,furiten,requireYaku,cpuDifficulty,dealerBonus,honbaBonus,limit,picks:picks.slice()};return true}
   if(data.action==='begin'&&id===g.hostId&&allConnected){g.scoreRules=12;g.negativeBust=true;g.dealer=randomIndex(g.players.length);assignVoices(g);startAchievementMatch(g);opening(g,now);return true}
   return false
  }
