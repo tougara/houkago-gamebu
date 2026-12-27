@@ -248,7 +248,7 @@ test('Plus render during settings cannot dim the whole hand; close restores lega
  const tile=i=>({dataset:{i},classes:new Set(),attrs:{},classList:{toggle(k,v){v?tiles[i].classes.add(k):tiles[i].classes.delete(k)}}});
  const tiles=Array.from({length:8},(_,i)=>tile(i));
  const overlay={classList:{remove(){},add(){}}};
- const c=vm.createContext({S:{turn:0,phase:'turn',declare:false,players:[{hand:[0,1,2,3,4,5,6,7],reach:false}]},dialogPaused:true,getMode:()=>'',canInspectPlus:()=>!c.dialogPaused,reachOptions:()=>[6,7],patchAttr:(el,k,v)=>el.attrs[k]=v,$:id=>id==='handrow'?{querySelectorAll:()=>tiles}:overlay,BodojanResultDetail:{cancel(){}}});
+ const c=vm.createContext({S:{turn:0,phase:'turn',declare:false,players:[{hand:[0,1,2,3,4,5,6,7],reach:false}]},dialogPaused:true,getMode:()=>'',canInspectPlus:()=>!c.dialogPaused,reachOptions:()=>[6,7],patchAttr:(el,k,v)=>el.attrs[k]=v,$:id=>id==='handrow'?{querySelectorAll:()=>tiles}:overlay,BodojanResultDetail:{cancel(){}},resumePlusMatch(){}});
  vm.runInContext(cut('function plusSeatIsActive(','function tryDiscard(')+cut('function closeDialog(){','let plusReferenceBack='),c);
  vm.runInContext('refreshPlusHandAvailability()',c);
  assert.ok(tiles.every(t=>!t.classes.has('dim')&&t.attrs['data-discardable']===false));
