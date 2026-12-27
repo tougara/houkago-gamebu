@@ -22,6 +22,7 @@ function speak(title){
 }
 function install({restore,ownTitle}){
  let frame=null,child=null,target=null,inertBefore=[];
+ const ownMode=/(?:^|\/)dx(?:\/|$)/.test(root.location.pathname)?11:/(?:^|\/)plus(?:\/|$)/.test(root.location.pathname)?8:0;
  const own={sound:root.bodojanSEEnabled,unlock:root.bodojanSEUnlockEnabled,prefs:root.bodojanAudioSettings,music:root.bodojanBGMState,audioReady:root.onBodojanAudioReady};
  const childCall=(name)=>{try{return child?.[name]?.()}catch{return undefined}};
  const pendingState=()=>({classic:target==='title-classic',plus:target==='title-plus',phase:'setup',reach:false,connected:true});
@@ -42,13 +43,41 @@ function install({restore,ownTitle}){
   if(announce)speak(ownTitle);
   if(useHistory&&root.location.hash==='#series'){try{root.history.back()}catch{}}
  }
+ function replaceTitle(url,title){
+  if(!frame)return false;
+  const u=new URL(url,root.location.href);if(u.origin!==root.location.origin)return false;
+  u.searchParams.set('seriesHosted','1');
+  child=null;target=title;const f=frame;f.title=title==='title-plus'?'ボド雀＋':'ブラックリスト雀';
+  root.BodojanSE?.stop();root.BodojanSE?.gesture();root.syncBodojanBGM?.();root.BodojanBGM?.gesture();
+  f.addEventListener('load',()=>{if(frame===f)speak(title)},{once:true});f.src=u.href;return true
+ }
+ root.changeSeriesMode=(w,url)=>{
+  if(frame?.contentWindow!==w)return false;
+  const next=new URL(url,root.location.href);
+  const wanted=Number(next.searchParams.get('mode'));
+  if(wanted===ownMode){close();return true}
+  return replaceTitle(next.href,'title-plus');
+ };
+ root.changeSeriesTitle=(w,url,title)=>{
+  if(frame?.contentWindow!==w||!ownMode||title==='title-plus')return false;
+  return replaceTitle(url,title)
+ };
  root.returnFromSeries=w=>{if(frame?.contentWindow!==w)return false;close();return true};
  root.addEventListener('popstate',()=>{if(frame&&root.location.hash!=='#series')close(false,false)});
  if(!parentHost&&root.location.hash==='#series')root.history.replaceState(null,'',root.location.pathname+root.location.search);
  return {
   hosted:!!parentHost,
+  changeMode(url){
+   // Pass an absolute URL: the audio-owning parent can be in another directory.
+   const href=new URL(url,root.location.href).href;
+   if(parentHost)return !!parentHost.changeSeriesMode?.(root,href);
+   return this.open(href,'title-plus');
+  },
   open(url,title){
-   if(parentHost)return !!parentHost.returnFromSeries?.(root);
+   if(parentHost){
+    const href=new URL(url,root.location.href).href;
+    return !!(parentHost.changeSeriesTitle?.(root,href,title)||parentHost.returnFromSeries?.(root));
+   }
    if(frame||!root.BodojanSE||!root.BodojanBGM)return false;
    const u=new URL(url,root.location.href);if(u.origin!==root.location.origin)return false;
    u.searchParams.set('seriesHosted','1');

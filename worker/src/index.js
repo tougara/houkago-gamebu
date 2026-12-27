@@ -11,8 +11,9 @@ import {createSabotage,sabotageAction,sabotageView,sabotageDefaultSettings,sabot
 import {RISE_ID,RISE_MAX_PLAYERS,createRise,riseView,riseAction} from '../../games/shusse-race/engine.js';
 import {BODO_ID,BODO_MAX,createBodojan,bodojanView,bodojanAction,advanceBodojan} from './bodojan-engine.js';
 import {BODO_PLUS_ID,createBodojanPlus,bodojanPlusView,bodojanPlusAction,advanceBodojanPlus} from './bodojan-plus-engine.js';
-const isBodo=id=>id===BODO_ID||id===BODO_PLUS_ID;
-const bodoEngine=room=>room.gameId===BODO_PLUS_ID?{create:createBodojanPlus,view:bodojanPlusView,action:bodojanPlusAction,advance:advanceBodojanPlus}:{create:createBodojan,view:bodojanView,action:bodojanAction,advance:advanceBodojan};
+import {BODO_DX_ID,createBodojanDX,bodojanDXView,bodojanDXAction,advanceBodojanDX} from './bodojan-dx-engine.js';
+const isBodo=id=>id===BODO_ID||id===BODO_PLUS_ID||id===BODO_DX_ID;
+const bodoEngine=room=>room.gameId===BODO_DX_ID?{create:createBodojanDX,view:bodojanDXView,action:bodojanDXAction,advance:advanceBodojanDX}:room.gameId===BODO_PLUS_ID?{create:createBodojanPlus,view:bodojanPlusView,action:bodojanPlusAction,advance:advanceBodojanPlus}:{create:createBodojan,view:bodojanView,action:bodojanAction,advance:advanceBodojan};
 const TTL=2*60*60*1000, MAX=10;
 const ROUND_OPTIONS=[3,5,7,10], DEFAULT_ROUNDS=5;
 const CATEGORIES=[...new Set(SECRET_QUESTIONS.map(q=>q.category))];
@@ -23,7 +24,7 @@ const categoriesFor=g=>g.mode==='battle'?BATTLE_CATEGORIES:CATEGORIES;
 const defaultCategoriesFor=mode=>mode==='battle'?[...BATTLE_CATEGORIES]:[...DEFAULT_CATEGORIES];
 const CODE=/^(?:[0-9]{4}|[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8})$/;
 const TOKEN=/^[a-f0-9]{64}$/;
-const GAMES=new Set(['minna-wa-docchi','kyokasho-tower','kankaku-meter','pitadome-challenge','link-burst','nise-transfer-student','gesture-battle','word-wolf','sabotage',RISE_ID,BODO_ID,BODO_PLUS_ID]);
+const GAMES=new Set(['minna-wa-docchi','kyokasho-tower','kankaku-meter','pitadome-challenge','link-burst','nise-transfer-student','gesture-battle','word-wolf','sabotage',RISE_ID,BODO_ID,BODO_PLUS_ID,BODO_DX_ID]);
 const ICONS=new Set(['🐶','🐱','🐰','🐼','🦊','🐸','🐧','🐯','🐨','🐵','🦁','🐹','🦍','🦄','👻']);
 const response=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json;charset=utf-8','cache-control':'no-store',...headers}});
 const err=(text,status=400)=>response({ok:false,error:text},status);
@@ -92,7 +93,7 @@ export default {
     const url=new URL(request.url),origin=request.headers.get('Origin');
     const allowed=[env.ALLOWED_ORIGIN,'http://localhost:8788','http://127.0.0.1:8788'].filter(Boolean);
     if(request.method==='GET'&&url.pathname==='/api/health')
-      return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage-rise-bodojan',version:42,bodojanTempo:800,bodojanNegativeBust:true,bodojanRoleRules:3,bodojanPlus:true,bodojanPlusRules:13},200,allowed.includes(origin)?cors(origin):{});
+      return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage-rise-bodojan',version:43,bodojanDX:true,bodojanDXRules:1,bodojanTempo:800,bodojanNegativeBust:true,bodojanRoleRules:3,bodojanPlus:true,bodojanPlusRules:13},200,allowed.includes(origin)?cors(origin):{});
     if(!allowed.includes(origin))return err('許可されていないアクセスです',403);
     const headers=cors(origin),reply=(data,status=200)=>response(data,status,headers);
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers});

@@ -1,0 +1,8 @@
+/* Same centered logo in each mode. Keep the switch in the title's own row,
+   without adding a row or altering the player, CV or tile summaries. */
+#app .plus-home-title{position:relative;min-height:32px;display:grid;align-content:center}
+#app #hand-mode-switch{position:absolute;right:0;top:50%;transform:translateY(-50%);display:grid;justify-items:center;align-content:center;gap:1px;min-width:62px;min-height:34px;padding:3px 6px;border:1px solid #b58c45;background:#f8e5ae;color:#493b25;box-shadow:0 1px 2px #493b2530;font-size:clamp(10px,2.7vw,13px);line-height:1.15;white-space:nowrap}
+#app #hand-mode-switch span{font-weight:800}
+#app #hand-mode-switch small{font-size:clamp(9px,2.3vw,11px);color:#705b35;line-height:1.12}
+@media(orientation:landscape) and (max-height:420px){#app #hand-mode-switch{min-height:28px;padding:2px 5px;font-size:11px}#app #hand-mode-switch small{font-size:9px}}
+@media(max-width:359px){#app #hand-mode-switch{min-width:57px;padding:2px 3px;font-size:10px}}
