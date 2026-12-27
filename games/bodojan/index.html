@@ -2067,7 +2067,7 @@ document.addEventListener('click',e=>{
   lastTitleTap=null;e.preventDefault?.();
   if(classicEdition&&modal==='home'&&!S&&$('panel').dataset.view==='home'){
    try{sessionStorage.setItem('bodojan.titleCycleDraft',JSON.stringify({match:captureHomeDraft(),cpu:cpuAvatarChoices}));}catch{}
-   if(window.bodojanSeries?.open('./plus/?v=112','title-plus'))return;location.href='./plus/?v=112';return;
+   if(window.bodojanSeries?.open('./plus/?v=113','title-plus'))return;location.href='./plus/?v=113';return;
   }
   togglePresentation();playTitleVoice()
  }
@@ -3054,7 +3054,7 @@ if(roleTestParams.get('online')!=='1'&&!roleTestMode&&!layoutMode&&window.Bodoja
   classicEdition=false;lastTitleTap=null;refreshPresentation();home();if(draft?.match)restoreHomeDraft(draft.match);
   window.BodojanSE?.setCV?.(cv);saveAudioSettings()
  }});
- BodojanSeriesBridge.prefetch(['./plus/?v=112&seriesHosted=1','./plus/art.js?v=081','./plus/audio.js?v=083'])
+ BodojanSeriesBridge.prefetch(['./plus/?v=113&seriesHosted=1','./plus/art.js?v=081','./plus/audio.js?v=083'])
 }
 
 </script><script src="../../online/config.js"></script><script src="online-mode.js?v=142"></script><script type="module" src="game-audio.mjs?v=110"></script><script type="module" src="bgm.mjs?v=96"></script></body></html>
