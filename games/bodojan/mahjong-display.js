@@ -16,7 +16,7 @@ function syncButtons(){document.querySelectorAll('[data-mahjong-toggle]').forEac
 })}
 function set(next,save=true){root.dataset.mahjongDisplay=next==='traditional'?'traditional':'character';if(save)try{localStorage.setItem(key,mode())}catch{}syncButtons()}
 function toggle(){set(mode()==='traditional'?'character':'traditional')}
-function button(){return '<button type="button" data-mahjong-toggle aria-pressed="'+(mode()==='traditional')+'" title="牌表示を切替">牌切替</button>'}
+function button(){const on=mode()==='traditional',hint=on?'現在：麻雀牌。タップでキャラ牌へ':'現在：キャラ牌。タップで麻雀牌へ';return '<button type="button" data-mahjong-toggle aria-pressed="'+on+'" aria-label="'+hint+'" title="'+hint+'">牌切替</button>'}
 function setting(){return '<div class="mj-mode-setting"><span><b>牌の表面表示</b><small>対局中も変更できます（自分の画面だけ）</small></span><button type="button" data-mahjong-toggle data-mahjong-mode-label aria-pressed="'+(mode()==='traditional')+'">'+(mode()==='traditional'?'麻雀牌':'キャラ牌')+'</button></div>'}
 function labels(character,traditional){return '<span class="mj-character-label">'+character+'</span><span class="mj-traditional-label">'+traditional+'</span>'}
 set(read(),false);

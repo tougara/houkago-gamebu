@@ -89,7 +89,7 @@ test('all editions open a readable type catalog and switch to every physical til
    for(const s of sizes){
     await resize(p,s);await p.getByRole('button',{name:'牌一覧',exact:true}).click();await catalog(p,plus);
     await p.locator('[data-inventory-mode="all"]').click();await catalog(p,plus,'all');
-    await p.locator(plus?'#dialog .pr-head button':'#panel .roles-head button').click();
+    await p.locator(plus?'#dialog .pr-head button:not([data-mahjong-toggle])':'#panel .roles-head button').click();
     assert(await p.getByRole('button',{name:'牌一覧',exact:true}).isVisible());
    }
    assert.deepEqual(errors,[]);
@@ -108,7 +108,7 @@ test('online setup can view every tile without changing room settings; Plus cata
     await p.getByRole('button',{name:'牌一覧',exact:true}).click();await catalog(p,plus);
     if(plus){const got=await p.locator('.inventory-family-title').first().textContent();assert(got.includes(await p.evaluate(i=>NAMES[i],expected[0])))}
     await p.locator('[data-inventory-mode="all"]').click();await catalog(p,plus,'all');
-    await p.locator(plus?'#panel .pr-head button':'#panel .roles-head button').click();
+    await p.locator(plus?'#panel .pr-head button:not([data-mahjong-toggle])':'#panel .roles-head button').click();
     assert(await p.getByRole('button',{name:'牌一覧',exact:true}).isVisible());
    }
   }finally{await ctx.close()}
@@ -136,12 +136,12 @@ test('live CPU and online game settings open the catalog and return to the same 
    await p.getByRole('button',{name:'設定',exact:true}).click();
    await p.getByRole('button',{name:'牌一覧',exact:true}).click();await catalog(p,plus);
    await p.locator('[data-inventory-mode="all"]').click();await catalog(p,plus,'all');
-   await p.locator(plus?'#panel .pr-head button':'#panel .roles-head button').click();
+   await p.locator(plus?'#panel .pr-head button:not([data-mahjong-toggle])':'#panel .roles-head button').click();
    assert(await p.getByRole('button',{name:'牌一覧',exact:true}).isVisible());
    await p.getByRole('button',{name:'ルール',exact:true}).click();
    if(plus)await p.locator('[data-pr-tab="roles"]').click();else await p.locator('[data-rule-page="roles"]').click();
    await p.getByRole('button',{name:'牌一覧・枚数を確認',exact:true}).click();await catalog(p,plus);
-   await p.locator(plus?'#panel .pr-head button':'#panel .roles-head button').click();
+   await p.locator(plus?'#panel .pr-head button:not([data-mahjong-toggle])':'#panel .roles-head button').click();
    assert(await p.getByRole('button',{name:'牌一覧・枚数を確認',exact:true}).isVisible());
   }finally{await ctx.close()}
  }

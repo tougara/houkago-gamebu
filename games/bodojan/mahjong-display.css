@@ -3,10 +3,21 @@ html[data-mahjong-display="traditional"] [data-mahjong-face]{
  background-color:#fff8e8!important;background-image:var(--mj-face)!important;
  background-position:center!important;background-repeat:no-repeat!important;background-size:100% 100%!important;
 }
+/* Pale suit tints give an extra visual cue on small screens. Honor tiles
+   including South stay ivory; red fives keep their own red artwork/glow. */
+html[data-mahjong-display="traditional"] [data-mahjong-face^="m"]{background-color:#ffdedb!important}
+html[data-mahjong-display="traditional"] [data-mahjong-face^="p"]{background-color:#d9ecff!important}
+html[data-mahjong-display="traditional"] [data-mahjong-face^="s"]:not([data-mahjong-face="south"]){background-color:#dcefd8!important}
 html[data-mahjong-display="traditional"] [data-mahjong-face] > :is(.plus-artwork,.plus-number,.pr-art,.pr-number,.dx-number,.dx-honor-label){visibility:hidden!important}
 [data-mahjong-toggle]{white-space:nowrap;touch-action:manipulation}
 [data-mahjong-toggle][aria-pressed="true"]{border-color:#f4dc9b!important;box-shadow:inset 0 0 0 1px #ebd09088;color:#fff3c3!important}
 html[data-mahjong-display="traditional"] .mj-character-label,html:not([data-mahjong-display="traditional"]) .mj-traditional-label{display:none!important}
+/* All reference screens use the same toggle and back-button group. */
+.pr-head-actions{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex:none;min-width:0}
+:is(.pr-head,.role-detail-head) h2{min-width:0;overflow-wrap:anywhere}
+.pr-head-actions>button{min-height:36px;padding:6px clamp(7px,2vw,12px);white-space:nowrap;touch-action:manipulation}
+.pr-head-actions>[data-mahjong-toggle][aria-pressed="true"]{background:#244659!important;color:#fff3c3!important;border-color:#f4dc9b!important}
+@media(orientation:landscape) and (max-height:360px){.pr-head-actions>button{min-height:30px;padding:4px 7px}}
 .mj-mode-setting{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 8px;padding:7px 9px;border:1px solid #66857b;border-radius:8px;font-size:12px;text-align:left}
 .mj-mode-setting button{flex:none}
 .mj-mode-setting small{display:block;opacity:.86}

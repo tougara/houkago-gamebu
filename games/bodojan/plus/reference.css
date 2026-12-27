@@ -107,3 +107,9 @@
 .pr-tabs[aria-label="役の加点"]~.pr-scroll .pr-card h3 strong{flex:none}
 
 .pr-number.pr-aka{color:#c81730!important;background:var(--pr-color)!important;-webkit-text-stroke:.105em #fff!important;paint-order:stroke fill;text-shadow:0 1px 2px #000b!important}
+
+/* Keep reference header actions comfortably tappable on compact phones. */
+.pr-head .pr-head-actions>button{min-width:44px}
+@media(orientation:landscape) and (max-height:460px){
+ .pr-screen .pr-head .pr-head-actions>button{min-height:30px}
+}
