@@ -19,6 +19,12 @@ let icon=icons[0],session=null,room=null,ws=null,retry=0,timer=null,leaving=fals
 // Keep game audio in the document where each participant taps Ready. A guest
 // may never tap the next game page before the host starts the first round.
 const isBodojan=id=>id==='bodojan'||id==='bodojan-plus';
+// Plus scoreRules13 is the red-five protocol. Older compatible servers
+// (10–12) remain supported, but unknown future rules fail closed.
+function supportsBoardServer(health,gameId){
+ return !!(health?.ok&&health.version>=41&&health.bodojanTempo===800&&health.bodojanNegativeBust===true&&health.bodojanRoleRules===3&&
+  (gameId!=='bodojan-plus'||health.bodojanPlus===true&&[10,11,12,13].includes(health.bodojanPlusRules)));
+}
 let boardAudioLoading=null,boardAudioFailed=false,boardFrame=null,boardWindow=null;
 const audioReady=()=>!!(window.BodojanSE&&window.BodojanBGM);
 function boardPrefs(){
@@ -122,7 +128,7 @@ $('create').addEventListener('click',async()=>{
  const name=nameInput();if(!name||!configured)return;
  busy(true);notice('部屋を作成中…',true);
  try{
-  if(['bodojan','bodojan-plus'].includes($('game').value)){const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(!health.ok||health.version<41||health.bodojanTempo!==800||health.bodojanNegativeBust!==true||health.bodojanRoleRules!==3||$('game').value==='bodojan-plus'&&(!health.bodojanPlus||![10,11,12].includes(health.bodojanPlusRules)))throw Error(names[$('game').value]+'の通信サーバー更新待ちだよ。')}
+  if(['bodojan','bodojan-plus'].includes($('game').value)){const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(!supportsBoardServer(health,$('game').value))throw Error(names[$('game').value]+'の通信サーバー更新待ちだよ。')}
   enter(await post('/api/rooms',{name,icon,gameId:$('game').value}))
  }
  catch(error){notice(error.message);busy(false)}
@@ -224,7 +230,7 @@ $('start-secret').addEventListener('click',async()=>{
  if(isBodojan(room.gameId))unlockBoardAudio();
  if(['bodojan','bodojan-plus'].includes(room.gameId)&&room.members.length>=2&&room.members.length<=4){
   try{const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());
-   if(!health.ok||health.version<41||health.bodojanTempo!==800||health.bodojanNegativeBust!==true||health.bodojanRoleRules!==3||room.gameId==='bodojan-plus'&&(!health.bodojanPlus||![10,11,12].includes(health.bodojanPlusRules))){notice(names[room.gameId]+'の通信サーバー更新待ちだよ。');return}
+   if(!supportsBoardServer(health,room.gameId)){notice(names[room.gameId]+'の通信サーバー更新待ちだよ。');return}
   }catch{notice('通信サーバーを確認できないよ。');return}
   send({type:'bodojan-start'});
  }else if(room.gameId==='shusse-race'&&room.members.length>=2&&room.members.length<=6){
