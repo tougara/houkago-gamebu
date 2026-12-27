@@ -10,3 +10,4 @@
 
 /* Red fives keep the selected character's background and a white legible outline. */
 .pr-number.pr-aka{color:#c81730!important;background:var(--pr-color)!important;-webkit-text-stroke:.105em #fff!important;paint-order:stroke fill;text-shadow:0 1px 2px #000b!important}
+.pr-number.pr-aka .pr-suit{color:#fff;text-shadow:0 1px 1px #000b;-webkit-text-stroke:0}

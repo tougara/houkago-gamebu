@@ -307,7 +307,7 @@ h1{color:#125367;letter-spacing:.025em}
  .dialog .char-grid{grid-template-columns:repeat(9,minmax(0,1fr))}
 }
 @media(orientation:landscape) and (max-width:650px){#setup .char-label{white-space:normal;line-height:1.1;min-height:2.2em;overflow-wrap:anywhere;overflow:visible;text-overflow:clip}}
-</style><link rel="stylesheet" href="./reference.css?v=006"><link rel="stylesheet" href="../settings-ui.css?v=4"><link rel="stylesheet" href="../cv-picker.css?v=1"><script src="../cv-picker.js?v=1"></script><link rel="stylesheet" href="../plus/responsive-ui.css?v=5"><link rel="stylesheet" href="../inventory-ui.css?v=1"><script src="../cv-juri.js?v=2"></script><style>
+</style><link rel="stylesheet" href="./reference.css?v=007"><link rel="stylesheet" href="../settings-ui.css?v=4"><link rel="stylesheet" href="../cv-picker.css?v=1"><script src="../cv-picker.js?v=1"></script><link rel="stylesheet" href="../plus/responsive-ui.css?v=5"><link rel="stylesheet" href="../inventory-ui.css?v=1"><script src="../cv-juri.js?v=2"></script><style>
 /* Only the larger set of ten selectable tile families differs from Plus. */
 .plus-home #tile-summary{grid-template-columns:repeat(10,minmax(0,1fr));gap:2px}
 .plus-home #tile-summary .avatar{max-width:100%;width:clamp(20px,3.9vw,36px)}
@@ -339,7 +339,7 @@ h1{color:#125367;letter-spacing:.025em}
  .plus-home-links button{min-height:28px;padding:3px 2px}
 }
 </style></head>
-<body><main id="app"><header><div><h1>ボド雀DX <small>試作 v0.006</small></h1><div class="round">10キャラ・11枚和了</div></div><nav><button id="audio-settings">音量</button><button id="help">遊び方</button></nav></header><section id="home" class="screen plus-home"><div class="plus-home-title"><h1><span data-game-title>ボド雀DX</span></h1><p>10キャラ・11枚和了 ・ v0.006</p></div>
+<body><main id="app"><header><div><h1>ボド雀DX <small>試作 v0.007</small></h1><div class="round">10キャラ・11枚和了</div></div><nav><button id="audio-settings">音量</button><button id="help">遊び方</button></nav></header><section id="home" class="screen plus-home"><div class="plus-home-title"><h1><span data-game-title>ボド雀DX</span></h1><p>10キャラ・11枚和了 ・ v0.007</p></div>
 <div class="plus-home-player"><button id="own-avatar" class="plus-player-button"></button><div id="home-cv"></div></div>
 <div id="cpu-roster" class="plus-roster"></div>
 <button id="match-settings" class="plus-summary"><span>対局設定 <small>変更 ›</small></span><strong id="match-summary"></strong><small id="match-details"></small></button>
@@ -442,11 +442,11 @@ $('match-settings').onclick=openMatch;$('tile-settings').onclick=()=>{$('home').
   // Cancel even an asynchronously decoding title voice before the hosted match starts.
   window.BodojanSE?.stopVoice();
   PlusAudio.gesture();window.BodojanSE?.prepareStart?.(homePrefs().cv);
-  if(!PlusAudio.available()){location.href='play.html?v=006';return}
+  if(!PlusAudio.available()){location.href='play.html?v=007';return}
   const frame=document.createElement('iframe');frame.title='ボド雀DX 対局';frame.id='plus-match-frame';frame.allow='autoplay';
   frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#102834;z-index:1000';
   matchFrame=frame;$('app').hidden=true;$('app').inert=true;$('overlay').hidden=true;
-  history.pushState({plusMatch:true},'','#match');frame.src='play.html?v=006&hosted=1';document.body.append(frame);window.syncBodojanBGM?.()
+  history.pushState({plusMatch:true},'','#match');frame.src='play.html?v=007&hosted=1';document.body.append(frame);window.syncBodojanBGM?.()
  };
 // DX is isolated from Plus rooms until the new online protocol is implemented.
 $('online-start').disabled=true;
@@ -465,5 +465,5 @@ document.addEventListener('click',e=>{
 $('home-roles').onclick=openRoles;$('home-inventory').onclick=()=>openPlusReference('inventory');$('home-help').onclick=()=>$('help').click();$('home-audio').onclick=()=>$('audio-settings').click();
 renderHome();
 // Keep the ordinary Plus hosted-match audio lifecycle and shared match assets.
-BodojanSeriesBridge?.prefetch(['play.html?v=006&hosted=1','../result-flow.js?v=1','../dialog-ui.js?v=3']);
+BodojanSeriesBridge?.prefetch(['play.html?v=007&hosted=1','../result-flow.js?v=1','../dialog-ui.js?v=3']);
 </script><script type="module" src="../game-audio.mjs?v=112"></script><script type="module" src="../bgm.mjs?v=97"></script></body></html>
