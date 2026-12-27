@@ -11,7 +11,7 @@
 .pr-tabs[aria-label="役の加点"]{grid-template-columns:repeat(5,minmax(0,1fr))}
 .pr-tabs button{white-space:nowrap;padding:8px 1px;min-height:40px;font-size:clamp(10px,3.3vw,14px);letter-spacing:-.02em}
 .pr-screen button[aria-selected="true"],.pr-screen button[aria-pressed="true"]{background:var(--pr-accent);color:#fff;border-color:var(--pr-accent);font-weight:850}
-#panel[data-view="plus-reference"] .pr-screen button[aria-selected="true"],#panel[data-view="plus-reference"] .pr-screen button[aria-pressed="true"]{color:#103540}
+#panel[data-view="plus-reference"] .pr-screen button[aria-selected="true"],#panel[data-view="plus-reference"] .pr-screen button[aria-pressed="true"]{background:var(--pr-accent);border-color:var(--pr-accent);color:#103540}
 .pr-scroll{display:grid;grid-auto-rows:max-content;align-content:start;gap:8px;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:1px 2px 4px;scrollbar-width:thin}
 .pr-card{min-width:0;border:1px solid var(--pr-edge);border-radius:10px;background:var(--pr-card);padding:clamp(9px,2.6vw,15px);overflow:hidden}
 .pr-screen .pr-card h3{display:flex;justify-content:space-between;align-items:center;gap:5px;margin:0 0 6px;color:var(--pr-ink);font-size:clamp(15px,4.3vw,20px);line-height:1.3;font-weight:800}
@@ -101,22 +101,9 @@
 .pr-tabs[aria-label="役の加点"][data-pr-count="10"] button[data-pr-tab="dora"]{white-space:normal;overflow-wrap:anywhere;line-height:1.15}
 @media(min-width:1000px) and (orientation:landscape){.pr-tabs[aria-label="役の加点"][data-pr-count="10"]{grid-template-columns:repeat(10,minmax(0,1fr))}}
 
-/* Learning filters stay above the scrollable cards. Only the role screen is affected. */
-.pr-role-filters{display:grid;gap:5px;flex:none;min-width:0}
-.pr-level-picker{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;min-width:0;color:var(--pr-soft);font-size:clamp(12px,3.2vw,15px);font-weight:750}
-.pr-level-picker select{width:100%;min-width:0;max-width:100%;margin:0;padding:6px 26px 6px 8px;border:1px solid var(--pr-edge);border-radius:8px;background:var(--pr-button);color:var(--pr-ink);font:inherit;line-height:1.2;min-height:36px}
-.pr-role-filters .pr-tabs button{white-space:normal;overflow-wrap:anywhere;line-height:1.15}
-.pr-role-filters .pr-tabs[data-pr-count="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
-.pr-role-filters .pr-tabs[data-pr-count="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
-.pr-role-filters .pr-tabs[data-pr-count="5"]{grid-template-columns:repeat(5,minmax(0,1fr))}
-.pr-role-filters~.pr-scroll .pr-card h3>span{min-width:0;overflow-wrap:anywhere}
-.pr-role-filters~.pr-scroll .pr-card h3 strong{flex:none}
-.pr-role-level{display:table;margin-top:3px;padding:2px 6px;border:1px solid var(--pr-edge);border-left:3px solid #289e91;border-radius:5px;background:var(--pr-button);color:var(--pr-soft);font-size:clamp(10px,2.9vw,12px);line-height:1.15;font-weight:700}
-.pr-role-level[data-pr-level="next"]{border-left-color:#cb9b3c}
-.pr-role-level[data-pr-level="rare"]{border-left-color:#a780c8}
-@media(orientation:landscape) and (max-height:500px){
- .pr-level-picker select{min-height:30px;padding-top:3px;padding-bottom:3px}
- .pr-role-level{margin-top:2px}
-}
+/* Score tabs and headings remain readable without learning categories. */
+.pr-tabs[aria-label="役の加点"] button{white-space:normal;overflow-wrap:anywhere;line-height:1.15}
+.pr-tabs[aria-label="役の加点"]~.pr-scroll .pr-card h3>span{min-width:0;overflow-wrap:anywhere}
+.pr-tabs[aria-label="役の加点"]~.pr-scroll .pr-card h3 strong{flex:none}
 
 .pr-number.pr-aka{color:#c81730!important;background:var(--pr-color)!important;-webkit-text-stroke:.105em #fff!important;paint-order:stroke fill;text-shadow:0 1px 2px #000b!important}

@@ -398,3 +398,47 @@ test('base hand portraits reserve an identical name band for short and long name
   }finally{await context.close()}
  }
 });
+
+test('Base and Blacklist use the same hand dimensions offline and online at the same viewport',async()=>{
+ for(const edition of ['classic','blacklist']){
+  const offline=await browser.newPage({viewport:{width:390,height:660}}),online=await browser.newPage({viewport:{width:390,height:660}}),errors=[];
+  try{
+   for(const page of [offline,online]){page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',r=>r.request().resourceType()==='media'||/\/game-audio\.mjs|\/bgm\.mjs/.test(r.request().url())?r.abort():r.continue())}
+   await online.addInitScript(ed=>{sessionStorage.setItem('houkago-online-session-v1',JSON.stringify({code:'ABCD2345',id:'p0',token:'a'.repeat(64)}));if(ed==='classic')sessionStorage.setItem('bodojan.displayEdition','classic');class FakeSocket{static OPEN=1;constructor(){this.readyState=1;window.testSocket=this;setTimeout(()=>this.onopen?.(),0)}send(){}close(){}}window.WebSocket=FakeSocket},edition);
+   await offline.goto(base+'?layoutTest=hand-fixed-9&edition='+edition);await online.goto(base+'?online=1&room=ABCD2345');await online.waitForFunction(()=>!!window.testSocket?.onmessage);
+   const get=page=>page.evaluate(()=>{
+    const r=e=>e.getBoundingClientRect(),row=$('handrow'),tiles=[...row.querySelectorAll('.handtile')],boxes=tiles.map(r),rr=r(row),game=r($('game')),table=r($('table')),self=r($('self-seat')),style=getComputedStyle(row);
+    return {w:boxes[0].width,h:boxes[0].height,hand:[rr.width,rr.height],count:boxes.length,span:boxes.at(-1).right-boxes[0].left,leading:boxes[0].left-rr.left,trailing:rr.right-boxes.at(-1).right,bounds:boxes.every(b=>b.left>=rr.left-.5&&b.right<=rr.right+.5&&b.top>=rr.top-.5&&b.bottom<=rr.bottom+.5),gap:boxes.slice(1).every((b,i)=>b.left>=boxes[i].right-.5),game:[game.y,game.height],table:[table.y,table.height],fit:[style.getPropertyValue('--fit-tile'),style.getPropertyValue('--fit-tile-height')],title:gameTitle(),state:S.phase}
+   });
+   const envelope=fixture(false,4);await online.evaluate(m=>window.testSocket.onmessage({data:JSON.stringify(m)}),envelope);await online.waitForFunction(()=>typeof S!=='undefined'&&S?.phase==='turn'&&S.n===4);await online.evaluate(()=>{window.auditFullHand=S.players[0].h.slice()});
+   for(const [width,height] of [[320,450],[360,640],[390,540],[390,660],[390,776],[390,844],[430,932],[640,245],[844,390],[768,1024],[1024,768],[1366,768],[1920,1080]]){
+    await offline.setViewportSize({width,height});await online.setViewportSize({width,height});
+
+    for(const n of [9,8]){
+     for(const page of [offline,online]){
+      if(page===offline)await page.evaluate(n=>showLayoutPreview('hand-fixed-'+n,4),n);
+      else await page.evaluate(n=>{S.players[0].h=window.auditFullHand.slice(0,n);S.players[0].drawn=n===9;render();resizeGame(true)},n);
+      await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+     }
+     const a=await get(offline),b=await get(online);
+     assert.equal(a.count,n);assert.equal(b.count,n);assert.ok(a.bounds&&a.gap&&b.bounds&&b.gap);closeTo(a.w,b.w,.1);closeTo(a.h,b.h,.1);a.hand.forEach((v,i)=>closeTo(v,b.hand[i],.1));
+    }
+   }
+   assert.deepEqual(errors,[]);
+  }finally{await offline.close();await online.close()}
+ }
+});
+
+test('Base and Blacklist dora shine repeats every four seconds, respects reduced motion',async()=>{
+ for(const edition of ['classic','blacklist']){
+  const page=await browser.newPage({viewport:{width:390,height:660},reducedMotion:'no-preference'});
+  try{
+   await page.route('**/*',r=>r.request().resourceType()==='media'||/\/game-audio\.mjs|\/bgm\.mjs/.test(r.request().url())?r.abort():r.continue());
+   await page.goto(base+'?layoutTest=dora&edition='+edition);
+   await page.waitForSelector('#handrow .dora-tile');
+   const inspect=()=>page.evaluate(()=>{const el=document.querySelector('#handrow .dora-tile .art'),css=getComputedStyle(el,'::after');return {name:css.animationName,duration:css.animationDuration,offset:parseFloat($('game').style.getPropertyValue('--dora-offset'))}});
+   const normal=await inspect();assert.equal(normal.name,'dora-glint');assert.equal(normal.duration,'4s');assert.ok(normal.offset<=0&&normal.offset>-4000);
+   await page.emulateMedia({reducedMotion:'reduce'});assert.equal((await inspect()).name,'none');
+  }finally{await page.close()}
+ }
+});

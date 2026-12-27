@@ -105,32 +105,20 @@ function tile(t,picks,highlight=false){
 function flat(ts,picks,dora=-1){return '<div class="pr-tiles" style="--pr-count:'+ts.length+'">'+ts.map(t=>tile(t,picks,refBaseTile(t)===refBaseTile(dora))).join('')+'</div>'}
 function grouped(gs,picks,dora=-1,labels=false){return '<div class="pr-groups" style="--pr-total:'+gs.flat().length+'">'+gs.map((g,i)=>'<div class="pr-group" style="--pr-length:'+g.length+'">'+flat(g,picks,dora)+(labels?'<small>'+(g.length===2?(gs.length===4?'対子':'雀頭'):refBaseTile(g[0])===refBaseTile(g[1])?'刻子':'順子')+'</small>':'')+'</div>').join('')+'</div>'}
 function head(title,back='closePlusReference()'){return '<div class="pr-head"><h2 id="dialog-title">'+title+'</h2><button type="button" onclick="'+back+'">戻る</button></div>'}
-function tabs(page,list,active,level='all'){return '<div class="pr-tabs" data-pr-count="'+list.length+'" role="tablist" aria-label="'+(page==='roles'?'役の加点':'ルールの項目')+'">'+list.map(([id,n])=>'<button type="button" role="tab" data-pr-tab="'+id+'" aria-selected="'+(active===id)+'" onclick="openPlusReference(\''+page+'\',\''+(level==='all'?id:level+'|'+id)+'\')">'+n+'</button>').join('')+'</div>'}
+function tabs(page,list,active){return '<div class="pr-tabs" data-pr-count="'+list.length+'" role="tablist" aria-label="'+(page==='roles'?'役の加点':'ルールの項目')+'">'+list.map(([id,n])=>'<button type="button" role="tab" data-pr-tab="'+id+'" aria-selected="'+(active===id)+'" onclick="openPlusReference(\''+page+'\',\''+id+'\')">'+n+'</button>').join('')+'</div>'}
 function card(title,html){return '<section class="pr-card"><h3>'+title+'</h3>'+html+'</section>'}
 function action(page,label,arg=''){return '<button type="button" class="pr-link" onclick="openPlusReference(\''+page+'\',\''+arg+'\')">'+label+'</button>'}
-// Learning order is a guide, not a scoring rule. Keep every legacy role
-// available in exactly one category; dora remain bonuses, not qualifying yaku.
-const learningGroups=[
- ['first','まず覚える役',['基本の和了','リーチ','門前ツモ','一発','タンヤオ(中の数字)','キャラ刻子','トイトイ','スートイツ','ドラ','裏ドラ','赤ドラ']],
- ['next','慣れたら狙う役',['ホンイツ','一色揃え','二色同順','ピンフ','チャンタ']],
- ['rare','レア役',['イーペーコー','二色同刻','ジュンチャン','ホンロウトウ','ミニイッツー','リャンアンコー','ショウサンゲン','チンロウトウ','海底','河底']]
-];
-function roleLevel(name){return learningGroups.find(g=>g[2].includes(name))}
-function roleLevelPicker(level,table){
- const groups=[['all','すべての役'],...learningGroups.map(([id,label])=>[id,label])];
- return '<label class="pr-level-picker"><span>覚える目安</span><select aria-label="役の学習分類" data-pr-level-select onchange="openPlusReference(\'roles\',this.value===\'all\'?\'all\':this.value+\'|all\')">'+groups.map(([id,label])=>'<option value="'+id+'"'+(level===id?' selected':'')+'>'+label+'（'+(id==='all'?table.length:table.filter(r=>roleLevel(r[0])?.[0]===id).length)+'）</option>').join('')+'</select></label>';
-}
 function roleList(picks,tab='all',scoreRules=13){
- let level='all';if(typeof tab==='string'&&tab.includes('|')){const [id,score]=tab.split('|');if(learningGroups.some(g=>g[0]===id))level=id;tab=score||'all'}
+ if(typeof tab==='string'&&tab.includes('|'))tab=tab.split('|').at(-1)||'all';
  // The base payment is explained first; real bonuses descend by their
  // current value, and the per-tile dora bonuses remain separate at the end.
  const section=r=>r[4]==='base'?0:r[4]==='dora'?2:1;
  const allTable=scoringRoles(scoreRules).slice().sort((a,b)=>section(a)-section(b)||b[1]-a[1]);
- const table=level==='all'?allTable:allTable.filter(r=>roleLevel(r[0])?.[0]===level),values=[...new Set(table.filter(r=>r[4]!=='base'&&r[4]!=='dora').map(r=>r[1]))].sort((a,b)=>b-a);
+ const table=allTable,values=[...new Set(table.filter(r=>r[4]!=='base'&&r[4]!=='dora').map(r=>r[1]))].sort((a,b)=>b-a);
  const roleTabs=[['all','すべて'],...(table.some(r=>r[4]==='base')?[['base','基本']]:[]),...values.map(n=>[String(n),'＋'+fmt(n)+'点']),...(table.some(r=>r[4]==='dora')?[['dora',scoreRules>=13?'ドラ3種':'ドラ・裏ドラ']]:[])];
  if(!roleTabs.some(([id])=>id===tab))tab='all';
- const items=table.filter(r=>tab==='all'||r[4]===tab).map(([name,n,desc,gs,k])=>card('<span>'+roleNameMarkup(name)+(roleLevel(name)?'<span class="pr-role-level" data-pr-level="'+roleLevel(name)[0]+'">'+(k==='dora'?'まず覚える加点':roleLevel(name)[1])+'</span>':'')+'</span><strong>'+(k==='base'?'':k==='dora'?'1枚 ＋':'＋')+fmt(n)+'点</strong>','<p>'+desc+'</p>'+grouped(gs,picks,k==='dora'&&name!=='赤ドラ'?21:-1)+(k==='dora'?'<p class="pr-note">'+(name==='赤ドラ'?'この例の赤5は2枚。':'この例の加点牌は字牌A。2枚あるので')+'＋'+fmt(n*2)+'点。</p>':['ピンフ','リャンアンコー'].includes(name)?'<p class="pr-note">'+(name==='ピンフ'?'この例では1組目の4で両面待ち和了。':'この例では雀頭の5でロン、またはツモで和了。')+'</p>':['リーチ','門前ツモ','一発','海底','河底'].includes(name)?'<p class="pr-note">完成形の一例。和了時の状況によって成立します。</p>':''))).join('');
- return '<div class="pr-screen">'+head('役一覧')+'<p class="pr-lead">基本1,000点＋'+(scoreRules>=11?22:scoreRules>=7?14:13)+'種類の加点役＋ドラ・裏ドラ'+(scoreRules>=13?'・赤ドラ':'')+'。同時に成立する役を加算します。</p>'+'<div class="pr-role-filters">'+roleLevelPicker(level,allTable)+tabs('roles',roleTabs,tab,level)+'</div><div class="pr-scroll" role="region" aria-label="説明・一覧" tabindex="0">'+items+'</div></div>'
+ const items=table.filter(r=>tab==='all'||r[4]===tab).map(([name,n,desc,gs,k])=>card('<span>'+roleNameMarkup(name)+'</span><strong>'+(k==='base'?'':k==='dora'?'1枚 ＋':'＋')+fmt(n)+'点</strong>','<p>'+desc+'</p>'+grouped(gs,picks,k==='dora'&&name!=='赤ドラ'?21:-1)+(k==='dora'?'<p class="pr-note">'+(name==='赤ドラ'?'この例の赤5は2枚。':'この例の加点牌は字牌A。2枚あるので')+'＋'+fmt(n*2)+'点。</p>':['ピンフ','リャンアンコー'].includes(name)?'<p class="pr-note">'+(name==='ピンフ'?'この例では1組目の4で両面待ち和了。':'この例では雀頭の5でロン、またはツモで和了。')+'</p>':['リーチ','門前ツモ','一発','海底','河底'].includes(name)?'<p class="pr-note">完成形の一例。和了時の状況によって成立します。</p>':''))).join('');
+ return '<div class="pr-screen">'+head('役一覧')+'<p class="pr-lead">基本1,000点＋'+(scoreRules>=11?22:scoreRules>=7?14:13)+'種類の加点役＋ドラ・裏ドラ'+(scoreRules>=13?'・赤ドラ':'')+'。同時に成立する役を加算します。</p>'+tabs('roles',roleTabs,tab)+'<div class="pr-scroll" role="region" aria-label="説明・一覧" tabindex="0">'+items+'</div></div>'
 }
 function rules(picks,tab='play',settings={dealerBonus:true,honbaBonus:true},scoreRules=13){
  if(!ruleTabs.some(([id])=>id===tab))tab='play';
@@ -188,14 +176,7 @@ function updateTab(root,page,html){
  const fresh=document.createElement('template');fresh.innerHTML=html;
  const next=fresh.content.querySelector('.pr-scroll'),active=fresh.content.querySelector('[data-pr-tab][aria-selected="true"]');
  if(!next||!active)return false;
- if(page==='roles'){
-  const controls=root.querySelector('.pr-role-filters'),nextControls=fresh.content.querySelector('.pr-role-filters');
-  if(!controls||!nextControls)return false;
-  const focus=document.activeElement,levelFocused=focus?.matches?.('[data-pr-level-select]'),tabFocus=focus?.dataset?.prTab;
-  controls.replaceWith(nextControls);
-  if(levelFocused)nextControls.querySelector('[data-pr-level-select]')?.focus({preventScroll:true});
-  else if(tabFocus)nextControls.querySelector('[data-pr-tab][aria-selected="true"]')?.focus({preventScroll:true});
- }else current.querySelectorAll('[data-pr-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.prTab===active.dataset.prTab)));
+ current.querySelectorAll('[data-pr-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.prTab===active.dataset.prTab)));
  scroll.innerHTML=next.innerHTML;scroll.scrollTop=0;return true;
 }
 window.PlusReference={roles,examples,roleReading,roleKey,roleLabel,resultRoles,roleResultReading,roleNameMarkup,themeOptions,tile,grouped,roleList,rules,inventory,themes,updateTab};
