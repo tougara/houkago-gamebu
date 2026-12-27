@@ -13,3 +13,11 @@ dialog{background:#193943;color:var(--text);border:1px solid #83b1b4;border-radi
 /* All river tiles stay inside their actual available grid. */
 .river .tile,.river-left .tile,.river-right .tile{width:var(--river-tile,18px);max-width:100%;height:auto}
 .seat-left{grid-area:1/1/2/2;flex-direction:row;align-items:center;justify-content:flex-start}.seat-right{grid-area:5/3/6/4;flex-direction:row-reverse;align-items:center;justify-content:flex-start}.seat-left img.avatar,.seat-right img.avatar{height:90%;width:34%;max-width:45px}.seat-left .seat-info,.seat-right .seat-info{font-size:.68em}.seat-bottom{grid-area:5/2/6/3}.river-left,.river-right{margin:0;max-height:100%;padding:2px;align-content:center}.seat-melds .meld{display:flex;position:relative}.seat-melds .meld .tile:nth-child(4){position:absolute;bottom:50%;right:0}.seat-left .seat-melds,.seat-right .seat-melds{display:flex;position:absolute;top:100%;left:1px;right:1px;z-index:3;pointer-events:none;max-height:22px}.seat-right .seat-melds{top:auto;bottom:100%}.seat-left .seat-melds .tile,.seat-right .seat-melds .tile{width:clamp(10px,2vw,19px)}.seat-top .seat-melds .tile{width:clamp(10px,2.5vw,23px)}
+
+/* Red fives retain their normal tile suit and character; only the digit is red. */
+.tile.red-five .tile-mark{color:#d32936}.tile.red-five .tile-mark small{color:#172e3b}
+
+/* One shared warm halo for ordinary, red and overlapping dora. No duplicate animation. */
+.tile.bonus::after{content:"";position:absolute;inset:0;border-radius:inherit;border:2px solid #ffd35b;box-shadow:inset 0 0 7px #ffd35b99;pointer-events:none;z-index:3}.tile.bonus:not(.selected):not(.highlight):not(.same){box-shadow:0 0 7px #ffcc64b5,0 2px 0 #7b6042}.river .tile.bonus::after,.seat-melds .tile.bonus::after{border-width:1px;box-shadow:inset 0 0 4px #ffd35b99}
+
+.result-list .bonus-score{color:#ffe0a1}.result-list .red-score{color:#ff8b92;font-weight:800}

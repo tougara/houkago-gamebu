@@ -1,14 +1,19 @@
 // Bodojan DX: deterministic, UI-independent 11-tile mahjong engine.
 export const WINDS=['東','南','西','北'],HONORS=[...WINDS,'白','發','中'],SUITS=['萬','筒','索'];
 export const TYPES=34,BASE_HAND=10,START_SCORE=25000,SEATS=4;
-export const label=t=>t>=27?HONORS[t-27]:(t%9+1)+SUITS[Math.floor(t/9)];
-export const isHonor=t=>t>=27,terminal=t=>t<27&&(t%9===0||t%9===8),edge=t=>isHonor(t)||terminal(t);
-export const group=t=>t<27?Math.floor(t/9):t-24;
-export const counts=ts=>{const a=Array(34).fill(0);for(const t of ts)a[t]++;return a};
-export const sort=ts=>ts.sort((a,b)=>a-b);
-export const nextDora=t=>t<27?Math.floor(t/9)*9+(t%9+1)%9:t<31?27+(t-27+1)%4:31+(t-31+1)%3;
+// Physical IDs 34–36 are the one red five of each suit. Shape/rank
+// comparisons always canonicalize to 4, 13, 22; never lose the physical ID.
+export const isRed=t=>Number.isInteger(t)&&t>=34&&t<=36;
+export const type=t=>isRed(t)?(t-34)*9+4:t;
+export const label=t=>{const n=type(t);return n>=27?HONORS[n-27]:(isRed(t)?'赤':'')+(n%9+1)+SUITS[Math.floor(n/9)]};
+export const isHonor=t=>type(t)>=27,terminal=t=>{const n=type(t);return n<27&&(n%9===0||n%9===8)},edge=t=>isHonor(t)||terminal(t);
+export const group=t=>{const n=type(t);return n<27?Math.floor(n/9):n-24};
+export const counts=ts=>{const a=Array(34).fill(0);for(const t of ts)a[type(t)]++;return a};
+export const sort=ts=>ts.sort((a,b)=>type(a)-type(b)||a-b);
+export const nextDora=t=>{const n=type(t);return n<27?Math.floor(n/9)*9+(n%9+1)%9:n<31?27+(n-27+1)%4:31+(n-31+1)%3};
+const physical=(hand,t,n)=>hand.filter(x=>type(x)===t).sort((a,b)=>Number(isRed(b))-Number(isRed(a))).slice(0,n);
 export const PRESETS={practice:{role:false,furiten:false,assist:'full'},standard:{role:true,furiten:true,assist:'full'},authentic:{role:true,furiten:true,assist:'none'}};
-export function shuffled(rng=Math.random){let a=Array.from({length:136},(_,i)=>i>>2);for(let i=135;i;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+export function shuffled(rng=Math.random){let a=Array.from({length:136},(_,i)=>{const t=i>>2;return i%4===0&&[4,13,22].includes(t)?34+Math.floor(t/9):t});for(let i=135;i;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function sequenceAt(t,a){return t<27&&t%9<=6&&a[t+1]&&a[t+2]}
 function take(a,ts,fn){for(const t of ts)a[t]--;fn();for(const t of ts)a[t]++}
 const tiles=m=>m.tiles|| (m.kind==='seq'?[m.t,m.t+1,m.t+2]:Array(m.kind==='kan'?4:3).fill(m.t));
@@ -63,10 +68,10 @@ export function ukeire(hand,melds,visible){
 export function advice(hand,melds,visible){
  const distinct=[...new Set(hand)];let best=Infinity;const rows=[];
  for(const t of distinct){const next=hand.slice();next.splice(next.indexOf(t),1);const s=shanten(next,melds);best=Math.min(best,s);rows.push({t,s,next})}
- return rows.map(r=>({...r,...(r.s===best?ukeire(r.next,melds,visible):{total:0,types:[]})})).sort((a,b)=>a.s-b.s||b.total-a.total||a.t-b.t)
+ return rows.map(r=>({...r,...(r.s===best?ukeire(r.next,melds,visible):{total:0,types:[]})})).sort((a,b)=>a.s-b.s||b.total-a.total||Number(isRed(a.t))-Number(isRed(b.t))||type(a.t)-type(b.t))
 }
 export function yakuCandidates(hand,melds,seatWind=27,roundWind=27){
- const a=[...hand,...melds.flatMap(tiles)],c=counts(a),r=[];
+ const a=[...hand,...melds.flatMap(tiles)].map(type),c=counts(a),r=[];
  if(!melds.some(m=>m.open))r.push('リーチ（門前テンパイ）');
  if(a.filter(edge).length<=2&&!melds.some(m=>tiles(m).some(edge)))r.push('タンヤオ');
  for(const t of new Set([seatWind,roundWind,31,32,33]))if(c[t]>=2)r.push('役牌・'+label(t));
@@ -74,7 +79,7 @@ export function yakuCandidates(hand,melds,seatWind=27,roundWind=27){
  if(melds.every(m=>m.kind!=='seq')&&c.filter(n=>n>=2).length>=2)r.push('トイトイ');
  return r
 }
-function scoreOne(shape,all,{riichi=false,double=false,ippatsu=false,tsumo=false,rinshan=false,chankan=false,last=false,seatWind=27,roundWind=27,winning,winSet,indicators=[],ura=[],role=true}={}){
+function scoreOne(shape,all,{riichi=false,double=false,ippatsu=false,tsumo=false,rinshan=false,chankan=false,last=false,seatWind=27,roundWind=27,winning,winSet,indicators=[],ura=[],role=true,redCount=0}={}){
  const {pair,sets}=shape,closed=!sets.some(m=>m.open),seq=sets.filter(m=>m.kind==='seq'),trip=sets.filter(m=>m.kind!=='seq'),tripTypes=new Set(trip.map(m=>m.t)),seqTypes=new Set(seq.map(m=>m.t)),yakuman=[],roles=[];
  const add=(name,han)=>roles.push({name,han});
  if([31,32,33].every(t=>tripTypes.has(t)))yakuman.push('ダイサンゲン');
@@ -109,14 +114,14 @@ function scoreOne(shape,all,{riichi=false,double=false,ippatsu=false,tsumo=false
  const hasRole=roles.length>0;if(role&&!hasRole)return null;
  if(!hasRole)add('練習・基本和了',1);
  const dora=indicators.reduce((n,i)=>n+all.filter(t=>t===nextDora(i)).length,0),u=riichi?ura.reduce((n,i)=>n+all.filter(t=>t===nextDora(i)).length,0):0;
- if(dora)add('ドラ',dora);if(u)add('裏ドラ',u);
- const han=roles.reduce((n,r)=>n+r.han,0);return {roles,han,base:basePoints(han),legal:true,dora,ura:u,yakuman:0}
+ if(dora)add('ドラ',dora);if(redCount)add('赤ドラ',redCount);if(u)add('裏ドラ',u);
+ const han=roles.reduce((n,r)=>n+r.han,0);return {roles,han,base:basePoints(han),legal:true,dora,redDora:redCount,ura:u,yakuman:0}
 }
 export function basePoints(han){return han>=13?8000:han>=11?6000:han>=8?4000:han>=6?3000:han>=5?2000:Math.min(2000,30*2**(han+2))}
 export const round100=n=>Math.ceil(n/100)*100;
 export function payment(base,dealer,tsumo,honba=0){if(!tsumo)return {ron:round100(base*(dealer?6:4))+300*honba};if(dealer)return {all:round100(base*2)+100*honba};return {dealer:round100(base*2)+100*honba,other:round100(base)+100*honba}}
 export function evaluate(hand,melds,opts){
- const all=[...hand,...melds.flatMap(tiles)];let best=null;
+ const physicalAll=[...hand,...melds.flatMap(tiles)],all=physicalAll.map(type),redCount=physicalAll.filter(isRed).length;opts={...opts,winning:type(opts.winning),redCount};let best=null;
  for(const shape of shapes(hand,melds)){
   const local=shape.sets.slice(0,3-melds.length).filter(m=>tiles(m).includes(opts.winning));
   const placements=[...local,...(opts.winning===shape.pair?[null]:[])];if(!placements.length)placements.push(null);
@@ -143,7 +148,7 @@ function draw(s,i,rinshan=false){
 }
 function opts(s,i,t,tsumo,chankan=false){const p=s.players[i];return {riichi:p.riichi,double:p.double,ippatsu:p.ippatsu,tsumo,rinshan:tsumo&&s.rinshan,chankan,last:!s.wall.length,seatWind:wind(s,i),roundWind:roundWind(s),winning:t,indicators:s.indicators,ura:s.ura,role:s.rules.role}}
 export function winValue(s,i,t,tsumo=false,chankan=false){const p=s.players[i];return evaluate(tsumo?p.hand:[...p.hand,t],p.melds,opts(s,i,t,tsumo,chankan))}
-export function furiten(s,i){const p=s.players[i];if(!s.rules.furiten)return false;const w=waits(p.hand,p.melds);return p.tempFuriten||p.riichiFuriten||p.river.some(r=>w.includes(r.t))}
+export function furiten(s,i){const p=s.players[i];if(!s.rules.furiten)return false;const w=waits(p.hand,p.melds);return p.tempFuriten||p.riichiFuriten||p.river.some(r=>w.includes(type(r.t)))}
 export function legalRon(s,i,t,chankan=false){return !furiten(s,i)&&winValue(s,i,t,false,chankan)}
 export function legalTsumo(s){return s.phase==='turn'&&!s.afterCall&&s.drawn!==null?winValue(s,s.turn,s.drawn,true):null}
 export function reachChoices(s,i=s.turn){
@@ -164,8 +169,8 @@ function kanDraw(s,i){cancelIppatsu(s);s.kanCount++;s.indicators.push(s.dead[4+s
 export function declareKan(s,choice){
  const i=s.turn,p=s.players[i];if(!kanChoices(s).some(x=>x.kind===choice.kind&&x.t===choice.t))throw Error('illegal kan');
  const {kind,t}=choice;
- if(kind==='ankan'){extract(p,Array(4).fill(t));p.melds.push({kind:'kan',t,open:false});log(s,windName(s,i)+' 暗カン');return kanDraw(s,i)}
- s.pending={from:i,t,chankan:true,choices:{}};s.phase='claim';return s
+ if(kind==='ankan'){const use=physical(p.hand,t,4);extract(p,use);p.melds.push({kind:'kan',t,tiles:sort(use),open:false});log(s,windName(s,i)+' 暗カン');return kanDraw(s,i)}
+ s.pending={from:i,t:physical(p.hand,t,1)[0],chankan:true,choices:{}};s.phase='claim';return s
 }
 function windName(s,i){return HONORS[wind(s,i)-27]}
 export function discard(s,t,{reach=false}={}){
@@ -177,14 +182,14 @@ export function discard(s,t,{reach=false}={}){
 }
 export function claimOptions(s,i){
  if(s.phase!=='claim'||i===s.pending.from)return [];
- const {from,t,chankan}=s.pending,p=s.players[i],c=counts(p.hand),out=[{kind:'skip'}],ron=legalRon(s,i,t,chankan);
+ const {from,t:raw,chankan}=s.pending,t=type(raw),p=s.players[i],c=counts(p.hand),out=[{kind:'skip'}],ron=legalRon(s,i,raw,chankan);
  if(ron)out.push({kind:'ron',value:ron});
  if(chankan||p.riichi||!s.wall.length)return out;
- if(c[t]>=2)out.push({kind:'pon',t,use:[t,t]});
- if(c[t]>=3&&s.kanCount<4)out.push({kind:'kan',t,use:[t,t,t]});
+ if(c[t]>=2)out.push({kind:'pon',t,use:physical(p.hand,t,2)});
+ if(c[t]>=3&&s.kanCount<4)out.push({kind:'kan',t,use:physical(p.hand,t,3)});
  if(i===(from+1)%4&&t<27)for(let start=t-2;start<=t;start++){
   if(start<0||start>=27||start%9>6||Math.floor(start/9)!==Math.floor(t/9))continue;
-  const use=[start,start+1,start+2].filter(n=>n!==t);if(use.every(n=>c[n]))out.push({kind:'chi',t:start,use})
+  const use=[start,start+1,start+2].filter(n=>n!==t);if(use.every(n=>c[n]))out.push({kind:'chi',t:start,use:use.map(n=>physical(p.hand,n,1)[0])})
  }return out
 }
 const optionKey=o=>o.kind+':'+(o.t??'');
@@ -199,11 +204,11 @@ function resolveClaims(s){
  const {from,t,chankan,choices}=s.pending;const ordered=[1,2,3].map(n=>(from+n)%4);
  const rons=ordered.filter(i=>choices[i]?.kind==='ron');
  if(rons.length){if(chankan)extract(s.players[from],[t]);return win(s,rons[0],false,t,from,chankan)}
- if(chankan){const p=s.players[from];extract(p,[t]);p.melds.find(m=>m.kind==='trip'&&m.open&&m.t===t).kind='kan';log(s,windName(s,from)+' 加カン');return kanDraw(s,from)}
+ if(chankan){const p=s.players[from];extract(p,[t]);const meld=p.melds.find(m=>m.kind==='trip'&&m.open&&m.t===type(t));meld.tiles=sort([...tiles(meld),t]);meld.kind='kan';log(s,windName(s,from)+' 加カン');return kanDraw(s,from)}
  const i=ordered.find(j=>['pon','kan'].includes(choices[j].kind))??ordered.find(j=>choices[j].kind==='chi');
  if(i===undefined)return draw(s,(from+1)%4);
  const o=choices[i],p=s.players[i];extract(p,o.use);s.players[from].river.at(-1).called=true;
- p.melds.push({kind:o.kind==='chi'?'seq':o.kind==='kan'?'kan':'trip',t:o.t,open:true,called:t,from});cancelIppatsu(s);s.turn=i;s.phase='turn';s.pending=null;s.drawn=null;s.rinshan=false;s.afterCall=true;log(s,windName(s,i)+' '+({pon:'ポン',chi:'チー',kan:'カン'}[o.kind]));
+ p.melds.push({kind:o.kind==='chi'?'seq':o.kind==='kan'?'kan':'trip',t:o.t,tiles:sort([...o.use,t]),open:true,called:t,from});cancelIppatsu(s);s.turn=i;s.phase='turn';s.pending=null;s.drawn=null;s.rinshan=false;s.afterCall=true;log(s,windName(s,i)+' '+({pon:'ポン',chi:'チー',kan:'カン'}[o.kind]));
  if(o.kind==='kan'){s.calls--;return kanDraw(s,i)}return s
 }
 export function tsumo(s){if(!legalTsumo(s))throw Error('illegal tsumo');return win(s,s.turn,true,s.drawn)}
@@ -234,9 +239,9 @@ export function cpuDiscard(s){
  const p=s.players[s.turn];if(p.riichi)return {t:s.drawn};
  const candidates=advice(p.hand,p.melds,visibleCounts(s,s.turn));
  const min=candidates[0].s,top=candidates.filter(c=>c.s===min);
- const safe=new Set(s.players.filter((o,i)=>i!==s.turn&&o.riichi).flatMap(o=>o.river.map(r=>r.t)));
+ const safe=new Set(s.players.filter((o,i)=>i!==s.turn&&o.riichi).flatMap(o=>o.river.map(r=>type(r.t))));
  const dora=new Set(s.indicators.map(nextDora));
- const value=c=>c.total-(dora.has(c.t)?4:0)+(safe.has(c.t)?(s.difficulty==='hard'?3:1):0);
+ const value=c=>c.total-(dora.has(type(c.t))?4:0)-(isRed(c.t)?5:0)+(safe.has(type(c.t))?(s.difficulty==='hard'?3:1):0);
  top.sort((a,b)=>value(b)-value(a));
  const row=s.difficulty==='easy'&&s.rng()<.22?candidates[Math.floor(s.rng()*candidates.length)]:top[0];
  return {t:row.t,reach:reachChoices(s).includes(row.t)&&(s.difficulty!=='easy'||s.rng()<.65)}
@@ -262,7 +267,7 @@ export function assertState(s){
  const a=[...s.wall,...s.dead];for(const p of s.players){a.push(...p.hand,...p.melds.flatMap(tiles),...p.river.filter(r=>!r.called).map(r=>r.t))}
  // Chankan winning tile is transferred to the result, not to a river.
  if(s.phase==='result'&&s.pending?.chankan&&s.result.kind==='ロン')a.push(s.result.t);
- const c=counts(a);if(a.length!==136||c.some(n=>n!==4))throw Error('tile conservation '+a.length+' '+c.join(','));
+ const c=counts(a);if(a.length!==136||c.some(n=>n!==4)||[34,35,36].some(t=>a.filter(x=>x===t).length!==1)||[4,13,22].some(t=>a.filter(x=>x===t).length!==3))throw Error('tile conservation '+a.length+' '+c.join(','));
  if(s.players.reduce((n,p)=>n+p.score,0)+s.sticks*1000!==100000)throw Error('point conservation');
  if(s.phase==='turn'){for(const p of s.players){const n=10-3*p.melds.length+(p.id===s.turn?1:0);if(p.hand.length!==n)throw Error('hand count '+p.id+' '+p.hand.length+' '+n)}}
  return true

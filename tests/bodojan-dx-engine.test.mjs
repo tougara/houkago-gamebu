@@ -53,3 +53,31 @@ test('deterministic CPU hands preserve every tile and point through intermediate
  }
  console.log('DX aggregate',aggregate)
 });
+
+test('red fives replace one regular five in each suit with no extra tiles',()=>{
+ const deck=E.shuffled(rng(77));assert.equal(deck.length,136);
+ for(const [r,t] of [[34,4],[35,13],[36,22]]){assert.equal(deck.filter(x=>x===r).length,1);assert.equal(deck.filter(x=>x===t).length,3);assert.equal(E.type(r),t);assert.equal(E.nextDora(r),t+1);assert.equal(E.group(r),E.group(t));}
+ assert.ok(E.counts(deck).every(n=>n===4));assert.deepEqual(E.sort([5,34,3,4]),[3,4,34,5])
+});
+test('red five obeys shape, wait, dora, yaku requirement and furiten identity',()=>{
+ const base=H(0,1,2,9,10,11,18,19,20,4,4),red=H(0,1,2,9,10,11,18,19,20,4,34);
+ assert.equal(E.shanten(base),-1);assert.equal(E.shanten(red),-1);
+ assert.deepEqual(E.waits(red.slice(0,-2).concat(34)),[4]);
+ const v=E.evaluate(red,[],{winning:34,role:true,riichi:true,indicators:[3]});
+ assert.equal(v.dora,2);assert.equal(v.redDora,1);assert.ok(v.roles.some(r=>r.name==='赤ドラ'&&r.han===1));
+ const open=[{kind:'seq',t:0,open:true}],roleless=H(10,11,12,36,23,24,27,27);
+ assert.equal(E.evaluate(roleless,open,{winning:27,seatWind:28,roundWind:28,role:true,indicators:[21]}),null);
+ const practice=E.evaluate(roleless,open,{winning:27,seatWind:28,roundWind:28,role:false,indicators:[21]});assert.equal(practice.redDora,1);assert.equal(practice.dora,1);assert.equal(practice.han,3);
+ const g=E.createGame();g.players[1].hand=red.slice(0,-1);g.players[1].river=[{t:34}];assert.ok(E.furiten(g,1));assert.equal(E.legalRon(g,1,4),false)
+});
+test('red identity survives chi, pon, open kan, ankan and kakan',()=>{
+ const s=E.createGame({preset:'practice'});
+ function configure(raw,hand){s.phase='claim';s.pending={from:0,t:raw,chankan:false,choices:{}};s.players[0].river=[{t:raw}];s.players[1].hand=hand;s.players[1].melds=[];s.players[2].riichi=s.players[3].riichi=false;}
+ function choose(kind,t){E.chooseClaim(s,1,{kind,t});E.chooseClaim(s,2,{kind:'skip'});E.chooseClaim(s,3,{kind:'skip'});return s.players[1].melds[0]}
+ configure(34,H(3,5,0,1,2,9,10,11,18,18));let m=choose('chi',3);assert.deepEqual(E.meldTiles(m),[3,34,5]);assert.equal(m.t,3);
+ configure(4,H(4,34,0,1,2,9,10,11,18,18));m=choose('pon',4);assert.equal(E.meldTiles(m).filter(E.isRed).length,1);
+ configure(4,H(4,4,34,0,1,2,9,10,11,18));m=choose('kan',4);assert.equal(E.meldTiles(m).filter(E.isRed).length,1);assert.equal(E.meldTiles(m).length,4);
+ const s2=E.createGame({preset:'practice'});s2.players[0].hand=H(4,4,4,34,0,1,2,9,10,11,18);E.declareKan(s2,{kind:'ankan',t:4});assert.deepEqual(E.meldTiles(s2.players[0].melds[0]),[4,4,4,34]);
+ const s3=E.createGame({preset:'practice'});s3.players[0].hand=H(34,0,1,2,9,10,11,18);s3.players[0].melds=[{kind:'trip',t:4,tiles:[4,4,4],open:true}];E.declareKan(s3,{kind:'kakan',t:4});
+ for(const i of [1,2,3])E.chooseClaim(s3,i,{kind:'skip'});assert.deepEqual(E.meldTiles(s3.players[0].melds[0]),[4,4,4,34])
+});
