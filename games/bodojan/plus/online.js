@@ -9,7 +9,7 @@ const requested=params.get('room')||'';
 let session;try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
 const lobbyURL=code=>'../../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan-plus');
 if(!session||!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||(requested&&requested!==session.code)||!/^https?:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(base)){if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,true);else location.replace(lobbyURL(requested));return}
-let room=null,g=null,socket=null,retryTimer=null,retry=0,busy=false,leaving=false,clockTimer=null,openingTimer=null,resultKey='',offset=0,notice='',resync=false,cvSent=false,hostDraft=null,onlineClockCueState=null;
+let room=null,g=null,socket=null,retryTimer=null,retry=0,busy=false,leaving=false,clockTimer=null,openingTimer=null,resultKey='',offset=0,notice='',resync=false,cvSent=false,akaSentResult=false,hostDraft=null,onlineClockCueState=null;
 const esc=escapePlusName,connected=()=>socket?.readyState===WebSocket.OPEN,isHost=()=>room?.hostId===session.id,allConnected=()=>room?.members.every(m=>m.connected);
 const status=document.createElement('span');status.className='plus-online-status';status.textContent='接続中…';document.querySelector('.header-brand').append(status);
 const localDefaults={...matchSettings,picks:picks.slice()};
@@ -86,7 +86,7 @@ function lobbyPlayer(p,edit=false){
  return edit?'<button type="button" class="'+cls+'" data-plus-avatar="'+esc(p.id)+'" aria-label="自分のキャラクターを変更">'+content+'</button>':'<article class="'+cls+'">'+content+'</article>';
 }
 function lobbyHeader(title='ボド雀＋ オンライン'){return '<div class="plus-lobby-heading"><h2>'+title+'</h2><small>ルーム '+esc(session.code)+' ・ '+(isHost()?'ホスト':'参加者')+'</small></div>'}
-function lobbyNote(s,dirty=false){return esc(notice||(pendingSettings?'設定を反映中…':!connected()?'再接続を待っています':isHost()?dirty?'開始時に設定を全員に反映します':'全員が接続したら対局開始できます':'対局設定はホストが行います'))}
+function lobbyNote(s,dirty=false){return esc(notice||(pendingSettings?'設定を反映中…':!connected()?'再接続を待っています':isHost()?dirty?'開始時に設定を全員に反映します':'全員が接続したら対局開始できます':'対局設定はホストが行います')+(g?.akaProtocol&&!g?.akaReady?'　赤ドラは全員の最新版で有効。':''))}
 function setup(){
  if(!g||g.phase!=='setup')return;settingsOpen=false;detailSnapshot=null;pickerState=null;S=null;stopPlusDoraSlot();paintDora();clearTimers();
  const host=isHost(),draft=currentDraft(),dirty=host&&!sameSettings(draft,g.settings),own=g.players.find(p=>p.id===session.id),players=[own,...g.players.filter(p=>p!==own)].filter(Boolean);
@@ -97,7 +97,7 @@ function setup(){
  audio?.update();
  document.querySelectorAll('[data-plus-avatar]').forEach(el=>el.onclick=()=>openAvatarPicker(el.dataset.plusAvatar));
  $('plus-setup-settings').onclick=openSettings;
- const begin=$('plus-begin');if(begin){begin.disabled=!connected()||!allConnected()||busy||!!pendingSettings;begin.onclick=()=>{const settings=roomSettings(currentDraft());if(!sameSettings(settings,g.settings)){applySettings(settings,true);return}send('begin');begin.disabled=true}}
+ const begin=$('plus-begin');if(begin){begin.disabled=!connected()||!allConnected()||busy||!!pendingSettings;begin.onclick=()=>{const settings=roomSettings(currentDraft());if(!sameSettings(settings,g.settings)){applySettings(settings,true);return}send('begin',{aka:true});begin.disabled=true}}
  $('plus-setup-audio').onclick=openPlusAudio;
  $('plus-setup-rules').onclick=()=>{plusReferenceBack='online-setup';openPlusReference('rules','play')};
  $('plus-setup-roles').onclick=()=>{plusReferenceBack='online-setup';openPlusReference('roles','all')};
@@ -123,7 +123,7 @@ function cancelSettings(){
 }
 function applySettings(settings,begin=false){
  if(!isHost()||!validPicks(settings.picks)||pendingSettings){if(!pendingSettings)message('牌キャラクターの背景色は重複できないよ');return false}
- if(sameSettings(settings,g.settings)){if(begin)return send('begin');setup();return true}
+ if(sameSettings(settings,g.settings)){if(begin)return send('begin',{aka:true});setup();return true}
  if(!send('settings',{settings}))return false;
  pendingSettings={settings,begin};hostDraft=settings;message('設定を反映中…');
  for(const id of ['plus-apply','plus-detail-back','plus-begin'])if($(id))$(id).disabled=true;
@@ -144,7 +144,7 @@ function finishSettingsAck(v){
   }
  }
  detailSnapshot=null;settingsOpen=false;setup();
- if(begin&&allConnected()&&connected()){send('begin');if($('plus-begin'))$('plus-begin').disabled=true;return true}
+ if(begin&&allConnected()&&connected()){send('begin',{aka:true});if($('plus-begin'))$('plus-begin').disabled=true;return true}
  if(begin)message('全員の接続後に開始してね');
  return false
 }
@@ -174,19 +174,19 @@ function renderSettings(){
 }
 window.plusOnlineRuleSettings=()=>g?.phase==='setup'?(isHost()?hostDraft||g.settings:g.settings):g?.settings;
 window.plusOnlineInventoryPicks=()=>g?.phase==='setup'?(isHost()?hostDraft?.picks||g.settings.picks:g.settings.picks):null;
-window.plusOnlineScoreRules=()=>g?.scoreRules??12;
-window.plusOnlineCVChanged=cv=>{if(g?.phase==='setup')send('cv',{cv},false)};
+window.plusOnlineScoreRules=()=>g?.scoreRules??13;
+window.plusOnlineCVChanged=cv=>{if(g?.phase==='setup')send('cv',{cv,aka:true},false)};
 function mapState(v){
  const n=v.players.length,me=v.players.findIndex(p=>p.id===session.id);if(me<0)return null;
  const local=i=>i===null||i===undefined?null:(i-me+n)%n,order=Array.from({length:n},(_,j)=>(j+me)%n);
- const players=order.map((i,j)=>{const p=v.players[i];return {name:p.name,score:p.score,hand:j===0?p.hand.slice():Array(p.count).fill(null),melds:p.melds.map(m=>m.slice()),meldSources:p.meldSources.map(local),river:p.river.map(x=>({...x})),reach:p.reach,ippatsu:!!p.ippatsu,drawn:j===0?p.drawnTile:p.drawn?0:null,furitenPassed:j===0&&!!p.furitenPassed}});
- const last=v.last?{from:local(v.last.from),t:v.last.t,item:players[local(v.last.from)].river[v.last.index]}:null;
+ const players=order.map((i,j)=>{const p={...v.players[i],...(v.akaTiles?.players[i]||{})};return {name:p.name,score:p.score,hand:j===0?p.hand.slice():Array(p.count).fill(null),melds:p.melds.map(m=>m.slice()),meldSources:p.meldSources.map(local),river:p.river.map(x=>({...x})),reach:p.reach,ippatsu:!!p.ippatsu,drawn:j===0?p.drawnTile:p.drawn?0:null,furitenPassed:j===0&&!!p.furitenPassed}});
+ const rawLast=v.akaTiles?.last||v.last,last=rawLast?{from:local(rawLast.from),t:rawLast.t,item:players[local(rawLast.from)].river[rawLast.index]}:null;
  const phase=v.phase==='opening'?'dealing':v.phase==='resolve'||v.phase==='ron'||v.phase==='pon'?(v.myOffer?'decision':'react'):v.phase;
  avatarIds=order.map(i=>v.players[i].avatar);window.plusOnlineVoices=order.map(i=>v.players[i].cv);
  activeTileTypes=v.tileTypes===24||v.settings.picks.length===6?24:TILE_TYPES;activeScoreRules=v.scoreRules??5;
  if(JSON.stringify(picks)!==JSON.stringify(v.settings.picks)){picks=v.settings.picks.slice();syncPlusArts();$('dora-hud').dataset.dora=''}
  const plan=v.plan?{...v.plan,dealer:local(v.plan.dealer),finalPot:v.plan.finalPot?{...v.plan.finalPot,i:local(v.plan.finalPot.i)}:null}:null;
- return {players,n,scoreRules:v.scoreRules??5,negativeBust:v.negativeBust===true,deck:Array(v.wallCount).fill(null),dora:v.dora,round:v.round,pot:v.pot,dealer:local(v.dealer),turn:local(v.turn),length:v.settings.length,multi:v.settings.multi,furiten:v.settings.furiten,requireYaku:v.settings.requireYaku===true,cpuDifficulty:v.settings.cpuDifficulty||'normal',dealerBonus:v.settings.dealerBonus===true,honbaBonus:v.settings.honbaBonus===true,limit:v.settings.limit,honba:v.honba,phase,last,declare:false,pending:v.myOffer?{kind:v.myOffer}:null,results:v.results.map(r=>({...r,i:local(r.i)})),before:order.map(i=>v.before[i]),plan,tenpai:v.tenpai.map(local),winFrom:local(v.winFrom),winWord:v.winWord,dealStep:v.phase==='opening'?0:8}
+ return {players,n,scoreRules:v.scoreRules??5,negativeBust:v.negativeBust===true,deck:Array(v.wallCount).fill(null),dora:v.akaTiles?.dora??v.dora,round:v.round,pot:v.pot,dealer:local(v.dealer),turn:local(v.turn),length:v.settings.length,multi:v.settings.multi,furiten:v.settings.furiten,requireYaku:v.settings.requireYaku===true,cpuDifficulty:v.settings.cpuDifficulty||'normal',dealerBonus:v.settings.dealerBonus===true,honbaBonus:v.settings.honbaBonus===true,limit:v.settings.limit,honba:v.honba,phase,last,declare:false,pending:v.myOffer?{kind:v.myOffer}:null,results:v.results.map((r,j)=>({...r,...(v.akaTiles?.results[j]||{}),i:local(r.i)})),before:order.map(i=>v.before[i]),plan,tenpai:v.tenpai.map(local),winFrom:local(v.winFrom),winWord:v.winWord,dealStep:v.phase==='opening'?0:8}
 }
 function onlineClockCue(view,c){
  if(!view?.myClock)return;
@@ -246,11 +246,12 @@ function receive(nextRoom){
  if(room.gameId!=='bodojan-plus'||room.phase!=='bodojan'||!room.bodojan){goLobby();return}
  const v=room.bodojan,prev=g,changed=!prev||prev.stamp!==v.stamp||prev.phase!==v.phase||prev.myOffer!==v.myOffer||resync,wasResync=resync;
  g=v;offset=v.serverNow-Date.now();busy=false;message('');
+ if(v.phase!=='result')akaSentResult=false;else if(v.akaProtocol&&v.players.find(p=>p.id===session.id)?.akaReady===false&&!akaSentResult){akaSentResult=true;send('aka-ready',{},false)}
  if(!wasResync&&prev?.myClock&&prev.stamp!==v.stamp&&v.phaseStart>=prev.myClock.deadline&&v.serverNow-prev.myClock.deadline<=700)onlineClockCue(prev,{expired:true});
  if(v.phase==='setup'){
   if(finishSettingsAck(v)){resync=false;return}
   if(!isHost()&&pendingSettings)pendingSettings=null;
-  if(!cvSent||wasResync){cvSent=true;const cv=window.bodojanAudioSettings?.()?.cv;if(cv&&cv!==v.players.find(p=>p.id===session.id)?.cv)send('cv',{cv},false)}if($('panel').dataset.view==='plus-online-picker'&&pickerState){if(pickerState.kind==='avatar')openAvatarPicker(pickerState.id);else openTilePicker(pickerState.slot)}else if($('panel').dataset.view==='plus-online-detail'&&settingsOpen)renderSettings();else if(!prev||prev.phase!=='setup'||wasResync||['plus-online-setup','plus-connect'].includes($('panel').dataset.view))setup();warmOpeningCandidates();window.syncBodojanBGM?.();resync=false;return}
+  if(!cvSent||wasResync){cvSent=true;const cv=window.bodojanAudioSettings?.()?.cv;if(cv)send('cv',{cv,aka:true},false)}if($('panel').dataset.view==='plus-online-picker'&&pickerState){if(pickerState.kind==='avatar')openAvatarPicker(pickerState.id);else openTilePicker(pickerState.slot)}else if($('panel').dataset.view==='plus-online-detail'&&settingsOpen)renderSettings();else if(!prev||prev.phase!=='setup'||wasResync||['plus-online-setup','plus-connect'].includes($('panel').dataset.view))setup();warmOpeningCandidates();window.syncBodojanBGM?.();resync=false;return}
  if(!changed){updateClock();if(v.phase==='result')updateResultButtons();return}
  clearTimers();serial++;const before=S;S=mapState(v);if(!S){goLobby();return}selected=-1;waitHold=null;if(!prev||prev.serial!==v.serial||before?.players[0]?.hand.join(",")!==S.players[0].hand.join(","))inspectIndex=-1;if(!prev||prev.serial!==v.serial||!S.players[0].hand.includes(inspectedTile)&&!S.players[0].melds.flat().includes(inspectedTile))inspectedTile=inspectIndex=-1;tsumoSkipped=false;reachSkipped=false;waitShown=false;
  const ownDecision=!!v.myOffer&&!prev?.myOffer||v.phase==='turn'&&S.turn===0&&(prev?.phase!=='turn'||prev?.turn!==v.turn);
@@ -267,7 +268,7 @@ function receive(nextRoom){
  updateClock();autoDecision();
 }
 function connect(){
- stopSocket();message('接続中…');
+ stopSocket();cvSent=false;akaSentResult=false;message('接続中…');
  const ws=new WebSocket(base.replace(/^http/,'ws')+'/api/rooms/'+session.code+'/ws?token='+encodeURIComponent(session.token));socket=ws;
  ws.onopen=()=>{if(socket===ws){retry=0;message('接続確認中…')}};
  ws.onmessage=e=>{if(socket!==ws)return;let m;try{m=JSON.parse(e.data)}catch{return}if(m.type==='room'||m.type==='welcome')receive(m.room);else if(m.type==='left')goLobby(true);else if(m.type==='error'){busy=false;pendingSettings=null;message(m.error||'操作を確認してね');if(g?.phase==='setup'){if(settingsOpen)renderSettings();else setup()}else if(S&&S.phase!=='result')render();else if(S?.phase==='result')updateResultButtons()}};
@@ -320,7 +321,7 @@ showPlusFinalResult=()=>{
  if(g?.phase!=='result'||!g.plan.finished)return;
  localFinal();
  const again=$('rematch'),out=$('exit-match');
- if(again)again.onclick=()=>{if(isHost()&&!again.disabled&&send('rematch'))updateResultButtons()};
+ if(again)again.onclick=()=>{if(isHost()&&!again.disabled&&send('rematch',{aka:true}))updateResultButtons()};
  if(out){out.textContent='終了／退室';out.onclick=exitMenu;}
  updateResultButtons()
 };

@@ -118,3 +118,5 @@
  .pr-level-picker select{min-height:30px;padding-top:3px;padding-bottom:3px}
  .pr-role-level{margin-top:2px}
 }
+
+.pr-number.pr-aka{color:#c81730!important;background:#fff5e6!important;text-shadow:0 1px 0 #fff,-1px 0 0 #fff!important;-webkit-text-stroke:.02em #8a1024!important}

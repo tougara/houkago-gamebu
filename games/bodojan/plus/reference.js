@@ -27,7 +27,8 @@ const roles=[
  ['海底',1000,'山に残った最後の1枚を自分で引き、ツモで和了。ポンしていても成立。',[[0,1,2],[7,8,9],[21,21]],'1000'],
  ['河底',1000,'山が空になったあとの最後の捨て牌でロン和了。ポンしていても成立。',[[0,1,2],[7,8,9],[21,21]],'1000'],
  ['ドラ',500,'役ではなく加点。和了した8枚（ポンした牌を含む）の中のドラと同じ牌1枚につき＋500点。',[[0,1,2],[7,8,9],[21,21]],'dora'],
- ['裏ドラ',500,'リーチして和了したときだけ公開される加点用の牌。和了した8枚のうち裏ドラと同じ牌1枚につき＋500点。通常のドラと同じ牌なら両方加点。役ではありません。',[[0,1,2],[7,8,9],[21,21]],'dora']
+ ['裏ドラ',500,'リーチして和了したときだけ公開される加点用の牌。和了した8枚のうち裏ドラと同じ牌1枚につき＋500点。通常のドラと同じ牌なら両方加点。役ではありません。',[[0,1,2],[7,8,9],[21,21]],'dora'],
+ ['赤ドラ',500,'各数字色の5のうち1枚は赤ドラ。通常の5と同じ牌として組になり、和了時に1枚＋500点。ドラ・裏ドラとも重複加点。役ではありません。',[[2,3,25],[9,10,26],[21,21]],'dora']
 ];
 // Readings and labels are display-only; score identifiers stay unchanged.
 const readings={'基本の和了':'キホンノホーラ','対々和':'トイトイホー','一色揃え':'イッショクゾロエ','二色同順':'ニショクドウジュン','二色同刻':'ニショクドウコウ','中の数字':'ナカノスウジ','キャラ刻子':'キャラコーツ','門前ツモ':'メンゼンツモ','混一色':'ホンイーソー','一盃口':'イーペーコー','一発':'イッパツ','海底':'ハイテイ','河底':'ホウテイ','裏ドラ':'ウラドラ'};
@@ -69,7 +70,7 @@ const resultShapePriority=['チンロウトウ','ショウサンゲン','ホン�
 function resultRoles(rows){
  const classified=rows.map((row,index)=>{
   const {key}=roleParts(row[0]),shape=resultShapePriority.indexOf(key);
-  return {row,index,shape,group:shape>=0?0:key==='基本の和了'?2:key==='ドラ'||key==='裏ドラ'?3:1}
+  return {row,index,shape,group:shape>=0?0:key==='基本の和了'?2:key==='ドラ'||key==='裏ドラ'||key==='赤ドラ'?3:1}
  });
  // More valuable hand roles first. Distinctive shapes break equal-point ties;
  // the scoring rows themselves remain untouched, including the original amounts.
@@ -84,7 +85,7 @@ const examples=roles.slice(0,18).map(r=>r[3]);
 const ruleTabs=[['play','遊び方'],['roles','役・ドラ'],['reach','リーチ'],['points','得点・進行']];
 const legacyRolePoints={'タンヤオ(中の数字)':500,'トイトイ':1000,'一色揃え':1500,'二色同順':1000,'二色同刻':1500,'キャラ刻子':500,'ホンイツ':1000,'イーペーコー':1500,'海底':500,'河底':500};
 const newRoles=new Set(["チャンタ","ジュンチャン","ホンロウトウ","ミニイッツー","ピンフ","リャンアンコー","ショウサンゲン","チンロウトウ"]);
-function scoringRoles(scoreRules){return roles.filter(r=>(scoreRules>=7||r[0]!=='スートイツ')&&(scoreRules>=11||!newRoles.has(r[0]))).map(r=>{
+function scoringRoles(scoreRules){return roles.filter(r=>(scoreRules>=13||r[0]!=='赤ドラ')&&(scoreRules>=7||r[0]!=='スートイツ')&&(scoreRules>=11||!newRoles.has(r[0]))).map(r=>{
  if(r[0]==='ドラ'||r[0]==='裏ドラ')return scoreRules>=12?r:[r[0],300,r[2].replace('＋500点','＋300点'),r[3],r[4]];
  if(r[0]==='基本の和了'&&scoreRules>=7)return [r[0],r[1],'面子（3枚の組）2組と雀頭（同じ牌2枚）1組、またはポンなしの異なる対子4組で和了。ポン後の役必須設定では、ポンした手に加点役が必要です。',r[3],r[4]];
  if(scoreRules>=9)return r;
@@ -96,12 +97,13 @@ const themeOptions={tileColor:[['ivory','アイボリー'],['silver','シルバ�
 const themeLabels={tileColor:'牌の裏面色',tilePattern:'牌の裏面柄',boardColor:'卓の色',boardPattern:'卓の柄'};
 const tileColors={ivory:'#e4d7b6',silver:'#b9c7d0',gold:'#d6ae61',dark:'#46565e'},boardColors={green:'#397264',blue:'#416f96',red:'#925759',black:'#505961'};
 const fmt=n=>Number(n).toLocaleString('ja-JP');
+const refBaseTile=t=>Number.isInteger(t)&&t>=25&&t<=27?4+(t-25)*7:t;
 function tile(t,picks,highlight=false){
- const honor=t>=21,s=honor?t-18:Math.floor(t/7),n=picks[s],number=honor?'':numbers[s][t%7],name=NAMES[n]+(honor?'（字牌）':' '+number);
- return '<span class="pr-tile'+(honor?' pr-honor':'')+(isPlusHead(n)?' pr-head':'')+(highlight?' pr-dora':'')+'" data-tile="'+t+'" data-suit="'+s+'" aria-label="'+name+'" title="'+name+'" style="--pr-color:'+COLORS[C[n]]+';--pr-art:url(&quot;'+ART[n]+'&quot;)"><span class="pr-face"><i class="pr-art"></i>'+(honor?'':'<b class="pr-number">'+number+'</b>')+'</span></span>'
+ const red=t>=25&&t<=27,base=refBaseTile(t),honor=base>=21,s=honor?base-18:Math.floor(base/7),n=picks[s],number=honor?'':numbers[s][base%7],name=NAMES[n]+(honor?'（字牌）':' '+number)+(red?'（赤ドラ）':'');
+ return '<span class="pr-tile'+(honor?' pr-honor':'')+(isPlusHead(n)?' pr-head':'')+(highlight||red?' pr-dora':'')+'" data-tile="'+t+'" data-suit="'+s+'" aria-label="'+name+'" title="'+name+'" style="--pr-color:'+COLORS[C[n]]+';--pr-art:url(&quot;'+ART[n]+'&quot;)"><span class="pr-face"><i class="pr-art"></i>'+(honor?'':'<b class="pr-number'+(red?' pr-aka':'')+'">'+number+'</b>')+'</span></span>'
 }
-function flat(ts,picks,dora=-1){return '<div class="pr-tiles" style="--pr-count:'+ts.length+'">'+ts.map(t=>tile(t,picks,t===dora)).join('')+'</div>'}
-function grouped(gs,picks,dora=-1,labels=false){return '<div class="pr-groups" style="--pr-total:'+gs.flat().length+'">'+gs.map((g,i)=>'<div class="pr-group" style="--pr-length:'+g.length+'">'+flat(g,picks,dora)+(labels?'<small>'+(g.length===2?(gs.length===4?'対子':'雀頭'):g[0]===g[1]?'刻子':'順子')+'</small>':'')+'</div>').join('')+'</div>'}
+function flat(ts,picks,dora=-1){return '<div class="pr-tiles" style="--pr-count:'+ts.length+'">'+ts.map(t=>tile(t,picks,refBaseTile(t)===refBaseTile(dora))).join('')+'</div>'}
+function grouped(gs,picks,dora=-1,labels=false){return '<div class="pr-groups" style="--pr-total:'+gs.flat().length+'">'+gs.map((g,i)=>'<div class="pr-group" style="--pr-length:'+g.length+'">'+flat(g,picks,dora)+(labels?'<small>'+(g.length===2?(gs.length===4?'対子':'雀頭'):refBaseTile(g[0])===refBaseTile(g[1])?'刻子':'順子')+'</small>':'')+'</div>').join('')+'</div>'}
 function head(title,back='closePlusReference()'){return '<div class="pr-head"><h2 id="dialog-title">'+title+'</h2><button type="button" onclick="'+back+'">戻る</button></div>'}
 function tabs(page,list,active,level='all'){return '<div class="pr-tabs" data-pr-count="'+list.length+'" role="tablist" aria-label="'+(page==='roles'?'役の加点':'ルールの項目')+'">'+list.map(([id,n])=>'<button type="button" role="tab" data-pr-tab="'+id+'" aria-selected="'+(active===id)+'" onclick="openPlusReference(\''+page+'\',\''+(level==='all'?id:level+'|'+id)+'\')">'+n+'</button>').join('')+'</div>'}
 function card(title,html){return '<section class="pr-card"><h3>'+title+'</h3>'+html+'</section>'}
@@ -109,7 +111,7 @@ function action(page,label,arg=''){return '<button type="button" class="pr-link"
 // Learning order is a guide, not a scoring rule. Keep every legacy role
 // available in exactly one category; dora remain bonuses, not qualifying yaku.
 const learningGroups=[
- ['first','まず覚える役',['基本の和了','リーチ','門前ツモ','一発','タンヤオ(中の数字)','キャラ刻子','トイトイ','スートイツ','ドラ','裏ドラ']],
+ ['first','まず覚える役',['基本の和了','リーチ','門前ツモ','一発','タンヤオ(中の数字)','キャラ刻子','トイトイ','スートイツ','ドラ','裏ドラ','赤ドラ']],
  ['next','慣れたら狙う役',['ホンイツ','一色揃え','二色同順','ピンフ','チャンタ']],
  ['rare','レア役',['イーペーコー','二色同刻','ジュンチャン','ホンロウトウ','ミニイッツー','リャンアンコー','ショウサンゲン','チンロウトウ','海底','河底']]
 ];
@@ -118,19 +120,19 @@ function roleLevelPicker(level,table){
  const groups=[['all','すべての役'],...learningGroups.map(([id,label])=>[id,label])];
  return '<label class="pr-level-picker"><span>覚える目安</span><select aria-label="役の学習分類" data-pr-level-select onchange="openPlusReference(\'roles\',this.value===\'all\'?\'all\':this.value+\'|all\')">'+groups.map(([id,label])=>'<option value="'+id+'"'+(level===id?' selected':'')+'>'+label+'（'+(id==='all'?table.length:table.filter(r=>roleLevel(r[0])?.[0]===id).length)+'）</option>').join('')+'</select></label>';
 }
-function roleList(picks,tab='all',scoreRules=12){
+function roleList(picks,tab='all',scoreRules=13){
  let level='all';if(typeof tab==='string'&&tab.includes('|')){const [id,score]=tab.split('|');if(learningGroups.some(g=>g[0]===id))level=id;tab=score||'all'}
  // The base payment is explained first; real bonuses descend by their
  // current value, and the per-tile dora bonuses remain separate at the end.
  const section=r=>r[4]==='base'?0:r[4]==='dora'?2:1;
  const allTable=scoringRoles(scoreRules).slice().sort((a,b)=>section(a)-section(b)||b[1]-a[1]);
  const table=level==='all'?allTable:allTable.filter(r=>roleLevel(r[0])?.[0]===level),values=[...new Set(table.filter(r=>r[4]!=='base'&&r[4]!=='dora').map(r=>r[1]))].sort((a,b)=>b-a);
- const roleTabs=[['all','すべて'],...(table.some(r=>r[4]==='base')?[['base','基本']]:[]),...values.map(n=>[String(n),'＋'+fmt(n)+'点']),...(table.some(r=>r[4]==='dora')?[['dora','ドラ・裏ドラ']]:[])];
+ const roleTabs=[['all','すべて'],...(table.some(r=>r[4]==='base')?[['base','基本']]:[]),...values.map(n=>[String(n),'＋'+fmt(n)+'点']),...(table.some(r=>r[4]==='dora')?[['dora',scoreRules>=13?'ドラ3種':'ドラ・裏ドラ']]:[])];
  if(!roleTabs.some(([id])=>id===tab))tab='all';
- const items=table.filter(r=>tab==='all'||r[4]===tab).map(([name,n,desc,gs,k])=>card('<span>'+roleNameMarkup(name)+(roleLevel(name)?'<span class="pr-role-level" data-pr-level="'+roleLevel(name)[0]+'">'+(k==='dora'?'まず覚える加点':roleLevel(name)[1])+'</span>':'')+'</span><strong>'+(k==='base'?'':k==='dora'?'1枚 ＋':'＋')+fmt(n)+'点</strong>','<p>'+desc+'</p>'+grouped(gs,picks,k==='dora'?21:-1)+(k==='dora'?'<p class="pr-note">この例の加点牌は字牌A。2枚あるので＋'+fmt(n*2)+'点。</p>':['ピンフ','リャンアンコー'].includes(name)?'<p class="pr-note">'+(name==='ピンフ'?'この例では1組目の4で両面待ち和了。':'この例では雀頭の5でロン、またはツモで和了。')+'</p>':['リーチ','門前ツモ','一発','海底','河底'].includes(name)?'<p class="pr-note">完成形の一例。和了時の状況によって成立します。</p>':''))).join('');
- return '<div class="pr-screen">'+head('役一覧')+'<p class="pr-lead">基本1,000点＋'+(scoreRules>=11?22:scoreRules>=7?14:13)+'種類の加点役＋ドラ・裏ドラ。同時に成立する役を加算します。</p>'+'<div class="pr-role-filters">'+roleLevelPicker(level,allTable)+tabs('roles',roleTabs,tab,level)+'</div><div class="pr-scroll" role="region" aria-label="説明・一覧" tabindex="0">'+items+'</div></div>'
+ const items=table.filter(r=>tab==='all'||r[4]===tab).map(([name,n,desc,gs,k])=>card('<span>'+roleNameMarkup(name)+(roleLevel(name)?'<span class="pr-role-level" data-pr-level="'+roleLevel(name)[0]+'">'+(k==='dora'?'まず覚える加点':roleLevel(name)[1])+'</span>':'')+'</span><strong>'+(k==='base'?'':k==='dora'?'1枚 ＋':'＋')+fmt(n)+'点</strong>','<p>'+desc+'</p>'+grouped(gs,picks,k==='dora'&&name!=='赤ドラ'?21:-1)+(k==='dora'?'<p class="pr-note">'+(name==='赤ドラ'?'この例の赤5は2枚。':'この例の加点牌は字牌A。2枚あるので')+'＋'+fmt(n*2)+'点。</p>':['ピンフ','リャンアンコー'].includes(name)?'<p class="pr-note">'+(name==='ピンフ'?'この例では1組目の4で両面待ち和了。':'この例では雀頭の5でロン、またはツモで和了。')+'</p>':['リーチ','門前ツモ','一発','海底','河底'].includes(name)?'<p class="pr-note">完成形の一例。和了時の状況によって成立します。</p>':''))).join('');
+ return '<div class="pr-screen">'+head('役一覧')+'<p class="pr-lead">基本1,000点＋'+(scoreRules>=11?22:scoreRules>=7?14:13)+'種類の加点役＋ドラ・裏ドラ'+(scoreRules>=13?'・赤ドラ':'')+'。同時に成立する役を加算します。</p>'+'<div class="pr-role-filters">'+roleLevelPicker(level,allTable)+tabs('roles',roleTabs,tab,level)+'</div><div class="pr-scroll" role="region" aria-label="説明・一覧" tabindex="0">'+items+'</div></div>'
 }
-function rules(picks,tab='play',settings={dealerBonus:true,honbaBonus:true},scoreRules=12){
+function rules(picks,tab='play',settings={dealerBonus:true,honbaBonus:true},scoreRules=13){
  if(!ruleTabs.some(([id])=>id===tab))tab='play';
  let content='';
  if(tab==='play')content=[
@@ -138,12 +140,13 @@ function rules(picks,tab='play',settings={dealerBonus:true,honbaBonus:true},scor
  card('1　牌を引く（ツモ）','<p>最初の手牌は7枚。自分の番で1枚引いて8枚になります。</p><div class="pr-equation">7枚 ＋ 1枚 ＝ 8枚</div>'+flat([0,1,2,7,8,9,21,21],picks)),
  card('2　いらない牌を捨てる','<p>牌を2回タップ、または上へスワイプして1枚捨てます。ポンした組も含めて7枚の状態に戻り、次の人の番になります。</p>'),
  card('3　ポンする','<p>他の人が捨てた牌と同じ牌を手元に2枚持っているとき、ポンして刻子を作れます。ポンしたら1枚捨てます。組にした牌は変更できません。</p>'+grouped([[21,21,21]],picks,-1,true)+'<p>ポンは最大2組。ポンするとリーチ・メンゼンツモ'+(scoreRules>=7?'・スートイツ':'')+'など、ポンなしが条件の役は成立しません。役が不要な設定では形だけで和了できます。ロンが優先されます。最後の捨て牌はポンできません。チー・カンはありません。</p>'),
- card('4　和了する','<div class="pr-pair"><div><b>ツモ</b><p>自分で引いて完成</p></div><div><b>ロン</b><p>他の人が捨てた牌で完成</p></div></div><p>通常はポンしていても形がそろえば和了できます。対局設定の「ポン後の役」を必須にすると、ポン後はトイトイ・ホンイツ・タンヤオ(中の数字)・キャラコーツなどの加点役が1つ以上必要です。最後の牌のハイテイ・ホウテイも役になります。ドラ・裏ドラは役ではありません。ポンしていない手は、リーチや別の役がなくても形がそろえば和了できます。対局終了時に点数が最も高い人の勝ちです。</p>')
+ card('4　和了する','<div class="pr-pair"><div><b>ツモ</b><p>自分で引いて完成</p></div><div><b>ロン</b><p>他の人が捨てた牌で完成</p></div></div><p>通常はポンしていても形がそろえば和了できます。対局設定の「ポン後の役」を必須にすると、ポン後はトイトイ・ホンイツ・タンヤオ(中の数字)・キャラコーツなどの加点役が1つ以上必要です。最後の牌のハイテイ・ホウテイも役になります。ドラ・裏ドラ'+(scoreRules>=13?'・赤ドラ':'')+'は役ではありません。ポンしていない手は、リーチや別の役がなくても形がそろえば和了できます。対局終了時に点数が最も高い人の勝ちです。</p>')
  ].join('');
  if(tab==='roles')content=[
  card('牌の種類','<p>数字牌は3色・各1〜7、字牌は'+(picks.length-3)+'種類。'+(picks.length+18)+'種類が各4枚、合計'+((picks.length+18)*4)+'枚です。背景色が違う数字牌は別の種類です。字牌は連続した組（順子）にできません。</p>'+flat([0,7,14,...Array.from({length:picks.length-3},(_,i)=>21+i)],picks)+action('inventory','牌一覧・枚数を確認')),
  card('役を組み合わせる','<p>和了の基本点は1,000点。ポン後の役必須設定では、この基本点とドラだけでは和了できません。トイトイ、ホンイツ、イーペーコーなど、成立した役の点数を加算します。ハイテイ・ホウテイはポンしていても有効な役です。複数役が重なることもあります。'+(scoreRules>=7?'面子2組＋雀頭とスートイツの両方で解釈できる手は、高い方の点数を採用し、両方の形を一度には加算しません。':'')+(scoreRules>=11?'チャンタとジュンチャン、ホンロウトウとチンロウトウ・ショウサンゲンは重複加点しません。ピンフは両面待ち、リャンアンコーは刻子2組をポンせずに完成させることが条件です。':'')+'</p>'+grouped([[1,2,3],[8,9,10],[15,15]],picks)+'<p>役候補をタップすると、狙っている完成例を確認できます。待ち方や和了時の状況が条件の役は、形だけでは確定しません。</p>'+action('roles','役一覧を見る','all')),
  card('ドラ・裏ドラ','<p>毎局、ドラ牌と裏ドラ牌を山から1枚ずつ取り分けます。表示されたドラ牌と同じ牌1枚につき＋'+fmt(scoreRules>=12?500:300)+'点（ポンした牌も含む）。裏ドラはリーチして和了した人だけが対象で、同じ牌1枚につき別に＋'+fmt(scoreRules>=12?500:300)+'点。ドラと裏ドラが同じ牌なら両方加点されます。ドラ・裏ドラは役ではありません。</p>'+flat([21],picks,21)),
+ ...(scoreRules>=13?[card('赤ドラ','<p>数字・漢数字・丸数字それぞれの5は4枚中1枚が赤色（計3枚）。牌の種類や合計枚数は変わりません。通常の5と同じ牌として順子・刻子・対子、待ち牌、フリテンを判定します。和了した8枚（ポンも含む）にある赤ドラ1枚につき＋500点。通常のドラや裏ドラと重なる場合もそれぞれ加点されます。赤ドラだけでは役必須条件を満たしません。</p>'+flat([25,26,27],picks))]:[]),
  card('最後の牌で和了','<p>山の最後の1枚をツモで和了するとハイテイ(最後のツモ)、山が空になったあとの最後の捨て牌をロンで和了するとホウテイ(最後のロン)。どちらも＋'+fmt(scoreRules>=8?1000:500)+'点で、ポン後の役必須設定でも有効です。最後の捨て牌はポンできません。</p>')
  ].join('');
  if(tab==='reach')content=[
@@ -161,18 +164,18 @@ function rules(picks,tab='play',settings={dealerBonus:true,honbaBonus:true},scor
  ].join('');
  return '<div class="pr-screen">'+head('ルール')+tabs('rules',ruleTabs,tab)+'<div class="pr-scroll" role="region" aria-label="説明・一覧" tabindex="0">'+content+'</div></div>'
 }
-function inventory(picks,mode='types'){
+function inventory(picks,mode='types',scoreRules=13){
  mode=mode==='all'?'all':'types';const types=picks.length+18,total=types*4;
- const count=t=>'<div class="inventory-type-card">'+tile(t,picks)+'<b class="inventory-count">'+(t>=21?NAMES[picks[t-18]]+'　':'')+'4枚</b></div>';
+ const count=t=>'<div class="inventory-type-card">'+tile(t,picks)+'<b class="inventory-count">'+(t>=21?NAMES[picks[t-18]]+'　':'')+(scoreRules>=13&&t<21&&t%7===4?'通常3・赤1':'4枚')+'</b></div>';
  const family=(title,qty,body)=>'<section class="inventory-family"><h3 class="inventory-family-title"><span>'+title+'</span><small>'+qty+'枚</small></h3>'+body+'</section>';
  const controls='<div class="inventory-mode-controls" aria-label="表示方法">'+[['types','種類別'],['all','全'+total+'枚']].map(([id,label])=>'<button type="button" aria-pressed="'+(mode===id)+'" data-inventory-mode="'+id+'" onclick="openPlusReference(\'inventory\',\''+id+'\')">'+label+'</button>').join('')+'</div>';
  const numbersGrid=Array.from({length:3},(_,i)=>{
   const ts=Array.from({length:7},(_,j)=>i*7+j);
-  return family(NAMES[picks[i]]+'・'+['数字','漢数字','丸数字'][i],28,mode==='types'?'<div class="inventory-type-grid inventory-number-types">'+ts.map(count).join('')+'</div>':'<div class="inventory-physical-grid inventory-physical-numbers">'+Array.from({length:4},()=>ts).flat().map(t=>tile(t,picks)).join('')+'</div>');
+  return family(NAMES[picks[i]]+'・'+['数字','漢数字','丸数字'][i],28,mode==='types'?'<div class="inventory-type-grid inventory-number-types">'+ts.map(count).join('')+'</div>':'<div class="inventory-physical-grid inventory-physical-numbers">'+Array.from({length:4},(_,j)=>ts.map(t=>scoreRules>=13&&j===0&&t%7===4?25+i:t)).flat().map(t=>tile(t,picks)).join('')+'</div>');
  }).join('');
  const honors=Array.from({length:picks.length-3},(_,i)=>21+i);
  const honorGrid=family('キャラ牌（字牌）',honors.length*4,mode==='types'?'<div class="inventory-type-grid inventory-honor-types">'+honors.map(count).join('')+'</div>':'<div class="inventory-honor-physical">'+honors.map(t=>'<div class="inventory-honor-row"><strong>'+NAMES[picks[t-18]]+'</strong><div class="inventory-physical-grid inventory-physical-honors">'+Array.from({length:4},()=>tile(t,picks)).join('')+'</div></div>').join('')+'</div>');
- return '<div class="pr-screen inventory-plus">'+head('牌一覧')+controls+'<p class="pr-lead">全'+types+'種類・'+total+'枚（各4枚）</p><div class="pr-scroll inventory-scroll" role="region" aria-label="牌一覧" tabindex="0"><div class="inventory-families">'+numbersGrid+honorGrid+'</div></div></div>';
+ return '<div class="pr-screen inventory-plus">'+head('牌一覧')+controls+'<p class="pr-lead">全'+types+'種類・'+total+'枚（各4枚'+(scoreRules>=13?'・各色5の1枚は赤ドラ':'')+'）</p><div class="pr-scroll inventory-scroll" role="region" aria-label="牌一覧" tabindex="0"><div class="inventory-families">'+numbersGrid+honorGrid+'</div></div></div>';
 }
 function themes(picks,theme){
  const sw=(k,v)=>k==='tileColor'?tileColors[v]:k==='boardColor'?boardColors[v]:'#598080';
