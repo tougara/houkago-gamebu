@@ -243,3 +243,23 @@ test('pinfu candidate cache includes the actual winning draw even for identical 
  vm.runInContext('S.players[0].drawn=2;paintCandidates()',c);
  assert.equal(vm.runInContext('candidateTargets[14]',c),null);
 });
+
+test('Plus render during settings cannot dim the whole hand; close restores legal interaction',()=>{
+ const tile=i=>({dataset:{i},classes:new Set(),attrs:{},classList:{toggle(k,v){v?tiles[i].classes.add(k):tiles[i].classes.delete(k)}}});
+ const tiles=Array.from({length:8},(_,i)=>tile(i));
+ const overlay={classList:{remove(){},add(){}}};
+ const c=vm.createContext({S:{turn:0,phase:'turn',declare:false,players:[{hand:[0,1,2,3,4,5,6,7],reach:false}]},dialogPaused:true,getMode:()=>'',canInspectPlus:()=>!c.dialogPaused,reachOptions:()=>[6,7],patchAttr:(el,k,v)=>el.attrs[k]=v,$:id=>id==='handrow'?{querySelectorAll:()=>tiles}:overlay,BodojanResultDetail:{cancel(){}}});
+ vm.runInContext(cut('function plusSeatIsActive(','function tryDiscard(')+cut('function closeDialog(){','let plusReferenceBack='),c);
+ vm.runInContext('refreshPlusHandAvailability()',c);
+ assert.ok(tiles.every(t=>!t.classes.has('dim')&&t.attrs['data-discardable']===false));
+ vm.runInContext('closeDialog()',c);
+ assert.ok(tiles.every(t=>!t.classes.has('dim')&&t.attrs['data-discardable']===true&&t.attrs.tabindex===0));
+ c.S.declare=true;vm.runInContext('refreshPlusHandAvailability()',c);
+ assert.equal(tiles.filter(t=>t.classes.has('dim')).length,6);
+ c.S.declare=false;c.S.players[0].reach=true;vm.runInContext('refreshPlusHandAvailability()',c);
+ assert.equal(tiles.filter(t=>t.classes.has('dim')).length,7);
+ c.S.phase='decision';c.S.turn=2;vm.runInContext('refreshPlusHandAvailability()',c);
+ assert.ok(tiles.every(t=>!t.classes.has('dim')));
+ assert.equal(vm.runInContext('plusSeatIsActive(2)',c),true);
+ c.S.phase='result';assert.equal(vm.runInContext('plusSeatIsActive(2)',c),false);
+});

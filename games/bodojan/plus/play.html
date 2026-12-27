@@ -983,10 +983,10 @@ body[data-edition="classic"] .inventory-group{background:#2b424c;border-color:#7
 #center-anchor{position:absolute;left:50%;top:50%;width:clamp(88px,25%,172px);height:clamp(25px,17%,53px);transform:translate(-50%,-50%);visibility:hidden;pointer-events:none}
 @media(orientation:portrait){#center-anchor{width:clamp(100px,39%,170px);height:clamp(34px,15%,62px)}}
 #table #center{position:absolute;left:var(--center-x,40%);top:var(--center-y,45%);width:var(--center-w,20%);height:var(--center-h,10%);min-width:0;max-width:none;-webkit-transform:translateZ(0);transform:translateZ(0);transform-style:flat;isolation:isolate;z-index:4;display:flex;justify-content:center;align-items:center;padding:1px 5px;gap:0;box-shadow:none;border:0;border-radius:0;background:none;pointer-events:none}
-/* Project the actual table edges; the small HUD uses a softer, width-capped version of their slopes. */
+/* Project the four corners of the center footprint itself; its sides and the rivers share the same vanishing point. */
 .plane-edge-probe{position:absolute;width:0;height:0;visibility:hidden;pointer-events:none}
-#edge-lt{left:-2px;top:-2px}#edge-lb{left:-2px;bottom:-2px}
-#edge-rt{right:-2px;top:-2px}#edge-rb{right:-2px;bottom:-2px}
+#edge-lt{left:0;top:0}#edge-lb{left:0;bottom:0}
+#edge-rt{right:0;top:0}#edge-rb{right:0;bottom:0}
 #table #center .center-frame{position:absolute;inset:0;z-index:-2;background:#bba474;clip-path:polygon(var(--center-slant-l,0px) 0,calc(100% - var(--center-slant-r,0px)) 0,100% 100%,0 100%);-webkit-clip-path:polygon(var(--center-slant-l,0px) 0,calc(100% - var(--center-slant-r,0px)) 0,100% 100%,0 100%)}
 #table #center .center-frame.inner{inset:1.4px;z-index:-1;background:linear-gradient(145deg,#243e35,#132c2a 70%);clip-path:polygon(var(--center-inner-l,0px) 0,calc(100% - var(--center-inner-r,0px)) 0,100% 100%,0 100%);-webkit-clip-path:polygon(var(--center-inner-l,0px) 0,calc(100% - var(--center-inner-r,0px)) 0,100% 100%,0 100%)}
 #table #center .center-main{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:0;line-height:1.05}
@@ -1935,14 +1935,14 @@ body.plus-booting #game{visibility:hidden;pointer-events:none}
 .rd-hand .rd-tile>.tile.plus-face .art{flex:1 1 0;height:100%;min-height:0}
 @media(orientation:landscape) and (max-height:450px){.rd-hand .rd-group .rd-tile{width:min(10cqw,8vh,48px)}}
 </style>
-<link rel="stylesheet" href="../table-viewport.css?v=5"><link rel="stylesheet" href="./pickers.css?v=3"><link rel="stylesheet" href="./responsive-ui.css?v=5"><link rel="stylesheet" href="../inventory-ui.css?v=1"><link rel="stylesheet" href="./online-setup.css?v=3"><link rel="stylesheet" href="../hud-layout.css?v=1"><script src="../cv-juri.js?v=2"></script><style id="plus-portrait-revealed-rail-safe">
+<link rel="stylesheet" href="../table-viewport.css?v=5"><link rel="stylesheet" href="./pickers.css?v=3"><link rel="stylesheet" href="./responsive-ui.css?v=5"><link rel="stylesheet" href="../inventory-ui.css?v=1"><link rel="stylesheet" href="./online-setup.css?v=3"><link rel="stylesheet" href="../hud-layout.css?v=2"><script src="../cv-juri.js?v=2"></script><style id="plus-portrait-revealed-rail-safe">
 /* Portrait tablet: a fully revealed side hand must remain inside the clipped
    table. Keep ordinary backs, Pon rails, river geometry and perspective intact. */
 @media (orientation:portrait) and (min-width:600px){
  #plane #backs-left.opened{left:calc(var(--side-rail-inset) + clamp(7px,1.2vw,13px))}
  #plane #backs-right.opened{left:calc(100% - var(--side-rail-inset) - clamp(7px,1.2vw,13px))}
 }
-</style></head><body class="plus-booting"><div id="game"><header><div class="header-brand"><b><span data-game-title>ボド雀＋</span> <small style="font-size:10px;color:#aac1b9">v0.115</small></b><span id="round">対局準備</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay" class="hide"><div class="panel" id="panel"></div></div>
+</style></head><body class="plus-booting"><div id="game"><header><div class="header-brand"><b><span data-game-title>ボド雀＋</span> <small style="font-size:10px;color:#aac1b9">v0.116</small></b><span id="round">対局準備</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay" class="hide"><div class="panel" id="panel"></div></div>
 
 <script>window.bodojanAudioProfile="plus";try{if(window.parent!==window&&new URLSearchParams(location.search).get('hosted')==='1'){const host=window.parent.attachPlusAudioHost?.(window);if(host){window.bodojanAudioHost=host;window.BodojanSE=host.BodojanSE;window.BodojanBGM=host.BodojanBGM;window.syncBodojanBGM=()=>host.syncBodojanBGM?.()}}}catch{}</script><script src="./audio.js?v=083"></script><script src="./art.js?v=081"></script><script src="./selection.js?v=094"></script><script src="./reference.js?v=109"></script><script src="../result-flow.js?v=1"></script><script src="../dialog-ui.js?v=3"></script><script>
 'use strict';
@@ -2290,12 +2290,10 @@ function fitCenterPanel(anchor,table){
  return {x:anchor.left-table.left,y:anchor.top-table.top,w:anchor.width,h:anchor.height};
 }
 function fitCenterSlants(fit,lt,lb,rt,rb){
- const slope=(top,bottom,side)=>Math.max(0,side*(bottom.left-top.left)/Math.max(1,bottom.top-top.top));
- const l=slope(lt,lb,-1),r=slope(rt,rb,1);
- // Keep the small HUD nearly rectangular: at most 5% narrower at the top.
- // Soften the actual projected slopes in both orientations rather than exaggerating perspective.
- const scale=Math.min(.55,fit.w*.05/Math.max(1,(l+r)*fit.h));
- return {l:l*fit.h*scale,r:r*fit.h*scale,il:l*Math.max(0,fit.h-2.8)*scale,ir:r*Math.max(0,fit.h-2.8)*scale};
+ // Corners are sampled inside the real projected anchor, so no arbitrary angle or width cap is needed.
+ const l=Math.max(0,lt.left-lb.left),r=Math.max(0,rb.left-rt.left);
+ const inner=Math.max(0,1-2.8/Math.max(1,fit.h));
+ return {l,r,il:l*inner,ir:r*inner};
 }
 function sizeCenterPanel(){
  const anchor=$('center-anchor'),table=$('table'),center=$('center');
@@ -2949,7 +2947,21 @@ function sortOpeningHands(){
  schedule(()=>{S.phase='ready';render();plusFlash('対局開始');schedule(()=>{clearFlash();S.phase='turn';render();step()},1750)},450)
 }
 function getMode(){if(!S||S.phase==='result')return '';if(S.pending)return S.pending.kind;if(S.phase!=='turn'||S.turn!==0)return '';if(!tsumoSkipped&&S.players[0].drawn!==null&&complete(S.players[0].hand,S.players[0].melds,strictWinNow()))return 'tsumo';if(!S.declare&&!reachSkipped&&S.deck.length>=4&&reachOptions(S.players[0]).length)return 'reach';return ''}
-function canDiscard(i,mode){const p=S?.players[0];return !!p&&S.turn===0&&S.phase==='turn'&&!dialogPaused&&!(mode===undefined?getMode():mode)&&i>=0&&i<p.hand.length&&(!p.reach||i===p.hand.length-1)&&(!S.declare||reachOptions(p).includes(i))}
+function plusSeatIsActive(i){return !!S&&S.turn===i&&['turn','draw','react','decision','call'].includes(S.phase)}
+function isPlusDiscardChoice(i,mode){const p=S?.players[0];return !!p&&S.turn===0&&S.phase==='turn'&&!(mode===undefined?getMode():mode)&&i>=0&&i<p.hand.length&&(!p.reach||i===p.hand.length-1)&&(!S.declare||reachOptions(p).includes(i))}
+function canDiscard(i,mode){return !dialogPaused&&isPlusDiscardChoice(i,mode)}
+function paintPlusHandAvailability(el,i,mode=getMode()){
+ const p=S?.players[0],my=S?.turn===0&&S.phase==='turn',legal=isPlusDiscardChoice(i,mode),inspect=canInspectPlus();
+ // A dialog/network lock is temporary, not a tile restriction. Only show actual rule restrictions.
+ el.classList.toggle('can',!!(my&&!mode&&legal&&S.declare));
+ el.classList.toggle('dim',!!(my&&!mode&&(p?.reach||S.declare)&&!legal));
+ patchAttr(el,'data-discardable',canDiscard(i,mode));patchAttr(el,'tabindex',inspect?0:-1);patchAttr(el,'aria-disabled',!inspect);
+}
+function refreshPlusHandAvailability(){
+ if(!S)return;const mode=getMode();
+ $('handrow').querySelectorAll('.handtile[data-i]').forEach(el=>paintPlusHandAvailability(el,Number(el.dataset.i),mode));
+}
+
 function tryDiscard(i){if(!canDiscard(i))return;selected=-1;inspectedTile=inspectIndex=-1;waitHold=null;waitShown=false;tsumoSkipped=false;reachSkipped=false;humanDiscard(i)}
 function clearHandSelection(){
  if(selected<0&&inspectIndex<0&&inspectedTile<0)return;
@@ -3121,23 +3133,21 @@ function render(){if(!S)return;audio?.sync();const p=S.players[0],my=S.turn===0&
  if(!my||selected>=p.hand.length)selected=-1;
  patchHTML($('round'),'<span class="round-name">'+roundLabel()+'</span>'+(S.honba?'<span class="round-honba">'+S.honba+'本場</span>':'')+' <span class="round-rest '+(isFinalRound()?'final':'')+'">'+(isFinalRound()&&plusRoundRemaining()>0?'オーラス・':'')+'残り'+plusRoundRemaining()+'局</span>');
  patchText($('wall'),visibleWallCount());patchText($('pot'),'供託 '+formatPoints(S.pot));patchText($('status'),S.phase==='result'?'上がり・精算中':openingStatus()|| (S.pending?S.pending.kind==='ron'?'ロンできます！':'ポンできます！':S.phase==='react'?'判定中':S.players[S.turn].name+' の手番'));paintDora();
- let scoreChanged=false;for(const [id,i] of ['top','left','right'].map((k,j)=>[k,seatPositions()[j]])){const el=$(id);el.style.display=i===null?'none':'';el.className='seat '+(id==='top'?'':'side ')+(S.turn===i&&S.phase!=='result'?'active':'');scoreChanged=patchHTML(el,i===null?'':seatInfo(S.players[i],i))||scoreChanged}
+ let scoreChanged=false;for(const [id,i] of ['top','left','right'].map((k,j)=>[k,seatPositions()[j]])){const el=$(id);el.style.display=i===null?'none':'';el.className='seat '+(id==='top'?'':'side ')+(plusSeatIsActive(i)?'active':'');scoreChanged=patchHTML(el,i===null?'':seatInfo(S.players[i],i))||scoreChanged}
  patchHTML($('actions'),'<div class="action-info"><span id="tenpai-badge" hidden>テンパイ</span><span class="hint" id="hint">'+(openingStatus()|| (mode==='ron'?'ロン／スキップを選択':mode==='pon'?'ポン／スキップを選択':mode==='tsumo'?'ツモ／スキップを選択':mode==='reach'?'リーチ／スキップを選択':S.declare?'リーチ：光っている牌を選択して打牌':p.reach?'リーチ中':my?'牌を選択して打牌':'相手の手番'))+'</span></div><div class="game-controls"><button type="button" class="auto-win" aria-pressed="'+autoWin+'" id="auto-win">自動和了 <b>'+(autoWin?'ON':'OFF')+'</b></button><button type="button" id="wait-button" class="wait-open" disabled>待ち牌</button></div>');
  $('auto-win').onclick=toggleAuto;
  const row=$('handrow');let seat=$('self-seat');
  if(!seat){seat=document.createElement('div');seat.id='self-seat';seat.className='mine seat';row.prepend(seat)}
- scoreChanged=patchHTML(seat,seatInfo(p,0))||scoreChanged;
+ seat.classList.toggle('active',plusSeatIsActive(0));scoreChanged=patchHTML(seat,seatInfo(p,0))||scoreChanged;
  row.classList.toggle('reserve-draw-slot',p.hand.length+p.melds.length*3===7);row.classList.toggle('locked',!!mode);row.classList.toggle('has-pon',p.melds.length>0);
  const marks=p.hand.map(t=>tile(t,'handtile')).concat(p.melds.map((g,j)=>ownPonMarkup(p,g,j)).reverse());
- const handNodes=patchHandChildren(row,marks,seat),inspect=canInspectPlus();
+ const handNodes=patchHandChildren(row,marks,seat);
  for(let i=0;i<p.hand.length;i++){
-  const el=handNodes[i],allowed=canDiscard(i,mode),last=i===p.hand.length-1;
+  const el=handNodes[i],last=i===p.hand.length-1;
   el.classList.toggle('deal-hidden',!!dealHidden(i));
   el.classList.toggle('drawn',p.drawn!==null&&last);
   el.classList.toggle('plus-final-slot',p.hand.length+p.melds.length*3===WIN_SIZE&&last);
-  el.classList.toggle('can',!!(my&&!mode&&allowed&&S.declare));
-  el.classList.toggle('dim',!!(my&&!mode&&!allowed));
-  patchAttr(el,'data-i',i);patchAttr(el,'data-discardable',allowed);patchAttr(el,'tabindex',inspect?0:-1);patchAttr(el,'role','button');patchAttr(el,'aria-disabled',!inspect);
+  patchAttr(el,'data-i',i);patchAttr(el,'role','button');paintPlusHandAvailability(el,i,mode);
   if(el.onpointerdown)continue;
   let y=0;el.onpointerdown=e=>{y=e.clientY;el.setPointerCapture?.(e.pointerId)};
   el.onpointerup=e=>{const i=Number(el.dataset.i);if(y-e.clientY>18)tryDiscard(i);else choose(i)};
@@ -3147,7 +3157,7 @@ function render(){if(!S)return;audio?.sync();const p=S.players[0],my=S.turn===0&
  paintDecision(mode);paintCandidates();paintRivers();paintSelection();paintWait();resizeGame(false,scoreChanged);syncClock();
 }
 function openDialog(html,view='plus-info'){BodojanResultDetail.cancel?.($('panel'));dialogPaused=true;$('overlay').classList.toggle('intro-overlay',view==='intro');$('overlay').classList.toggle('role-cutin-overlay',view==='role-cutin');$('panel').dataset.view=view;$('panel').innerHTML=html;$('overlay').dataset.view=view;$('overlay').classList.remove('hide');$('panel').scrollTop=0}
-function closeDialog(){BodojanResultDetail.cancel?.($('panel'));dialogPaused=false;$('overlay').classList.remove('intro-overlay','role-cutin-overlay');$('overlay').classList.add('hide')}
+function closeDialog(){BodojanResultDetail.cancel?.($('panel'));const wasPaused=dialogPaused;dialogPaused=false;$('overlay').classList.remove('intro-overlay','role-cutin-overlay');$('overlay').classList.add('hide');if(wasPaused)refreshPlusHandAvailability()}
 let plusReferenceBack='game',plusRefPage='',plusRefRoleFromRules=false,plusRefInventoryFromRules=false;
 function closePlusReference(){if(plusRefPage==='inventory'&&plusRefInventoryFromRules){plusRefInventoryFromRules=false;openPlusReference('rules','roles');return}if(plusRefPage==='roles'&&plusRefRoleFromRules){plusRefRoleFromRules=false;openPlusReference('rules','roles');return}plusRefPage='';plusRefRoleFromRules=false;plusRefInventoryFromRules=false;if(plusReferenceBack==='settings')openGameSettings();else closeDialog()}
 function openPlusReference(page,tab){if($('panel').dataset.view!=='plus-reference'){plusRefPage='';plusRefRoleFromRules=false;plusRefInventoryFromRules=false}if(page==='inventory'&&plusRefPage==='rules')plusRefInventoryFromRules=true;if(page==='roles'&&plusRefPage==='rules')plusRefRoleFromRules=true;plusRefPage=page;const r=PlusReference,refPicks=window.plusOnlineInventoryPicks?.()||picks,html=page==='roles'?r.roleList(refPicks,tab,S?.scoreRules??window.plusOnlineScoreRules?.()??12):page==='rules'?r.rules(refPicks,tab,S||window.plusOnlineRuleSettings?.()||matchSettings,S?.scoreRules??window.plusOnlineScoreRules?.()??12):page==='inventory'?r.inventory(refPicks,tab):r.themes(picks,theme);if((dialogPaused&&$('panel').dataset.view==='plus-reference')&&['roles','rules'].includes(page)&&r.updateTab($('panel'),page,html))return;openDialog(html,'plus-reference')}
@@ -3160,7 +3170,7 @@ function openGameSettings(){if(presenting())return;openDialog('<div class="compa
 function openPlusAudio(){if(!audio)return;openDialog(audio.markup(!!S),'plus-audio');audio.update()}
 function closePlusAudio(){audio?.stopPreview();openGameSettings()}
 function confirmExit(){if(!S||presenting())return;openDialog(BodojanDialogs.exitMarkup('cpu'),'exit-confirm');BodojanDialogs.bindExit($('panel'),goHome,closeDialog)}
-function goHome(){BodojanResultDetail.cancel?.($('panel'));serial++;stopPlusDoraSlot();clearTimeout(restartTimer);audio?.stop();stopClock();if(window.bodojanAudioHost){window.bodojanAudioHost.leavePlusHostedMatch(window);return}location.href='./?v=115'}
+function goHome(){BodojanResultDetail.cancel?.($('panel'));serial++;stopPlusDoraSlot();clearTimeout(restartTimer);audio?.stop();stopClock();if(window.bodojanAudioHost){window.bodojanAudioHost.leavePlusHostedMatch(window);return}location.href='./?v=116'}
 // The original game's detail sheet: title/points, condition, completion
 // example, and a return button. In Plus the example uses the current
 // candidate search, including existing calls, rather than an unrelated hand.
@@ -3270,4 +3280,4 @@ document.addEventListener('keydown',()=>audio?.gesture(),{once:true,capture:true
 window.syncBodojanTitleEntryReady=playIntroSE;window.onBodojanAudioReady=playIntroSE;
 if(new URLSearchParams(location.search).get('online')!=='1')startRound(0);
 
-</script><script src="../../../online/config.js"></script><script src="./online.js?v=115"></script><script type="module" src="../game-audio.mjs?v=110"></script><script type="module" src="../bgm.mjs?v=96"></script></body></html>
+</script><script src="../../../online/config.js"></script><script src="./online.js?v=116"></script><script type="module" src="../game-audio.mjs?v=110"></script><script type="module" src="../bgm.mjs?v=96"></script></body></html>

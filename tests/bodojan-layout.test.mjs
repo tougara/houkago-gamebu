@@ -193,7 +193,7 @@ test('tile inventory shows every physical tile in its color row, with edition-sp
 });
 
 test('center status is in a flat foreground layer outside the isolated 3D scene',()=>{
- assert.match(html,/<div id="center-anchor" aria-hidden="true"><\/div>(?:<i id="edge-[lr][tb]" class="plane-edge-probe" aria-hidden="true"><\/i>){4}<\/div><\/div><div id="center">/);
+ assert.match(html,/<div id="center-anchor" aria-hidden="true">(?:<i id="edge-[lr][tb]" class="plane-edge-probe" aria-hidden="true"><\/i>){4}<\/div><\/div><\/div><div id="center">/);
  assert.match(html,/let cy=\$\('center-anchor'\)\.offsetHeight\/2\+\(landscape\?[^;]+:5\);let cw=\$\('center-anchor'\)\.offsetWidth\/2\+\(landscape\?7\.5:6\)/);
  assert.match(html,/#table #center\{position:absolute;[^}]*transform:translateZ\(0\);transform-style:flat;isolation:isolate;z-index:4/);
  assert.match(html,/#table-scene\{position:absolute;inset:0;z-index:0;isolation:isolate;transform-style:flat;[^}]*transform:translateZ\(0\)/);
@@ -203,16 +203,14 @@ test('center status is in a flat foreground layer outside the isolated 3D scene'
  const ctx=vm.createContext({});
  vm.runInContext(html.slice(html.indexOf('function fitCenterPanel('),html.indexOf('function sizeCenterPanel(')),ctx);
  assert.deepEqual(JSON.parse(JSON.stringify(vm.runInContext('fitCenterPanel({left:300,top:240,width:172,height:48},{left:10,top:80})',ctx))),{x:290,y:160,w:172,h:48});
- const slants=vm.runInContext("fitCenterSlants({w:172,h:48},{left:40,top:10},{left:10,top:110},{left:150,top:10},{left:180,top:110})",ctx);
- assert.ok(Math.abs(slants.l-4.3)<1e-9&&Math.abs(slants.r-4.3)<1e-9);
- assert.ok(Math.abs(slants.il-4.3*(48-2.8)/48)<1e-9);
- // Gentle trapezoid, even in a very compressed landscape viewport or on a tablet.
- for(const [w,h,slope] of [[100,34,.1],[132,29,.75],[172,52,.3],[80,28,1.4],[172,45,0]]){
-  const sl=vm.runInContext(`fitCenterSlants({w:${w},h:${h}},{left:100,top:0},{left:${100-100*slope},top:100},{left:200,top:0},{left:${200+100*slope},top:100})`,ctx);
-  assert.ok(sl.l>=0&&sl.r>=0&&sl.l+sl.r<=w*.05+1e-9);
-  assert.ok(Math.abs(sl.l-sl.r)<1e-9);
-  assert.ok(sl.l/h<=slope*.55+1e-9);
+ // Projected corners belong to the center itself, not to the distant table edges.
+ for(const [w,h,l,r] of [[100,34,2,2],[132,29,6,5],[172,52,10,9],[80,28,0,0],[172,45,8,7]]){
+  const sl=vm.runInContext(`fitCenterSlants({w:${w},h:${h}},{left:${100+l},top:0},{left:100,top:${h}},{left:${100+w-r},top:0},{left:${100+w},top:${h}})`,ctx);
+  assert.equal(sl.l,l);assert.equal(sl.r,r);
+  assert.ok(Math.abs(sl.il-l*(h-2.8)/h)<1e-9);
+  assert.ok(Math.abs(sl.ir-r*(h-2.8)/h)<1e-9);
  }
+
 });
 test('role reference keeps the return and score tabs outside the only scroll region and permits swipes starting on tiles',()=>{
  assert.match(html,/class="role-tabs"[^\n]*<div class="reference-scroll"><div class="role-sheets">/);

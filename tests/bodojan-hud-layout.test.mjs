@@ -23,3 +23,15 @@ test('shared clock and candidates sizing is loaded after legacy responsive rules
  assert.match(css,/grid-auto-rows:max-content/);
  assert.match(css,/overflow-y:auto;overflow-x:hidden/);
 });
+
+test('decision center stays symmetric and timer cell has width-based font sizing',()=>{
+ const css=read('hud-layout.css');
+ assert.match(css,/grid-template-columns:minmax\(0,1fr\) minmax\(0,2.2fr\) minmax\(0,1fr\)/);
+ assert.match(css,/grid-template-columns:clamp\(119px,20vw,280px\) minmax\(0,1fr\) clamp\(119px,20vw,280px\)/);
+ assert.match(css,/grid-template-columns:clamp\(85px,21vw,119px\) minmax\(0,1fr\) clamp\(85px,21vw,119px\)/);
+ for(const f of ['index.html','plus/play.html']){
+  const html=read(f);
+  assert.match(html,/<div id="center-anchor" aria-hidden="true">(?:<i id="edge-[lr][tb]" class="plane-edge-probe" aria-hidden="true"><\/i>){4}<\/div>/);
+  assert.match(html,/seat.classList.toggle\('active'/);
+ }
+});
