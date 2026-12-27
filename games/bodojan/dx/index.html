@@ -307,7 +307,7 @@ h1{color:#125367;letter-spacing:.025em}
  .dialog .char-grid{grid-template-columns:repeat(9,minmax(0,1fr))}
 }
 @media(orientation:landscape) and (max-width:650px){#setup .char-label{white-space:normal;line-height:1.1;min-height:2.2em;overflow-wrap:anywhere;overflow:visible;text-overflow:clip}}
-</style><link rel="stylesheet" href="./reference.css?v=009"><link rel="stylesheet" href="../settings-ui.css?v=4"><link rel="stylesheet" href="../cv-picker.css?v=1"><script src="../cv-picker.js?v=1"></script><link rel="stylesheet" href="../plus/responsive-ui.css?v=5"><link rel="stylesheet" href="../inventory-ui.css?v=1"><script src="../cv-juri.js?v=2"></script><style>
+</style><link rel="stylesheet" href="./reference.css?v=010"><link rel="stylesheet" href="../settings-ui.css?v=4"><link rel="stylesheet" href="../cv-picker.css?v=1"><script src="../cv-picker.js?v=1"></script><link rel="stylesheet" href="../plus/responsive-ui.css?v=5"><link rel="stylesheet" href="../inventory-ui.css?v=1"><script src="../cv-juri.js?v=2"></script><style>
 /* Only the larger set of ten selectable tile families differs from Plus. */
 .plus-home #tile-summary{grid-template-columns:repeat(10,minmax(0,1fr));gap:2px}
 .plus-home #tile-summary .avatar{max-width:100%;width:clamp(20px,3.9vw,36px)}
@@ -338,8 +338,8 @@ h1{color:#125367;letter-spacing:.025em}
  .plus-home-play button{min-height:30px;padding:4px 2px}
  .plus-home-links button{min-height:28px;padding:3px 2px}
 }
-</style><link rel="stylesheet" href="../mahjong-display.css?v=2"><script src="../mahjong-display.js?v=1"></script></head>
-<body><main id="app"><header><div><h1>ボド雀DX <small>試作 v0.009</small></h1><div class="round">10キャラ・11枚和了</div></div><nav><button id="audio-settings">音量</button><button id="help">遊び方</button></nav></header><section id="home" class="screen plus-home"><div class="plus-home-title"><h1><span data-game-title>ボド雀DX</span></h1><p>10キャラ・11枚和了 ・ v0.009</p></div>
+</style><link rel="stylesheet" href="../mahjong-display.css?v=3"><script src="../mahjong-display.js?v=2"></script></head>
+<body><main id="app"><header><div><h1>ボド雀DX <small>試作 v0.010</small></h1><div class="round">10キャラ・11枚和了</div></div><nav><button id="audio-settings">音量</button><button id="help">遊び方</button></nav></header><section id="home" class="screen plus-home"><div class="plus-home-title"><h1><span data-game-title>ボド雀DX</span></h1><p>10キャラ・11枚和了 ・ v0.010</p></div>
 <div class="plus-home-player"><button id="own-avatar" class="plus-player-button"></button><div id="home-cv"></div></div>
 <div id="cpu-roster" class="plus-roster"></div>
 <button id="match-settings" class="plus-summary"><span>対局設定 <small>変更 ›</small></span><strong id="match-summary"></strong><small id="match-details"></small></button>
@@ -350,7 +350,7 @@ h1{color:#125367;letter-spacing:.025em}
 <section id="setup" class="screen" hidden><div class="setup-picker-heading"><h2>使う牌キャラクターを選ぼう</h2><button id="setup-back" type="button">戻る</button></div><p class="intro">自動は対戦メンバーとの重複をできるだけ避けます。手動は重複OK。同じ色を選ぶと別の枠を自動変更します。</p>
 <div id="slots" class="slots"></div><div class="choice-label"><strong id="choice-label">キャラクターを選ぶ</strong><button id="random">自動ランダム</button></div><div class="char-grid" id="chars"></div>
 <div class="intro">全136枚・配牌10枚＋ツモ1枚</div><button id="start" class="gold start">設定を完了</button></section>
-</main><div id="overlay" class="overlay" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" id="dialog"></div></div><script src="../series-bridge.js?v=2"></script><script>window.bodojanAudioProfile="plus";</script><script src="./audio.js?v=003"></script><script src="./art.js?v=003"></script><script src="./selection.js?v=003"></script><script src="./reference.js?v=009"></script><script>
+</main><div id="overlay" class="overlay" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" id="dialog"></div></div><script src="../series-bridge.js?v=2"></script><script>window.bodojanAudioProfile="plus";</script><script src="./audio.js?v=003"></script><script src="./art.js?v=003"></script><script src="./selection.js?v=003"></script><script src="./reference.js?v=010"></script><script>
 'use strict';
 const $=id=>document.getElementById(id), symbols=['1〜9萬','1〜9筒','1〜9索','東','南','西','北','白','發','中'];
 let picks=[0,1,3,2,4,5,6,9,15,18],activeSlot=0,pickMode=PlusSelection.readMode();
@@ -442,11 +442,11 @@ $('match-settings').onclick=openMatch;$('tile-settings').onclick=()=>{$('home').
   // Cancel even an asynchronously decoding title voice before the hosted match starts.
   window.BodojanSE?.stopVoice();
   PlusAudio.gesture();window.BodojanSE?.prepareStart?.(homePrefs().cv);
-  if(!PlusAudio.available()){location.href='play.html?v=009';return}
+  if(!PlusAudio.available()){location.href='play.html?v=010';return}
   const frame=document.createElement('iframe');frame.title='ボド雀DX 対局';frame.id='plus-match-frame';frame.allow='autoplay';
   frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#102834;z-index:1000';
   matchFrame=frame;$('app').hidden=true;$('app').inert=true;$('overlay').hidden=true;
-  history.pushState({plusMatch:true},'','#match');frame.src='play.html?v=009&hosted=1';document.body.append(frame);window.syncBodojanBGM?.()
+  history.pushState({plusMatch:true},'','#match');frame.src='play.html?v=010&hosted=1';document.body.append(frame);window.syncBodojanBGM?.()
  };
 // DX is isolated from Plus rooms until the new online protocol is implemented.
 $('online-start').disabled=true;
@@ -465,5 +465,5 @@ document.addEventListener('click',e=>{
 $('home-roles').onclick=openRoles;$('home-inventory').onclick=()=>openPlusReference('inventory');$('home-help').onclick=()=>$('help').click();$('home-audio').onclick=()=>$('audio-settings').click();
 renderHome();
 // Keep the ordinary Plus hosted-match audio lifecycle and shared match assets.
-BodojanSeriesBridge?.prefetch(['play.html?v=009&hosted=1','../result-flow.js?v=1','../dialog-ui.js?v=3']);
+BodojanSeriesBridge?.prefetch(['play.html?v=010&hosted=1','../result-flow.js?v=1','../dialog-ui.js?v=3']);
 </script><script type="module" src="../game-audio.mjs?v=112"></script><script type="module" src="../bgm.mjs?v=97"></script></body></html>
