@@ -20,7 +20,7 @@ test('DX home retains the Plus home, CPU roster, settings, title audio host and 
  const picks=vm.runInContext('picks.slice()',ctx);assert.equal(picks.length,10);assert.equal(vm.runInContext('new Set(picks.map(x=>C[x])).size',ctx),10);
  assert.equal((element('tile-summary').innerHTML.match(/class="avatar/g)||[]).length,10);assert.equal(element('online-start').disabled,true);
  vm.runInContext('drawSetup()',ctx);assert.equal((element('slots').innerHTML.match(/data-slot=/g)||[]).length,10);
- assert.match(home,/attachPlusAudioHost/);assert.match(home,/play\.html\?v=007&hosted=1/);
+ assert.match(home,/attachPlusAudioHost/);assert.match(home,/play\.html\?v=008&hosted=1/);
  assert.equal(vm.runInContext('matchSettings.requireYaku&&matchSettings.furiten',ctx),true)
 });
 test('all 136 physical DX tiles, 34 types, 3 red fives and 11-tile role examples match',()=>{
