@@ -20,7 +20,7 @@ test('DX traditional tile skin toggles the same nodes in the hosted match and al
   browser=await chromium.launch({executablePath:process.env.BODO_CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
   const page=await browser.newPage({viewport:{width:390,height:720}});
   const errors=[];page.on('pageerror',e=>errors.push(String(e)));
-  await page.goto('http://127.0.0.1:'+server.address().port+'/games/bodojan/dx/?v=011');
+  await page.goto('http://127.0.0.1:'+server.address().port+'/games/bodojan/dx/?v=012');
   await page.locator('#themes').click();
   await page.locator('.mj-mode-setting [data-mahjong-toggle]').click();
   assert.equal(await page.evaluate(()=>MahjongDisplay.mode()),'traditional');

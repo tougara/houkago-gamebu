@@ -307,7 +307,7 @@ h1{color:#125367;letter-spacing:.025em}
  .dialog .char-grid{grid-template-columns:repeat(9,minmax(0,1fr))}
 }
 @media(orientation:landscape) and (max-width:650px){#setup .char-label{white-space:normal;line-height:1.1;min-height:2.2em;overflow-wrap:anywhere;overflow:visible;text-overflow:clip}}
-</style><link rel="stylesheet" href="./reference.css?v=011"><link rel="stylesheet" href="../settings-ui.css?v=4"><link rel="stylesheet" href="../cv-picker.css?v=1"><script src="../cv-picker.js?v=1"></script><link rel="stylesheet" href="../plus/responsive-ui.css?v=5"><link rel="stylesheet" href="../inventory-ui.css?v=1"><script src="../cv-juri.js?v=2"></script><style>
+</style><link rel="stylesheet" href="./reference.css?v=012"><link rel="stylesheet" href="../settings-ui.css?v=4"><link rel="stylesheet" href="../cv-picker.css?v=1"><script src="../cv-picker.js?v=1"></script><link rel="stylesheet" href="../plus/responsive-ui.css?v=5"><link rel="stylesheet" href="../inventory-ui.css?v=1"><script src="../cv-juri.js?v=2"></script><style>
 /* Only the larger set of ten selectable tile families differs from Plus. */
 .plus-home #tile-summary{grid-template-columns:repeat(10,minmax(0,1fr));gap:2px}
 .plus-home #tile-summary .avatar{max-width:100%;width:clamp(20px,3.9vw,36px)}
@@ -321,7 +321,7 @@ h1{color:#125367;letter-spacing:.025em}
  #setup .slot,#setup .slot:nth-child(-n+3){min-height:45px}
 }
 @media(orientation:landscape) and (max-height:440px){
- #setup .slots{grid-template-columns:repeat(10,minmax(0,1fr))}
+ #setup .slots{grid-template-columns:repeat(5,minmax(0,1fr))}
  .plus-home #tile-summary .avatar{height:20px;width:17px}
  .plus-home #tile-summary small{font-size:7px}
 }
@@ -338,12 +338,57 @@ h1{color:#125367;letter-spacing:.025em}
  .plus-home-play button{min-height:30px;padding:4px 2px}
  .plus-home-links button{min-height:28px;padding:3px 2px}
 }
+/* The DX slots occupy the left rail, so ten slots are five across
+   rather than squeezed into 10 columns. The right-side scrolling
+   grid is bounded by its grid track, never by the sticky footer. */
+@media(orientation:landscape) and (max-height:460px){
+ #setup .slots{grid-template-columns:repeat(5,minmax(0,1fr));align-content:start}
+ #setup .slot,#setup .slot:nth-child(-n+3){min-width:0;flex-direction:column;justify-content:center;align-items:center;padding:2px;gap:1px}
+ #setup .slot strong,#setup .slot small{font-size:clamp(8px,2.6vmin,11px);line-height:1.1;text-align:center}
+ #setup .char-grid{align-self:stretch;min-height:0;height:100%;max-height:100%;overflow:auto}
+}
+@media(orientation:landscape) and (max-height:330px){
+ #setup .char-grid{grid-auto-rows:minmax(42px,1fr)}
+ #setup .char{min-height:0;height:100%;padding:2px 1px;gap:1px;display:flex;flex-direction:column;justify-content:center;align-items:center}
+ #setup .char .avatar{height:auto;min-height:0;max-height:30px;flex:1 1 0}
+ #setup .char .char-label{font-size:9px;line-height:1.1;min-height:1.2em;flex:none}
+}
 /* One more title shortcut without adding another row. */
 #app .plus-home-links{grid-template-columns:repeat(6,minmax(0,1fr))}
 #app .plus-home-links button{min-width:0;padding-inline:1px}
 @media(max-width:359px){#app .plus-home-links button{font-size:9px;letter-spacing:-.04em}}
+/* Keep the full CV name, not just the first syllable. Give the home
+   trigger a proper name area and remove the decorative arrow in landscape. */
+#app #home-notation[aria-pressed="true"]{background:#244659!important;color:#fff3c3!important;border-color:#e5cb7e!important}
+@media(orientation:landscape){
+ .plus-home #home-cv .plus-audio-cv{grid-template-columns:minmax(0,1fr) 28px;grid-template-rows:auto minmax(0,1fr);gap:2px 3px;padding:3px}
+ #home-cv label{grid-column:1/-1;grid-row:1}
+ #home-cv .plus-audio-cv button.bodo-cv-open{grid-column:1;grid-row:2;width:100%;min-width:0;min-height:24px;display:flex;align-items:center;gap:3px;padding:2px 3px}
+ #home-cv button[data-cv-preview]{grid-column:2;grid-row:2;width:28px;min-width:28px;min-height:24px}
+ #home-cv .bodo-cv-face{width:clamp(20px,4vmin,30px);height:clamp(21px,5vmin,32px)}
+ #home-cv .bodo-cv-name{font-size:clamp(11px,2.8vmin,14px);overflow:visible;text-overflow:clip;white-space:nowrap}
+ #home-cv .bodo-cv-open::after{display:none}
+}
+@media(orientation:landscape) and (max-height:420px){
+ .plus-home #home-cv .plus-audio-cv{grid-template-rows:minmax(0,1fr)}
+ #home-cv label{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap;padding:0}
+ #home-cv .plus-audio-cv button.bodo-cv-open,#home-cv button[data-cv-preview]{grid-row:1}
+}
+/* Ten tile families need two compact rows; four character rows then
+   fill the remaining normal-height phone screen without scrolling. */
+@media(orientation:portrait) and (max-width:440px) and (min-height:600px){
+ #setup .slots{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+ #setup .slot,#setup .slot:nth-child(-n+3){flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:2px;gap:1px}
+ #setup .slot .avatar{width:23px;height:26px}
+ #setup .slot span:not(.avatar){text-align:center;min-width:0}
+ #setup .slot strong,#setup .slot small{text-align:center;font-size:clamp(9px,2.6vw,11px);line-height:1.1;white-space:normal}
+ #setup .char-grid{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(4,minmax(51px,1fr));gap:4px;align-content:stretch}
+ #setup .char{height:100%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px;overflow:hidden}
+ #setup .char .avatar{height:auto;min-height:0;max-height:72px;width:100%;flex:1 1 0;align-self:stretch}
+ #setup .char .char-label{font-size:clamp(10px,2.7vw,12px);line-height:1.15;min-height:1.2em;flex:none;white-space:normal;width:100%}
+}
 </style><link rel="stylesheet" href="../mahjong-display.css?v=3"><script src="../mahjong-display.js?v=2"></script></head>
-<body><main id="app"><header><div><h1>ボド雀DX <small>試作 v0.011</small></h1><div class="round">10キャラ・11枚和了</div></div><nav><button id="audio-settings">音量</button><button id="help">遊び方</button></nav></header><section id="home" class="screen plus-home"><div class="plus-home-title"><h1><span data-game-title>ボド雀DX</span></h1><p>10キャラ・11枚和了 ・ v0.011</p></div>
+<body><main id="app"><header><div><h1>ボド雀DX <small>試作 v0.012</small></h1><div class="round">10キャラ・11枚和了</div></div><nav><button id="audio-settings">音量</button><button id="help">遊び方</button></nav></header><section id="home" class="screen plus-home"><div class="plus-home-title"><h1><span data-game-title>ボド雀DX</span></h1><p>10キャラ・11枚和了 ・ v0.012</p></div>
 <div class="plus-home-player"><button id="own-avatar" class="plus-player-button"></button><div id="home-cv"></div></div>
 <div id="cpu-roster" class="plus-roster"></div>
 <button id="match-settings" class="plus-summary"><span>対局設定 <small>変更 ›</small></span><strong id="match-summary"></strong><small id="match-details"></small></button>
@@ -354,7 +399,7 @@ h1{color:#125367;letter-spacing:.025em}
 <section id="setup" class="screen" hidden><div class="setup-picker-heading"><h2>使う牌キャラクターを選ぼう</h2><button id="setup-back" type="button">戻る</button></div><p class="intro">自動は対戦メンバーとの重複をできるだけ避けます。手動は重複OK。同じ色を選ぶと別の枠を自動変更します。</p>
 <div id="slots" class="slots"></div><div class="choice-label"><strong id="choice-label">キャラクターを選ぶ</strong><button id="random">自動ランダム</button></div><div class="char-grid" id="chars"></div>
 <div class="intro">全136枚・配牌10枚＋ツモ1枚</div><button id="start" class="gold start">設定を完了</button></section>
-</main><div id="overlay" class="overlay" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" id="dialog"></div></div><script src="../series-bridge.js?v=2"></script><script>window.bodojanAudioProfile="plus";</script><script src="./audio.js?v=003"></script><script src="./art.js?v=003"></script><script src="./selection.js?v=003"></script><script src="./reference.js?v=011"></script><script>
+</main><div id="overlay" class="overlay" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" id="dialog"></div></div><script src="../series-bridge.js?v=2"></script><script>window.bodojanAudioProfile="plus";</script><script src="./audio.js?v=003"></script><script src="./art.js?v=003"></script><script src="./selection.js?v=003"></script><script src="./reference.js?v=012"></script><script>
 'use strict';
 const $=id=>document.getElementById(id), symbols=['一〜九萬','①〜⑨筒','1〜9索','東','南','西','北','白','發','中'];
 let picks=[0,1,3,2,4,5,6,9,15,18],activeSlot=0,pickMode=PlusSelection.readMode();
@@ -446,11 +491,11 @@ $('match-settings').onclick=openMatch;$('tile-settings').onclick=()=>{$('home').
   // Cancel even an asynchronously decoding title voice before the hosted match starts.
   window.BodojanSE?.stopVoice();
   PlusAudio.gesture();window.BodojanSE?.prepareStart?.(homePrefs().cv);
-  if(!PlusAudio.available()){location.href='play.html?v=011';return}
+  if(!PlusAudio.available()){location.href='play.html?v=012';return}
   const frame=document.createElement('iframe');frame.title='ボド雀DX 対局';frame.id='plus-match-frame';frame.allow='autoplay';
   frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#102834;z-index:1000';
   matchFrame=frame;$('app').hidden=true;$('app').inert=true;$('overlay').hidden=true;
-  history.pushState({plusMatch:true},'','#match');frame.src='play.html?v=011&hosted=1';document.body.append(frame);window.syncBodojanBGM?.()
+  history.pushState({plusMatch:true},'','#match');frame.src='play.html?v=012&hosted=1';document.body.append(frame);window.syncBodojanBGM?.()
  };
 // DX is isolated from Plus rooms until the new online protocol is implemented.
 $('online-start').disabled=true;
@@ -469,5 +514,5 @@ document.addEventListener('click',e=>{
 $('home-roles').onclick=openRoles;$('home-inventory').onclick=()=>openPlusReference('inventory');$('home-help').onclick=()=>$('help').click();$('home-audio').onclick=()=>$('audio-settings').click();
 renderHome();
 // Keep the ordinary Plus hosted-match audio lifecycle and shared match assets.
-BodojanSeriesBridge?.prefetch(['play.html?v=011&hosted=1','../result-flow.js?v=1','../dialog-ui.js?v=3']);
+BodojanSeriesBridge?.prefetch(['play.html?v=012&hosted=1','../result-flow.js?v=1','../dialog-ui.js?v=3']);
 </script><script type="module" src="../game-audio.mjs?v=112"></script><script type="module" src="../bgm.mjs?v=97"></script></body></html>

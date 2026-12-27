@@ -27,3 +27,13 @@
 
 /* Red fives keep the selected character's background and a white legible outline. */
 .pr-number.pr-aka{color:#c81730!important;background:var(--pr-color)!important;-webkit-text-stroke:.105em #fff!important;paint-order:stroke fill;text-shadow:0 1px 2px #000b!important}
+
+@media(orientation:landscape) and (max-height:420px){
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-cv{grid-template-columns:minmax(0,1fr) 32px;grid-template-rows:auto auto;gap:2px 4px}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-cv label{grid-column:1/-1;grid-row:1;font-size:11px;line-height:1.1}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-cv button.bodo-cv-open{grid-column:1;grid-row:2;min-width:0;min-height:28px;height:auto;display:flex;gap:3px;padding:2px 3px}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .plus-audio-cv button[data-cv-preview]{grid-column:2;grid-row:2;min-width:32px;min-height:28px;height:auto}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .bodo-cv-open .bodo-cv-face{width:22px;height:25px}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .bodo-cv-open .bodo-cv-name{font-size:12px;white-space:nowrap;overflow:visible;text-overflow:clip}
+ :is(#dialog.plus-audio-dialog,#panel[data-view="plus-audio"]) .bodo-cv-open::after{display:none}
+}
