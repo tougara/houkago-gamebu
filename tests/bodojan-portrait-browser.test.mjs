@@ -277,7 +277,7 @@ test('Plus portrait tablet keeps both revealed side hands within the table witho
      serial++;clearTimeout(restartTimer);stopClock();closeDialog();document.body.classList.remove('plus-booting');clearFlash();clearRonBeam();
      picks=[0,1,3,2,4,5,6];avatarIds=[0,1,2,3];S=newState(Array(n).fill(25000),0,0);
      Object.assign(S,{n,length:0,round:0,honba:1,dealer:0,dealerBonus:true,honbaBonus:true,limit:30,before:Array(n).fill(25000),phase:'turn',turn:0});
-     const pool=Array.from({length:100},(_,i)=>Math.floor(i/4)),take=t=>{const j=pool.indexOf(t);if(j<0)throw Error('copies');pool.splice(j,1);return t},p=S.players[seat];
+     const pool=plusDeck(25,13),take=t=>{const j=pool.indexOf(t);if(j<0)throw Error('copies');pool.splice(j,1);return t},p=S.players[seat];
      p.hand=[14,15,16,21].map(take);p.melds=[[8,8,8].map(take)];p.meldSources=[{from:0,slot:0}];p.river=[];
      for(let i=0;i<n;i++)if(i!==seat){S.players[i].hand=pool.splice(20,7);S.players[i].river=[]}
      S.dora=take(24);S.uraDora=take(23);

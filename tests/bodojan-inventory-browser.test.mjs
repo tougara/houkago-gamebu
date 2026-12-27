@@ -29,7 +29,7 @@ async function visible(p,selector){
  assert(await l.evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}),selector+' obscured');
 }
 const catalogTile='.inventory-scroll [data-tile]';
-async function catalog(p,plus,mode='types',tileTypes=25){
+async function catalog(p,plus,mode='types',{tileTypes=25,aka=plus}={}){
  const n=plus?tileTypes:15,total=plus?tileTypes*4:79;
  await p.locator('.inventory-scroll').waitFor();
  assert.equal(await p.locator(catalogTile).count(),mode==='types'?n:total);
@@ -37,9 +37,32 @@ async function catalog(p,plus,mode='types',tileTypes=25){
  await visible(p,'[data-inventory-mode="types"]');await visible(p,'[data-inventory-mode="all"]');
  const stats=await p.locator('.inventory-scroll').evaluate(el=>({overflow:el.scrollWidth-el.clientWidth,h:el.clientHeight,scroll:el.scrollHeight-el.clientHeight,doc:document.documentElement.scrollWidth-innerWidth}));
  assert(stats.h>=40&&stats.overflow<=1&&stats.doc<=1,JSON.stringify(stats));
+ if(plus){
+  assert.match(await p.locator('.pr-lead').textContent(),new RegExp('全'+n+'種類・'+total+'枚'));
+  assert.match(await p.locator('[data-inventory-mode="all"]').textContent(),new RegExp('全'+total+'枚'));
+  if(mode==='types'){
+   for(const t of [4,11,18]){
+    const label=await p.locator(catalogTile+'[data-tile="'+t+'"] + .inventory-count').textContent();
+    assert.equal(label,aka?'通常3・赤1':'4枚');
+   }
+  }
+ }
  if(mode==='all'){
   const counts=await p.locator(catalogTile).evaluateAll(els=>Object.fromEntries([...new Set(els.map(x=>x.dataset.tile))].map(t=>[t,els.filter(x=>x.dataset.tile===t).length])));
-  for(let t=0;t<n;t++)assert.equal(counts[t],plus?4:t<6?9:t===14?1:3);
+  for(let t=0;t<n;t++)assert.equal(counts[t],plus?(aka&&[4,11,18].includes(t)?3:4):t<6?9:t===14?1:3);
+  if(plus){
+   assert.equal(await p.locator('.inventory-scroll .pr-number.pr-aka').count(),aka?3:0);
+   assert.equal(await p.locator('.inventory-scroll .pr-dora').count(),aka?3:0);
+   for(const t of [25,26,27]){
+    assert.equal(counts[t]??0,aka?1:0);
+    if(aka){
+     const tile=p.locator(catalogTile+'[data-tile="'+t+'"]');
+     assert.match(await tile.getAttribute('aria-label'),/赤ドラ/);
+     assert.equal(await tile.locator('.pr-number.pr-aka').count(),1);
+     assert.equal(await tile.evaluate(el=>el.classList.contains('pr-dora')),true);
+    }
+   }
+  }
  }
 }
 const members=[{id:'p0',name:'あなた',connected:true},{id:'p1',name:'相手',connected:true}];
@@ -98,7 +121,9 @@ test('live CPU and online game settings open the catalog and return to the same 
   if(online){
    ({ctx,p}=await onlinePage(plus,false));const g=(plus?createBodojanPlus:createBodojan)(members,'p0',Date.now());
    const action=plus?bodojanPlusAction:bodojanAction,advance=plus?advanceBodojanPlus:advanceBodojan;
-   assert(action(g,'p0',{stamp:g.stamp,action:'begin'},Date.now()));assert(advance(g,g.deadline));
+   if(plus)assert(action(g,'p1',{stamp:g.stamp,action:'cv',cv:'ichika',aka:true},Date.now()));
+   assert(action(g,'p0',{stamp:g.stamp,action:'begin',...(plus?{aka:true}:{})},Date.now()));assert(advance(g,g.deadline));
+   if(plus)assert.equal(g.scoreRules,13);
    g.turn=1;g.phase='turn';g.phaseStart=Date.now();g.deadline=Date.now()+50000;await send(p,g,plus);
    await p.waitForFunction(()=>typeof S!=='undefined'&&S?.phase==='turn')
   }else{
@@ -118,6 +143,25 @@ test('live CPU and online game settings open the catalog and return to the same 
    await p.getByRole('button',{name:'牌一覧・枚数を確認',exact:true}).click();await catalog(p,plus);
    await p.locator(plus?'#panel .pr-head button':'#panel .roles-head button').click();
    assert(await p.getByRole('button',{name:'牌一覧・枚数を確認',exact:true}).isVisible());
+  }finally{await ctx.close()}
+ }
+});
+test('existing online Plus catalogs retain four ordinary fives and every physical tile, including legacy 96-tile decks',async()=>{
+ for(const tileTypes of [24,25]){
+  const {ctx,p}=await onlinePage(true,false);
+  try{
+   const g=createBodojanPlus(members,'p0',Date.now());
+   if(tileTypes===24)g.settings.picks=g.settings.picks.slice(0,6);
+   // The older guest does not opt in to red fives; this is an active mixed/legacy round.
+   assert(bodojanPlusAction(g,'p0',{stamp:g.stamp,action:'begin',aka:true},Date.now()));
+   assert.equal(g.scoreRules,12);assert(advanceBodojanPlus(g,g.deadline));
+   g.turn=1;g.phase='turn';g.phaseStart=Date.now();g.deadline=Date.now()+50000;
+   await send(p,g,true);await p.waitForFunction(()=>typeof S!=='undefined'&&S?.phase==='turn');
+   await p.getByRole('button',{name:'設定',exact:true}).click();
+   await p.getByRole('button',{name:'牌一覧',exact:true}).click();
+   await catalog(p,true,'types',{tileTypes,aka:false});
+   await p.locator('[data-inventory-mode="all"]').click();
+   await catalog(p,true,'all',{tileTypes,aka:false});
   }finally{await ctx.close()}
  }
 });
