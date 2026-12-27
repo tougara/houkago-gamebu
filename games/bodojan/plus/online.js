@@ -38,16 +38,18 @@ function characterCards(selected,blocked=()=>false){return '<div class="plus-pic
 function openAvatarPicker(id){
  const p=g.players.find(q=>q.id===id);if(!canEditAvatar(p))return closePicker();
  pickerState={kind:'avatar',id};
- openDialog('<section class="plus-picker">'+pickerHeader(p.name+' のキャラクター')+'<p>キャラクターをタップして変更。参加者が使用中のキャラは選べません。CPUと重複した場合は入れ替わります。</p>'+characterCards(p.avatar,i=>occupiedByHuman(p,i))+'</section>','plus-online-picker');
+ openDialog('<section class="plus-picker plus-picker-avatar">'+pickerHeader(p.name+' のキャラクター')+'<p>参加者と重複不可。CPUと重複した場合は入れ替わります。</p>'+characterCards(p.avatar,i=>occupiedByHuman(p,i))+'</section>','plus-online-picker');
  $('plus-picker-back').onclick=closePicker;
  document.querySelectorAll('[data-char]').forEach(el=>el.onclick=()=>{const target=g.players.find(q=>q.id===id),i=+el.dataset.char;if(!canEditAvatar(target)||!PlusSelection.validAvatar(i)||occupiedByHuman(target,i)){message('他の参加者が使用中だよ');openAvatarPicker(id);return}if(i===target.avatar||send(target.cpu?'cpu-avatar':'avatar',{avatar:i,...(target.cpu?{cpuId:id}:{})}))closePicker()});
 }
 function openTilePicker(slot=0){
  if(!isHost()||!connected()||!hostDraft||!validPicks(hostDraft.picks))return closePicker();
+ const previousScroll=pickerState?.kind==='tile'?document.querySelector('.plus-picker-tiles .plus-picker-grid')?.scrollTop||0:0;
  pickerState={kind:'tile',slot};const ids=hostDraft.picks;
  const slots=ids.map((i,j)=>'<button type="button" class="plus-picker-slot '+(j===slot?'selected':'')+'" data-slot="'+j+'" aria-pressed="'+(j===slot)+'">'+avatar(i)+'<span><small>'+PICK_LABELS[j]+'</small><strong>'+esc(NAMES[i])+'</strong></span></button>').join('');
- openDialog('<section class="plus-picker">'+pickerHeader('使う牌キャラクターを選ぼう')+'<p>自動では参加者との重複を避けます。手動では同じ背景色を選ぶと、使用中の枠を別のキャラに自動変更します。</p><div class="plus-picker-slots">'+slots+'</div><div class="plus-picker-choice"><strong>'+PICK_LABELS[slot]+' のキャラクター</strong><button type="button" id="plus-picker-random">自動ランダム</button></div>'+characterCards(ids[slot])+'<button id="plus-picker-done" class="gold">設定を完了</button></section>','plus-online-picker');
+ openDialog('<section class="plus-picker plus-picker-tiles">'+pickerHeader('使う牌キャラクターを選ぼう')+'<p>自動は参加者との重複を避けます。手動では同じ色の枠を自動変更します。</p><div class="plus-picker-slots">'+slots+'</div><div class="plus-picker-choice"><strong>'+PICK_LABELS[slot]+' のキャラクター</strong><button type="button" id="plus-picker-random">自動ランダム</button></div>'+characterCards(ids[slot])+'<button id="plus-picker-done" class="gold">設定を完了</button></section>','plus-online-picker');
  $('plus-picker-back').onclick=closePicker;$('plus-picker-done').onclick=closePicker;
+ if(previousScroll){const grid=document.querySelector('.plus-picker-tiles .plus-picker-grid');if(grid)grid.scrollTop=previousScroll}
  document.querySelectorAll('[data-slot]').forEach(el=>el.onclick=()=>openTilePicker(+el.dataset.slot));
  document.querySelectorAll('[data-char]').forEach(el=>el.onclick=()=>{if(!isHost()||!connected())return closePicker();const next=PlusSelection.replacePick(hostDraft.picks,slot,+el.dataset.char);if(!next)return;onlinePickMode='manual';onlineSelection=next;hostDraft.picks=next.slice();rememberOnlinePicks();openTilePicker((slot+1)%next.length)});
  $('plus-picker-random').onclick=()=>{onlinePickMode='auto';hostDraft.picks=autoForSeats(hostDraft.seats,true);openTilePicker(0)};

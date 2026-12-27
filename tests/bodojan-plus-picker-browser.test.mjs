@@ -31,6 +31,30 @@ async function visibleAction(page,selector){
  assert.ok(b.height>=35,'completion must be touchable');
  assert.ok(await page.locator(selector).evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}));
 }
+test('Plus avatar and tile selection enlarge portrait images, keep all 18 choices reachable',async()=>{
+ const page=await browser.newPage({viewport:{width:390,height:720}});
+ try{
+  await page.goto(base);
+  for(const [width,height] of [[320,450],[390,720],[640,245],[844,390],[768,1024],[1366,768]]){
+   await page.setViewportSize({width,height});await page.locator('#own-avatar').click();
+   const dialog=page.locator('.plus-avatar-dialog'),cards=dialog.locator('.char');
+   assert.equal(await cards.count(),18);
+   const image=await cards.first().locator('.avatar').boundingBox();
+   if(width<=540&&height>width){assert.ok(image.height>=54);assert.ok(image.width>=45)}
+   assert.ok(await dialog.locator('.setup-dialog-head button').isVisible());
+   await cards.last().click();assert.ok(await page.locator('#home').isVisible());
+   await page.locator('#tile-settings').click();
+   const tileCards=page.locator('#chars .char');
+   assert.equal(await tileCards.count(),18);
+   if(width<=540&&height>width){
+    const tileImage=await tileCards.first().locator('.avatar').boundingBox();assert.ok(tileImage.height>=48);
+    assert.equal(await page.locator('#chars').evaluate(e=>getComputedStyle(e).overflowY),'auto');
+   }
+   await visibleAction(page,'#setup #start');await tileCards.last().click();
+   await visibleAction(page,'#setup #start');await page.locator('#setup #start').click();
+  }
+ }finally{await page.close()}
+});
 test('Plus offline picker keeps completion visible while all 18 characters remain reachable',async()=>{
  const page=await browser.newPage({viewport:{width:390,height:660}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
