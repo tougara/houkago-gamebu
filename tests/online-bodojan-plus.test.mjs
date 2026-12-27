@@ -70,7 +70,7 @@ test('real room dispatcher selects isolated Plus engine; socket views and alarm 
  await object.webSocketMessage(host,JSON.stringify({type:'bodojan-start'}));assert.equal(object.room.bodojan.phase,'setup');
  const g=object.room.bodojan;await object.webSocketMessage(host,JSON.stringify({type:'bodojan-action',action:'begin',stamp:g.stamp}));assert.equal(g.phase,'opening');assert.equal(storage.alarm,g.deadline);
  for(const s of sockets){const v=s.events.at(-1).room.bodojan;assert.equal(v.players.filter(p=>'hand'in p).length,1);assert.equal(v.wallCount,100-2-7*4-1)}
- const health=await (await service.fetch(new Request('https://api.test/api/health'),{})).json();assert(health.bodojanPlus);assert.equal(health.bodojanPlusRules,11);assert.equal(health.version,38);assert.equal(health.bodojanTempo,800);assert.equal(health.bodojanNegativeBust,true);
+ const health=await (await service.fetch(new Request('https://api.test/api/health'),{})).json();assert(health.bodojanPlus);assert.equal(health.bodojanPlusRules,12);assert.equal(health.version,39);assert.equal(health.bodojanTempo,800);assert.equal(health.bodojanNegativeBust,true);
 });
 
 // Reference examples use the same tile IDs and winning-hand rules as the engine.
@@ -86,7 +86,7 @@ test('Plus reference tiles, roles and inventory match the authoritative rules',a
   const tiles=groups.flat();assert.equal(tiles.length,8,name);assert(complete(tiles),name);
   if(name==='ピンフ'){const win=groups[0][2];tiles.splice(tiles.indexOf(win),1);tiles.push(win)}
   const scored=roleScore({melds:[],reach:['リーチ','一発','裏ドラ'].includes(name),ippatsu:name==='一発'},tiles,['門前ツモ','海底'].includes(name),name==='ドラ'?21:-1,false,{lastWall:['海底','河底'].includes(name),uraDora:name==='裏ドラ'?groups.at(-1)[0]:null});
-  assert(scored.roles.some(([n,p])=>name==='ドラ'?n==='ドラ×2'&&p===600:name==='裏ドラ'?n.startsWith('裏ドラ×')&&p>=300:n===name&&p===points),name);
+  assert(scored.roles.some(([n,p])=>name==='ドラ'?n==='ドラ×2'&&p===1000:name==='裏ドラ'?n.startsWith('裏ドラ×')&&p>=500:n===name&&p===points),name);
   assert(r.roleList(picks,tab).includes(name));
  }
  const inventory=r.inventory(picks);
@@ -143,8 +143,8 @@ test('new character D has four copies, works in waits, Pon, dora and role points
  assert.deepEqual(waitTiles([0,1,2,7,8,9,24]),[24]);
  const score=roleScore({melds:[],reach:false},win,false,24);
  assert(score.roles.some(([n,v])=>n==='キャラ刻子'&&v===800));
- assert(score.roles.some(([n,v])=>n==='ドラ×3'&&v===900));
- assert(score.roles.some(([n,v])=>n==='チャンタ'&&v===1000));assert.equal(score.total,3700);
+ assert(score.roles.some(([n,v])=>n==='ドラ×3'&&v===1500));
+ assert(score.roles.some(([n,v])=>n==='チャンタ'&&v===1000));assert.equal(score.total,4300);
  assert.equal(roleScore({melds:[],reach:false},win,false,24,false,{scoreRules:10}).total,2700);
  const g=start();rig(g,0,24,[[...filler,24],[24,24,0,1,5,7,9],filler,filler]);
  assert.equal(view(g,'p1').myOffer,'pon');assert(act(g,1,'pon',{accept:true}));
@@ -224,7 +224,7 @@ test('new shape roles, strict wait and context-only bonuses',()=>{
  role(roleScore(strict,shape,false,15,true,{lastWall:true}),'河底',1000);
  assert.equal(roleScore(strict,shape,false,15,true,{uraDora:15}),null);
  const closed={melds:[],reach:true,ippatsu:true},score=roleScore(closed,twin,false,null,false,{uraDora:21});
- role(score,'一発',500);role(score,'裏ドラ×2',600);
+ role(score,'一発',500);role(score,'裏ドラ×2',1000);
  assert(!roleScore({...closed,reach:false},twin,false,null,false,{uraDora:21}).roles.some(([n])=>n==='一発'||n.startsWith('裏ドラ')));
 });
 test('last wall permits strict no-role ron and tsumo, but no last tile Pon',()=>{

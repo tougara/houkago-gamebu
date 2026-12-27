@@ -146,7 +146,7 @@ function renderSettings(){
 }
 window.plusOnlineRuleSettings=()=>g?.phase==='setup'?(isHost()?hostDraft||g.settings:g.settings):g?.settings;
 window.plusOnlineInventoryPicks=()=>g?.phase==='setup'?(isHost()?hostDraft?.picks||g.settings.picks:g.settings.picks):null;
-window.plusOnlineScoreRules=()=>g?.scoreRules??11;
+window.plusOnlineScoreRules=()=>g?.scoreRules??12;
 window.plusOnlineCVChanged=cv=>{if(g?.phase==='setup')send('cv',{cv},false)};
 function mapState(v){
  const n=v.players.length,me=v.players.findIndex(p=>p.id===session.id);if(me<0)return null;

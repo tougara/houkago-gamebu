@@ -84,6 +84,6 @@ test('real server settlement: old and new rooms retain rules until rematch',()=>
   assert.equal(g.players.reduce((s,p)=>s+p.score,0)+g.pot,50000);
   assert.equal(view(g,'b').scoreRules,rules);
   assert(action(g,'a',{stamp:g.stamp,action:'rematch'},g.resultReadyAt+1));
-  assert.equal(g.scoreRules,11);
+  assert.equal(g.scoreRules,12);
  }
 });

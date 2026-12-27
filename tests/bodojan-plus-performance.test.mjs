@@ -193,7 +193,7 @@ test('all 6 new role scores and strict situational wins agree with the server wi
  const hand=[0,1,2,0,1,2,21,21];c.h=hand;
  const preview=plain(vm.runInContext('liveWinScore(S.players[0],h,true)',c));
  const result=plain(vm.runInContext('liveWinScore(S.players[0],h,true,true)',c));
- assert.equal(result.total-preview.total,600);assert(!preview.roles.some(([n])=>n.startsWith('裏ドラ')));
+ assert.equal(result.total-preview.total,1000);assert(!preview.roles.some(([n])=>n.startsWith('裏ドラ')));
  assert(result.roles.some(([n])=>n==='裏ドラ×2'));
 });
 test('local actions clear ippatsu on the following own discard or any accepted Pon; last-wall Pon is blocked',()=>{

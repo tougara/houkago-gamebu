@@ -16,7 +16,7 @@ test('all Plus reference roles, tabs and examples stay aligned with 100-tile rul
  const r=ctx.window.PlusReference,picks=[0,1,2,3,4,5,6],all=r.roleList(picks,'all');
  assert.equal((all.match(/class="pr-card"/g)||[]).length,25);
  assert.equal(r.examples.length,18);
- for(const [name,points,desc,groups] of r.roles){const tiles=groups.flat();assert(complete(tiles));if(name==='ピンフ'){const win=groups[0][2];tiles.splice(tiles.indexOf(win),1);tiles.push(win)}const got=roleScore({melds:[],reach:['リーチ','一発','裏ドラ'].includes(name),ippatsu:name==='一発'},tiles,['門前ツモ','海底'].includes(name),name==='ドラ'?21:-1,false,{lastWall:['海底','河底'].includes(name),uraDora:name==='裏ドラ'?21:null});assert(got.roles.some(([n,p])=>name==='ドラ'||name==='裏ドラ'?n===name+'×2'&&p===600:n===name&&p===points),name)}
+ for(const [name,points,desc,groups] of r.roles){const tiles=groups.flat();assert(complete(tiles));if(name==='ピンフ'){const win=groups[0][2];tiles.splice(tiles.indexOf(win),1);tiles.push(win)}const got=roleScore({melds:[],reach:['リーチ','一発','裏ドラ'].includes(name),ippatsu:name==='一発'},tiles,['門前ツモ','海底'].includes(name),name==='ドラ'?21:-1,false,{lastWall:['海底','河底'].includes(name),uraDora:name==='裏ドラ'?21:null});assert(got.roles.some(([n,p])=>name==='ドラ'||name==='裏ドラ'?n===name+'×2'&&p===1000:n===name&&p===points),name)}
  assert.match(r.rules(picks,'play'),/ポンしていても形がそろえば和了/);
  assert.match(r.rules(picks,'reach'),/山の残りが4枚以上/);
  assert.match(r.rules(picks,'roles'),/25種類が各4枚、合計100枚/);
@@ -64,8 +64,8 @@ test('role presentation keeps long list labels, formal kanji and compact table n
   ['ホンイツ','ホンイツ','ホンイツ','混一色'],
   ['イーペーコー','イーペーコー','イーペーコー','一盃口']
  ]){assert.equal(r.roleLabel(key),full);assert.equal(r.roleLabel(key,true),short);assert(r.roleNameMarkup(key).includes(formal));assert.equal(r.roleResultReading(key),full.slice(short.length));assert(r.roles.some(row=>row[0]===key))}
- assert.equal(r.roleKey('対々和'),'トイトイ');assert.equal(r.roleLabel('キャラ刻子×2',true),'キャラ刻子×2');
- assert.equal(r.roleResultReading('キャラ刻子×2'),'キャラコーツ');
+ assert.equal(r.roleKey('対々和'),'トイトイ');assert.equal(r.roleLabel('キャラ刻子×2',true),'キャラコーツ×2');
+ assert.equal(r.roleResultReading('キャラ刻子×2'),'');
  assert.match(file('plus/play.html'),/PlusReference\.roleLabel\(r.name,true\)/);
 });
 
