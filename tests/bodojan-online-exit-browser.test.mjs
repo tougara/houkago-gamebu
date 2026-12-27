@@ -124,7 +124,7 @@ test('hosted online match detaches its iframe and returns to the correct online 
    await frame.locator(plus?'#exit-match':'#final-home').click();await frame.locator('#series-online-stop').click();
    await page.route('**/api/rooms/1234/exit',async r=>{await child.evaluate(room=>window.testSocket.onmessage({data:JSON.stringify({type:'room',room})}),lobby);await r.fulfill({json:{ok:true,mode:'stop'},headers:{'access-control-allow-origin':'*'}})});
    await frame.locator('#series-exit-yes').click();
-   await page.waitForURL(u=>u.pathname.endsWith('/online/')&&u.searchParams.get('v')==='168');
+   await page.waitForURL(u=>u.pathname.endsWith('/online/')&&u.searchParams.get('v')==='169');
    assert.equal(new URL(page.url()).searchParams.get('room'),'1234');
    assert.equal(await page.locator('#board-online-frame').count(),0);
    assert.equal(await page.locator('#handrow').count(),0);
