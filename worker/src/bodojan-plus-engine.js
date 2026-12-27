@@ -280,6 +280,11 @@ export function createBodojanPlus(members,hostId,now=Date.now()){
  resize(g,4);return g
 }
 function stage(g,phase,now,delay=null){g.phase=phase;g.stamp++;g.phaseStart=now;g.deadline=delay===null?null:now+delay}
+function refreshCpuCVs(g){
+ const available=CVS.filter(v=>v!=='juri'&&!g.players.some(p=>!p.cpu&&p.cv===v)),used=new Set(),pending=[];
+ for(const p of g.players.filter(p=>p.cpu)){if(available.includes(p.cv)&&!used.has(p.cv))used.add(p.cv);else pending.push(p)}
+ for(const p of pending){p.cv=available.find(v=>!used.has(v))||available[0]||'ichika';used.add(p.cv)}
+}
 function assignVoices(g){const voices=shuffle(CVS.filter(cv=>cv!=='juri'&&!g.players.some(p=>!p.cpu&&p.cv===cv)));g.players.filter(p=>p.cpu).forEach((p,i)=>{p.cv=voices[i%voices.length]||'ichika'})}
 function startAchievementMatch(g){
  const id=Array.from(crypto.getRandomValues(new Uint32Array(4))).map(x=>x.toString(16).padStart(8,'0')).join('');
@@ -373,10 +378,18 @@ export function advanceBodojanPlus(g,now=Date.now()){
  return false
 }
 export function bodojanPlusAction(g,id,data,now=Date.now(),allConnected=true){
- const p=g&&player(g,id);if(!p||p.cpu||!data||data.stamp!==g.stamp)return false;
+ const p=g&&player(g,id);if(!p||p.cpu||!data)return false;
+ // This is an authenticated presentation preference, not a game action.
+ if(data.action==='cv'){
+  if(!CVS.includes(data.cv))return false;
+  if(p.cv!==data.cv){p.cv=data.cv;if(g.phase!=='setup')refreshCpuCVs(g)}
+  // The old setup capability handshake remains setup-only.
+  if(g.phase==='setup'&&data.aka===true)p.akaReady=true;
+  return true;
+ }
+ if(data.stamp!==g.stamp)return false;
  if(data.action==='aka-ready'&&g.phase==='result'){p.akaReady=true;return true}
  if(g.phase==='setup'){
-  if(data.action==='cv'&&CVS.includes(data.cv)){p.cv=data.cv;if(data.aka===true)p.akaReady=true;return true}
   if(data.action==='avatar'||data.action==='cpu-avatar'){const q=data.action==='avatar'?p:id===g.hostId?player(g,data.cpuId):null;if(!q||data.action==='cpu-avatar'&&!q.cpu||!validAvatar(data.avatar))return false;const other=g.players.find(x=>x!==q&&x.avatar===data.avatar);if(other&&!other.cpu)return false;const old=q.avatar;q.avatar=data.avatar;if(other)other.avatar=old;return true}
   if(data.action==='settings'&&id===g.hostId&&validSettings(data.settings)&&(data.settings.picks.length===7||g.settings.picks.length===6)&&resize(g,data.settings.seats,data.settings.picks)){const {seats,length,multi,furiten,limit,picks}=data.settings,requireYaku=data.settings.requireYaku??(g.settings.requireYaku===true),cpuDifficulty=data.settings.cpuDifficulty??g.settings.cpuDifficulty??'normal',dealerBonus=data.settings.dealerBonus??(g.settings.dealerBonus===true),honbaBonus=data.settings.honbaBonus??(g.settings.honbaBonus===true);g.settings={seats,length,multi,furiten,requireYaku,cpuDifficulty,dealerBonus,honbaBonus,limit,picks:picks.slice()};return true}
   if(data.action==='begin'&&id===g.hostId&&allConnected){g.scoreRules=data.aka===true&&g.players.every(q=>q.cpu||q===p||q.akaReady===true)?13:12;g.negativeBust=true;g.dealer=randomIndex(g.players.length);assignVoices(g);startAchievementMatch(g);opening(g,now);return true}
@@ -394,7 +407,7 @@ export function bodojanPlusAction(g,id,data,now=Date.now(),allConnected=true){
 export function bodojanPlusView(g,id,now=Date.now()){
  if(!g)return null;const i=g.players.findIndex(p=>p.id===id);if(i<0)return null;const p=g.players[i],offer=(g.phase==='ron'||g.phase==='pon')?g.offers.find(o=>o.i===i&&o.answer===null):null,ownTurn=g.phase==='turn'&&g.turn===i;
  const myClock=offer?{start:g.phaseStart,deadline:offer.deadline,reserve:p.reserve}:ownTurn&&!autoDrop(p,g)?{start:g.phaseStart,deadline:g.deadline,reserve:p.reserve}:null;
- return {achievement:achievementResult(g,i,g.phase==='result'&&g.plan?.finished),akaProtocol:1,akaReady:g.players.every(q=>q.cpu||q.akaReady===true),tileTypes:gameTileTypes(g),scoreRules:g.phase==='setup'?13:gameRules(g),negativeBust:g.phase==='setup'||g.negativeBust===true,phase:g.phase,stamp:g.stamp,phaseStart:g.phaseStart,serverNow:now,deadline:g.phase==='opening'?g.deadline:null,settings:{...g.settings,requireYaku:g.settings.requireYaku===true,cpuDifficulty:g.settings.cpuDifficulty||'normal',dealerBonus:g.settings.dealerBonus===true,honbaBonus:g.settings.honbaBonus===true,picks:g.settings.picks.slice()},serial:g.serial,round:g.round,honba:g.honba,dealer:g.dealer,turn:g.turn,pot:g.pot,dora:baseTile(g.dora),wallCount:g.wall.length,last:g.last?{...g.last,t:baseTile(g.last.t)}:null,
+ return {achievement:achievementResult(g,i,g.phase==='result'&&g.plan?.finished),cvProtocol:1,akaProtocol:1,akaReady:g.players.every(q=>q.cpu||q.akaReady===true),tileTypes:gameTileTypes(g),scoreRules:g.phase==='setup'?13:gameRules(g),negativeBust:g.phase==='setup'||g.negativeBust===true,phase:g.phase,stamp:g.stamp,phaseStart:g.phaseStart,serverNow:now,deadline:g.phase==='opening'?g.deadline:null,settings:{...g.settings,requireYaku:g.settings.requireYaku===true,cpuDifficulty:g.settings.cpuDifficulty||'normal',dealerBonus:g.settings.dealerBonus===true,honbaBonus:g.settings.honbaBonus===true,picks:g.settings.picks.slice()},serial:g.serial,round:g.round,honba:g.honba,dealer:g.dealer,turn:g.turn,pot:g.pot,dora:baseTile(g.dora),wallCount:g.wall.length,last:g.last?{...g.last,t:baseTile(g.last.t)}:null,
  players:g.players.map((q,j)=>({id:q.id,name:q.name,cpu:q.cpu,avatar:q.avatar,cv:q.cv,akaReady:q.akaReady===true,score:q.score,count:q.hand.length,drawn:q.drawn!==null,river:q.river.map(x=>({...x,t:baseTile(x.t)})),melds:q.melds.map(m=>m.map(baseTile)),meldSources:q.meldSources.slice(),reach:q.reach,ippatsu:q.ippatsu===true,...(i===j?{hand:q.hand.map(baseTile),drawnTile:baseTile(q.drawn),furitenPassed:q.furitenPassed}: {})})),
  myOffer:offer?g.phase:null,myClock,myReserve:p.reserve,results:g.results.map(r=>({...r,roles:r.roles.map(x=>x.slice()),groups:r.groups.map(x=>x.map(baseTile)),winningTile:baseTile(r.winningTile),...(r.uraDora!==undefined?{uraDora:baseTile(r.uraDora)}:{})})),before:g.before.slice(),plan:g.plan?{...g.plan}:null,tenpai:g.tenpai.slice(),winFrom:g.winFrom,winWord:g.winWord,resultReadyAt:g.resultReadyAt,
   ...(gameRules(g)>=13?{akaTiles:{dora:g.dora,last:g.last?{...g.last}:null,players:g.players.map((q,j)=>({river:q.river.map(x=>({...x})),melds:q.melds.map(m=>m.slice()),...(i===j?{hand:q.hand.slice(),drawnTile:q.drawn}:{})})),results:g.results.map(r=>({groups:r.groups.map(g=>g.slice()),winningTile:r.winningTile,...(r.uraDora!==undefined?{uraDora:r.uraDora}:{})}))}}:{})}

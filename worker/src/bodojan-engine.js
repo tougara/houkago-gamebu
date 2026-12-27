@@ -254,6 +254,11 @@ function assignCpuCVs(g){
  const voices=secureShuffle(BODO_CVS.filter(id=>id!=='juri'&&!humanVoices.has(id)));
  g.players.filter(p=>p.cpu).forEach((p,i)=>{p.cv=voices[i]});
 }
+function refreshCpuCVs(g){
+ const available=BODO_CVS.filter(v=>v!=='juri'&&!g.players.some(p=>!p.cpu&&p.cv===v)),used=new Set(),pending=[];
+ for(const p of g.players.filter(p=>p.cpu)){if(available.includes(p.cv)&&!used.has(p.cv))used.add(p.cv);else pending.push(p)}
+ for(const p of pending){p.cv=available.find(v=>!used.has(v))||available[0]||'ichika';used.add(p.cv)}
+}
 function stage(g,phase,now,delay=null){g.phase=phase;g.stamp++;g.phaseStart=now;g.deadline=delay===null?null:now+delay}
 function startAchievementMatch(g){
  const id=Array.from(crypto.getRandomValues(new Uint32Array(4))).map(x=>x.toString(16).padStart(8,'0')).join('');
@@ -348,9 +353,15 @@ export function advanceBodojan(g,now=Date.now()){
 export function bodojanAction(g,id,data,now=Date.now(),allConnected=true){
  if(!g||!data||typeof data!=='object')return false;
  const p=player(g,id);if(!p||p.cpu)return false;
+ // Voice preference is presentation-only. An authenticated member may
+ // change only their own CV, independently of the hand's action stamp.
+ if(data.action==='cv'){
+  if(!BODO_CVS.includes(data.cv))return false;
+  if(p.cv!==data.cv){p.cv=data.cv;if(g.phase!=='setup')refreshCpuCVs(g)}
+  return true;
+ }
  if(data.stamp!==g.stamp)return false;
  if(g.phase==='setup'){
-  if(data.action==='cv'&&BODO_CVS.includes(data.cv)){p.cv=data.cv;return true}
   if(data.action==='avatar'||data.action==='cpu-avatar'){
    const target=data.action==='avatar'?p:(id===g.hostId?player(g,data.cpuId):null);
    if(!target||(data.action==='cpu-avatar'&&!target.cpu)||!validBaseAvatar(data.avatar))return false;
@@ -395,7 +406,7 @@ export function bodojanView(g,id,now=Date.now()){
  const mine=g.phase==='turn'&&g.turn===i,won=new Map((g.result?.wins||[]).map(w=>[w.i,w.hand]));
  const myWin=mine?ownWin(g,i):null;
  const clock=mine&&!autoTsumogiri(g,i)?{start:g.phaseStart,deadline:g.deadline,reserve:p.reserve}:offer?{start:g.phaseStart,deadline:offer.deadline,reserve:p.reserve}:null;
- return {achievement:achievementResult(g,i,['result','end'].includes(g.phase)&&g.finished),rematchSupported:true,phase:g.phase,stamp:g.stamp,phaseStart:g.phaseStart,serverNow:now,deadline:g.phase==='opening'||g.phase==='draw'?g.deadline:null,
+ return {achievement:achievementResult(g,i,['result','end'].includes(g.phase)&&g.finished),rematchSupported:true,cvProtocol:1,phase:g.phase,stamp:g.stamp,phaseStart:g.phaseStart,serverNow:now,deadline:g.phase==='opening'||g.phase==='draw'?g.deadline:null,
   scoreVersion:g.scoreVersion??1,roleRules:g.phase==='setup'?3:roleRulesFor(g),negativeBust:g.phase==='setup'||g.negativeBust===true,settings:{...g.settings,furiten:furitenEnabled(g),cpuDifficulty:normalizeCpuDifficulty(g.settings.cpuDifficulty)},dealer:g.dealer,turn:g.turn,moves:g.moves,honba:g.honba??0,roundHonba:g.roundHonba??0,roundMoves:g.roundMoves,serial:g.serial,dora:g.dora??null,pot:g.pot,wallCount:g.wall.length,initialDealer:g.initialDealer,finished:g.finished,last:g.last?{...g.last}:null,
   players:g.players.map((q,j)=>({id:q.id,name:q.name,cpu:!!q.cpu,avatar:q.avatar,cv:q.cv||'ichika',score:q.score,count:q.h.length,d:q.d.map(x=>({...x})),reach:q.reach,drawn:q.drawn, ...(j===i?{hand:q.h.slice(),first:!!q.first,initial:!!q.initial}:won.has(j)?{hand:won.get(j).slice()}: {})})),
   myReserve:p.reserve,myFuritenPassed:furitenEnabled(g)&&!!p.furitenPassed,myClock:clock,myWin,myRon:offer?offer.r:null,result:g.result?{wins:g.result.wins.map(({i,r,amount,baseAmount,doraCount,doraBonus,secondaryRoles})=>({i,r,amount,baseAmount,doraCount,doraBonus,...(Array.isArray(secondaryRoles)?{secondaryRoles:secondaryRoles.slice()}: {})})),from:g.result.from,t:g.result.t,before:g.result.before.slice(),word:g.result.word,roundDealer:g.result.roundDealer,winPot:g.result.winPot,tenpai:g.result.tenpai?.slice(),repeat:g.result.repeat,finishReason:g.result.finishReason,finalPot:g.result.finalPot?{...g.result.finalPot}:null}:null,resultReadyAt:g.resultReadyAt||null};

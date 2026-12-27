@@ -44,7 +44,7 @@ if(params.get('online')!=='1'){
 const STORE='houkago-online-session-v1',base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
 let session;try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
 const requested=params.get('room')||'';
-const lobbyURL=code=>'../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan&edition='+(classicEdition?'classic':'blacklist'))+'&v=175';
+const lobbyURL=code=>'../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan&edition='+(classicEdition?'classic':'blacklist'))+'&v=176';
 if(!session||!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||(requested&&session.code!==requested)||!/^https?:\/\/(?:[a-z0-9.-]+)(?::\d+)?$/i.test(base)){
  if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,true);else location.replace(lobbyURL(requested));return;
 }
@@ -132,13 +132,20 @@ window.bodoSettings=()=>{
  if(sameSettings(current,settings)){window.bodoCancelSettings();return}
  if(send('settings',{settings})){pendingSettings={...settings};notice='設定を反映中…';renderSettings()}
 };
-window.bodoSyncCV=()=>{if(g?.phase==='setup'){const value=window.bodojanAudioSettings?.()?.cv||'ichika';if(g.players.find(p=>p.id===session.id)?.cv!==value)send('cv',{cv:value},false)}};
+let pendingCV=null;
+window.bodoSyncCV=()=>{
+ if(!g||!connected()||g.phase!=='setup'&&g.cvProtocol!==1)return;
+ const value=window.bodojanAudioSettings?.()?.cv||'ichika',mine=g.players.find(p=>p.id===session.id);
+ if(pendingCV===value||pendingCV===null&&mine?.cv===value)return;
+ if(send('cv',{cv:value},false))pendingCV=value;
+};
 window.bodoBegin=()=>{if(!isHost()||settingsOpen||pendingSettings||!room?.members.every(m=>m.connected))return;if(send('begin'))setup()};
 // Authoritative CPU assignments are shared by every connected client, including
 // a reconnect that missed the start of a rematch. Local fallback is only for
 // legacy/missing assignments; reserve the server's valid voices before it runs.
 let onlineCpuVoices=new Map(),onlineVoiceOwn=null;
 function resolveOnlineCpuVoices(v){
+ if(v.cvProtocol===1){const used=new Set(v.players.filter(p=>!p.cpu).map(p=>p.cv)),cpus=v.players.filter(p=>p.cpu);if(cpus.every(p=>CV_IDS.includes(p.cv)&&p.cv!=='juri'&&!used.has(p.cv)&&used.add(p.cv))){onlineCpuVoices.clear();for(const p of cpus)onlineCpuVoices.set(p.id,p.cv);return}}
  if(onlineVoiceOwn!==cv){onlineCpuVoices.clear();onlineVoiceOwn=cv}
  const pool=CV_IDS.filter(id=>id!=='juri'),used=new Set([cv,...v.players.filter(p=>!p.cpu).map(p=>p.cv||'ichika')]);
  const cpus=v.players.filter(p=>p.cpu),pending=[];
@@ -152,6 +159,10 @@ function resolveOnlineCpuVoices(v){
   if(!pool.includes(voice)||used.has(voice))voice=shuffle(pool.filter(id=>!used.has(id)))[0]||shuffle(pool.filter(id=>id!==cv))[0]||'ichika';
   onlineCpuVoices.set(p.id,voice);used.add(voice);
  }
+}
+function syncOnlineVoices(v){
+ resolveOnlineCpuVoices(v);const me=v.players.findIndex(p=>p.id===session.id);
+ if(S&&me>=0)v.players.forEach((p,i)=>{const j=(i-me+v.players.length)%v.players.length;if(S.players[j])S.players[j].cv=j===0?cv:p.cpu?onlineCpuVoices.get(p.id):(p.cv||'ichika')});
 }
 function makeState(v){
  resolveOnlineCpuVoices(v);
@@ -203,15 +214,23 @@ function autoDecision(){
  if(!action||autoSent===g.stamp+':'+action)return;
  if(send(action,action==='ron'?{accept:true}:{}))autoSent=g.stamp+':'+action;
 }
-function receive(nextRoom){
+function receive(nextRoom,cvOnly=false){
  if(leaving||returning)return;
  if(!nextRoom||nextRoom.code!==session.code)return;room=nextRoom;
  if(room.phase!=='bodojan'||!room.bodojan){goLobby();return}
  const next=room.bodojan,previous=g,restoring=resync||!previous,changed=resync||stamp!==next.stamp||phase!==next.phase||modal==='online-connect';
  resync=false;
- g=next;serverOffset=next.serverNow-Date.now();busy=false;notice='';setStatus('オンライン');
+ g=next;serverOffset=next.serverNow-Date.now();
+ if(g.players.find(p=>p.id===session.id)?.cv===pendingCV)pendingCV=null;
+ // Same-stamp metadata must update voices, not the hand or clock.
+ if(!changed&&cvOnly&&g.phase!=='setup'){
+  syncOnlineVoices(g);return;
+ }
+ if(!cvOnly||changed){busy=false;notice='';setStatus('オンライン')}
+ if(restoring&&g.phase!=='setup')window.bodoSyncCV();
  if(g.phase==='setup'){if(pendingSettings&&sameSettings(roomSettings(g),pendingSettings)){pendingSettings=null;settingsOpen=false;settingsDraft=null;}if(!isHost()&&pendingSettings){pendingSettings=null;settingsDraft=null;}if(restoring)window.bodoSyncCV();for(const p of g.players){const bank=window.BodojanSE?.getCVBank?.(p.cv||'ichika');if(window.BodojanSE?.ready())bank?.warm(window.BodojanSE.player.context)}stamp=g.stamp;phase=g.phase;serial=g.serial;if(!isRoleModal()&&!isAudioModal()&&!['online-exit','online-exit-confirm'].includes(modal))setup();return}
  // A duplicate welcome/broadcast or peer reconnect must not replay animations.
+ if(!changed&&S)syncOnlineVoices(g);
  if(!changed&&g.phase!=='ron'){if(g.phase==='end')refreshFinalActions();syncClock();return}
  if(!changed&&g.phase==='ron'&&!!previous?.myRon===!!g.myRon){syncClock();return}
  if(previous?.phase==='end'&&g.phase==='opening')onlineCpuVoices.clear();
@@ -263,11 +282,11 @@ function connect(){
  const ws=new WebSocket(base.replace(/^http/,'ws')+'/api/rooms/'+session.code+'/ws?token='+encodeURIComponent(session.token));socket=ws;
  ws.onopen=()=>{if(socket!==ws)return;retry=0;setStatus('オンライン')};
  ws.onmessage=e=>{if(socket!==ws)return;let msg;try{msg=JSON.parse(e.data)}catch{return}
-  if(msg.type==='welcome'||msg.type==='room')receive(msg.room);
+  if(msg.type==='welcome'||msg.type==='room')receive(msg.room,msg.cvOnly===true);
   else if(msg.type==='left')goLobby(true);
-  else if(msg.type==='error'){busy=false;pendingSettings=null;autoSent='';message(msg.error||'操作できなかったよ');if(g?.phase==='end')refreshFinalActions();if(g?.phase==='setup'&&!isRoleModal()&&!isAudioModal()&&!['online-exit','online-exit-confirm'].includes(modal))setup()}
+  else if(msg.type==='error'){pendingCV=null;busy=false;pendingSettings=null;autoSent='';message(msg.error||'操作できなかったよ');if(g?.phase==='end')refreshFinalActions();if(g?.phase==='setup'&&!isRoleModal()&&!isAudioModal()&&!['online-exit','online-exit-confirm'].includes(modal))setup()}
  };
- ws.onclose=e=>{if(socket!==ws||leaving)return;socket=null;busy=false;pendingSettings=null;resync=true;endWaitHold();epoch++;BodojanResultDetail.cancel?.($('panel'));stopGameSE();stopLocalClock();
+ ws.onclose=e=>{if(socket!==ws||leaving)return;socket=null;busy=false;pendingCV=null;pendingSettings=null;resync=true;endWaitHold();epoch++;BodojanResultDetail.cancel?.($('panel'));stopGameSE();stopLocalClock();
   if([4000,4002,4003].includes(e.code)){goLobby(true);return}
   if(e.code===4001){setStatus('別の端末で接続中');pop('<h2>接続が切り替わりました</h2><p>同じ参加情報が別の画面で使用されています。</p><button class="gold" onclick="bodoReconnect()">この画面で再接続</button><button onclick="bodoLocalLobby()">ロビーへ</button>','online-connect');return}
   setStatus('再接続中');notice='再接続を待っています';if(g?.phase==='end')refreshFinalActions();retry=Math.min(retry+1,5);retryTimer=setTimeout(connect,Math.min(1500*2**(retry-1),12000));if(g?.phase==='setup'&&!isRoleModal()&&!isAudioModal()&&!['online-exit','online-exit-confirm'].includes(modal))setup();

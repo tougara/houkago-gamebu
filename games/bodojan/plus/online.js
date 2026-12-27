@@ -7,7 +7,7 @@ if(params.get('online')!=='1')return;
 const STORE='houkago-online-session-v1',base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
 const requested=params.get('room')||'';
 let session;try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
-const lobbyURL=code=>'../../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan-plus')+'&v=175';
+const lobbyURL=code=>'../../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan-plus')+'&v=176';
 if(!session||!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||(requested&&requested!==session.code)||!/^https?:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(base)){if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,true);else location.replace(lobbyURL(requested));return}
 let room=null,g=null,socket=null,retryTimer=null,retry=0,busy=false,leaving=false,clockTimer=null,openingTimer=null,resultKey='',offset=0,notice='',resync=false,cvSent=false,akaSentResult=false,hostDraft=null,onlineClockCueState=null,returning=false;
 const esc=escapePlusName,connected=()=>socket?.readyState===WebSocket.OPEN,isHost=()=>room?.hostId===session.id,allConnected=()=>room?.members.every(m=>m.connected);
@@ -175,7 +175,17 @@ function renderSettings(){
 window.plusOnlineRuleSettings=()=>g?.phase==='setup'?(isHost()?hostDraft||g.settings:g.settings):g?.settings;
 window.plusOnlineInventoryPicks=()=>g?.phase==='setup'?(isHost()?hostDraft?.picks||g.settings.picks:g.settings.picks):null;
 window.plusOnlineScoreRules=()=>g?.scoreRules??13;
-window.plusOnlineCVChanged=cv=>{if(g?.phase==='setup')send('cv',{cv,aka:true},false)};
+let pendingCV=null;
+window.plusOnlineCVChanged=cv=>{
+ if(!g||!connected()||g.phase!=='setup'&&g.cvProtocol!==1)return;
+ const mine=g.players.find(p=>p.id===session.id),needsAka=g.phase==='setup'&&mine?.akaReady!==true;
+ if(pendingCV===cv||pendingCV===null&&mine?.cv===cv&&!needsAka)return;
+ if(send('cv',{cv,aka:true},false))pendingCV=cv;
+};
+function syncOnlineVoices(v){
+ const me=v.players.findIndex(p=>p.id===session.id),n=v.players.length;
+ if(me>=0)window.plusOnlineVoices=Array.from({length:n},(_,j)=>v.players[(j+me)%n].cv);
+}
 function mapState(v){
  const n=v.players.length,me=v.players.findIndex(p=>p.id===session.id);if(me<0)return null;
  const local=i=>i===null||i===undefined?null:(i-me+n)%n,order=Array.from({length:n},(_,j)=>(j+me)%n);
@@ -241,18 +251,23 @@ function presentResult(v,live){
  presentPlusResult(Math.max(0,v.serverNow-v.phaseStart),live);
 }
 function autoDecision(){if(!autoWin||busy||!connected()||!g||!S)return;if(g.myOffer==='ron')send('ron',{accept:true});else if(g.phase==='turn'&&S.turn===0&&getMode()==='tsumo')send('tsumo')}
-function receive(nextRoom){
+function receive(nextRoom,cvOnly=false){
  if(leaving||returning)return;
  if(nextRoom?.code!==session.code)return;room=nextRoom;
  if(room.gameId!=='bodojan-plus'||room.phase!=='bodojan'||!room.bodojan){goLobby();return}
  const v=room.bodojan,prev=g,changed=!prev||prev.stamp!==v.stamp||prev.phase!==v.phase||prev.myOffer!==v.myOffer||resync,wasResync=resync;
- g=v;offset=v.serverNow-Date.now();busy=false;message('');
+ g=v;offset=v.serverNow-Date.now();
+ if(v.players.find(p=>p.id===session.id)?.cv===pendingCV)pendingCV=null;
+ syncOnlineVoices(v);
+ if(!changed&&cvOnly&&v.phase!=='setup')return;
+ if(!cvOnly||changed){busy=false;message('')}
+ if(wasResync||!prev){const own=window.bodojanAudioSettings?.()?.cv;if(own&&v.phase!=='setup')window.plusOnlineCVChanged(own)}
  if(v.phase!=='result')akaSentResult=false;else if(v.akaProtocol&&v.players.find(p=>p.id===session.id)?.akaReady===false&&!akaSentResult){akaSentResult=true;send('aka-ready',{},false)}
  if(!wasResync&&prev?.myClock&&prev.stamp!==v.stamp&&v.phaseStart>=prev.myClock.deadline&&v.serverNow-prev.myClock.deadline<=700)onlineClockCue(prev,{expired:true});
  if(v.phase==='setup'){
   if(finishSettingsAck(v)){resync=false;return}
   if(!isHost()&&pendingSettings)pendingSettings=null;
-  if(!cvSent||wasResync){cvSent=true;const cv=window.bodojanAudioSettings?.()?.cv;if(cv)send('cv',{cv,aka:true},false)}if($('panel').dataset.view==='plus-online-picker'&&pickerState){if(pickerState.kind==='avatar')openAvatarPicker(pickerState.id);else openTilePicker(pickerState.slot)}else if($('panel').dataset.view==='plus-online-detail'&&settingsOpen)renderSettings();else if(!prev||prev.phase!=='setup'||wasResync||['plus-online-setup','plus-connect'].includes($('panel').dataset.view))setup();warmOpeningCandidates();window.syncBodojanBGM?.();resync=false;return}
+  if(!cvSent||wasResync){cvSent=true;const cv=window.bodojanAudioSettings?.()?.cv;if(cv)window.plusOnlineCVChanged(cv)}if($('panel').dataset.view==='plus-online-picker'&&pickerState){if(pickerState.kind==='avatar')openAvatarPicker(pickerState.id);else openTilePicker(pickerState.slot)}else if($('panel').dataset.view==='plus-online-detail'&&settingsOpen)renderSettings();else if(!prev||prev.phase!=='setup'||wasResync||['plus-online-setup','plus-connect'].includes($('panel').dataset.view))setup();warmOpeningCandidates();window.syncBodojanBGM?.();resync=false;return}
  if(!changed){updateClock();if(v.phase==='result')updateResultButtons();return}
  clearTimers();serial++;const before=S;S=mapState(v);if(!S){goLobby();return}selected=-1;waitHold=null;if(!prev||prev.serial!==v.serial||before?.players[0]?.hand.join(",")!==S.players[0].hand.join(","))inspectIndex=-1;if(!prev||prev.serial!==v.serial||!S.players[0].hand.includes(inspectedTile)&&!S.players[0].melds.flat().includes(inspectedTile))inspectedTile=inspectIndex=-1;tsumoSkipped=false;reachSkipped=false;waitShown=false;
  const ownDecision=!!v.myOffer&&!prev?.myOffer||v.phase==='turn'&&S.turn===0&&(prev?.phase!=='turn'||prev?.turn!==v.turn);
@@ -273,8 +288,8 @@ function connect(){
  stopSocket();cvSent=false;akaSentResult=false;message('接続中…');
  const ws=new WebSocket(base.replace(/^http/,'ws')+'/api/rooms/'+session.code+'/ws?token='+encodeURIComponent(session.token));socket=ws;
  ws.onopen=()=>{if(socket===ws){retry=0;message('接続確認中…')}};
- ws.onmessage=e=>{if(socket!==ws)return;let m;try{m=JSON.parse(e.data)}catch{return}if(m.type==='room'||m.type==='welcome')receive(m.room);else if(m.type==='left')goLobby(true);else if(m.type==='error'){busy=false;pendingSettings=null;message(m.error||'操作を確認してね');if(g?.phase==='setup'){if(settingsOpen)renderSettings();else setup()}else if(S&&S.phase!=='result')render();else if(S?.phase==='result')updateResultButtons()}};
- ws.onclose=e=>{if(socket!==ws||leaving)return;socket=null;busy=false;pendingSettings=null;resync=true;BodojanResultDetail.cancel?.($('panel'));clearTimers();audio?.stop();window.syncBodojanBGM?.();if([4000,4002,4003].includes(e.code)){goLobby(true);return}if(e.code===4001){openDialog('<h2>別の画面で接続中</h2><button id="plus-reconnect">この画面で再接続</button><button id="plus-return-lobby">ロビーへ</button>','plus-connect');$('plus-reconnect').onclick=connect;$('plus-return-lobby').onclick=()=>goLobby();return}message('再接続中…');updateResultButtons();retryTimer=setTimeout(connect,Math.min(12000,1500*2**Math.min(retry++,3)))};
+ ws.onmessage=e=>{if(socket!==ws)return;let m;try{m=JSON.parse(e.data)}catch{return}if(m.type==='room'||m.type==='welcome')receive(m.room,m.cvOnly===true);else if(m.type==='left')goLobby(true);else if(m.type==='error'){pendingCV=null;busy=false;pendingSettings=null;message(m.error||'操作を確認してね');if(g?.phase==='setup'){if(settingsOpen)renderSettings();else setup()}else if(S&&S.phase!=='result')render();else if(S?.phase==='result')updateResultButtons()}};
+ ws.onclose=e=>{if(socket!==ws||leaving)return;socket=null;busy=false;pendingCV=null;pendingSettings=null;resync=true;BodojanResultDetail.cancel?.($('panel'));clearTimers();audio?.stop();window.syncBodojanBGM?.();if([4000,4002,4003].includes(e.code)){goLobby(true);return}if(e.code===4001){openDialog('<h2>別の画面で接続中</h2><button id="plus-reconnect">この画面で再接続</button><button id="plus-return-lobby">ロビーへ</button>','plus-connect');$('plus-reconnect').onclick=connect;$('plus-return-lobby').onclick=()=>goLobby();return}message('再接続中…');updateResultButtons();retryTimer=setTimeout(connect,Math.min(12000,1500*2**Math.min(retry++,3)))};
  ws.onerror=()=>{};
 }
 let exitPrevious='';

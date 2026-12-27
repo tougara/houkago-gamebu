@@ -15,7 +15,7 @@ before(async()=>{
 });
 after(async()=>{await browser?.close();if(server)await new Promise(r=>server.close(r))});
 const oldHealth={ok:true,version:42,bodojanTempo:800,bodojanNegativeBust:true,bodojanRoleRules:3,bodojanPlus:true,bodojanPlusRules:13};
-const newHealth={...oldHealth,version:43,bodojanDX:true,bodojanDXRules:1};
+const newHealth={...oldHealth,version:44,bodojanDX:true,bodojanDXRules:1};
 const players=[{id:'p0',name:'ホスト',ready:true,connected:true},{id:'p1',name:'ゲスト',ready:true,connected:true}];
 const lobby=(id='bodojan-dx')=>({code:'1234',hostId:'p0',gameId:id,phase:'lobby',members:players,maxPlayers:4,allReady:true});
 const feed=(page,room)=>page.evaluate(room=>testSocket.onmessage({data:JSON.stringify({type:'room',room})}),room);
@@ -51,8 +51,8 @@ test('11 tile rooms use one shared Plus brand, authoritative host mode and corre
    await feed(page,{...lobby(),phase:'bodojan'});
    await page.waitForFunction(()=>!!document.querySelector('#board-online-frame')||location.pathname.includes('/dx/play'));
    const frame=await page.locator('#board-online-frame').count();
-   if(frame){const src=await page.locator('#board-online-frame').getAttribute('src');assert.match(src,/\/dx\/play\.html\?online=1&v=133&room=1234&hosted=1/)}
-   else assert.match(page.url(),/\/dx\/play\.html\?online=1&v=133&room=1234/);
+   if(frame){const src=await page.locator('#board-online-frame').getAttribute('src');assert.match(src,/\/dx\/play\.html\?online=1&v=134&room=1234&hosted=1/)}
+   else assert.match(page.url(),/\/dx\/play\.html\?online=1&v=134&room=1234/);
    assert.deepEqual(errors,[]);
   }finally{await ctx.close()}
  }

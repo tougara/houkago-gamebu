@@ -93,7 +93,7 @@ export default {
     const url=new URL(request.url),origin=request.headers.get('Origin');
     const allowed=[env.ALLOWED_ORIGIN,'http://localhost:8788','http://127.0.0.1:8788'].filter(Boolean);
     if(request.method==='GET'&&url.pathname==='/api/health')
-      return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage-rise-bodojan',version:43,bodojanDX:true,bodojanDXRules:1,bodojanTempo:800,bodojanNegativeBust:true,bodojanRoleRules:3,bodojanPlus:true,bodojanPlusRules:13},200,allowed.includes(origin)?cors(origin):{});
+      return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage-rise-bodojan',version:44,bodojanDX:true,bodojanDXRules:1,bodojanTempo:800,bodojanNegativeBust:true,bodojanRoleRules:3,bodojanPlus:true,bodojanPlusRules:13},200,allowed.includes(origin)?cors(origin):{});
     if(!allowed.includes(origin))return err('許可されていないアクセスです',403);
     const headers=cors(origin),reply=(data,status=200)=>response(data,status,headers);
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
@@ -227,12 +227,12 @@ export class OnlineRoom{
     return room;
   }
   send(ws,data){try{ws.send(JSON.stringify(data))}catch{}}
-  broadcast(){
+  broadcast(cvOnly=false){
     if(!this.room)return;
     const room=this.snapshot();
     for(const ws of this.sockets()){
       const id=ws.deserializeAttachment()?.id;
-      this.send(ws,{type:'room',room:{...room,nise:niseView(this.room,id),wolf:wolfView(this.room,id),pita:pitaView(this.room,id),meter:meterView(this.room,id),tower:towerView(this.room,id),link:linkView(this.room,id),sabotage:sabotageView(this.room.sabotage,id),bodojan:bodoEngine(this.room).view(this.room.bodojan,id)},voted:!!this.room.secret?.votes?.[id],
+      this.send(ws,{type:'room',...(cvOnly?{cvOnly:true}:{}),room:{...room,nise:niseView(this.room,id),wolf:wolfView(this.room,id),pita:pitaView(this.room,id),meter:meterView(this.room,id),tower:towerView(this.room,id),link:linkView(this.room,id),sabotage:sabotageView(this.room.sabotage,id),bodojan:bodoEngine(this.room).view(this.room.bodojan,id)},voted:!!this.room.secret?.votes?.[id],
         myChoice:this.room.secret?.mode==='battle'&&this.room.secret?.stage==='voting'?
           (this.room.secret.votes?.[id]||null):null,
         predicted:!!this.room.secret?.predictions?.[id]});
@@ -362,8 +362,19 @@ export class OnlineRoom{
     }
     if(data.type==='bodojan-action'){
       if(!this.room.bodojan)return;
-      const g=this.room.bodojan,now=Date.now(),advanced=bodoEngine(this.room).advance(g,now);
-      const changed=bodoEngine(this.room).action(g,id,data,now,this.snapshot().members.every(m=>m.connected));
+      const g=this.room.bodojan,now=Date.now(),engine=bodoEngine(this.room);
+      // A CV edit can arrive while another player owns a decision or the
+      // alarm is due. It must not advance gameplay, change a deadline or
+      // acknowledge a pending discard. The normal alarm remains scheduled.
+      if(data.action==='cv'){
+        const before=JSON.stringify(g.players.map(p=>[p.cv,p.akaReady]));
+        if(engine.action(g,id,data,now)&&before!==JSON.stringify(g.players.map(p=>[p.cv,p.akaReady]))){
+          await this.ctx.storage.put('room',this.room);this.broadcast(true);
+        }
+        return;
+      }
+      const advanced=engine.advance(g,now);
+      const changed=engine.action(g,id,data,now,this.snapshot().members.every(m=>m.connected));
       if(advanced||changed)await this.saveAndBroadcast();
       else this.send(ws,{type:'error',error:'現在の操作はできません。対局状況を確認してね。'});
       return;

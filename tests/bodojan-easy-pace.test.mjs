@@ -89,7 +89,7 @@ for(const [name,page,server,waiting,tile] of variants){
 }
 test('30+20 default migration corrects old 15 only once and preserves later manual settings',()=>{
  const base=read(variants[0][1]);
- assert.match(base,/<option value="30" selected>30秒 ＋ 予備20秒/);
+ assert.match(base,/<option value="30" selected>30秒＋20秒/);
  const start=base.indexOf('let matchSettingsDraft=null,matchSaved=null;'),end=base.indexOf('function captureHomeDraft',start);
  for(const page of ['games/bodojan/index.html','games/bodojan/plus/index.html','games/bodojan/plus/play.html']){
   const src=read(page),isBase=page===variants[0][1];

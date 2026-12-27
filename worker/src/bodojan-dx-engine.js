@@ -210,7 +210,7 @@ function groupRoles(gs,openCount=0,scoreRules=activeScoreRules,winning=null,tsum
  const dragonTrip=ms.filter(g=>triplet(g)&&g[0]>=31&&g[0]<=33).length,dragonPair=pair&&pair[0]>=31&&pair[0]<=33;
  const everyGroupEnd=normal&&gs.every(g=>g.some(end)),anySeq=ms.some(sequence);
  const iipei=closed&&ms.some((g,i)=>sequence(g)&&ms.some((h,j)=>j>i&&sequence(h)&&h[0]===g[0]));
- const itsu=seq&&single&&new Set(ms.map(g=>rank(g[0]))).size===3&&ms.every(g=>[1,4,7].includes(rank(g[0])));
+ const itsu=seq&&ms.every(g=>suit(g[0])===suit(ms[0][0]))&&new Set(ms.map(g=>rank(g[0]))).size===3&&ms.every(g=>[1,4,7].includes(rank(g[0])));
  const pinfu=closed&&seq&&pair&&!valueHonor(pair[0],ctx)&&(preview||pinfuEnds(ms).includes(winning));
  const anko=closed&&trip&&(preview||winning!==null&&(tsumo||pair?.includes(winning)));
  let y=[trip,single&&!honor,same&&seq,same&&trip,all.every(t=>!isHonor(t)&&rank(t)>1&&rank(t)<9),ms.filter(triplet).reduce((sum,g)=>sum+valueHonor(g[0],ctx),0),single&&honor,iipei,dragonTrip===3,anySeq&&honor&&everyGroupEnd,anySeq&&!honor&&everyGroupEnd,honor&&numeric.length&&all.every(end),itsu,pinfu,anko,dragonTrip===2&&dragonPair,all.every(edge)].map(Number);
@@ -302,6 +302,11 @@ export function createBodojanDX(members,hostId,now=Date.now()){
  resize(g,4);return g
 }
 function stage(g,phase,now,delay=null){g.phase=phase;g.stamp++;g.phaseStart=now;g.deadline=delay===null?null:now+delay}
+function refreshCpuCVs(g){
+ const available=CVS.filter(v=>v!=='juri'&&!g.players.some(p=>!p.cpu&&p.cv===v)),used=new Set(),pending=[];
+ for(const p of g.players.filter(p=>p.cpu)){if(available.includes(p.cv)&&!used.has(p.cv))used.add(p.cv);else pending.push(p)}
+ for(const p of pending){p.cv=available.find(v=>!used.has(v))||available[0]||'ichika';used.add(p.cv)}
+}
 function assignVoices(g){const voices=shuffle(CVS.filter(cv=>cv!=='juri'&&!g.players.some(p=>!p.cpu&&p.cv===cv)));g.players.filter(p=>p.cpu).forEach((p,i)=>{p.cv=voices[i%voices.length]||'ichika'})}
 function startAchievementMatch(g){
  const id=Array.from(crypto.getRandomValues(new Uint32Array(4))).map(x=>x.toString(16).padStart(8,'0')).join('');
@@ -376,10 +381,18 @@ export function advanceBodojanDX(g,now=Date.now()){
  return false
 }
 export function bodojanDXAction(g,id,data,now=Date.now(),allConnected=true){
- const p=g&&player(g,id);if(!p||p.cpu||!data||data.stamp!==g.stamp)return false;
+ const p=g&&player(g,id);if(!p||p.cpu||!data)return false;
+ // This is an authenticated presentation preference, not a game action.
+ if(data.action==='cv'){
+  if(!CVS.includes(data.cv))return false;
+  if(p.cv!==data.cv){p.cv=data.cv;if(g.phase!=='setup')refreshCpuCVs(g)}
+  // The old setup capability handshake remains setup-only.
+  if(g.phase==='setup'&&data.aka===true)p.akaReady=true;
+  return true;
+ }
+ if(data.stamp!==g.stamp)return false;
  if(data.action==='aka-ready'&&g.phase==='result'){p.akaReady=true;return true}
  if(g.phase==='setup'){
-  if(data.action==='cv'&&CVS.includes(data.cv)){p.cv=data.cv;if(data.aka===true)p.akaReady=true;return true}
   if(data.action==='avatar'||data.action==='cpu-avatar'){const q=data.action==='avatar'?p:id===g.hostId?player(g,data.cpuId):null;if(!q||data.action==='cpu-avatar'&&!q.cpu||!validAvatar(data.avatar))return false;const other=g.players.find(x=>x!==q&&x.avatar===data.avatar);if(other&&!other.cpu)return false;const old=q.avatar;q.avatar=data.avatar;if(other)other.avatar=old;return true}
   if(data.action==='settings'&&id===g.hostId&&validSettings(data.settings)&&resize(g,data.settings.seats,data.settings.picks)){const {seats,length,multi,furiten,limit,picks}=data.settings,requireYaku=data.settings.requireYaku??(g.settings.requireYaku===true),cpuDifficulty=data.settings.cpuDifficulty??g.settings.cpuDifficulty??'normal',dealerBonus=data.settings.dealerBonus??(g.settings.dealerBonus===true),honbaBonus=data.settings.honbaBonus??(g.settings.honbaBonus===true);g.settings={seats,length,multi,furiten,requireYaku,cpuDifficulty,dealerBonus,honbaBonus,limit,picks:picks.slice()};return true}
   if(data.action==='begin'&&id===g.hostId&&allConnected){g.scoreRules=13;g.negativeBust=true;g.dealer=randomIndex(g.players.length);assignVoices(g);startAchievementMatch(g);opening(g,now);return true}
@@ -397,7 +410,7 @@ export function bodojanDXAction(g,id,data,now=Date.now(),allConnected=true){
 export function bodojanDXView(g,id,now=Date.now()){
  if(!g)return null;const i=g.players.findIndex(p=>p.id===id);if(i<0)return null;const p=g.players[i],offer=(g.phase==='ron'||g.phase==='pon')?g.offers.find(o=>o.i===i&&o.answer===null):null,ownTurn=g.phase==='turn'&&g.turn===i;
  const myClock=offer?{start:g.phaseStart,deadline:offer.deadline,reserve:p.reserve}:ownTurn&&!autoDrop(p,g)?{start:g.phaseStart,deadline:g.deadline,reserve:p.reserve}:null;
- return {achievement:achievementResult(g,i,g.phase==='result'&&g.plan?.finished),dxRules:1,akaProtocol:1,akaReady:true,tileTypes:gameTileTypes(g),scoreRules:g.phase==='setup'?13:gameRules(g),negativeBust:g.phase==='setup'||g.negativeBust===true,phase:g.phase,stamp:g.stamp,phaseStart:g.phaseStart,serverNow:now,deadline:g.phase==='opening'?g.deadline:null,settings:{...g.settings,requireYaku:g.settings.requireYaku===true,cpuDifficulty:g.settings.cpuDifficulty||'normal',dealerBonus:g.settings.dealerBonus===true,honbaBonus:g.settings.honbaBonus===true,picks:g.settings.picks.slice()},serial:g.serial,round:g.round,honba:g.honba,dealer:g.dealer,turn:g.turn,pot:g.pot,dora:baseTile(g.dora),doraIndicator:g.doraIndicator,wallCount:g.wall.length,last:g.last?{...g.last,t:baseTile(g.last.t)}:null,
+ return {achievement:achievementResult(g,i,g.phase==='result'&&g.plan?.finished),dxRules:1,cvProtocol:1,akaProtocol:1,akaReady:true,tileTypes:gameTileTypes(g),scoreRules:g.phase==='setup'?13:gameRules(g),negativeBust:g.phase==='setup'||g.negativeBust===true,phase:g.phase,stamp:g.stamp,phaseStart:g.phaseStart,serverNow:now,deadline:g.phase==='opening'?g.deadline:null,settings:{...g.settings,requireYaku:g.settings.requireYaku===true,cpuDifficulty:g.settings.cpuDifficulty||'normal',dealerBonus:g.settings.dealerBonus===true,honbaBonus:g.settings.honbaBonus===true,picks:g.settings.picks.slice()},serial:g.serial,round:g.round,honba:g.honba,dealer:g.dealer,turn:g.turn,pot:g.pot,dora:baseTile(g.dora),doraIndicator:g.doraIndicator,wallCount:g.wall.length,last:g.last?{...g.last,t:baseTile(g.last.t)}:null,
  players:g.players.map((q,j)=>({id:q.id,name:q.name,cpu:q.cpu,avatar:q.avatar,cv:q.cv,akaReady:true,score:q.score,count:q.hand.length,drawn:q.drawn!==null,river:q.river.map(x=>({...x,t:baseTile(x.t)})),melds:q.melds.map(m=>m.map(baseTile)),meldSources:q.meldSources.slice(),reach:q.reach,ippatsu:q.ippatsu===true,...(i===j?{hand:q.hand.map(baseTile),drawnTile:baseTile(q.drawn),furitenPassed:q.furitenPassed}: {})})),
  myOffer:offer?g.phase:null,myClock,myReserve:p.reserve,results:g.results.map(r=>({...r,roles:r.roles.map(x=>x.slice()),groups:r.groups.map(x=>x.map(baseTile)),winningTile:baseTile(r.winningTile),...(r.uraDora!==undefined?{uraDora:baseTile(r.uraDora)}:{})})),before:g.before.slice(),plan:g.plan?{...g.plan}:null,tenpai:g.tenpai.slice(),winFrom:g.winFrom,winWord:g.winWord,resultReadyAt:g.resultReadyAt,
   ...(gameRules(g)>=13?{akaTiles:{dora:g.dora,last:g.last?{...g.last}:null,players:g.players.map((q,j)=>({river:q.river.map(x=>({...x})),melds:q.melds.map(m=>m.slice()),...(i===j?{hand:q.hand.slice(),drawnTile:q.drawn}:{})})),results:g.results.map(r=>({groups:r.groups.map(g=>g.slice()),winningTile:r.winningTile,...(r.uraDora!==undefined?{uraDora:r.uraDora}:{})}))}}:{})}
