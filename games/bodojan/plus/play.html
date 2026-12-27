@@ -1923,7 +1923,7 @@ body.plus-booting #game{visibility:hidden;pointer-events:none}
  #plane[data-river-wide="1"]{width:100%}
  #plane[data-river-wide="1"] #center-anchor{width:clamp(100px,35.1%,170px)}
 }
-</style><link rel="stylesheet" href="./reference.css?v=096"><link rel="stylesheet" href="../settings-ui.css?v=4"><link rel="stylesheet" href="../cv-picker.css?v=1"><script src="../cv-picker.js?v=1"></script><link rel="stylesheet" href="../cutin-layout.css?v=3"><link rel="stylesheet" href="../result-detail.css?v=10"><script src="../result-detail.js?v=7"></script><style>
+</style><link rel="stylesheet" href="./reference.css?v=106"><link rel="stylesheet" href="../settings-ui.css?v=4"><link rel="stylesheet" href="../cv-picker.css?v=1"><script src="../cv-picker.js?v=1"></script><link rel="stylesheet" href="../cutin-layout.css?v=3"><link rel="stylesheet" href="../result-detail.css?v=10"><script src="../result-detail.js?v=7"></script><style>
 /* Result tiles: reserve a definite portrait-shaped box even on tablet Safari.
    Size from the actual hand row, not the surrounding winner card. */
 .rd-hand .rd-tiles{display:flex;align-items:flex-start;gap:4px;container-type:inline-size}
@@ -1942,9 +1942,9 @@ body.plus-booting #game{visibility:hidden;pointer-events:none}
  #plane #backs-left.opened{left:calc(var(--side-rail-inset) + clamp(7px,1.2vw,13px))}
  #plane #backs-right.opened{left:calc(100% - var(--side-rail-inset) - clamp(7px,1.2vw,13px))}
 }
-</style></head><body class="plus-booting"><div id="game"><header><div class="header-brand"><b><span data-game-title>ボド雀＋</span> <small style="font-size:10px;color:#aac1b9">v0.105</small></b><span id="round">対局準備</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay" class="hide"><div class="panel" id="panel"></div></div>
+</style></head><body class="plus-booting"><div id="game"><header><div class="header-brand"><b><span data-game-title>ボド雀＋</span> <small style="font-size:10px;color:#aac1b9">v0.106</small></b><span id="round">対局準備</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"></div><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay" class="hide"><div class="panel" id="panel"></div></div>
 
-<script>window.bodojanAudioProfile="plus";try{if(window.parent!==window&&new URLSearchParams(location.search).get('hosted')==='1'){const host=window.parent.attachPlusAudioHost?.(window);if(host){window.bodojanAudioHost=host;window.BodojanSE=host.BodojanSE;window.BodojanBGM=host.BodojanBGM;window.syncBodojanBGM=()=>host.syncBodojanBGM?.()}}}catch{}</script><script src="./audio.js?v=083"></script><script src="./art.js?v=080"></script><script src="./selection.js?v=093"></script><script src="./reference.js?v=100"></script><script src="../result-flow.js?v=1"></script><script src="../dialog-ui.js?v=3"></script><script>
+<script>window.bodojanAudioProfile="plus";try{if(window.parent!==window&&new URLSearchParams(location.search).get('hosted')==='1'){const host=window.parent.attachPlusAudioHost?.(window);if(host){window.bodojanAudioHost=host;window.BodojanSE=host.BodojanSE;window.BodojanBGM=host.BodojanBGM;window.syncBodojanBGM=()=>host.syncBodojanBGM?.()}}}catch{}</script><script src="./audio.js?v=083"></script><script src="./art.js?v=080"></script><script src="./selection.js?v=093"></script><script src="./reference.js?v=106"></script><script src="../result-flow.js?v=1"></script><script src="../dialog-ui.js?v=3"></script><script>
 'use strict';
 const $=id=>document.getElementById(id),next=(i,n=S?.n||4)=>(i+n-1)%n,names=['あなた','CPU 1','CPU 2','CPU 3'];
 function shuffle(a,rng=Math.random){for(let i=a.length-1;i>0;i--){let j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -2493,7 +2493,7 @@ function sizeRivers(){if(!S){sizeCenterPanel();return}let plane=$('plane');plane
 
 const TILE_TYPES=25,COPIES=4,WIN_SIZE=8,REST_SIZE=7;
 // Stored 96-tile online rounds remain playable; new rounds use 100 tiles.
-let activeTileTypes=TILE_TYPES,activeScoreRules=10;
+let activeTileTypes=TILE_TYPES,activeScoreRules=11;
 const isHonor=t=>t>=21&&t<TILE_TYPES,suit=t=>isHonor(t)?t-18:Math.floor(t/7),rank=t=>isHonor(t)?0:t%7+1;
 function counts(h,types=activeTileTypes){let a=Array(types).fill(0);for(const t of h)a[t]++;return a}
 const validTile=t=>Number.isInteger(t)&&t>=0&&t<activeTileTypes;
@@ -2518,7 +2518,7 @@ function partitions(h,scoreRules=activeScoreRules){
  if(scoreRules>=7){const pairs=fourPairGroups(h);if(pairs)out.push(pairs)}
  return out
 }
-function complete(h,melds=[],requireYaku=false,scoreRules=activeScoreRules){return melds.length<=2&&melds.every(g=>g.every(validTile)&&(triplet(g)||sequence(g)))&&h.length+melds.length*3===WIN_SIZE&&h.every(validTile)&&counts(h.concat(melds.flat())).every(n=>n<=COPIES)&&partitions(h,scoreRules).some(part=>!requireYaku||!melds.length||groupRoles([...melds,...part],melds.length).some(Boolean))}
+function complete(h,melds=[],requireYaku=false,scoreRules=activeScoreRules){return melds.length<=2&&melds.every(g=>g.every(validTile)&&(triplet(g)||sequence(g)))&&h.length+melds.length*3===WIN_SIZE&&h.every(validTile)&&counts(h.concat(melds.flat())).every(n=>n<=COPIES)&&partitions(h,scoreRules).some(part=>!requireYaku||!melds.length||groupRoles([...melds,...part],melds.length,scoreRules).some(Boolean))}
 const waitCache=new Map(),reachCache=new Map(),tenpaiCache=new Map();
 function cacheSet(cache,key,value,max){if(cache.size>=max)cache.delete(cache.keys().next().value);cache.set(key,value);return value}
 function meldKey(melds){return melds.map(g=>g.join(',')).sort().join('|')}
@@ -2665,19 +2665,35 @@ function cpuDiscardPlan(h,melds,tileTypes=activeTileTypes,requireYaku=false,leve
  candidates.sort((a,b)=>b.hardQ-a.hardQ||b.q-a.q||a.i-b.i);
  const c=candidates[0];return {i:c.i,q:c.q,w:c.w,live:c.live,ronBlocked:c.ronBlocked,...(scoreRules>=9?{mean:c.mean||0}:{})};
 }
-const bonusDefs=[['トイトイ',1000,'刻子（同じ牌3枚）が2組'],['一色揃え',1500,'雀頭を含め全8枚が同じ数字色'],['二色同順',1000,'異なる数字色で同じ並びの順子2組'],['二色同刻',1500,'異なる数字色で同じ数字の刻子2組'],['タンヤオ(中の数字)',500,'雀頭を含め全8枚が2〜6の数字'],['キャラ刻子',500,'数字のないキャラ牌の刻子（1組につき）'],['ホンイツ',1000,'同じ数字色とキャラ牌だけで8枚'],['イーペーコー',1500,'同じ色・数字の順子2組（門前）'],['スートイツ',1000,'異なる4種類の対子（同じ牌2枚）を4組。ポンなし。']];
+const bonusDefs=[['トイトイ',1000,'刻子（同じ牌3枚）が2組'],['一色揃え',1500,'雀頭を含め全8枚が同じ数字色'],['二色同順',1000,'異なる数字色で同じ並びの順子2組'],['二色同刻',1500,'異なる数字色で同じ数字の刻子2組'],['タンヤオ(中の数字)',500,'雀頭を含め全8枚が2〜6の数字'],['キャラ刻子',500,'数字のないキャラ牌の刻子（1組につき）'],['ホンイツ',1000,'同じ数字色とキャラ牌だけで8枚'],['イーペーコー',1500,'同じ色・数字の順子2組（門前）'],['スートイツ',1000,'異なる4種類の対子（同じ牌2枚）を4組。ポンなし。'],["チャンタ",1000,"面子2組と雀頭のすべてに1・7・キャラ牌のどれかを含む。順子とキャラ牌を含む。ポン可。"],["ジュンチャン",1500,"面子2組と雀頭のすべてに1か7を含む。順子が必要で、キャラ牌なし。ポン可。チャンタとは重複しない。"],["ホンロウトウ",2000,"全8枚が1・7・キャラ牌だけで、端数字とキャラ牌の両方を含む。スートイツ・ポンも可。チンロウトウ・ショウサンゲンとは重複しない。"],["ミニイッツー",1500,"同じ数字色の1〜7をすべて揃え、そのうち1・4・7のどれか1枚を重ねて2順子と雀頭を作る。麻雀の一気通貫の8枚版。"],["ピンフ",500,"ポンなし。2組とも順子、雀頭は数字牌。最後は両面待ちで和了（例：2・3の待ちに1または4）。"],["リャンアンコー",1500,"ポンなしで刻子2組。ツモ和了、または刻子が完成済みで雀頭をロンして和了。ロンで最後の刻子を作ると成立しない。"],["ショウサンゲン",3000,"異なるキャラ牌3種類を3枚・3枚・2枚で揃える。ポン可。麻雀の小三元の8枚版。"],["チンロウトウ",4000,"全8枚が数字の1か7だけ。キャラ牌なし。スートイツ・ポンも可。ホンロウトウとは重複しない。"]];
 // In-progress legacy online rounds retain the scoring table they began with.
-const bonusPoints=(i,scoreRules=10)=>scoreRules>=8?[2000,2000,1500,2000,scoreRules>=9?800:500,800,1500,2000,1000][i]:scoreRules===5&&(i===3||i===7)?1000:bonusDefs[i][1];
-function groupRoles(gs,openCount=0){const all=gs.flat(),ms=gs.filter(g=>g.length===3),trip=ms.length===2&&ms.every(triplet),seq=ms.length===2&&ms.every(sequence),same=ms.length===2&&ms.every(g=>!isHonor(g[0]))&&suit(ms[0][0])!==suit(ms[1][0])&&rank(ms[0][0])===rank(ms[1][0]),numeric=all.find(t=>!isHonor(t));
- return [Number(trip),Number(all.every(t=>!isHonor(t)&&suit(t)===suit(all[0]))),Number(seq&&same),Number(trip&&same),Number(all.every(t=>!isHonor(t)&&rank(t)>1&&rank(t)<7)),ms.filter(g=>triplet(g)&&isHonor(g[0])).length,Number(numeric!==undefined&&all.some(isHonor)&&all.every(t=>isHonor(t)||suit(t)===suit(numeric))),Number(!openCount&&seq&&ms[0][0]===ms[1][0]),Number(!openCount&&ms.length===0&&!!fourPairGroups(all))]}
+const bonusPoints=(i,scoreRules=11)=>i>=9?(scoreRules>=11?bonusDefs[i][1]:0):scoreRules>=8?[2000,2000,1500,2000,scoreRules>=9?800:500,800,1500,2000,1000][i]:scoreRules===5&&(i===3||i===7)?1000:bonusDefs[i][1];
+function groupRoles(gs,openCount=0,scoreRules=activeScoreRules,winning=null,tsumo=false,preview=false){const all=gs.flat(),ms=gs.filter(g=>g.length===3),trip=ms.length===2&&ms.every(triplet),seq=ms.length===2&&ms.every(sequence),same=ms.length===2&&ms.every(g=>!isHonor(g[0]))&&suit(ms[0][0])!==suit(ms[1][0])&&rank(ms[0][0])===rank(ms[1][0]),numeric=all.find(t=>!isHonor(t));
+ return [Number(trip),Number(all.every(t=>!isHonor(t)&&suit(t)===suit(all[0]))),Number(seq&&same),Number(trip&&same),Number(all.every(t=>!isHonor(t)&&rank(t)>1&&rank(t)<7)),ms.filter(g=>triplet(g)&&isHonor(g[0])).length,Number(numeric!==undefined&&all.some(isHonor)&&all.every(t=>isHonor(t)||suit(t)===suit(numeric))),Number(!openCount&&seq&&ms[0][0]===ms[1][0]),Number(!openCount&&ms.length===0&&!!fourPairGroups(all)),...(scoreRules>=11?extraGroupRoles(gs,!openCount,winning,tsumo,preview):[])]}
+// Rules 11: adapted eight-tile roles. Preview evaluates possible winning shapes,
+ // but settlement uses the actual winning tile and ron/tsumo, not a guessed wait.
+function pinfuEnds(ms){return ms.flatMap(g=>[...(rank(g[2])<7?[g[0]]:[]),...(rank(g[0])>1?[g[2]]:[])])}
+function extraGroupRoles(gs,closed,winning,tsumo,preview=false){
+ const all=gs.flat(),ms=gs.filter(g=>g.length===3),pair=gs.find(g=>g.length===2),normal=ms.length===2,seq=normal&&ms.every(sequence),trip=normal&&ms.every(triplet),edge=t=>!isHonor(t)&&(rank(t)===1||rank(t)===7),end=t=>edge(t)||isHonor(t);
+ const anySeq=ms.some(sequence),honor=all.some(isHonor),numeric=all.some(t=>!isHonor(t)),everyGroupEnd=normal&&gs.every(g=>g.some(end));
+ const chanta=anySeq&&honor&&everyGroupEnd,jun=anySeq&&!honor&&everyGroupEnd;
+ // Mixed terminals/honors only: never double-award pure terminals/all honors.
+ const honro=honor&&numeric&&all.every(end),chinro=all.every(edge);
+ const mini=seq&&!honor&&all.every(t=>suit(t)===suit(all[0]))&&new Set(all).size===7;
+ const ends=closed&&seq&&pair&&!isHonor(pair[0])?pinfuEnds(ms):[];
+ const pinfu=ends.length>0&&(preview||ends.includes(winning));
+ const anko=closed&&trip&&(preview||winning!==null&&(tsumo||pair.includes(winning)));
+ const shosan=trip&&all.every(isHonor)&&new Set(all).size===3;
+ return [chanta,jun,honro,mini,pinfu,anko,shosan,chinro].map(Number)
+}
 // When just one numeric Pon is open, the role requirement restricts possible
 // completions. Cache compact target counts; two Pons or a character Pon already guarantee a role.
 const yakuQualityTargets=new Map();
 function qualityFor(h,melds,requireYaku=false,tileTypes=activeTileTypes,scoreRules=activeScoreRules){
  if(!requireYaku||melds.length!==1||isHonor(melds[0][0]))return quality(h,melds,scoreRules);
- const key=tileTypes+':'+melds[0].join(',');let targets=yakuQualityTargets.get(key);
+ const key=tileTypes+':'+scoreRules+':'+melds[0].join(',');let targets=yakuQualityTargets.get(key);
  if(!targets){targets=[];for(const g of allPatterns){if(g.some(t=>t>=tileTypes))continue;
-  for(let t=0;t<tileTypes;t++){const pair=[t,t],gs=[...melds,g,pair];if(!groupRoles(gs,melds.length).some(Boolean)||counts(gs.flat()).some(n=>n>COPIES))continue;
+  for(let t=0;t<tileTypes;t++){const pair=[t,t],gs=[...melds,g,pair];if(!groupRoles(gs,melds.length,scoreRules).some(Boolean)||counts(gs.flat()).some(n=>n>COPIES))continue;
    targets.push(counts([...g,...pair]).flatMap((n,i)=>n?[[i,n]]:[]))}
  }if(yakuQualityTargets.size>=64)yakuQualityTargets.clear();yakuQualityTargets.set(key,targets)}
  const a=counts(h);let best=0;for(const target of targets){let score=0;for(const [t,n] of target)score+=Math.min(a[t],n);if(score>best)best=score;if(best===Math.min(h.length,5))break}return best;
@@ -2686,7 +2702,7 @@ function roleScore(p,full,tsumo,dora,requireYaku=false,extra={}){
  const lastWall=extra.lastWall===true,strict=requireYaku&&!lastWall;
  const scoreRules=extra.scoreRules??activeScoreRules;if(!complete(full,p.melds,strict,scoreRules))return null;let best=null;
  for(const part of partitions(full,scoreRules)){
-  const gs=[...p.melds,...part],yaku=groupRoles(gs,p.melds.length);
+  const gs=[...p.melds,...part],yaku=groupRoles(gs,p.melds.length,scoreRules,full.at(-1),tsumo);
   if(strict&&p.melds.length&&!yaku.some(Boolean))continue;
   const all=gs.flat(),roles=[['基本の和了',1000]];
   if(p.reach){roles.push(['リーチ',1000]);if(p.ippatsu)roles.push(['一発',500])}
@@ -2703,7 +2719,7 @@ function lastWallNow(){return !!S&&S.deck.length===0}
 function strictWinNow(){return S.requireYaku===true&&!lastWallNow()}
 function liveWinScore(p,full,tsumo,reveal=false){return roleScore(p,full,tsumo,S.dora,S.requireYaku===true,{lastWall:lastWallNow()&&(!tsumo||p.drawn!==null),uraDora:reveal?S.uraDora:null,scoreRules:S.scoreRules??activeScoreRules})}
 
-function newState(scores=[25000,25000,25000,25000],round=0,pot=0,rng=Math.random){let deck=shuffle(Array.from({length:activeTileTypes*COPIES},(_,i)=>Math.floor(i/COPIES)),rng),players=scores.map((score,i)=>({name:names[i],score,hand:deck.splice(0,REST_SIZE),melds:[],meldSources:[],river:[],reach:false,ippatsu:false,drawn:null,furitenPassed:false})),dora=deck.pop(),uraDora=deck.pop(),n=scores.length,dealer=(n-round%n)%n;return {players,deck,dora,uraDora,scoreRules:10,round,pot,n,dealer,turn:dealer,length:1,multi:true,furiten:false,requireYaku:false,limit:30,honba:0,phase:'draw',last:null,declare:false,pending:null,results:[]}}
+function newState(scores=[25000,25000,25000,25000],round=0,pot=0,rng=Math.random){let deck=shuffle(Array.from({length:activeTileTypes*COPIES},(_,i)=>Math.floor(i/COPIES)),rng),players=scores.map((score,i)=>({name:names[i],score,hand:deck.splice(0,REST_SIZE),melds:[],meldSources:[],river:[],reach:false,ippatsu:false,drawn:null,furitenPassed:false})),dora=deck.pop(),uraDora=deck.pop(),n=scores.length,dealer=(n-round%n)%n;return {players,deck,dora,uraDora,scoreRules:11,round,pot,n,dealer,turn:dealer,length:1,multi:true,furiten:false,requireYaku:false,limit:30,honba:0,phase:'draw',last:null,declare:false,pending:null,results:[]}}
 function takeDraw(){if(!S.deck.length){finishDraw();return false}let p=S.players[S.turn];if(!p.reach)p.furitenPassed=false;p.hand.sort((a,b)=>a-b);p.drawn=S.deck.pop();p.hand.push(p.drawn);audio?.play('draw');if(S.turn===0){inspectIndex=selected=-1;tsumoSkipped=false;reachSkipped=false;waitShown=false}S.phase='turn';S.declare=false;return true}
 function playPlusDiscardCue(t,i,reach=false){const who=audio?.playerCV?.(i),voice=!reach&&validTile(S?.dora)&&t===S.dora&&window.BodojanSE?.getCVBank?.(who)?.urls?.has('dora-discard')?'dora-discard':null;audio?.play('discard',null,voice,i)}
 function applyDiscard(i,reach=false){let p=S.players[S.turn];if(S.phase!=='turn'||i<0||i>=p.hand.length||p.reach&&i!==p.hand.length-1||reach&&!reachOptions(p).includes(i))return null;const t=p.hand.splice(i,1)[0];p.hand.sort((a,b)=>a-b);p.drawn=null;p.ippatsu=!!reach;if(reach){p.reach=true;p.score-=1000;S.pot+=1000}const item={t,called:false,reach};p.river.push(item);S.last={from:S.turn,t,item};S.declare=false;S.phase='react';if(reach)plusFlash('リーチ！',S.turn);playPlusDiscardCue(t,S.turn,reach);return S.last}
@@ -2814,7 +2830,7 @@ function presentPlusResult(elapsed=0,audible=true){
 }
 
 const plusRoleScenes=[
- ['基本の和了','#38515a','#c5e4d5','prism'],['トイトイ','#854e33','#ffe4a1','seal'],['一色揃え','#5f477f','#f9bde9','prism'],['二色同順','#265971','#91e9ec','wave'],['二色同刻','#6d4c33','#fbe7a1','spark'],['タンヤオ(中の数字)','#365e51','#b0f5bc','grid'],['キャラ刻子','#69416b','#f9c1e4','party'],['リーチ','#655227','#fbe6a4','spark'],['門前ツモ','#315f64','#e8cc90','wave'],['ホンイツ','#296b62','#b9ede0','prism'],['イーペーコー','#794e98','#f4c9ed','seal'],['スートイツ','#5e4e83','#f4c5b8','grid'],['一発','#795823','#ffda79','spark'],['海底','#285d88','#a6d8fa','wave'],['河底','#335e73','#b8dce9','wave']
+ ['基本の和了','#38515a','#c5e4d5','prism'],['トイトイ','#854e33','#ffe4a1','seal'],['一色揃え','#5f477f','#f9bde9','prism'],['二色同順','#265971','#91e9ec','wave'],['二色同刻','#6d4c33','#fbe7a1','spark'],['タンヤオ(中の数字)','#365e51','#b0f5bc','grid'],['キャラ刻子','#69416b','#f9c1e4','party'],['リーチ','#655227','#fbe6a4','spark'],['門前ツモ','#315f64','#e8cc90','wave'],['ホンイツ','#296b62','#b9ede0','prism'],['イーペーコー','#794e98','#f4c9ed','seal'],['スートイツ','#5e4e83','#f4c5b8','grid'],['一発','#795823','#ffda79','spark'],['海底','#285d88','#a6d8fa','wave'],['河底','#335e73','#b8dce9','wave'],['チャンタ','#59693b','#d8f4b4','grid'],['ジュンチャン','#944e39','#ffce9d','prism'],['ホンロウトウ','#765439','#f8d89b','seal'],['ミニイッツー','#306a79','#b5f5f4','wave'],['ピンフ','#3e6d66','#c5f5e2','wave'],['リャンアンコー','#66507c','#ead4ff','seal'],['ショウサンゲン','#8e3f60','#ffd5e8','party'],['チンロウトウ','#987230','#ffe4a1','spark']
 ];
 function plusRoleCutinMarkup(w,index,count,elapsed){
  const roles=PlusReference.resultRoles(w.roles).filter(([name])=>name!=='基本の和了'&&!name.startsWith('ドラ')&&!name.startsWith('裏ドラ')),key=PlusReference.roleKey(roles[0]?.[0]||'基本の和了'),name=PlusReference.roleLabel(key,true);
@@ -2859,7 +2875,7 @@ function visibleCounts(){
 function startRound(round,scores,pot=0,continuation=null){
  serial++;gameGeometry='';stopPlusDoraSlot();clearTimeout(restartTimer);stopClock();audio?.stop();clearFlash();clearRonBeam();
  const rosterScores=scores||Array(matchSettings.count).fill(25000);
- S=newState(rosterScores,round,pot);Object.assign(S,{length:matchSettings.length,multi:matchSettings.multi,furiten:matchSettings.furiten,requireYaku:matchSettings.requireYaku,cpuDifficulty:matchSettings.cpuDifficulty,dealerBonus:matchSettings.dealerBonus,honbaBonus:matchSettings.honbaBonus,limit:matchSettings.limit,dealer:continuation?.dealer??Math.floor(Math.random()*rosterScores.length),honba:continuation?.honba??0,before:rosterScores.slice()});S.turn=S.dealer;reserveMs=S.limit>=60?0:20000;S.dealStep=0;S.phase=continuation?'dealing':'intro';
+ activeScoreRules=11;S=newState(rosterScores,round,pot);Object.assign(S,{length:matchSettings.length,multi:matchSettings.multi,furiten:matchSettings.furiten,requireYaku:matchSettings.requireYaku,cpuDifficulty:matchSettings.cpuDifficulty,dealerBonus:matchSettings.dealerBonus,honbaBonus:matchSettings.honbaBonus,limit:matchSettings.limit,dealer:continuation?.dealer??Math.floor(Math.random()*rosterScores.length),honba:continuation?.honba??0,before:rosterScores.slice()});S.turn=S.dealer;reserveMs=S.limit>=60?0:20000;S.dealStep=0;S.phase=continuation?'dealing':'intro';
  const dealer=S.players[S.turn];dealer.drawn=S.deck.pop();dealer.hand.push(dealer.drawn);
  selected=-1;inspectedTile=inspectIndex=-1;waitHold=null;tsumoSkipped=false;reachSkipped=false;waitShown=false;winHandsRevealed=false;dialogPaused=false;closeDialog();$('table').classList.remove('revealing','winhold');$('dora-hud').dataset.dora='';
  syncViewportVars();if(!continuation){document.body.classList.add('plus-booting');showPlusIntro();warmOpeningCandidates()}else beginDeal()
@@ -2988,18 +3004,18 @@ document.addEventListener('focusout',e=>{if(typeof waitHold==='string'&&e.target
 window.addEventListener('blur',()=>endPlusWait());
 document.addEventListener('visibilitychange',()=>{if(document.hidden)endPlusWait()});
 const completionCache=new Map(),completionJobs=new Map();
-function* roleTargetIterator(melds,types=activeTileTypes){
+function* roleTargetIterator(melds,types=activeTileTypes,scoreRules=activeScoreRules){
  const a=counts(melds.flat(),types),need=Array(types).fill(0),j=2-melds.length,patterns=allPatterns.filter(g=>g.every(t=>t<types));
  function* rec(start,gs){
-  if(gs.length===j){for(let t=0;t<types;t++)if(a[t]<=COPIES-2){need[t]+=2;yield {need:need.flatMap((n,i)=>n?[[i,n]]:[]),roles:groupRoles([...melds,...gs,[t,t]],melds.length)};need[t]-=2}return}
+  if(gs.length===j){for(let t=0;t<types;t++)if(a[t]<=COPIES-2){need[t]+=2;const groups=[...melds,...gs,[t,t]],roles=groupRoles(groups,melds.length,scoreRules,null,false,true);yield {need:need.flatMap((n,i)=>n?[[i,n]]:[]),roles,...(roles[13]?{pinfu:pinfuEnds(gs)}:{})};need[t]-=2}return}
   for(let i=start;i<patterns.length;i++){let g=patterns[i];g.forEach(t=>{a[t]++;need[t]++});if(g.every(t=>a[t]<=COPIES))yield* rec(i,[...gs,g]);g.forEach(t=>{a[t]--;need[t]--})}
  }
  yield* rec(0,[])
 }
-function completionKey(melds){return (activeTileTypes===TILE_TYPES?'':'legacy:')+meldKey(melds)}
+function completionKey(melds){return (activeScoreRules>=11?'':'r'+activeScoreRules+':')+(activeTileTypes===TILE_TYPES?'':'legacy:')+meldKey(melds)}
 function completionJob(melds){
  const key=completionKey(melds);
- if(!completionJobs.has(key))completionJobs.set(key,{key,iterator:roleTargetIterator(melds.map(g=>g.slice()),activeTileTypes),out:[]});
+ if(!completionJobs.has(key))completionJobs.set(key,{key,iterator:roleTargetIterator(melds.map(g=>g.slice()),activeTileTypes,activeScoreRules),out:[]});
  return completionJobs.get(key)
 }
 function advanceCompletion(job,budget=Infinity){
@@ -3018,10 +3034,14 @@ function roleTargets(melds){
 }
 function pairRoleTargets(a,available,types=activeTileTypes){
  const ready=Array.from({length:types},(_,t)=>t).filter(t=>Math.max(0,2-a[t])<=available[t]).sort((x,y)=>Math.max(0,2-a[x])-Math.max(0,2-a[y])||x-y);
- const targets=[],add=ts=>{if(ts.length!==4)return;const gs=ts.map(t=>[t,t]);targets.push({need:ts.map(t=>[t,2]),roles:groupRoles(gs,0)})};
+ const targets=[],add=ts=>{if(ts.length!==4)return;const gs=ts.map(t=>[t,t]);targets.push({need:ts.map(t=>[t,2]),roles:groupRoles(gs,0,activeScoreRules,null,false,true)})};
  add(ready.slice(0,4));add(ready.filter(t=>!isHonor(t)&&rank(t)>1&&rank(t)<7).slice(0,4));
  const honors=ready.filter(isHonor);
  for(let s=0;s<3;s++){const numeric=ready.filter(t=>!isHonor(t)&&suit(t)===s);add(numeric.slice(0,4));for(let k=1;k<=3;k++)if(numeric.length>=k&&honors.length>=4-k)add([...numeric.slice(0,k),...honors.slice(0,4-k)])}
+ if(activeScoreRules>=11){
+  const edges=ready.filter(t=>!isHonor(t)&&(rank(t)===1||rank(t)===7));
+  add(edges.slice(0,4));for(let k=1;k<=3;k++)if(edges.length>=k&&honors.length>=4-k)add([...edges.slice(0,k),...honors.slice(0,4-k)]);
+ }
  return targets
 }
 const candidateCache=new Map();let candidateTargets=[],openingWarmScheduled=false;
@@ -3039,7 +3059,7 @@ function warmOpeningCandidates(){
 function paintCandidates(){const root=$('role-candidates'),header='<div class="candidate-head">役候補<small>タップで詳細</small></div>';if(['intro','dealing','sorting'].includes(S.phase)){patchHTML(root,header+'<span class="candidate-empty">配牌中…</span>');return}if(S.phase==='result'){patchHTML(root,'<div class="candidate-head">役候補</div><span class="candidate-empty">対局終了</span>');return}
  const p=S.players[0],strict=S.requireYaku===true&&p.melds.length>0,hand=p.hand.filter((_,i)=>i!==selected),a=counts(hand),available=visibleCounts(),sig=[activeTileTypes,S.scoreRules??activeScoreRules,strict,a.join(','),meldKey(p.melds),available.join(',')].join(';');
  const cached=candidateCache.get(sig);if(cached){candidateTargets=cached.targets;patchHTML(root,cached.html);return}let best=[Infinity,...bonusDefs.map(()=>Infinity)];candidateTargets=Array(best.length).fill(null);
- for(const targets of [roleTargets(p.melds),!p.melds.length&&activeScoreRules>=7?pairRoleTargets(a,available):[]])for(const t of targets){if(strict&&!t.roles.some(Boolean))continue;let missing=0,ok=true;for(const [i,n] of t.need){let m=Math.max(0,n-a[i]);if(m>available[i]){ok=false;break}missing+=m}if(!ok)continue;if(!strict&&missing<best[0]){best[0]=missing;candidateTargets[0]=t}for(let k=0;k<bonusDefs.length;k++)if(t.roles[k]&&missing<best[k+1]){best[k+1]=missing;candidateTargets[k+1]=t}}
+ for(const targets of [roleTargets(p.melds),!p.melds.length&&activeScoreRules>=7?pairRoleTargets(a,available):[]])for(const t of targets){if(strict&&!t.roles.some(Boolean))continue;let missing=0,ok=true;for(const [i,n] of t.need){let m=Math.max(0,n-a[i]);if(m>available[i]){ok=false;break}missing+=m}if(!ok)continue;if(!strict&&missing<best[0]){best[0]=missing;candidateTargets[0]=t}for(let k=0;k<bonusDefs.length;k++)if(t.roles[k]&&missing<best[k+1]){if(k===13&&((missing===1&&!t.need.some(([i,n])=>n>a[i]&&t.pinfu?.includes(i)))||(missing===0&&p.drawn!==null&&selected<0&&!t.pinfu?.includes(p.drawn))))continue;best[k+1]=missing;candidateTargets[k+1]=t}}
  const list=[['基本の和了',1000],...bonusDefs.map((x,i)=>[x[0],bonusPoints(i,S.scoreRules)+1000])].map(([name,points],i)=>({name,points,i,missing:best[i]})).filter(r=>Number.isFinite(r.missing)).sort((a,b)=>a.missing-b.missing||b.points-a.points).slice(0,3);
  const candidateHTML=header+'<div class="candidate-list">'+(list.length?list.map(r=>'<button class="candidate '+(r.missing<=1?'ready':'')+'" data-role="'+r.i+'"><span class="candidate-name">'+PlusReference.roleLabel(r.name,true)+'</span><span class="candidate-detail">'+(r.missing?'あと'+r.missing+'枚':'形完成')+'<strong>'+formatPoints(r.points)+'点</strong></span></button>').join(''):'<span class="candidate-empty">まだ候補なし</span>')+'</div>';cacheSet(candidateCache,sig,{html:candidateHTML,targets:candidateTargets},128);patchHTML(root,candidateHTML);
 }
@@ -3095,7 +3115,7 @@ function openGameSettings(){if(presenting())return;openDialog('<div class="compa
 function openPlusAudio(){if(!audio)return;openDialog(audio.markup(!!S),'plus-audio');audio.update()}
 function closePlusAudio(){audio?.stopPreview();openGameSettings()}
 function confirmExit(){if(!S||presenting())return;openDialog(BodojanDialogs.exitMarkup('cpu'),'exit-confirm');BodojanDialogs.bindExit($('panel'),goHome,closeDialog)}
-function goHome(){BodojanResultDetail.cancel?.($('panel'));serial++;stopPlusDoraSlot();clearTimeout(restartTimer);audio?.stop();stopClock();if(window.bodojanAudioHost){window.bodojanAudioHost.leavePlusHostedMatch(window);return}location.href='./?v=105'}
+function goHome(){BodojanResultDetail.cancel?.($('panel'));serial++;stopPlusDoraSlot();clearTimeout(restartTimer);audio?.stop();stopClock();if(window.bodojanAudioHost){window.bodojanAudioHost.leavePlusHostedMatch(window);return}location.href='./?v=106'}
 // The original game's detail sheet: title/points, condition, completion
 // example, and a return button. In Plus the example uses the current
 // candidate search, including existing calls, rather than an unrelated hand.
@@ -3105,7 +3125,7 @@ function roleDetailExample(i,player,target){
   const h=target.need.flatMap(([t,n])=>Array(n).fill(t));
   for(const groups of partitions(h)){
    const all=[...player.melds,...groups];
-   if(complete(h,player.melds)&&(i===0||groupRoles(all,player.melds.length)[i-1]))return {groups:all,called:player.melds.length,matched:true};
+   if(complete(h,player.melds)&&(i===0||groupRoles(all,player.melds.length,activeScoreRules,null,false,true)[i-1]))return {groups:all,called:player.melds.length,matched:true};
   }
  }
  return {groups:fallbackRoleExamples[i],called:0,matched:false};
@@ -3113,7 +3133,10 @@ function roleDetailExample(i,player,target){
 function plusRoleSheet(i){
  const r=i===0?['基本の和了',1000,activeScoreRules>=7?'面子2組＋雀頭1組、または門前の異なる対子4組。':'順子または刻子を2組、同じ牌2枚を雀頭にする。']:[bonusDefs[i-1][0],bonusPoints(i-1,S.scoreRules),bonusDefs[i-1][2]];
  const base=1000+(i===0?0:r[1]),player=S.players[0],example=roleDetailExample(i,player,candidateTargets[i]);
- const groups=example.groups,sc=roleScore({melds:[],reach:false},groups.flat(),false,null,false,{scoreRules:S.scoreRules??activeScoreRules});
+ const groups=example.groups,melds=groups.slice(0,example.called),h=groups.slice(example.called).flat();
+ const winning=i===14?pinfuEnds(groups.filter(sequence))[0]:i===15?groups.find(g=>g.length===2)?.[0]:h.at(-1);
+ const at=h.indexOf(winning);if(at>=0){h.splice(at,1);h.push(winning)}
+ const sc=roleScore({melds,reach:false},h,false,null,false,{scoreRules:S.scoreRules??activeScoreRules});
  const plan={base,n:S.n,winner:0,dealer:S.dealer,honba:S.honba,dealerBonus:S.dealerBonus,honbaBonus:S.honbaBonus};
  const ron=plusPaymentPlan({...plan,from:1}),tsumo=plusPaymentPlan({...plan,from:null}),shares=tsumo.paymentShares;
  const tsumoNote=shares?'親 '+formatPoints(shares.dealer)+'点'+(shares.child===null?'':'・子 '+formatPoints(shares.child)+'点'):formatPoints(tsumo.payments[0].amount)+'点オール';
@@ -3199,4 +3222,4 @@ document.addEventListener('keydown',()=>audio?.gesture(),{once:true,capture:true
 window.syncBodojanTitleEntryReady=playIntroSE;window.onBodojanAudioReady=playIntroSE;
 if(new URLSearchParams(location.search).get('online')!=='1')startRound(0);
 
-</script><script src="../../../online/config.js"></script><script src="./online.js?v=103"></script><script type="module" src="../game-audio.mjs?v=109"></script><script type="module" src="../bgm.mjs?v=96"></script></body></html>
+</script><script src="../../../online/config.js"></script><script src="./online.js?v=106"></script><script type="module" src="../game-audio.mjs?v=109"></script><script type="module" src="../bgm.mjs?v=96"></script></body></html>

@@ -94,3 +94,9 @@
 .pr-tabs[aria-label="役の加点"][data-pr-count="8"] button[data-pr-tab="dora"]{
  white-space:normal;overflow-wrap:anywhere;line-height:1.15;
 }
+
+/* Eight added roles introduce 3,000 and 4,000 point filters. */
+.pr-tabs[aria-label="役の加点"][data-pr-count="10"]{grid-template-columns:repeat(5,minmax(0,1fr))}
+.pr-tabs[aria-label="役の加点"][data-pr-count="10"] button{font-size:clamp(10px,2.9vw,14px)}
+.pr-tabs[aria-label="役の加点"][data-pr-count="10"] button[data-pr-tab="dora"]{white-space:normal;overflow-wrap:anywhere;line-height:1.15}
+@media(min-width:1000px) and (orientation:landscape){.pr-tabs[aria-label="役の加点"][data-pr-count="10"]{grid-template-columns:repeat(10,minmax(0,1fr))}}
