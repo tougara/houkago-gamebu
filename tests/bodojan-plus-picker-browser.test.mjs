@@ -72,6 +72,7 @@ test('Plus online setup keeps actions outside the scroll area and the character 
    assert.ok(await page.locator('.plus-online-footer').isVisible());
    const body=await page.locator('.plus-online-setup').boundingBox(),footer=await page.locator('.plus-online-footer').boundingBox();
    assert.ok(body.y+body.height<=footer.y+.5,'scrollable settings must not be overlapped by the footer');
+   await page.locator('#plus-setup-settings').click();
    await page.locator('[data-plus-pick]').first().click();
    await visibleAction(page,'#plus-picker-done');
    const chars=page.locator('.plus-picker-char');
@@ -85,8 +86,69 @@ test('Plus online setup keeps actions outside the scroll area and the character 
    await chars.last().click();
    await visibleAction(page,'#plus-picker-done');
    await page.locator('#plus-picker-done').click();
+   await page.locator('#plus-apply').waitFor({state:'visible'});
+   await page.locator('#plus-detail-back').click();
    await page.locator('.plus-online-footer').waitFor({state:'visible'});
   }
   assert.deepEqual(errors,[]);
  }finally{await page.close()}
+});
+test('Plus online roster-first home, read-only guest settings and one-click host save/start',async()=>{
+ const members=[{id:'p0',name:'ホスト長い表示名の確認',connected:true},{id:'p1',name:'参加者',connected:true}];
+ const g=createBodojanPlus(members,'p0',Date.now());
+ const make=async id=>{
+  const ctx=await browser.newContext({viewport:{width:390,height:660}}),page=await ctx.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.addInitScript(id=>{
+   sessionStorage.setItem('houkago-online-session-v1',JSON.stringify({code:'ABCD2345',id,token:'a'.repeat(64)}));
+   class FakeSocket{static OPEN=1;constructor(){this.readyState=1;window.testSocket=this;window.sent=[];setTimeout(()=>this.onopen?.(),0)}send(raw){window.sent.push(JSON.parse(raw))}close(){}}
+   window.WebSocket=FakeSocket;
+  },id);
+  await page.goto(base+'play.html?online=1&room=ABCD2345');
+  await page.waitForFunction(()=>!!window.testSocket?.onmessage);
+  const feed=async()=>page.evaluate(m=>window.testSocket.onmessage({data:JSON.stringify(m)}),{type:'room',room:{code:'ABCD2345',gameId:'bodojan-plus',phase:'bodojan',hostId:'p0',members,bodojan:bodojanPlusView(g,id,Date.now())}});
+  await feed();return {ctx,page,errors,feed};
+ };
+ const host=await make('p0'),guest=await make('p1');
+ async function geometry(page,size){
+  await page.setViewportSize({width:size[0],height:size[1]});
+  const x=await page.evaluate(()=>{const r=e=>e.getBoundingClientRect(),panel=document.querySelector('#panel'),body=panel.querySelector('.plus-lobby-home,.plus-lobby-detail-body'),footer=panel.querySelector('.plus-lobby-footer,.plus-lobby-detail-footer');return {panel:{top:r(panel).top,bottom:r(panel).bottom,left:r(panel).left,right:r(panel).right},bodyBottom:r(body).bottom,footerTop:r(footer).top,overflow:body.scrollWidth-body.clientWidth,bodyHeight:body.clientHeight}});
+  assert.ok(x.panel.top>=-.5&&x.panel.bottom<=size[1]+.5&&x.panel.left>=-.5&&x.panel.right<=size[0]+.5,JSON.stringify({size,x}));
+  assert.ok(x.bodyBottom<=x.footerTop+.5&&x.overflow<=1&&x.bodyHeight>20,JSON.stringify({size,x}));
+ }
+ try{
+  for(const {page} of [host,guest]){
+   assert.equal(await page.locator('.plus-lobby-player').count(),4);
+   assert.equal(await page.locator('[data-plus-avatar]').count(),1);
+   assert.equal(await page.locator('.plus-online-fields select').count(),0);
+   assert.equal(await page.locator('[data-plus-pick]').count(),0);
+   assert.ok(await page.locator('.plus-lobby-player.is-mine.is-editable').isVisible());
+   for(const size of [[320,450],[390,660],[640,245],[844,390],[768,1024],[1366,768]]){
+    await geometry(page,size);
+    await page.locator('#plus-setup-settings').click();
+    await geometry(page,size);
+    const isH=page===host.page;
+    assert.equal(await page.locator('.plus-online-fields select').count(),isH?9:0);
+    assert.equal(await page.locator('[data-plus-pick]').count(),isH?7:0);
+    assert.equal(await page.locator('#plus-apply').count(),isH?1:0);
+    assert.equal(await page.locator('.plus-lobby-readonly dd').count(),isH?0:9);
+    assert.equal(await page.locator('.plus-lobby-cpu-edit').count(),isH?2:0);
+    await page.locator('#plus-detail-back').click();
+    assert.equal(await page.locator('[data-plus-avatar]').count(),1);
+   }
+  }
+  assert.equal(await guest.page.locator('#plus-begin').count(),0);
+  assert.equal(await host.page.locator('#plus-begin').count(),1);
+  await host.page.locator('#plus-setup-settings').click();
+  await host.page.locator('#plus-length').selectOption('2');
+  await host.page.locator('#plus-apply').click();
+  const sent=await host.page.evaluate(()=>window.sent.findLast(m=>m.action==='settings'));assert.equal(sent.settings.length,2);
+  Object.assign(g.settings,sent.settings);
+  await host.feed();await guest.feed();
+  assert.ok((await host.page.locator('#plus-setup-settings').textContent()).includes('半荘戦'));
+  assert.ok((await guest.page.locator('#plus-setup-settings').textContent()).includes('半荘戦'));
+  await host.page.locator('#plus-begin').click();
+  assert.equal(await host.page.evaluate(()=>window.sent.at(-1).action),'begin');
+  assert.deepEqual(host.errors,[]);assert.deepEqual(guest.errors,[]);
+ }finally{await host.ctx.close();await guest.ctx.close()}
 });

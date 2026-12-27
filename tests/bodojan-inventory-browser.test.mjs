@@ -81,7 +81,7 @@ test('online setup can view every tile without changing room settings; Plus cata
    await p.waitForSelector(plus?'.plus-online-footer':'.online-lobby');
    for(const s of [[320,450],[640,245],[844,390]]){
     await resize(p,s);
-    const expected=plus?await p.locator('[data-plus-pick]').evaluateAll(es=>es.map(e=>+e.dataset.avatar)):null;
+    const expected=plus?await p.evaluate(()=>window.plusOnlineInventoryPicks()):null;
     await p.getByRole('button',{name:'牌一覧',exact:true}).click();await catalog(p,plus);
     if(plus){const got=await p.locator('.inventory-family-title').first().textContent();assert(got.includes(await p.evaluate(i=>NAMES[i],expected[0])))}
     await p.locator('[data-inventory-mode="all"]').click();await catalog(p,plus,'all');
