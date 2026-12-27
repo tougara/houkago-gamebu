@@ -51,7 +51,7 @@ test('two separate browser clients create, join and play a real 11 tile room', {
   assert.equal(await hf.locator('[data-plus-pick]').count(),10);
   await hf.locator('#plus-apply').tap();await hf.locator('#plus-setup-settings').waitFor();
   await hf.locator('#plus-begin').tap();
-  const child=p=>p.frames().find(f=>f.url().includes('/dx/play.html'));
+  const child=p=>p.frames().find(f=>/\/dx\/play(?:\.html)?(?:[?#]|$)/.test(f.url()));
   await Promise.all([hf.locator('#handrow .handtile').first().waitFor(),gf.locator('#handrow .handtile').first().waitFor()]);
   const a=child(hp),b=child(gp);assert(a&&b);
   await Promise.all([a.waitForFunction(()=>S?.phase==='turn'),b.waitForFunction(()=>S?.phase==='turn')]);
@@ -71,6 +71,7 @@ test('two separate browser clients create, join and play a real 11 tile room', {
   // Host asks to stop the match and returns both participants to the room.
   await hf.locator('header button').filter({hasText:/^設定$/}).tap();
   await hf.locator('#series-online-stop').tap();await hf.locator('#series-exit-yes').tap();
+  await Promise.all([hp.locator('#board-online-frame').waitFor({state:'detached'}),gp.locator('#board-online-frame').waitFor({state:'detached'})]);
   await Promise.all([hp.waitForFunction(code=>document.getElementById('room-code')?.textContent.trim()===code,code),gp.waitForFunction(code=>document.getElementById('room-code')?.textContent.trim()===code,code)]);
   assert.equal((await hp.locator('#room-code').textContent()).trim(),code);
   assert.equal(await hp.locator('#board-online-frame').count(),0);assert.equal(await gp.locator('#board-online-frame').count(),0);
