@@ -100,7 +100,7 @@ const fmt=n=>Number(n).toLocaleString('ja-JP');
 const refBaseTile=t=>Number.isInteger(t)&&t>=25&&t<=27?4+(t-25)*7:t;
 function tile(t,picks,highlight=false){
  const red=t>=25&&t<=27,base=refBaseTile(t),honor=base>=21,s=honor?base-18:Math.floor(base/7),n=picks[s],number=honor?'':numbers[s][base%7],name=NAMES[n]+(honor?'（字牌）':' '+number)+(red?'（赤ドラ）':'');
- return '<span class="pr-tile'+(honor?' pr-honor':'')+(isPlusHead(n)?' pr-head':'')+(highlight||red?' pr-dora':'')+'" data-tile="'+t+'" data-suit="'+s+'" aria-label="'+name+'" title="'+name+'" style="--pr-color:'+COLORS[C[n]]+';--pr-art:url(&quot;'+ART[n]+'&quot;)"><span class="pr-face"><i class="pr-art"></i>'+(honor?'':'<b class="pr-number'+(red?' pr-aka':'')+'">'+number+'</b>')+'</span></span>'
+ return '<span class="pr-tile'+(honor?' pr-honor':'')+(isPlusHead(n)?' pr-head-art':'')+(highlight||red?' pr-dora':'')+'" data-tile="'+t+'" data-suit="'+s+'" aria-label="'+name+'" title="'+name+'" style="--pr-color:'+COLORS[C[n]]+';--pr-art:url(&quot;'+ART[n]+'&quot;)"><span class="pr-face"><i class="pr-art"></i>'+(honor?'':'<b class="pr-number'+(red?' pr-aka':'')+'">'+number+'</b>')+'</span></span>'
 }
 function flat(ts,picks,dora=-1){return '<div class="pr-tiles" style="--pr-count:'+ts.length+'">'+ts.map(t=>tile(t,picks,refBaseTile(t)===refBaseTile(dora))).join('')+'</div>'}
 function grouped(gs,picks,dora=-1,labels=false){return '<div class="pr-groups" style="--pr-total:'+gs.flat().length+'">'+gs.map((g,i)=>'<div class="pr-group" style="--pr-length:'+g.length+'">'+flat(g,picks,dora)+(labels?'<small>'+(g.length===2?(gs.length===4?'対子':'雀頭'):refBaseTile(g[0])===refBaseTile(g[1])?'刻子':'順子')+'</small>':'')+'</div>').join('')+'</div>'}
