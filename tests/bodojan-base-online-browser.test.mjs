@@ -29,6 +29,7 @@ test('both base editions keep character-led online setup and read-only guest set
  const dimensions=[[320,450],[390,660],[640,245],[844,390],[768,1024],[1366,768]];
  async function geometry(page,[width,height]){
   await page.setViewportSize({width,height});
+  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   const x=await page.evaluate(()=>{const r=e=>e.getBoundingClientRect(),panel=document.querySelector('#panel'),body=panel.querySelector('.bodo-lobby-home,.bodo-lobby-detail-body'),footer=panel.querySelector('.bodo-lobby-footer,.bodo-lobby-detail-footer');return {panel:{top:r(panel).top,bottom:r(panel).bottom,left:r(panel).left,right:r(panel).right},bodyBottom:r(body).bottom,footerTop:r(footer).top,overflow:body.scrollWidth-body.clientWidth,bodyHeight:body.clientHeight,buttons:[...footer.querySelectorAll('button')].map(b=>({x:r(b).x,y:r(b).y,w:r(b).width,h:r(b).height,right:r(b).right,bottom:r(b).bottom,scroll:b.scrollWidth-b.clientWidth})),footerRight:r(footer).right,footerBottom:r(footer).bottom,footerLeft:r(footer).left}});
   assert.ok(x.panel.top>=-.5&&x.panel.bottom<=height+.5&&x.panel.left>=-.5&&x.panel.right<=width+.5,JSON.stringify({width,height,x}));
   assert.ok(x.bodyBottom<=x.footerTop+.5&&x.overflow<=1&&x.bodyHeight>20,JSON.stringify({width,height,x}));
