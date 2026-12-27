@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ボド雀DX | 放課後ゲーム部</title>
+<link rel="icon" href="../title-entry.webp">
+<style>
+:root{color-scheme:dark;--gold:#f6d78e;--cream:#f9f3df;--muted:#a9bdb4;--panel:#1d3630;--line:#68847a;--bg:#10241f;font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at 50% 20%,#3a5750,#10241f 75%);color:var(--cream);overscroll-behavior:none}
+button,a{font:inherit;color:inherit;touch-action:manipulation}button{border:1px solid var(--line);background:#24433a;border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:600}button:disabled{opacity:.4;cursor:default}button:focus-visible,a:focus-visible{outline:3px solid #ffdc87;outline-offset:2px}.gold{color:#231607;background:linear-gradient(#f9dc8d,#c38b40);border-color:#ffe5a0}.secondary{background:#314944}.danger{color:#ffd1c9}button:hover:not(:disabled){filter:brightness(1.12)}[hidden]{display:none!important}h1,h2,h3,p{margin:0}small{color:var(--muted)}
+#app{max-width:1220px;margin:auto;min-height:100dvh;padding:clamp(8px,1.4vw,16px);display:flex;flex-direction:column;gap:8px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}h1{font-size:clamp(19px,3vw,26px);color:var(--gold);line-height:1.15}h1 small{font-size:11px;margin-left:4px;color:var(--muted)}header nav{display:flex;gap:5px;align-items:center}header nav button{padding:6px 9px;font-size:13px}
+.screen{width:min(680px,100%);margin:auto;background:linear-gradient(145deg,#243e39,#142d24);border:1px solid #bcaf79;border-radius:18px;padding:clamp(14px,3vw,26px);box-shadow:0 18px 55px #0006;display:grid;gap:14px}
+.screen h2{color:var(--gold);font-size:clamp(20px,4vw,28px)}.intro{line-height:1.5;color:#d1ded4;font-size:14px}.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.slot{min-width:0;display:flex;align-items:center;gap:7px;text-align:left;padding:7px;min-height:72px}.slot.active{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}.avatar{border:1px solid #f8e6b5;background:var(--c);border-radius:7px;display:inline-flex;height:46px;width:37px;flex:none;overflow:hidden;align-items:center;justify-content:center}.avatar img{width:100%;height:100%;object-fit:contain}.slot strong{font-size:14px;display:block;overflow:hidden;text-overflow:ellipsis}.slot small{font-size:10px;white-space:nowrap}.char-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.char{padding:5px 2px;font-size:11px;display:grid;justify-items:center;gap:3px;min-width:0;position:relative}.char .avatar{width:100%;max-width:54px;height:48px}.char.selected{border-color:var(--gold);color:var(--gold)}.char:disabled{opacity:.34}.char-label{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}.choice-label{display:flex;justify-content:space-between;gap:6px;align-items:center;font-size:14px}.choice-label button{font-size:12px;padding:5px 8px}.start{font-size:19px;padding:13px}.link{color:#c9d8ce;text-align:center;font-size:13px}
+#match{flex:1;display:flex;flex-direction:column;min-height:0;gap:8px}.round{color:var(--gold);font-weight:700;font-size:14px}.board{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.36fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:6px;padding:8px;background:linear-gradient(145deg,#1b3129,#142820);border:1px solid #917c50;border-radius:14px;box-shadow:inset 0 0 0 3px #1d3029,0 4px 0 #665036;flex:1;min-height:310px}
+.board:before{position:absolute;content:"";inset:52px 7px 6px;z-index:-1;background:radial-gradient(ellipse at center,#805550,#664044);border:1px solid #d2aa73;border-radius:12px;box-shadow:inset 0 0 0 5px #6a4845;transform:perspective(650px) rotateX(9deg);transform-origin:bottom center}
+.seat{background:#18362eeb;border:1px solid #b4a477;border-radius:7px;padding:5px 7px;display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;align-self:center}.seat.active{border-color:#ffdf86;box-shadow:0 0 12px #e9c76077}.seat .seat-name{font-size:11px;font-weight:650;white-space:nowrap}.seat b{font-size:clamp(12px,2.7vw,20px);color:#ffe5a8;white-space:nowrap}.seat .tag{font-size:9px;color:#ffe0b1;background:#914b45;border-radius:4px;padding:1px 4px}.seat-top{grid-column:2;grid-row:1;justify-self:center;width:min(100%,180px)}.seat-left{grid-column:1;grid-row:1}.seat-right{grid-column:3;grid-row:1}.backs{display:flex;align-items:center;justify-content:center;gap:1px;min-height:18px}.back{width:clamp(9px,2.2vw,17px);height:clamp(13px,3.3vw,24px);background:linear-gradient(#fffce9 42%,#c5ae83 44%,#8c7347);border:1px solid #f5e5b3;border-radius:2px;box-shadow:0 1px 2px #0006}.backs-top{grid-column:2;grid-row:2}.backs-left{grid-column:1;grid-row:2}.backs-right{grid-column:3;grid-row:2}
+.river{display:grid;justify-content:center;align-content:center;gap:2px;min-width:0;--rw:clamp(13px,2.9vw,31px);--rh:calc(var(--rw)*1.28)}.river.horizontal{grid-template-columns:repeat(var(--river-n,10),var(--rw));grid-template-rows:repeat(2,var(--rh))}.river.vertical{grid-auto-flow:column;grid-template-columns:repeat(2,var(--rw));grid-template-rows:repeat(var(--river-n,10),var(--rh))}.river-top{grid-column:2;grid-row:3;align-self:start}.river-bottom{grid-column:2;grid-row:5;align-self:end}.river-left{grid-column:1;grid-row:3/6;align-self:center}.river-right{grid-column:3;grid-row:3/6;align-self:center}.river .slot-empty{border:1px dashed #d9b6a24a;border-radius:3px}.river .tile{height:var(--rh);width:var(--rw);font-size:calc(var(--rw)*.65);padding:1px;border-radius:3px;box-shadow:0 1px 0 #af9b7f}.river .tile img{opacity:.83}.river .tile .num{top:1px;left:2px;font-size:inherit;-webkit-text-stroke:.45px #322521;line-height:1}.river .tile .mark{right:1px;top:1px;font-size:calc(var(--rw)*.34)}.river .tile .face{border-radius:2px}.river .tile .tile-label{display:none}.river .tile.last{outline:2px solid #ffe180;z-index:1}.river .called{opacity:.35}
+.center{grid-column:2;grid-row:4;align-self:center;justify-self:stretch;background:#18352c;border:1px solid #cbb680;padding:6px 4px;text-align:center;border-radius:5px;color:#f4f0dd;z-index:1}.center .remaining{font-size:11px;color:#c1d2c4}.center .remaining b{font-size:21px;color:#b6e6d2}.center #status{font-size:clamp(12px,2.6vw,17px);font-weight:700}.dora-box{display:flex;align-items:center;gap:5px;justify-content:space-between;background:#1c352b;border:1px solid #a99a6c;border-radius:8px;padding:5px 8px;position:relative;min-height:40px}.dora-box .tile{width:27px;height:34px;padding:2px;font-size:18px;box-shadow:none}.dora-box .tile-label{display:none}.dora-box .mark{font-size:9px}.dora-box .num{font-size:18px;top:1px;left:2px}.dora-box .face{border-radius:3px}.dora-box .tile img{opacity:.85}
+.play-bottom{flex:none;display:grid;grid-template-columns:1fr auto;gap:5px 8px;align-items:center}.own-seat{grid-column:2;grid-row:1;min-width:114px}.action-note{grid-column:1;grid-row:1;line-height:1.25;color:#f9e4b3;font-size:13px}.actions{grid-column:1/-1;display:flex;gap:6px;align-items:center;min-height:38px}.actions button{flex:1;padding:8px 6px;min-width:0;font-size:14px}.actions button.minor{flex:0 0 auto}.waits{grid-column:1/-1;display:flex;align-items:center;gap:5px;overflow-x:auto;min-width:0;color:#f3ddb0;font-size:11px;white-space:nowrap}.waits .tile{width:24px;height:30px;padding:1px}.waits .tile .num{font-size:15px;top:1px;left:2px}.waits .tile .mark{font-size:8px}.waits .tile-label{display:none}
+.hand-area{grid-column:1/-1;display:flex;justify-content:center;gap:5px;align-items:end;width:100%;min-height:58px;padding:2px 0 4px}.hand{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;flex:1;max-width:570px}.hand .tile{width:100%;height:clamp(54px,13vw,88px);padding:3px 3px 6px}.hand .tile:disabled{opacity:1;filter:brightness(.72)}.hand .tile.allowed{outline:2px solid #ffdb76;transform:translateY(-3px)}.melds{display:flex;gap:3px;flex:0 0 auto;max-width:37%;align-self:end}.meld-group{display:flex;gap:1px}.meld-group .tile{width:clamp(13px,3.1vw,23px);height:clamp(22px,4.4vw,31px);padding:1px 1px 2px;font-size:14px}.meld-group .num{font-size:14px;top:1px;left:2px}.meld-group .mark{font-size:7px}.meld-group .tile-label{display:none}.meld-group .face{border-radius:2px}.backs .meld-group .tile{height:21px;width:14px}.backs .meld-group .num{font-size:11px}.backs .meld-group .mark{font-size:6px}
+.tile{position:relative;display:flex;flex-direction:column;min-width:0;flex:none;padding:3px;border:1px solid #d0c5a6;background:linear-gradient(#fffef7 80%,#d0c6a6 81%);border-radius:7px;box-shadow:0 3px 0 #8d806d;overflow:visible;color:#17251d;line-height:1;font-size:clamp(18px,4.8vw,30px);font-weight:900;text-align:center}.tile .face{position:relative;flex:1;min-height:0;background:var(--c);border-radius:4px;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;isolation:isolate}.tile img{position:absolute;bottom:0;left:50%;transform:translateX(-50%);max-width:100%;width:var(--artw,72%);height:86%;object-fit:contain;object-position:center bottom;pointer-events:none}.tile .num{position:absolute;top:2px;left:3px;z-index:2;color:#fff8dc;text-shadow:0 1px 2px #241e15,1px 0 #241e15,-1px 0 #241e15;line-height:1}.tile .mark{position:absolute;right:3px;top:3px;z-index:2;font-size:clamp(9px,2vw,13px);color:#fffbe6;text-shadow:0 1px 2px #111}.tile .tile-label{font-size:clamp(7px,1.8vw,11px);color:#202b24;white-space:nowrap;letter-spacing:-.05em;overflow:hidden;height:1.2em;padding-top:2px}.tile.dora .face:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 25%,#fff8 48%,#ffffde 50%,#fff8 52%,transparent 75%);transform:translateX(-160%);animation:dora 3.6s infinite ease-in-out;z-index:3}@keyframes dora{0%,65%{transform:translateX(-160%)}85%,100%{transform:translateX(160%)}}@media(prefers-reduced-motion:reduce){.tile.dora .face:after{animation:none;background:#ffffff1a;transform:none}}
+.overlay{position:fixed;inset:0;background:#081811cf;display:grid;place-items:center;padding:10px;z-index:10}.dialog{width:min(560px,100%);max-height:calc(100dvh - 20px);overflow:auto;background:#203a32;border:1px solid #c8b27c;border-radius:15px;padding:16px;display:grid;gap:13px;box-shadow:0 16px 60px #0009}.dialog h2{color:var(--gold)}.dialog p,.dialog li{font-size:14px;line-height:1.5}.dialog .result-hand{display:flex;gap:3px;flex-wrap:wrap}.dialog .result-hand .tile{width:35px;height:47px;font-size:20px}.dialog .result-hand .mark{font-size:9px}.dialog .result-hand .tile-label{display:none}.dialog .points{font-size:29px;font-weight:bold;color:var(--gold)}.dialog .result-card{padding:9px;border-radius:8px;border:1px solid var(--line);display:grid;gap:6px}.rule-item{padding:10px;border:1px solid var(--line);border-radius:8px;display:grid;gap:5px}.rule-item strong{color:var(--gold)}.rule-example{display:flex;gap:4px}.rule-example .tile{width:36px;height:46px;font-size:24px}.rule-example .tile-label{display:none}.rule-example .mark{font-size:10px}.dialog .score-list{display:grid;gap:4px}.score-list div{display:flex;justify-content:space-between;gap:8px;padding:5px 8px;background:#142e25;border-radius:6px}
+@media(orientation:landscape) and (max-height:650px){#app{padding:6px 10px;gap:5px}.screen{padding:12px;gap:8px;width:min(780px,100%)}.intro{font-size:12px}.slots .slot{min-height:48px;padding:4px}.slot .avatar{height:35px;width:29px}.char-grid{grid-template-columns:repeat(14,minmax(0,1fr));gap:4px}.char .avatar{height:37px}.char{font-size:10px}.start{padding:8px}.board{min-height:180px;grid-template-columns:1fr 2.3fr 1fr;gap:3px;padding:5px;--r:clamp(15px,4.1vh,26px)}.river{--rw:var(--r);--rh:calc(var(--r)*1.22);gap:1px}.board:before{inset:40px 6px 4px}.seat{padding:3px 6px;align-self:start;max-width:180px;width:100%;justify-self:center}.backs{min-height:14px}.back{height:15px;width:11px}.river.vertical{grid-template-rows:repeat(var(--river-n,10),calc(var(--rh)*.86))}.river.vertical .tile{height:calc(var(--rh)*.85)}.river.horizontal{grid-template-rows:repeat(2,var(--rh))}.center{padding:2px 5px}.center .remaining b{font-size:17px}.center #status{font-size:13px}.hand .tile{height:clamp(45px,15vh,69px)}.hand-area{min-height:48px;padding:0;grid-column:1/3;grid-row:2/4;max-width:700px;justify-self:center}.play-bottom{grid-template-columns:minmax(0,1fr) minmax(100px,180px) minmax(120px,200px);gap:3px 6px}.own-seat{grid-column:3;grid-row:2/4}.action-note{grid-column:1/3;grid-row:1;font-size:11px}.actions{grid-column:3;grid-row:1;min-height:0;flex-wrap:wrap;gap:3px}.actions button{padding:4px;font-size:12px}.waits{grid-row:4;grid-column:1/-1;min-height:0}.dora-box{position:absolute;left:10px;top:45px;padding:3px 5px;min-height:28px;z-index:2}.dora-box .tile{width:21px;height:26px}.dora-box .tile .num{font-size:14px}.dora-box .tile .mark{font-size:7px}.dora-box small{font-size:10px}.board .seat-left{grid-row:3;grid-column:1;align-self:start}.board .seat-right{grid-row:3;grid-column:3;align-self:start}.backs-left{grid-row:4;align-self:start;justify-self:start}.backs-right{grid-row:4;align-self:start;justify-self:end}.river-left{grid-row:3/6;justify-self:end;padding-right:9px}.river-right{grid-row:3/6;justify-self:start;padding-left:9px}.seat-left,.seat-right{max-width:100px;justify-self:start}.seat-right{justify-self:end}.seat b{font-size:15px}}
+@media(max-width:359px){.screen{padding:11px}.slot{padding:4px;gap:3px}.slot .avatar{width:28px;height:38px}.slot strong{font-size:12px}.char-grid{gap:3px}.char .avatar{height:40px}.char{font-size:10px}.board{padding:5px;gap:3px}.river{--rw:clamp(11px,3vw,28px)}.hand{gap:2px}.hand .tile{padding:2px 2px 4px}.tile .num{left:2px}.tile .mark{right:1px}.hand-area{gap:3px}.seat{padding:4px}.seat b{font-size:11px}.seat .seat-name{font-size:10px}}
+
+/* Reserve symmetrical space around the central status across screen sizes. */
+#app{position:relative}
+.board{grid-template-rows:auto auto minmax(0,1fr) auto minmax(0,1fr)}
+.board:before{inset:39px 7px 6px;transform:perspective(1000px) rotateX(3deg)}
+.river-top{align-self:end}.river-bottom{align-self:start}
+.center{width:min(100%,300px);justify-self:center}
+.dora-box{align-self:flex-start;justify-content:flex-start;gap:7px}
+.dora-box .tile{width:32px;height:40px}
+.dora-box .tile .num{font-size:21px}
+@media(orientation:landscape) and (max-height:650px){
+.dora-box{left:50%;top:5px;transform:translateX(-50%);height:27px;white-space:nowrap}
+.dora-box .tile{width:21px;height:26px}.dora-box .tile .num{font-size:14px}
+.board:before{inset:26px 5px 4px;transform:none}
+.board .seat-left,.board .seat-right{grid-row:1;align-self:start;max-width:150px;justify-self:center}
+.backs-left,.backs-right{grid-row:2;justify-self:center}
+.river-left,.river-right{justify-self:center;padding:0}
+.river{--rw:clamp(12px,3.7vh,23px)}
+.board{min-height:165px;grid-template-rows:auto auto minmax(0,1fr) auto minmax(0,1fr)}
+}
+@media(orientation:portrait) and (max-height:520px){
+#app{padding:5px;gap:4px}.board{min-height:245px;gap:3px}.dora-box{min-height:30px;padding:2px 5px}.dora-box .tile{width:23px;height:29px}.dora-box .tile .num{font-size:15px}.dora-box small{font-size:11px}.play-bottom{gap:3px 6px}.hand .tile{height:53px}
+}
+
+/* Landscape: put score windows beside the top hand, not in separate grid rows. */
+@media(orientation:landscape) and (max-height:650px){
+#app:has(#match:not([hidden])){height:100dvh;min-height:100dvh;padding:4px 8px;gap:4px}
+#app:has(#match:not([hidden])) header{min-height:29px;align-items:flex-start}
+#app:has(#match:not([hidden])) h1{font-size:19px;white-space:nowrap}
+#app:has(#match:not([hidden])) header h1 small{font-size:9px}
+#app:has(#match:not([hidden])) .round{font-size:11px;line-height:1.1}
+#app:has(#match:not([hidden])) header nav button{font-size:11px;padding:3px 7px}
+#match{gap:4px}
+.dora-box{top:4px;height:25px;min-height:0;padding:2px 4px;gap:4px}
+.dora-box .tile{width:19px;height:22px}
+.dora-box small{font-size:9px}
+.board{flex:1 1 0;min-height:0;grid-template-columns:1fr 2fr 1fr;grid-template-rows:18px minmax(0,1fr) 32px minmax(0,1fr);padding:3px;gap:2px}
+.board:before{inset:14px 4px 3px}
+.board .seat{position:absolute;grid-column:auto;grid-row:auto;top:3px;width:clamp(93px,16vw,145px);min-height:22px;padding:2px 5px;gap:3px}
+.board .seat .seat-name{font-size:10px}.board .seat b{font-size:12px}
+.board .seat-left{left:3px}.board .seat-right{right:3px}
+.board .seat-top{left:59%;max-width:118px}
+.backs-top{grid-row:1;grid-column:2;align-self:center;justify-content:center}
+.backs-top .back{height:15px}
+.backs-left,.backs-right{position:absolute;top:30px;bottom:5px;grid-column:auto;grid-row:auto;display:flex;flex-direction:column;justify-content:center}
+.backs-left{left:5px}.backs-right{right:5px}
+.backs-left>.backs,.backs-right>.backs{flex-direction:column;gap:1px}
+.backs-left .back,.backs-right .back{width:13px;height:clamp(6px,3.2vh,11px)}
+.backs-left .meld-group,.backs-right .meld-group{flex-direction:column}
+.backs-left .meld-group .tile,.backs-right .meld-group .tile{height:clamp(9px,3.9vh,19px)}
+.river{--rw:clamp(11px,calc((100dvh - 118px)/11),22px);--rh:calc(var(--rw)*1.13);gap:1px}
+.river-top{grid-row:2;grid-column:2;align-self:end}
+.river-bottom{grid-row:4;grid-column:2;align-self:start}
+.river-left{grid-row:2/5;grid-column:1;justify-self:end;padding-right:13px}
+.river-right{grid-row:2/5;grid-column:3;justify-self:start;padding-left:13px}
+.river.vertical{grid-template-rows:repeat(var(--river-n,10),calc(var(--rw)*.88))}
+.river.vertical .tile{height:calc(var(--rw)*.88)}
+.river.vertical .tile .num{font-size:calc(var(--rw)*.59)}
+.center{grid-row:3;grid-column:2;width:min(100%,220px);padding:2px 4px;line-height:1.05}
+.center .remaining{font-size:9px}.center .remaining b{font-size:14px}.center #status{font-size:11px}
+.play-bottom{grid-template-columns:minmax(0,1fr) minmax(0,100px) minmax(105px,155px);gap:2px 5px;min-height:0}
+.hand-area{min-height:40px;padding:1px 0 2px}
+.hand .tile{height:clamp(39px,15vh,65px)}
+.hand .tile .tile-label{font-size:9px}
+.own-seat{padding:3px 5px}.own-seat .seat-name{font-size:10px}.own-seat b{font-size:13px}
+.action-note{font-size:10px;min-height:12px}
+.actions button{font-size:11px;padding:3px 5px}
+.waits{grid-row:1;grid-column:1/3;height:22px;max-width:100%}
+.waits .tile{height:20px;width:16px}.waits .tile .num{font-size:11px}.waits .tile .mark{font-size:6px}
+.play-bottom:has(.waits:not([hidden])) .action-note{visibility:hidden}
+}
+@media(orientation:landscape) and (max-height:280px){
+.board .seat{width:99px;min-height:21px}.board .seat-top{left:58%}
+.board{grid-template-rows:16px minmax(0,1fr) 30px minmax(0,1fr)}
+.river{--rw:clamp(10px,calc((100dvh - 116px)/12),16px)}
+.center .remaining b{font-size:12px}.center #status{font-size:10px}
+.backs-left .back,.backs-right .back{height:7px}
+.hand .tile{height:39px}
+}
+.plus-audio-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:0 0 auto}.plus-audio-head h2{margin:0;text-align:left}.plus-audio-scroll{display:grid;align-content:start;gap:7px;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:2px}.plus-audio-switches{display:grid;grid-template-columns:1fr 1fr;gap:6px}.plus-audio-switches>div,.plus-audio-cv,.plus-audio-row{border:1px solid #58766d;border-radius:8px;background:#142e2a99;padding:7px;min-width:0;align-items:center;gap:6px}.plus-audio-switches>div{display:flex;justify-content:space-between}.plus-audio-cv{display:grid;grid-template-columns:auto minmax(0,1fr) auto}.plus-audio-cv select{min-width:0;width:100%}.plus-audio-cv button{font-size:20px;color:#ffdfa0;line-height:1}.plus-audio-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto auto;text-align:left}.plus-audio-row label{grid-column:1;grid-row:1;min-width:0;font-weight:700}.plus-audio-row output{grid-column:2;grid-row:1;color:#f4d593}.plus-audio-row input{grid-column:1/3;grid-row:2;min-width:0;width:100%;accent-color:#e8c46e}.plus-audio-row button{grid-column:3;grid-row:1/3;font-size:clamp(10px,2.6vmin,14px)}.plus-audio-footer{display:flex;justify-content:flex-end;flex:0 0 auto;border-top:1px solid #66857c80;padding-top:5px}.plus-audio-footer button{color:#ffe2a0}.plus-audio-head button,.plus-audio-switches button{padding:5px 8px;white-space:nowrap;font-size:clamp(11px,3vmin,14px)}#panel[data-view="plus-audio"],#dialog.plus-audio-dialog{display:flex;flex-direction:column;gap:7px;overflow:hidden;max-height:calc(100dvh - 18px)}#panel[data-view="plus-audio"] .plus-audio-scroll,#dialog.plus-audio-dialog .plus-audio-scroll{flex:1 1 auto;min-height:0}
+@media(orientation:landscape) and (max-height:380px){.plus-audio-row{padding:5px}.plus-audio-scroll{grid-template-columns:repeat(2,minmax(0,1fr))}.plus-audio-switches,.plus-audio-cv{grid-column:1/-1}.plus-audio-head h2{font-size:17px}.plus-audio-footer button{font-size:12px}}
+
+/* 6 colors in two visibly distinct rows */
+.slot:nth-child(n+4){background:#263f44}.slot:nth-child(n+4) small{color:#a4e1ea}
+@media(orientation:landscape) and (max-height:420px){#app{padding:4px 8px;gap:3px}.screen{padding:8px;gap:4px}.screen h2{font-size:16px}.intro{font-size:10px}.slots{gap:3px}.slots .slot{min-height:32px;gap:4px;padding:2px 5px}.slots .slot .avatar{width:22px;height:26px}.slot strong{font-size:11px}.slot small{font-size:9px}.choice-label{font-size:12px}.choice-label button{padding:2px 5px}.char-grid{gap:2px}.char{padding:2px;gap:1px;font-size:9px}.char .avatar{height:26px}.start{padding:4px;font-size:14px}.link{font-size:10px}}
+/* Main-menu settings mirror the original Bodojan; Plus palette selection is separate. */
+#app:has(#home:not([hidden])) header nav{display:none}.plus-home{gap:8px;width:min(660px,100%)}.plus-home-player{display:grid;grid-template-columns:minmax(0,1fr) minmax(104px,35%);gap:6px;align-items:center}.plus-player-button{display:flex;align-items:center;text-align:left;gap:7px;min-width:0}.plus-player-button span:not(.avatar){flex:1;display:grid}.plus-player-button strong{font-size:17px}.plus-player-button small{font-size:10px}.plus-roster{display:flex;gap:5px}.plus-roster button{flex:1;display:flex;align-items:center;gap:4px;min-width:0;padding:4px}.plus-roster .avatar{height:35px;width:28px}.plus-roster span:not(.avatar){min-width:0;display:grid;text-align:left}.plus-roster strong{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plus-roster small{font-size:10px}.plus-summary{display:grid;text-align:left;gap:3px;padding:6px 9px}.plus-summary>span{display:flex;justify-content:space-between;align-items:center;color:var(--gold)}.plus-summary>small{font-size:11px}.plus-home-links{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.plus-home-links button{font-size:12px;padding:6px 3px}.plus-home .start{padding:9px}.plus-home #tile-summary{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}.plus-home #tile-summary>span{display:grid;justify-items:center;gap:2px;min-width:0}.plus-home #tile-summary .avatar{width:34px;height:42px;max-width:100%}.plus-home #tile-summary small{font-size:9px;white-space:nowrap}.plus-home #tile-summary>span:nth-child(n+4){border-left:1px solid #637c71}.plus-home #home-cv{min-width:0}.plus-home #home-cv .plus-audio-cv{padding:4px;grid-template-columns:auto minmax(0,1fr) auto;gap:3px}.plus-home #home-cv button{padding:4px}.setup-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:6px}.plus-match-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}.plus-match-fields label{display:grid;gap:4px;color:var(--gold);font-size:12px}.plus-match-fields select{width:100%;font:inherit;padding:6px;border-radius:6px;background:#28443c;color:#fff;border:1px solid #637c71}.plus-match-fields label:last-child{grid-column:auto}.theme-picker{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(100px,1fr);gap:6px}.plus-theme-group{border:1px solid #637c71;border-radius:6px;padding:3px 6px;margin:0 0 4px;min-width:0}.plus-theme-group legend{font-size:11px;color:var(--gold)}.plus-theme-group>div{display:flex;gap:3px;flex-wrap:wrap}.plus-theme-group button{padding:3px 6px;font-size:11px}.plus-theme-preview{background:var(--bc);border:2px solid #c6b27a;border-radius:7px;display:flex;align-items:center;justify-content:center;gap:3px}.plus-theme-preview i{width:26%;aspect-ratio:.72;background:var(--tc);border:1px solid #e3d8b8;border-radius:4px;box-shadow:0 3px 0 #604e34}.plus-theme-preview[data-board="line"],.plus-theme-preview[data-tile="line"] i{background-image:repeating-linear-gradient(45deg,transparent 0 5px,#fff2 5px 6px)}.plus-theme-preview[data-board="grid"]{background-image:linear-gradient(#fff2 1px,transparent 1px),linear-gradient(90deg,#fff2 1px,transparent 1px);background-size:9px 9px}.plus-theme-preview[data-board="dots"],.plus-theme-preview[data-tile="dots"] i{background-image:radial-gradient(#fff5 1px,transparent 1px);background-size:6px 6px}.plus-role-home{display:grid;grid-template-columns:1fr 1fr;gap:5px}.plus-role-home>div{border:1px solid #637c71;border-radius:5px;padding:5px;font-size:12px;display:grid;grid-template-columns:1fr auto;gap:2px}.plus-role-home small{grid-column:1/-1}
+@media(orientation:landscape) and (max-height:420px){.plus-home{gap:4px;grid-template-columns:1fr 1fr}.plus-home-player,.plus-roster,.plus-home-links,.plus-home .link{grid-column:1/-1}.plus-player-button{padding:3px}.plus-player-button .avatar{width:25px;height:30px}.plus-player-button strong{font-size:13px}.plus-roster .avatar{width:20px;height:25px}.plus-summary{padding:3px 5px;font-size:11px}.plus-summary>small{font-size:9px}.plus-home #tile-summary .avatar{height:24px;width:20px}.plus-home #tile-summary small{font-size:8px}.plus-home .start{padding:4px}.plus-home-links button{padding:4px}.plus-home .link{font-size:10px}.dialog{padding:8px;gap:6px}}
+
+/* Plus visual identity: a bright, cool lobby with a high-contrast primary action. */
+:root{color-scheme:light;--gold:#14546a;--cream:#123244;--muted:#4d6d7d;--panel:#fff;--line:#b9d1dc;--bg:#edf6f8}
+body{background:radial-gradient(ellipse at 50% 0%,#c6edf2 0%,#e9f5f9 47%,#f4f9fb 100%)}
+button{background:#f2f8fa;border-color:var(--line);color:#173b4c}
+button:focus-visible,a:focus-visible{outline-color:#078692}
+button:hover:not(:disabled){filter:brightness(.98)}
+.gold{background:linear-gradient(105deg,#087f94,#0a647e);color:#fff;border-color:#086c80;box-shadow:0 3px 9px #087f9426}
+.secondary{background:#e4f0f5}.danger{color:#a43144}
+.screen,.dialog{background:#fff;border-color:#c0d8e1;box-shadow:0 14px 40px #16465e14;border-radius:16px}
+.overlay{background:#14364b8c}
+h1{color:#125367;letter-spacing:.025em}
+.round{color:#426f80;font-size:12px;font-weight:600}
+.intro,.link{color:#496b7a}
+.avatar{border-color:#c1d9e0}
+.slot:nth-child(n+4){background:#eaf6fa}.slot:nth-child(n+4) small{color:#376783}
+.slot.active,.char.selected{background:#e4f7f7;border-color:#0c8695;box-shadow:0 0 0 1px #0c8695}
+.plus-home{gap:8px}
+.plus-home-player{grid-template-columns:minmax(0,1fr) minmax(126px,36%);align-items:stretch}
+.plus-player-button{padding:6px;gap:5px}
+.plus-player-button>span:not(.avatar){min-width:0}
+.plus-player-button>span small{white-space:nowrap}
+.plus-player-button>small{flex:none;white-space:nowrap;font-size:10px}
+.plus-player-button strong{line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plus-home #home-cv{display:flex;align-items:stretch}
+.plus-home #home-cv .plus-audio-cv{width:100%;grid-template-columns:minmax(0,1fr) 34px;grid-template-rows:auto minmax(30px,1fr);gap:2px 5px;padding:5px 6px;background:#f2f8fa}
+#home-cv label{grid-column:1;grid-row:1;font-size:10px;font-weight:700;color:var(--muted);line-height:1.15;padding-left:1px}
+#home-cv select{grid-column:1;grid-row:2}
+#home-cv button{grid-column:2;grid-row:1/3;min-width:34px;width:34px;min-height:34px;align-self:center}
+.plus-audio-cv select{appearance:none;-webkit-appearance:none;width:100%;min-width:0;font:600 14px/1.25 system-ui,sans-serif;padding:6px 21px 6px 7px;border:1px solid #a8c8d4;border-radius:6px;color:#123244;background-color:#fff;background-image:linear-gradient(45deg,transparent 50%,#337589 50%),linear-gradient(135deg,#337589 50%,transparent 50%);background-position:calc(100% - 10px) center,calc(100% - 6px) center;background-size:4px 4px;background-repeat:no-repeat;text-overflow:clip}
+.plus-audio-cv button{color:#087f94;background:#e0f2f5}
+.plus-summary{background:#f6fafb}
+.plus-summary>span{gap:5px}
+.plus-summary>span small{flex:none;white-space:nowrap}
+.plus-home #tile-summary{gap:3px}
+.plus-home #tile-summary small{font-size:10px;letter-spacing:0;line-height:1.2}
+.plus-home #tile-summary>span:nth-child(4){border-left:1px solid #b6d0dc}
+.plus-home #tile-summary>span:nth-child(n+5){border-left:0}
+.plus-home-links button{white-space:nowrap;padding:7px 2px}
+.plus-match-fields select{background:#f2f8fa;color:#173b4c;border-color:var(--line)}
+.plus-theme-group,.plus-role-home>div{border-color:var(--line)}
+.plus-audio-switches>div,.plus-audio-cv,.plus-audio-row{background:#f2f8fa;border-color:#b9d1dc}
+.plus-audio-row output,.plus-audio-footer button{color:#14546a}
+.plus-audio-row input{accent-color:#087f94}
+.plus-audio-footer{border-color:#c2d8e1}
+@media(max-width:400px) and (orientation:portrait){
+ #app{padding:9px;gap:8px}
+ .plus-home{padding:11px;gap:8px}
+ .plus-home-player{grid-template-columns:minmax(0,1fr) minmax(126px,40%)}
+ .plus-player-button .avatar{width:32px;height:40px}
+ .plus-player-button strong{font-size:15px}
+ .plus-player-button>small{font-size:9px}
+ .plus-roster{gap:4px}
+ .plus-roster button{padding:4px 3px}
+ .plus-roster .avatar{height:32px;width:25px}
+ .plus-roster strong{font-size:11px}
+ .plus-summary{padding:7px 6px;font-size:14px}
+ .plus-summary strong{font-size:clamp(12px,3.6vw,15px)}
+ .plus-summary>small{font-size:10px}
+ .plus-home #tile-summary .avatar{width:clamp(26px,9vw,36px);height:39px}
+ .plus-home #tile-summary small{font-size:9px}
+ .plus-home-links button{font-size:11px}
+ .plus-home .link{font-size:12px}
+}
+@media(max-width:345px) and (orientation:portrait){
+ .plus-player-button>small{display:none}
+ .plus-player-button .avatar{width:26px;height:34px}
+ .plus-player-button>span small{font-size:9px}
+ .plus-home{padding:9px}
+ .plus-home #home-cv .plus-audio-cv{padding:4px;gap:2px 4px}
+}
+@media(orientation:landscape) and (max-height:420px){
+ .plus-home #home-cv .plus-audio-cv{grid-template-columns:auto minmax(0,1fr) 30px;grid-template-rows:1fr;gap:4px;padding:3px}
+ #home-cv label,#home-cv select,#home-cv button{grid-column:auto;grid-row:auto}
+ #home-cv button{width:30px;min-width:30px;min-height:28px}
+ .plus-home #tile-summary small{font-size:8px}
+ .plus-home-links button{padding:4px 2px}
+}
+
+
+/* Same title-card and control hierarchy as Bodojan, in Plus colors. */
+#app:has(#home:not([hidden]))>header{display:none}
+.plus-home-title{text-align:center;grid-column:1/-1}
+.plus-home-title h1{font-size:clamp(25px,min(8.8vw,8dvh),50px);line-height:1.12;margin:0;letter-spacing:.02em}
+.plus-home-title p{margin:4px 0 0;font-size:clamp(10px,2.8vw,14px);color:var(--muted);line-height:1.2}
+[data-game-title]{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}
+.plus-home #home-cv .plus-audio-cv{grid-template-rows:auto minmax(30px,1fr);align-content:center;align-items:stretch}
+#home-cv label{grid-column:1/-1;grid-row:1}
+#home-cv select,#home-cv button{grid-row:2;align-self:stretch;height:100%;min-height:30px}
+#home-cv button{display:grid;place-items:center;padding:0;line-height:1}
+.plus-home-play{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;grid-column:1/-1}
+.plus-home-play button{min-height:clamp(40px,8dvh,64px);font-size:clamp(12px,3.45vw,20px);font-weight:800;white-space:nowrap;padding:6px 2px}
+.plus-home-play .online-play{background:linear-gradient(145deg,#ccf4ef,#79cbd0);color:#124451;border-color:#a7dadd;box-shadow:0 2px 6px #0b678212}
+@media(orientation:landscape) and (max-height:420px){
+ .plus-home-title h1{font-size:clamp(20px,8dvh,32px)}
+ .plus-home-title p{font-size:10px;margin:1px 0 0}
+ .plus-home #home-cv .plus-audio-cv{grid-template-columns:auto minmax(0,1fr) 30px;grid-template-rows:1fr;align-items:stretch}
+ #home-cv label,#home-cv select,#home-cv button{grid-column:auto;grid-row:auto;align-self:center}
+ #home-cv select,#home-cv button{min-height:28px;align-self:stretch}
+ .plus-home-play button{min-height:32px;font-size:14px;padding:4px 2px}
+}
+
+
+/* Seven independently selectable tile families: 3 numeric + 4 character. */
+.plus-home #tile-summary{grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.plus-home #tile-summary>span{min-width:0}
+.plus-home #tile-summary small{font-size:clamp(8px,2.2vw,10px);white-space:nowrap}
+#setup .slots{grid-template-columns:repeat(12,minmax(0,1fr));gap:5px}
+#setup .slot{grid-column:span 3;padding:5px;gap:4px;min-height:56px;min-width:0}
+#setup .slot:nth-child(-n+3){grid-column:span 4}
+#setup .slot span:not(.avatar){min-width:0}
+#setup .slot small{font-size:10px}
+@media(orientation:portrait) and (max-width:440px){
+ #setup .slot{flex-direction:column;justify-content:center;text-align:center;gap:2px;padding:3px;min-height:59px}
+ #setup .slot .avatar{width:25px;height:31px}
+ #setup .slot small{font-size:9px}#setup .slot strong{font-size:11px}
+ #setup .slots{gap:4px}
+}
+@media(orientation:landscape) and (max-height:440px){
+ #setup .slots{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+ #setup .slot,#setup .slot:nth-child(-n+3){grid-column:span 1;min-height:42px;padding:3px;gap:2px;flex-direction:column;text-align:center}
+ #setup .slot .avatar{width:22px;height:26px}#setup .slot small{font-size:8px}#setup .slot strong{font-size:10px}
+}
+
+/* Keep all seven choices and the confirmation visible on compact phones. */
+@media(orientation:portrait) and (max-height:650px){
+ #setup{padding:8px;gap:7px}
+ #setup h2{font-size:17px;line-height:1.25}
+ #setup .intro{font-size:11px;line-height:1.3}
+ #setup .slots{gap:3px}
+ #setup .slot{min-height:48px;padding:2px;gap:1px;line-height:1.1}
+ #setup .slot .avatar{height:25px;width:21px}
+ #setup .slot strong{font-size:10px;line-height:1.15}
+ #setup .slot small{font-size:8px;line-height:1.1}
+ #setup .char{padding:3px 1px;gap:2px;font-size:9px;line-height:1.2}
+ #setup .char .avatar{height:32px}
+ #setup .choice-label{font-size:12px}
+ #setup .choice-label button{padding:3px 6px;font-size:11px}
+ #setup .start{padding:8px;font-size:16px}
+}
+@media(orientation:landscape) and (max-height:330px){
+ #app:has(#setup:not([hidden])){padding:4px 6px;gap:3px}
+ #app:has(#setup:not([hidden])) header h1{font-size:17px}
+ #app:has(#setup:not([hidden])) header .round{font-size:10px;line-height:1.1}
+ #app:has(#setup:not([hidden])) header nav button{font-size:11px;padding:2px 6px}
+ #setup{padding:5px 8px;gap:3px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ #setup>*{grid-column:1/-1}
+ #setup h2{font-size:14px;line-height:1.2}
+ #setup .intro{font-size:10px;line-height:1.2}
+ #setup .slot,#setup .slot:nth-child(-n+3){min-height:43px;padding:2px;gap:1px;line-height:1}
+ #setup .slot .avatar{width:19px;height:22px}
+ #setup .slot strong,#setup .slot small{line-height:1.1}
+ #setup .choice-label{font-size:11px;line-height:1.2}
+ #setup .choice-label button{font-size:10px;padding:2px 4px}
+ #setup .char{line-height:1.1;padding:2px 1px;gap:1px;font-size:8px}
+ #setup .char .avatar{height:24px}
+ #setup>div.intro{grid-column:1;align-self:center}
+ #setup .start{grid-column:2;min-height:27px;padding:3px;font-size:12px}
+}
+@media(orientation:landscape) and (max-height:330px){
+ .plus-home{padding:5px;gap:3px}
+ .plus-home-title h1{font-size:18px;line-height:1.05}
+ .plus-home-title p{font-size:9px;line-height:1.05}
+ .plus-home-player{gap:3px}
+ .plus-player-button{padding:2px;gap:3px;line-height:1.05}
+ .plus-player-button .avatar{width:19px;height:24px}
+ .plus-player-button strong{font-size:11px}
+ .plus-player-button small{font-size:9px}
+ .plus-home #home-cv .plus-audio-cv{padding:2px;gap:2px}
+ #home-cv select,#home-cv button{min-height:23px;font-size:11px;padding:2px 5px}
+ .plus-roster{gap:3px}
+ .plus-roster button{padding:2px;line-height:1.1}
+ .plus-roster .avatar{width:17px;height:21px}
+ .plus-roster strong{font-size:10px}
+ .plus-roster small{font-size:9px}
+ .plus-summary{padding:2px 4px;gap:1px;line-height:1.1}
+ .plus-summary strong{font-size:10px}
+ .plus-home #tile-summary .avatar{height:20px;width:16px}
+ .plus-home #tile-summary small{font-size:7px}
+ .plus-home-play{gap:4px}
+ .plus-home-play button{min-height:27px;font-size:12px;padding:3px 2px}
+ .plus-home-links button{font-size:10px;padding:3px 2px}
+}
+
+/* 18 selectable portraits. Keep three rows on narrow portrait screens. */
+.char-grid{grid-template-columns:repeat(9,minmax(0,1fr))}
+.avatar.head-only img{width:88%;height:88%;object-fit:contain;object-position:center}
+.char .char-label{white-space:normal;overflow-wrap:anywhere;line-height:1.1;min-height:2.2em;text-overflow:clip;overflow:visible;text-align:center}
+#setup .slot strong{white-space:normal;overflow-wrap:anywhere;line-height:1.1;text-overflow:clip;overflow:visible}
+@media(max-width:400px){.char .char-label{font-size:9px;white-space:normal;min-height:2.2em;line-height:1.1;overflow-wrap:anywhere;text-overflow:clip;overflow:visible;display:grid;place-items:center}.char-grid{gap:3px}}
+@media(orientation:landscape) and (max-height:650px){
+ #setup .char-grid{grid-template-columns:repeat(9,minmax(0,1fr))}
+ .dialog .char-grid{grid-template-columns:repeat(9,minmax(0,1fr))}
+}
+@media(orientation:landscape) and (max-width:650px){#setup .char-label{white-space:normal;line-height:1.1;min-height:2.2em;overflow-wrap:anywhere;overflow:visible;text-overflow:clip}}
+</style><link rel="stylesheet" href="./reference.css?v=003"><link rel="stylesheet" href="../settings-ui.css?v=4"><link rel="stylesheet" href="../cv-picker.css?v=1"><script src="../cv-picker.js?v=1"></script><link rel="stylesheet" href="../plus/responsive-ui.css?v=5"><link rel="stylesheet" href="../inventory-ui.css?v=1"><script src="../cv-juri.js?v=2"></script><style>
+/* Only the larger set of ten selectable tile families differs from Plus. */
+.plus-home #tile-summary{grid-template-columns:repeat(10,minmax(0,1fr));gap:2px}
+.plus-home #tile-summary .avatar{max-width:100%;width:clamp(20px,3.9vw,36px)}
+.plus-home #tile-summary small{white-space:nowrap;font-size:clamp(7px,1.8vw,10px)}
+#setup .slots{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#setup .slot,#setup .slot:nth-child(-n+3){grid-column:span 1}
+@media(orientation:portrait) and (max-width:440px){
+ .plus-home #tile-summary{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+ .plus-home #tile-summary .avatar{height:26px;width:22px}
+ .plus-home #tile-summary small{font-size:8px}
+ #setup .slot,#setup .slot:nth-child(-n+3){min-height:45px}
+}
+@media(orientation:landscape) and (max-height:440px){
+ #setup .slots{grid-template-columns:repeat(10,minmax(0,1fr))}
+ .plus-home #tile-summary .avatar{height:20px;width:17px}
+ .plus-home #tile-summary small{font-size:7px}
+}
+</style></head>
+<body><main id="app"><header><div><h1>ボド雀DX <small>試作 v0.003</small></h1><div class="round">10キャラ・11枚和了</div></div><nav><button id="audio-settings">音量</button><button id="help">遊び方</button></nav></header><section id="home" class="screen plus-home"><div class="plus-home-title"><h1><span data-game-title>ボド雀DX</span></h1><p>10キャラ・11枚和了 ・ v0.003</p></div>
+<div class="plus-home-player"><button id="own-avatar" class="plus-player-button"></button><div id="home-cv"></div></div>
+<div id="cpu-roster" class="plus-roster"></div>
+<button id="match-settings" class="plus-summary"><span>対局設定 <small>変更 ›</small></span><strong id="match-summary"></strong><small id="match-details"></small></button>
+<button id="tile-settings" class="plus-summary"><span>使用する牌キャラクター <small>変更 ›</small></span><div id="tile-summary"></div></button>
+<div class="plus-home-play"><button id="home-start" class="gold start" disabled>CPU対戦スタート</button><button id="online-start" class="online-play" disabled>オンライン（準備中）</button></div>
+<div class="plus-home-links"><button id="home-roles">役一覧</button><button id="home-inventory">牌一覧</button><button id="home-help">ルール</button><button id="themes">牌・卓</button><button id="home-audio">音量設定</button></div>
+</section>
+<section id="setup" class="screen" hidden><div class="setup-picker-heading"><h2>使う牌キャラクターを選ぼう</h2><button id="setup-back" type="button">戻る</button></div><p class="intro">自動は対戦メンバーとの重複をできるだけ避けます。手動は重複OK。同じ色を選ぶと別の枠を自動変更します。</p>
+<div id="slots" class="slots"></div><div class="choice-label"><strong id="choice-label">キャラクターを選ぶ</strong><button id="random">自動ランダム</button></div><div class="char-grid" id="chars"></div>
+<div class="intro">全136枚・配牌10枚＋ツモ1枚</div><button id="start" class="gold start">設定を完了</button></section>
+</main><div id="overlay" class="overlay" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" id="dialog"></div></div><script src="../series-bridge.js?v=2"></script><script>window.bodojanAudioProfile="plus";</script><script src="./audio.js?v=003"></script><script src="./art.js?v=003"></script><script src="./selection.js?v=003"></script><script src="./reference.js?v=003"></script><script>
+'use strict';
+const $=id=>document.getElementById(id), symbols=['1〜9萬','1〜9筒','1〜9索','東','南','西','北','白','發','中'];
+let picks=[0,1,3,2,4,5,6,9,15,18],activeSlot=0,pickMode=PlusSelection.readMode();
+let saved;try{saved=JSON.parse(localStorage.getItem('bodojan.dx.characters'))}catch{}
+
+const matchDefaults={count:4,length:1,multi:true,limit:30,furiten:true,requireYaku:true,cpuDifficulty:'normal',dealerBonus:true,honbaBonus:true,timerDefaultVersion:1};
+const plusDifficultyChoices=[['easy','やさしい'],['normal','ふつう'],['hard','むずかしい']];
+const plusDifficultyName=v=>plusDifficultyChoices.find(x=>x[0]===v)?.[1]||'ふつう';
+function readMatch(){const out={...matchDefaults};try{const v=JSON.parse(localStorage.getItem('bodojan.dx.match')||'{}')||{};if(v.timerDefaultVersion!==1){if(v.limit===15)v.limit=30;v.timerDefaultVersion=1;localStorage.setItem('bodojan.dx.match',JSON.stringify(v))}for(const [k,opts] of Object.entries({count:[2,3,4],length:[0,1,2],limit:[5,10,15,30,60,300],multi:[true,false],furiten:[true,false],requireYaku:[true,false],cpuDifficulty:['easy','normal','hard'],dealerBonus:[true,false],honbaBonus:[true,false]}))if(opts.includes(v[k]))out[k]=v[k]}catch{}return out}
+const matchSettings=readMatch();
+const validAvatar=PlusSelection.validAvatar;
+function getRoster(){let own=PlusSelection.readOwnAvatar(),cpu=[];try{cpu=JSON.parse(localStorage.getItem('bodojan.dx.cpuAvatars')||'[]');if(!Array.isArray(cpu))cpu=[]}catch{}const out=[own];for(const n of [...cpu,0,1,3,2,4,5,...PlusSelection.avatars])if(validAvatar(n)&&!out.includes(n))out.push(n);return out.slice(0,4)}
+
+const validPicks=PlusSelection.validPicks;
+function savePicks(){try{localStorage.setItem('bodojan.dx.characters',JSON.stringify(picks));localStorage.setItem('bodojan.dx.pickMode',pickMode)}catch{}}
+function avatar(n){return '<span class="avatar'+(isPlusHead(n)?' head-only':'')+'" style="--c:'+COLORS[C[n]]+'"><img src="'+ART[n]+'" alt=""></span>'}
+function drawSetup(){
+ $('slots').innerHTML=picks.map((n,i)=>'<button class="slot '+(activeSlot===i?'active':'')+'" data-slot="'+i+'" aria-pressed="'+(i===activeSlot)+'">'+avatar(n)+'<span><small>'+symbols[i]+'</small><strong>'+NAMES[n]+'</strong></span></button>').join('');
+ $('choice-label').textContent=symbols[activeSlot]+' のキャラクター';
+ $('chars').innerHTML=PlusSelection.avatars.map(i=>'<button class="char '+(picks[activeSlot]===i?'selected':'')+'" data-char="'+i+'" '+(picks.some((n,j)=>j!==activeSlot&&C[n]===C[i])?'title="使用中の枠は別のキャラに自動変更"':'')+'>'+avatar(i)+'<span class="char-label">'+NAMES[i]+'</span></button>').join('');
+ $('start').disabled=!validPicks(picks);
+}
+$('slots').onclick=e=>{let b=e.target.closest('[data-slot]');if(b){activeSlot=Number(b.dataset.slot);drawSetup()}};
+$('chars').onclick=e=>{let b=e.target.closest('[data-char]');if(!b||b.disabled)return;let n=Number(b.dataset.char);const next=PlusSelection.replacePick(picks,activeSlot,n);if(!next)return;picks=next;pickMode='manual';activeSlot=(activeSlot+1)%picks.length;savePicks();drawSetup()};
+$('random').onclick=()=>{pickMode='auto';refreshAutoPicks();activeSlot=0;drawSetup()};
+
+function finishTileSetup(){if(validPicks(picks)){savePicks();$('setup').hidden=true;$('home').hidden=false;renderHome()}}
+$('start').onclick=finishTileSetup;$('setup-back').onclick=finishTileSetup;
+$('audio-settings').onclick=()=>{if(!window.PlusAudio)return;$('dialog').classList.remove('plus-ref-dialog');$('dialog').classList.add('plus-audio-dialog');$('dialog').innerHTML=PlusAudio.markup();$('overlay').hidden=false;PlusAudio.update()};
+function closePlusAudio(){PlusAudio.stopPreview();$('overlay').hidden=true;$('dialog').classList.remove('plus-audio-dialog')}
+$('help').onclick=()=>openPlusReference('rules','play');
+let avatars=getRoster(),avatarTarget=0;
+function refreshAutoPicks(){if(pickMode==='auto'){picks=PlusSelection.randomPicks(avatars.slice(0,matchSettings.count));savePicks()}}
+const migratedPicks=pickMode==='manual'?PlusSelection.expandPicks(saved,avatars.slice(0,matchSettings.count)):null;
+if(migratedPicks){picks=migratedPicks;savePicks()}else{pickMode='auto';refreshAutoPicks()}
+const limits=[5,10,15,30,60,300],lengthNames=['1局勝負','東風戦（親1周）','半荘戦（親2周）'];
+const themeOpts=PlusReference.themeOptions;
+let theme={tileColor:'ivory',tilePattern:'plain',boardColor:'green',boardPattern:'line'};try{const t=JSON.parse(localStorage.getItem('bodojan.theme')||'{}');for(const k in themeOpts)if(themeOpts[k].some(o=>o[0]===t[k]))theme[k]=t[k]}catch{}
+function saveMatch(){try{localStorage.setItem('bodojan.dx.match',JSON.stringify(matchSettings));localStorage.setItem('bodojan.dx.cpuAvatars',JSON.stringify(avatars.slice(1)));PlusSelection.saveOwnAvatar(avatars[0])}catch{}}
+function renderHome(){$('own-avatar').innerHTML=avatar(avatars[0])+'<span><small>使用キャラ</small><strong>'+NAMES[avatars[0]]+'</strong></span><small>変更 ›</small>';
+ $('cpu-roster').innerHTML=avatars.slice(1,matchSettings.count).map((n,j)=>'<button data-roster="'+(j+1)+'">'+avatar(n)+'<span><small>CPU '+(j+1)+'</small><strong>'+NAMES[n]+'</strong></span></button>').join('');
+ $('match-summary').textContent=matchSettings.count+'人（CPU'+(matchSettings.count-1)+'人） ・ '+lengthNames[matchSettings.length]+' ・ CPU '+plusDifficultyName(matchSettings.cpuDifficulty);$('match-details').textContent=(matchSettings.multi?'全員ロン':'頭ハネ')+' ・ '+matchSettings.limit+'秒＋'+(matchSettings.limit>=60?0:20)+'秒 ・ フリテン'+(matchSettings.furiten?'あり':'なし')+' ・ 役'+(matchSettings.requireYaku?'必須':'不要')+(matchSettings.dealerBonus?' ・ 親倍率あり':'')+(matchSettings.honbaBonus?' ・ 本場加点あり':'');
+ $('tile-summary').innerHTML=picks.map((n,i)=>'<span>'+avatar(n)+'<small>'+symbols[i]+'</small></span>').join('');
+ if(window.PlusAudio?.cvMarkup){$('home-cv').innerHTML=PlusAudio.cvMarkup('homeCV');PlusAudio.update()}
+}
+function openSetupDialog(html){$('dialog').classList.remove('plus-audio-dialog','plus-ref-dialog','plus-avatar-dialog');$('dialog').classList.toggle('plus-match-dialog',html.includes('plus-match-fields'));$('dialog').innerHTML=html;$('overlay').hidden=false;$('dialog').scrollTop=0}
+function closeSetupDialog(){$('overlay').hidden=true;$('dialog').classList.remove('plus-ref-dialog','plus-avatar-dialog');renderHome()}
+function options(items,value){return items.map(([v,t])=>'<option value="'+v+'" '+(v===value?'selected':'')+'>'+t+'</option>').join('')}
+function openMatch(){openSetupDialog('<div class="setup-dialog-head"><h2>CPU対局設定</h2><button onclick="closeSetupDialog()">キャンセル</button></div><div class="plus-match-fields"><label>人数<select id="match-count">'+options([2,3,4].map(n=>[n,n+'人（CPU'+(n-1)+'人）']),matchSettings.count)+'</select></label><label>対局<select id="match-length">'+options(lengthNames.map((n,i)=>[i,n]),matchSettings.length)+'</select></label><label>同時ロン<select id="match-multi">'+options([[true,'全員ロン（複数OK）'],[false,'頭ハネ（1人のみ）']],matchSettings.multi)+'</select></label><label>持ち時間<select id="match-limit">'+options(limits.map(n=>[n,n+'秒 ＋ 予備'+(n>=60?0:20)+'秒']),matchSettings.limit)+'</select></label><label>フリテン（ロンの制限）<select id="match-furiten">'+options([[false,'なし'],[true,'あり']],matchSettings.furiten)+'</select></label><label>和了に必要な役<select id="match-yaku" aria-label="和了に必要な役">'+options([[false,'不要（練習）'],[true,'必須（標準）']],matchSettings.requireYaku)+'</select></label><label>CPU難易度<select id="match-cpu">'+options(plusDifficultyChoices,matchSettings.cpuDifficulty)+'</select></label><label>親の得点倍率<select id="match-dealer-bonus">'+options([[false,'なし（入門）'],[true,'あり（親1.5倍）']],matchSettings.dealerBonus)+'</select></label><label>本場の追加点<select id="match-honba-bonus">'+options([[false,'なし（入門）'],[true,'あり（本場ボーナス）']],matchSettings.honbaBonus)+'</select></label></div><button class="gold" onclick="finishMatchSettings()">設定を完了</button>')}
+function finishMatchSettings(){const priorCount=matchSettings.count;Object.assign(matchSettings,{count:+$('match-count').value,length:+$('match-length').value,multi:$('match-multi').value==='true',limit:+$('match-limit').value,furiten:$('match-furiten').value==='true',requireYaku:$('match-yaku').value==='true',cpuDifficulty:$('match-cpu').value,dealerBonus:$('match-dealer-bonus').value==='true',honbaBonus:$('match-honba-bonus').value==='true'});if(priorCount!==matchSettings.count)refreshAutoPicks();saveMatch();closeSetupDialog()}
+function openAvatar(target){avatarTarget=target;openSetupDialog('<div class="setup-dialog-head"><h2>'+(target?'CPU '+target:'使用')+'キャラクター</h2><button onclick="closeSetupDialog()">戻る</button></div><div class="char-grid">'+PlusSelection.avatars.map(i=>'<button class="char '+(avatars[target]===i?'selected':'')+'" onclick="pickAvatar('+i+')" '+(target>0&&i===avatars[0]?'disabled':'')+'>'+avatar(i)+'<span class="char-label">'+NAMES[i]+'</span></button>').join('')+'</div><p class="intro">CPUと重複した場合はキャラを入れ替えます。</p>');$('dialog').classList.add('plus-avatar-dialog')}
+function pickAvatar(i){if(!validAvatar(i)||avatarTarget>0&&i===avatars[0])return;const old=avatars[avatarTarget],other=avatars.indexOf(i);avatars[avatarTarget]=i;if(other!==-1&&other!==avatarTarget)avatars[other]=old;if(old!==i)refreshAutoPicks();saveMatch();closeSetupDialog()}
+function choosePlusTheme(k,v){if(!themeOpts[k]?.some(x=>x[0]===v))return;theme[k]=v;try{localStorage.setItem('bodojan.theme',JSON.stringify(theme))}catch{}openPlusReference('themes')}
+let plusRefPage='',plusRefRoleFromRules=false,plusRefInventoryFromRules=false;
+function closePlusReference(){if(plusRefPage==='inventory'&&plusRefInventoryFromRules){plusRefInventoryFromRules=false;openPlusReference('rules','roles');return}if(plusRefPage==='roles'&&plusRefRoleFromRules){plusRefRoleFromRules=false;openPlusReference('rules','roles');return}plusRefPage='';plusRefRoleFromRules=false;plusRefInventoryFromRules=false;closeSetupDialog()}
+function openPlusReference(page,tab){if(page==='inventory'&&plusRefPage==='rules')plusRefInventoryFromRules=true;if(page==='roles'&&plusRefPage==='rules')plusRefRoleFromRules=true;plusRefPage=page;const r=PlusReference,html=page==='roles'?r.roleList(picks,tab):page==='rules'?r.rules(picks,tab,matchSettings):page==='inventory'?r.inventory(picks,tab):r.themes(picks,theme);if((!$('overlay').hidden&&$('dialog').classList.contains('plus-ref-dialog'))&&['roles','rules'].includes(page)&&r.updateTab($('dialog'),page,html))return;openSetupDialog(html);$('dialog').classList.add('plus-ref-dialog')}
+function openThemes(){openPlusReference('themes')}
+function openRoles(){openPlusReference('roles','all')}
+$('own-avatar').onclick=()=>openAvatar(0);$('cpu-roster').onclick=e=>{const a=e.target.closest('[data-roster]');if(a)openAvatar(+a.dataset.roster)};
+$('match-settings').onclick=openMatch;$('tile-settings').onclick=()=>{$('home').hidden=true;$('setup').hidden=false;drawSetup()};$('themes').onclick=openThemes;
+// The CPU match uses a same-origin fullscreen frame. Its UI loads separately,
+ // but the AudioContext and music element stay in this tapped document.
+ let matchFrame=null,matchWindow=null;
+ const homeSound=window.bodojanSEEnabled,homeUnlock=window.bodojanSEUnlockEnabled,homePrefs=window.bodojanAudioSettings,homeMusic=window.bodojanBGMState;
+ window.bodojanSEEnabled=()=>matchWindow?.bodojanSEEnabled?.()??homeSound();
+ window.bodojanSEUnlockEnabled=()=>matchWindow?.bodojanSEUnlockEnabled?.()??homeUnlock();
+ window.bodojanAudioSettings=()=>matchWindow?.bodojanAudioSettings?.()??homePrefs();
+ window.bodojanBGMState=()=>matchFrame?(matchWindow?.bodojanBGMState?.()||{classic:true,plus:true,phase:'intro',connected:true}):homeMusic();
+ window.onBodojanAudioReady=()=>matchWindow?.onBodojanAudioReady?.();
+ window.syncBodojanTitleEntryReady=()=>{if(PlusAudio.available()&&!matchFrame)$('home-start').disabled=false};
+ setTimeout(()=>{if(!matchFrame)$('home-start').disabled=false},8000);
+ window.attachPlusAudioHost=child=>{
+  if(!matchFrame||matchFrame.contentWindow!==child)return null;
+  matchWindow=child;return window
+ };
+ function leaveHostedMatch(useHistory=true){
+  if(!matchFrame)return;
+  window.BodojanSE?.stop();const frame=matchFrame;matchFrame=null;matchWindow=null;frame.remove();
+  $('app').hidden=false;$('app').inert=false;$('home-start').disabled=false;PlusAudio.reloadPrefs();renderHome();window.syncBodojanBGM?.();
+  if(useHistory&&location.hash==='#match')history.back()
+ }
+ window.leavePlusHostedMatch=child=>{if(matchFrame?.contentWindow===child)leaveHostedMatch()};
+ window.addEventListener('popstate',()=>{if(matchFrame&&location.hash!=='#match')leaveHostedMatch(false);else if(!matchFrame&&location.hash==='#match')history.replaceState(null,'',location.pathname+location.search)});
+ if(location.hash==='#match')history.replaceState(null,'',location.pathname+location.search);
+ $('home-start').onclick=()=>{
+  if(matchFrame)return;
+  savePicks();saveMatch();
+  // A real tap (including mobile touch-end) unlocks both shared players.
+  // Cancel even an asynchronously decoding title voice before the hosted match starts.
+  window.BodojanSE?.stopVoice();
+  PlusAudio.gesture();window.BodojanSE?.prepareStart?.(homePrefs().cv);
+  if(!PlusAudio.available()){location.href='play.html?v=003';return}
+  const frame=document.createElement('iframe');frame.title='ボド雀DX 対局';frame.id='plus-match-frame';frame.allow='autoplay';
+  frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#102834;z-index:1000';
+  matchFrame=frame;$('app').hidden=true;$('app').inert=true;$('overlay').hidden=true;
+  history.pushState({plusMatch:true},'','#match');frame.src='play.html?v=003&hosted=1';document.body.append(frame);window.syncBodojanBGM?.()
+ };
+// DX is isolated from Plus rooms until the new online protocol is implemented.
+$('online-start').disabled=true;
+document.addEventListener('click',e=>{
+ if(!e.isTrusted||matchFrame||$('home').hidden||!$('overlay').hidden)return;
+ PlusAudio.gesture();
+},true);
+let lastTitleTap=null;
+document.addEventListener('click',e=>{
+ const title=e.target.closest?.('[data-game-title]');
+ if(!title||$('home').hidden||!$('overlay').hidden){lastTitleTap=null;return}
+ const now=Date.now();
+ if(lastTitleTap?.title===title&&now-lastTitleTap.time<=450){lastTitleTap=null;e.preventDefault();location.href='../plus/?v=120'}
+ else lastTitleTap={title,time:now};
+});
+$('home-roles').onclick=openRoles;$('home-inventory').onclick=()=>openPlusReference('inventory');$('home-help').onclick=()=>$('help').click();$('home-audio').onclick=()=>$('audio-settings').click();
+renderHome();
+// Keep the ordinary Plus hosted-match audio lifecycle and shared match assets.
+BodojanSeriesBridge?.prefetch(['play.html?v=003&hosted=1','../result-flow.js?v=1','../dialog-ui.js?v=3']);
+</script><script type="module" src="../game-audio.mjs?v=112"></script><script type="module" src="../bgm.mjs?v=97"></script></body></html>
