@@ -106,3 +106,28 @@ test('red fives use their character background and a white outline in hand and r
   for(const x of red){assert.equal(x.bg,x.expected);assert.equal(x.stroke,'rgb(255, 255, 255)');assert.equal(x.red,'rgb(200, 23, 48)');assert(x.width>0&&x.glow)}
  }finally{await ctx.close()}
 });
+
+test('hosted online match detaches its iframe and returns to the correct online lobby after finish',async()=>{
+ for(const plus of [false,true]){
+  const ctx=await browser.newContext({viewport:{width:390,height:720},reducedMotion:'reduce'}),page=await ctx.newPage();await install(ctx,'p0');
+  try{
+   const {room,gameId}=finalRoom(plus,'p0'),lobby={...room,phase:'lobby',bodojan:null,allReady:true,maxPlayers:4};
+   await page.goto(new URL('../../online/?room=1234',base).href);
+   await page.waitForFunction(()=>!!window.testSocket?.onmessage);await feed(page,lobby);
+   await page.waitForFunction(()=>!!window.BodojanSE&&!!window.BodojanBGM);
+   await feed(page,room);await page.locator('#board-online-frame').waitFor({state:'visible'});
+   const child=page.frames().find(f=>f.url().includes('/games/bodojan/'));assert(child);
+   await child.waitForFunction(()=>!!window.testSocket?.onmessage);
+   await child.evaluate(room=>window.testSocket.onmessage({data:JSON.stringify({type:'room',room})}),room);
+   if(plus){await child.waitForFunction(()=>S?.phase==='result');await child.evaluate(()=>showPlusFinalResult())}
+   const frame=page.frameLocator('#board-online-frame');
+   await frame.locator(plus?'#exit-match':'#final-home').click();await frame.locator('#series-online-stop').click();
+   await page.route('**/api/rooms/1234/exit',async r=>{await child.evaluate(room=>window.testSocket.onmessage({data:JSON.stringify({type:'room',room})}),lobby);await r.fulfill({json:{ok:true,mode:'stop'},headers:{'access-control-allow-origin':'*'}})});
+   await frame.locator('#series-exit-yes').click();
+   await page.waitForURL(u=>u.pathname.endsWith('/online/')&&u.searchParams.get('v')==='164');
+   assert.equal(new URL(page.url()).searchParams.get('room'),'1234');
+   assert.equal(await page.locator('#board-online-frame').count(),0);
+   assert.equal(await page.locator('#handrow').count(),0);
+  }finally{await ctx.close()}
+ }
+});
