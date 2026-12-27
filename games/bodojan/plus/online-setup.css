@@ -165,3 +165,9 @@
  #panel .plus-lobby-settings-title>b{font-size:11px}
  #panel .plus-lobby-summary-grid b{font-size:10px}
 }
+
+/* Desktop has space for the whole lobby; do not show a one-pixel rounding scrollbar. */
+#panel[data-view="plus-online-setup"] button.plus-lobby-player.is-mine{border-color:#f0c56f;box-shadow:0 0 0 1px #f0c56f55}
+@media(min-width:1000px) and (min-height:650px){
+ #panel[data-view="plus-online-setup"]>.plus-lobby-home{overflow:visible}
+}
