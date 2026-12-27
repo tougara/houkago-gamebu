@@ -30,7 +30,7 @@ export class VoiceBank {
   // Extra recordings are shared for series previews. Kan/chi remain preview-only
   // until those calls are added to gameplay. Momo has two recorded Kan takes.
   if((lazy||series)&&['ichika','yudai','kiho','momo'].includes(cv))for(const id of [...PLUS_VOICE_IDS,'kan','chi',...(cv==='momo'?['kan2']:[])])
-   this.urls.set(id,new URL('./voices/plus/'+cv+'/'+id+'.m4a?v='+(cv==='momo'?'105':'100'),import.meta.url));
+   this.urls.set(id,new URL('./voices/plus/'+cv+'/'+id+'.m4a?v='+(cv==='ichika'&&id==='chi'?'117':cv==='momo'?'105':'100'),import.meta.url));
   if(cv==='juri'&&(lazy||series))for(const id of [...PLUS_VOICE_IDS,...PLUS_PREVIEW_ONLY])if(JURI_VOICES.includes(id))
    this.urls.set(id,new URL('./voices/plus/juri/'+id+'.m4a?v=1',import.meta.url));
  }

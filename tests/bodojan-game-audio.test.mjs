@@ -206,7 +206,7 @@ test('every published CV file including each title and Plus preview uses the new
   const bank=new VoiceBank(async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(12)}),cv,true);
   assert.equal(bank.urls.size,cv==='momo'?14:12);
   for(const [id,url] of bank.urls){
-   assert.equal(url.searchParams.get('v'),id==='dora-discard'?'1':cv==='yudai'&&id==='reach'?'108':cv==='momo'&&['pon','kan','kan2','chi','title-plus'].includes(id)?'105':'100',cv+':'+id);
+   assert.equal(url.searchParams.get('v'),id==='dora-discard'?'1':cv==='yudai'&&id==='reach'?'108':cv==='ichika'&&id==='chi'?'117':cv==='momo'&&['pon','kan','kan2','chi','title-plus'].includes(id)?'105':'100',cv+':'+id);
    assert.ok(readFileSync(url).length>1000,cv+':'+id);
   }
  }
