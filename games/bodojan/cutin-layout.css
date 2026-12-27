@@ -104,3 +104,20 @@
  animation-duration:var(--online-opening-duration,1750ms);
  animation-delay:var(--online-opening-offset,0ms);
 }
+
+
+/* Head-only artwork is on a square transparent canvas. Align it at the
+   bottom of its image area instead of centering it in the tall cast column.
+   The small portrait inset keeps the chin away from the overlaid name. */
+.cutin-cast .cutin-character img:is([data-character-alt="15"],[data-character-alt="16"],[data-character-alt="17"],[data-character-alt="18"]){
+ object-fit:contain;
+ object-position:center bottom;
+}
+@media (orientation:portrait){
+ .cutin-cast:is([data-count="1"],[data-count="2"]) .cutin-character img:is([data-character-alt="15"],[data-character-alt="16"],[data-character-alt="17"],[data-character-alt="18"]){
+  padding-bottom:clamp(8px,2.5vmin,16px);
+ }
+}
+/* Three-character scenes already reserve a separate name row. Align
+   every character to that common image baseline within its own row. */
+.cutin-cast[data-count="3"] .cutin-character img{object-position:center bottom}

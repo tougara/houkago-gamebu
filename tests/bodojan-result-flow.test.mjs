@@ -32,3 +32,11 @@ test('role cut-in supports Plus multiple-winner sequence and escapes its names',
  const s=R.roleMarkup({role:2,name:'F&M',player:'<A>',word:'ダブロン！',cast:[{id:0,src:'art.webp',name:'A&B',color:'#fff'}],accent:'#123',accent2:'#456',motif:'prism',tier:'high',index:1,count:2,elapsed:300,escape});
  assert.match(s,/2 \/ 2/);assert.match(s,/F&amp;M/);assert.match(s,/&lt;A>/);assert.match(s,/--elapsed:300ms/);assert.equal(R.roleCutinMs,2400)
 });
+
+test('head-only animal art in cut-ins is aligned with the bottom of each image area',()=>{
+ const css=readFileSync(new URL('../games/bodojan/cutin-layout.css',import.meta.url),'utf8');
+ assert.match(css,/img:is\(\[data-character-alt="15"\],\[data-character-alt="16"\],\[data-character-alt="17"\],\[data-character-alt="18"\]\)\{\s*object-fit:contain;\s*object-position:center bottom/);
+ assert.match(css,/padding-bottom:clamp\(8px,2.5vmin,16px\)/);
+ assert.doesNotMatch(plus,/\.cutin-character img:is\([^}]+object-position:center\}/);
+ for(const html of [base,plus])assert.match(html,/cutin-layout\.css\?v=4/);
+});
