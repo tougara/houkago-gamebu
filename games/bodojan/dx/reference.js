@@ -1,7 +1,7 @@
 /* Shared Plus reference screens. No game or scoring state is changed here. */
 (function(){
 'use strict';
-const numbers=['123456789','123456789','123456789'],suits=['萬','筒','索'],honors=['東','南','西','北','白','發','中'];
+const numbers=['一二三四五六七八九','①②③④⑤⑥⑦⑧⑨','123456789'],suits=['萬','筒','索'],honors=['東','南','西','北','白','發','中'];
 // Index 0 is the practice-only basic form. The next 17 definitions follow
 // the Plus-derived DX engine's bonusDefs order, so candidate examples match.
 const demo=[[0,1,2],[9,10,11],[18,19,20],[27,27]];
@@ -93,8 +93,8 @@ const tileColors={ivory:'#e4d7b6',silver:'#b9c7d0',gold:'#d6ae61',dark:'#46565e'
 const fmt=n=>Number(n).toLocaleString('ja-JP');
 const refBaseTile=t=>Number.isInteger(t)&&t>=34&&t<=36?4+(t-34)*9:t;
 function tile(t,picks,highlight=false){
- const red=t>=34&&t<=36,base=refBaseTile(t),honor=base>=27,i=honor?base-24:Math.floor(base/9),n=picks[i],number=honor?honors[base-27]:numbers[i][base%9],name=NAMES[n]+' '+number+(honor?'':suits[i])+(red?'（赤ドラ）':'');
- return '<span class="pr-tile'+(honor?' pr-dx-honor':'')+(isPlusHead(n)?' pr-head-art':'')+(highlight||red?' pr-dora':'')+'" data-tile="'+t+'" data-suit="'+i+'" aria-label="'+name+'" title="'+name+'" style="--pr-color:'+COLORS[C[n]]+';--pr-art:url(&quot;'+ART[n]+'&quot;)"><span class="pr-face" data-mahjong-face="'+(window.MahjongDisplay?.face(i,honor?0:base%9+1,honor,red)||'')+'"><i class="pr-art"></i><b class="pr-number'+(red?' pr-aka':'')+'">'+number+(honor?'':'<small class="pr-suit">'+suits[i]+'</small>')+'</b></span></span>';
+ const red=t>=34&&t<=36,base=refBaseTile(t),honor=base>=27,i=honor?base-24:Math.floor(base/9),n=picks[i],number=honor?honors[base-27]:numbers[i][base%9],name=NAMES[n]+' '+(honor?number:(base%9+1)+suits[i])+(red?'（赤ドラ）':'');
+ return '<span class="pr-tile'+(honor?' pr-dx-honor':'')+(isPlusHead(n)?' pr-head-art':'')+(highlight||red?' pr-dora':'')+'" data-tile="'+t+'" data-suit="'+i+'" aria-label="'+name+'" title="'+name+'" style="--pr-color:'+COLORS[C[n]]+';--pr-art:url(&quot;'+ART[n]+'&quot;)"><span class="pr-face" data-mahjong-face="'+(window.MahjongDisplay?.face(i,honor?0:base%9+1,honor,red)||'')+'"><i class="pr-art"></i><b class="pr-number'+(red?' pr-aka':'')+'">'+number+'</b></span></span>';
 }
 function flat(ts,picks,dora=-1){return '<div class="pr-tiles" style="--pr-count:'+ts.length+'">'+ts.map(t=>tile(t,picks,refBaseTile(t)===refBaseTile(dora))).join('')+'</div>'}
 function grouped(gs,picks,dora=-1,labels=false){return '<div class="pr-groups" style="--pr-total:'+gs.flat().length+'">'+gs.map((g,i)=>'<div class="pr-group" style="--pr-length:'+g.length+'">'+flat(g,picks,dora)+(labels?'<small>'+(g.length===2?(gs.length===4?'対子':'雀頭'):refBaseTile(g[0])===refBaseTile(g[1])?'刻子':'順子')+'</small>':'')+'</div>').join('')+'</div>'}
@@ -145,7 +145,7 @@ function rules(picks,tab='play',settings={dealerBonus:true,honbaBonus:true}){
 }
 function inventory(picks,mode='types'){
  mode=mode==='all'?'all':'types';const types=34,total=136;
- const count=t=>'<div class="inventory-type-card">'+tile(t,picks)+'<b class="inventory-count">'+(t>=27?honors[t-27]+'　':'')+(t<27&&t%9===4?'通常3・赤1':'4枚')+'</b></div>';
+ const count=t=>'<div class="inventory-type-card">'+tile(t,picks)+'<b class="inventory-count"'+(t<27&&t%9===4?' title="通常3枚・赤1枚"':'')+'>4枚'+(t<27&&t%9===4?'<small>赤1</small>':'')+'</b></div>';
  const family=(title,qty,body)=>'<section class="inventory-family"><h3 class="inventory-family-title"><span>'+title+'</span><small>'+qty+'枚</small></h3>'+body+'</section>';
  const controls='<div class="inventory-mode-controls" aria-label="表示方法">'+[['types','種類別'],['all','全'+total+'枚']].map(([id,label])=>'<button type="button" aria-pressed="'+(mode===id)+'" data-inventory-mode="'+id+'" onclick="openPlusReference(\'inventory\',\''+id+'\')">'+label+'</button>').join('')+'</div>';
  const numbersGrid=Array.from({length:3},(_,i)=>{

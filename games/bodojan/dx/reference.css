@@ -1,13 +1,29 @@
 /* All reference-panel styling inherits the original Plus implementation. */
 @import url("../plus/reference.css?v=120");
 .inventory-plus .inventory-number-types,.inventory-plus .inventory-physical-numbers{grid-template-columns:repeat(9,minmax(0,1fr))}
-.pr-number .pr-suit{font-size:.42em;color:inherit;align-self:end;margin:0 0 .08em .03em;text-shadow:inherit}
 .pr-tile.pr-dx-honor .pr-number{color:#fff;background:var(--pr-color);font-size:clamp(4px,65cqw,48px);text-shadow:0 1px 2px #000b;-webkit-text-stroke:.025em #0008}
-.inventory-plus .inventory-count{white-space:normal;overflow-wrap:anywhere}
+.inventory-plus .inventory-count{white-space:nowrap;overflow-wrap:normal;display:grid;justify-items:center;gap:0;line-height:1.1;font-size:clamp(9px,2.7vmin,14px)}
+.inventory-plus .inventory-count small{white-space:nowrap;color:#b22535;font-size:.85em;font-weight:850;line-height:1.1}
+#panel[data-view="plus-reference"] .inventory-plus .inventory-count small{color:#ff929c}
+/* Inventory is one wrapper; the inherited generic 2-column scroll grid
+   left it in half the panel, then split its nine-face families again. */
+.pr-screen.inventory-plus .inventory-scroll{grid-template-columns:minmax(0,1fr)}
+.pr-head-actions>button{min-width:44px}
+@media(orientation:landscape){
+ #dialog.plus-ref-dialog:has(.inventory-plus),#panel[data-view="plus-reference"]:has(.inventory-plus){width:min(96vw,1100px)}
+ .inventory-plus .inventory-families{grid-template-columns:minmax(0,1fr)}
+ .inventory-plus .inventory-number-types,.inventory-plus .inventory-physical-numbers{grid-template-columns:repeat(9,minmax(0,1fr))}
+ .inventory-plus .inventory-honor-types{grid-template-columns:repeat(7,minmax(0,1fr))}
+ .inventory-plus .inventory-type-card .pr-tile,.inventory-plus .inventory-physical-grid .pr-tile{max-width:90px}
+ .inventory-plus .inventory-count{font-size:clamp(10px,2.8vmin,14px)}
+}
+@media(orientation:landscape) and (max-height:340px){
+ .inventory-plus .inventory-type-card .pr-tile,.inventory-plus .inventory-physical-grid .pr-tile{max-width:76px}
+}
+
 
 /* DX honors always have a label just like number tiles. */
 .pr-tile.pr-head-art .pr-art{inset:1% 4% auto;width:92%;height:48%;background-size:contain;background-position:center}
 
 /* Red fives keep the selected character's background and a white legible outline. */
 .pr-number.pr-aka{color:#c81730!important;background:var(--pr-color)!important;-webkit-text-stroke:.105em #fff!important;paint-order:stroke fill;text-shadow:0 1px 2px #000b!important}
-.pr-number.pr-aka .pr-suit{color:#fff;text-shadow:0 1px 1px #000b;-webkit-text-stroke:0}
