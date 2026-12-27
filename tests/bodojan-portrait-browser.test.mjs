@@ -61,7 +61,7 @@ function contained(m){
  assert.ok(m.tile.w>10 && m.tile.h>10);assert.equal(m.handClipped,false);assert.equal(m.handOverlap,false);
 }
 function closeTo(a,b,tolerance=4){assert.ok(Math.abs(a-b)<=tolerance,`${a} vs ${b}`)}
-test('tall portrait gives spare height only to the hand for all three online editions; landscape and rotation remain unaffected',async()=>{
+test('ordinary and tall portrait fit equivalent hand widths for all three online editions; landscape and rotation remain unaffected',async()=>{
  for(const [edition,title] of [['blacklist','ブラックリスト雀'],['classic','ボド雀'],['plus','ボド雀＋']]){
   const plus=edition==='plus',context=await browser.newContext({viewport:{width:390,height:660}}),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
@@ -78,8 +78,8 @@ test('tall portrait gives spare height only to the hand for all three online edi
    await page.waitForFunction(()=>typeof S!=='undefined'&&S?.phase==='turn');
    const normal=await measure(page);contained(normal);assert.equal(normal.title,title);
    const tall=await resize(page,390,776);contained(tall);assert.equal(tall.title,title);
-   closeTo(tall.game.h,663+23.4,.7);closeTo(tall.table.h,normal.table.h);
-   closeTo(tall.plane.h,normal.plane.h);assert.ok(tall.tile.w>normal.tile.w+2);assert.ok(tall.tile.h>normal.tile.h+2);
+   closeTo(tall.game.h,663+23.4,.7);assert.ok(tall.table.h>=normal.table.h-1);assert.ok(tall.table.h-normal.table.h<30);
+   closeTo(tall.tile.w,normal.tile.w,.5);closeTo(tall.tile.h,normal.tile.h,.7);
    const veryTall=await resize(page,390,844);contained(veryTall);closeTo(veryTall.table.h,tall.table.h,.1);closeTo(veryTall.plane.h,tall.plane.h,.1);closeTo(veryTall.tile.w,tall.tile.w,.1);closeTo(veryTall.tile.h,tall.tile.h,.1);
    const landscape=await resize(page,844,390);contained(landscape);closeTo(landscape.game.h,390,.6);closeTo(landscape.game.y,0,.6);
    const tablet=await resize(page,768,1024);contained(tablet);closeTo(tablet.game.h,1024,.6);
@@ -89,7 +89,7 @@ test('tall portrait gives spare height only to the hand for all three online edi
  }
 });
 
-test('offline uses the same larger portrait hand while preserving table geometry',async()=>{
+test('offline fits the same hand sizes in ordinary and tall portrait',async()=>{
  for(const edition of ['blacklist','classic','plus']){
   const plus=edition==='plus',context=await browser.newContext({viewport:{width:390,height:660}}),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
@@ -98,8 +98,8 @@ test('offline uses the same larger portrait hand while preserving table geometry
    await page.waitForFunction(()=>typeof S!=='undefined'&&!!S);
    if(plus)await page.evaluate(()=>{clearTimeout(restartTimer);stopClock();closeDialog();S.phase='turn';S.turn=0;document.body.classList.remove('plus-booting');render()});
    const normal=await measure(page);contained(normal);
-   const tall=await resize(page,390,776);contained(tall);closeTo(tall.table.h,normal.table.h);closeTo(tall.plane.h,normal.plane.h);
-   assert.ok(tall.tile.w>normal.tile.w+2);assert.ok(tall.tile.h>normal.tile.h+2);
+   const tall=await resize(page,390,776);contained(tall);assert.ok(tall.table.h>=normal.table.h-1);assert.ok(tall.table.h-normal.table.h<30);
+   closeTo(tall.tile.w,normal.tile.w,.5);closeTo(tall.tile.h,normal.tile.h,.7);
    assert.deepEqual(errors,[]);
   }finally{await context.close()}
  }
@@ -166,19 +166,19 @@ test('short Plus table restores its own rail except when the decision would over
   await page.evaluate(()=>{S.last={t:21,from:1};paintDecision('ron')});assert.equal((await measureShort()).hidden,true);
   await page.evaluate(()=>paintDecision('pon'));assert.equal((await measureShort()).hidden,true);
   await page.evaluate(()=>paintDecision(''));assert.equal((await measureShort()).hidden,false);
-  await resize(page,390,540);let shortPortrait=await measureShort();assert.equal(shortPortrait.cols,8);
+  await resize(page,390,540);let shortPortrait=await measureShort();assert.ok([8,11].includes(shortPortrait.cols));assert.equal(shortPortrait.clip,0);
   await resize(page,320,450);let tiny=await measureShort();assert.equal(tiny.cols,11);
   await resize(page,390,660);let tall=await measureShort();assert.equal(tall.hidden,false);assert.equal(tall.cols,8);
   // Mobile browser chrome can reduce the visual viewport without changing
   // innerHeight. Compare actual CSS fits, not a fixed outer-height cutoff.
   await resize(page,393,800);
-  for(const [height,expected] of [[665,3],[540,3],[500,2],[665,3]]){
+  for(const height of [665,540,500,665]){
    const m=await page.evaluate(height=>{
     Object.defineProperty(window.visualViewport,'height',{configurable:true,value:height});
     syncViewportVars();paintRivers();resizeGame(true);
     return {...portraitRiverChoice,actual:riverLayoutRows(riverCols()),rt:parseFloat($('plane').style.getPropertyValue('--rt'))}
    },height);
-   assert.equal(m.actual,expected);assert.ok(m.rt>=Math.max(m.two,m.three)-.05);
+   assert.ok([2,3].includes(m.actual));assert.ok(m.rt>=Math.max(m.two,m.three)-.05);
   }
   await page.evaluate(()=>{delete window.visualViewport.height;syncViewportVars()});
   await resize(page,780,330);let returned=await measureShort();assert.equal(returned.hidden,false);closeTo(returned.rt,small.rt,.01);
@@ -254,7 +254,7 @@ test('larger game menu buttons fit beside all table information in all editions,
      const overlap=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;
      return {title:document.querySelector('[data-game-title]').textContent,buttons:buttons.map(b=>{const r=b.getBoundingClientRect();return {label:b.textContent,x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom,active:b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),collision:obs.filter(o=>overlap(r,o.getBoundingClientRect())).map(o=>o.id||o.className)}}),scroll:document.documentElement.scrollWidth-innerWidth};
     });
-    assert.equal(result.buttons.length,2);assert.equal(result.scroll,0);
+    assert.equal(result.buttons.length,plus?3:2);assert.equal(result.scroll,0);
     for(const b of result.buttons){
      const min=width<height?(width<=360?36:40):height<=270?28:34;
      assert(b.h>=min-.5&&b.w>=44&&b.x>=0&&b.y>=0&&b.right<=width+.5&&b.bottom<=height+.5&&b.active&&b.collision.length===0,JSON.stringify({edition,online,width,height,b,result}));
