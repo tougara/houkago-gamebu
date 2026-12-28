@@ -31,3 +31,14 @@ test('browser/worker choose same hard actions on seeded 600 hands, old and new r
  let seed=314;const r=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  for(let j=0;j<600;j++){let d=cpu.deck(),h=Array.from({length:9},()=>d.splice(Math.floor(r()*d.length),1)[0]),vis=Array.from({length:10},()=>d.splice(Math.floor(r()*d.length),1)[0]);for(const roleRules of [1,2])assert.equal(cpuChoice(h,vis,'hard',{roleRules}).i,cpu.cpuChoice(h,vis,'hard',{roleRules}).i)}
 });
+
+test('renamed classic roles preserve scoring IDs, conditions and match the observer',()=>{
+ const spectator=readFileSync(new URL('../games/bodojan/spectator/spectator.js',import.meta.url),'utf8');
+ const names=vm.runInNewContext(spectator.match(/const CLASSIC_ROLES=(\[[^;]+\])/)[1]);
+ assert.deepEqual(Array.from(names),roles.map(r=>r[0]));
+ for(const [ts,id,name,score] of [[[0,2,3],9,'両手にゴリラ',240],[[2,3,5],16,'エチケットゴリラ',180]]){
+  for(const fn of [evaluate,cpu.evaluate]){
+   const r=fn(triple(...ts));assert.equal(r.i,id);assert.equal(r.name,name);assert.equal(r.score,score);
+  }
+ }
+});

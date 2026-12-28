@@ -392,9 +392,9 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
   b.enableBeam();b.run("sound=true;showLayoutPreview('ron',2)");
   const cut=b.run('pending.eligible[0].r.score===600?3100:2500');
   b.run('resolveRon(true)');assert.equal(b.audioLog.at(-1)[0],'ron-high');assert.equal(b.audioLog.at(-1)[2],'ron');
-  assert.ok(!b.audioLog.some(x=>x[0]==='ron-beam'));
+  assert.ok(!b.audioLog.some(x=>/^ron-beam(?:-|$)/.test(x[0])));
   b.fireTimer(cut);assert.equal(b.get('ronbeam').className,'strike');
-  assert.deepEqual(b.audioLog.at(-1),['ron-beam',null,null]);
+  assert.deepEqual(b.audioLog.at(-1),['ron-beam-high',null,null]);
   b.fireTimer(1000);assert.equal(b.audioLog.at(-1)[0],'reveal');
  }
  const beamGame=fixture(3);act(beamGame,0,'begin');step(beamGame);beamGame.turn=beamGame.dealer=0;
@@ -408,16 +408,16 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  const cut=beamGame.result.wins.some(w=>w.r.score===600)?3100:2500;
  for(const b of ronClients){
   b.send(beamGame,0);b.send(beamGame,10);assert.equal(b.audioLog.filter(x=>x[0]==='ron').length,1);
-  assert.ok(!b.audioLog.some(x=>x[0]==='ron-beam'));
+  assert.ok(!b.audioLog.some(x=>/^ron-beam(?:-|$)/.test(x[0])));
   b.fireTimer(cut);assert.equal(b.get('ronbeam').className,'strike');
-  assert.equal(b.audioLog.filter(x=>x[0]==='ron-beam').length,1);
+  assert.equal(b.audioLog.filter(x=>/^ron-beam(?:-|$)/.test(x[0])).length,1);
   b.fireTimer(1000);assert.equal(b.audioLog.at(-1)[0],'reveal');
   b.run('showWinResult()');assert.equal((b.get('panel').innerHTML.match(/参考役（加点なし）/g)||[]).length,2);assert.match(b.get('panel').innerHTML,/秘密の共謀・三勢力同盟/);
  }
  const restoreBeam=browser('p0');restoreBeam.enableBeam();restoreBeam.run('sound=true');
  restoreBeam.send(beamGame,cut+250);restoreBeam.fireTimer(0);
  assert.equal(restoreBeam.get('ronbeam').className,'strike');
- assert.ok(!restoreBeam.audioLog.some(x=>x[0]==='ron-beam'));
+ assert.ok(!restoreBeam.audioLog.some(x=>/^ron-beam(?:-|$)/.test(x[0])));
  // Replay both UI paths: same CPU choices/settings, and online only the host sends
  // one authenticated action; guests transition on the authoritative opening.
  const cpuReplay=browser('local',false);
