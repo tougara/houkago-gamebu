@@ -259,7 +259,8 @@ test('サボタージュ画像5点を両モードの共通UIに接続し秘匿�
  assert.match(css,/sabotage_background\.png/);
  assert.match(offline,/sabotageBrandLogo\('sab-title-art'\)/);
  assert.match(onlineHtml,/sabotage_logo\.png/);
- assert.match(listing,/sabotage_logo\.png/);
+ assert.match(listing,/list-logos\/sabotage_logo\.webp/);
+ assert.ok(statSync(new URL('../games/list-logos/sabotage_logo.webp',import.meta.url)).size>0);
  assert.match(offline,/sabotageRevealBody/);
  assert.match(online,/sabotageRevealBody/);
  const game=createSabotage(members(4));const publicView=sabotageView(game,game.players[0].id);

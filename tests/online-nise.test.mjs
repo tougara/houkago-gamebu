@@ -245,7 +245,10 @@ test('オフライン試遊はオンライン画面のまま全7画面と全8役
  assert.match(html,/offline-preview\.js\?v=/);
  assert.match(html,/id="offline-test-tools"/);
  assert.match(css,/\.nise-demo-stage-grid/);
- assert.match(lobby,/href="\.\/preview\/"/);
+ // Test pages remain reachable directly, but are intentionally hidden from the public lobby.
+ assert.doesNotMatch(lobby,/href="\.\/preview\/"/);
+ const preview=readFileSync(new URL('../online/preview/index.html',import.meta.url),'utf8');
+ assert.match(preview,/href="\.\.\/nise-transfer-student\/\?testPlay=1"/);
  const fakeWindow={};
  new Function('window','location',previewSource)(fakeWindow,{search:'?testPlay=1'});
  const d=fakeWindow.NiseOfflinePreview;
