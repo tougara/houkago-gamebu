@@ -8,7 +8,8 @@ export const VOICE_IDS=Object.freeze(['start','reach','ron','tsumo','title-black
 export const PLUS_VOICE_IDS=Object.freeze(['pon','title-plus']);
 // Register a CV only after its supplied recording is installed here.
 export const DORA_DISCARD_CVS=Object.freeze(['yudai','kiho','ichika','momo']);
-const EXTRA_GAME_VOICE_IDS=Object.freeze(['dora-discard']);
+export const DX_TITLE_CVS=Object.freeze(['yudai','kiho','ichika']);
+const EXTRA_GAME_VOICE_IDS=Object.freeze(['dora-discard','title-dx']);
 const PLUS_PREVIEW_ONLY=Object.freeze(['kan','chi','kan2']);
 const VICTORY_VOICE_IDS=Object.freeze(['first-place','first-place-high']);
 export function victoryVoiceAge(id,preview=false){return preview||VICTORY_VOICE_IDS.includes(id)?5000:id.startsWith('title-')?3000:id==='start'?2500:500}
@@ -32,6 +33,7 @@ export class VoiceBank {
    url.searchParams.set('v',cv==='juri'?'1':cv==='yudai'&&id==='reach'?'108':'100');
    this.urls.set(id,url);if(!lazy)this.prefetch(id);
   }
+  if(DX_TITLE_CVS.includes(cv))this.urls.set('title-dx',new URL('./voices/dx/'+cv+'/title-dx.m4a?v=1',import.meta.url));
   if(DORA_DISCARD_CVS.includes(cv))this.urls.set('dora-discard',new URL('./voices/plus/'+cv+'/dora-discard.m4a?v=1',import.meta.url));
   // Extra recordings are shared for series previews. Kan/chi remain preview-only
   // until those calls are added to gameplay. Momo has two recorded Kan takes.
@@ -188,7 +190,7 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
  game.deferVoiceWarm=staged;
  const banks=new Map([['ichika',game.voices]]);
  game.getCVBank=cv=>{if(!['ichika','kiho','yudai','momo','juri'].includes(cv))cv='ichika';if(!banks.has(cv))banks.set(cv,new VoiceBank(undefined,cv,staged,true));return banks.get(cv)};
- game.setCV=cv=>{if(!['ichika','kiho','yudai','momo','juri'].includes(cv))cv='ichika';if(!banks.has(cv))banks.set(cv,new VoiceBank(undefined,cv,staged,true));if(game.voices!==banks.get(cv)){game.stopVoice();game.voices=banks.get(cv)}game.voices.prefetch('start');game.prepareVictory?.(cv);game.voices.prefetch('title-plus');game.voices.prefetch('title-classic');game.voices.prefetch('title-blacklist');if(game.ready()){game.voices.load('start',game.player.context);game.voices.load('title-plus',game.player.context);if(!staged)game.voices.warm(game.player.context)}};
+ game.setCV=cv=>{if(!['ichika','kiho','yudai','momo','juri'].includes(cv))cv='ichika';if(!banks.has(cv))banks.set(cv,new VoiceBank(undefined,cv,staged,true));if(game.voices!==banks.get(cv)){game.stopVoice();game.voices=banks.get(cv)}game.voices.prefetch('start');game.prepareVictory?.(cv);game.voices.prefetch('title-plus');game.voices.prefetch('title-dx');game.voices.prefetch('title-classic');game.voices.prefetch('title-blacklist');if(game.ready()){game.voices.load('start',game.player.context);game.voices.load('title-plus',game.player.context);game.voices.load('title-dx',game.player.context);if(!staged)game.voices.warm(game.player.context)}};
  game.prepareVictory=(cv=window.bodojanAudioSettings?.()?.cv)=>{const bank=game.getCVBank(cv);return Promise.all(VICTORY_VOICE_IDS.filter(id=>bank.urls.has(id)).map(id=>game.ready()?bank.load(id,game.player.context):bank.prefetch(id)))};
  game.prepareStart=(cv=window.bodojanAudioSettings?.()?.cv)=>{const bank=game.getCVBank(cv);return game.ready()?bank.load('start',game.player.context):bank.prefetch('start')};
  for(const cv of ['ichika','kiho','yudai','momo','juri'])game.getCVBank(cv);

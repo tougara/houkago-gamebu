@@ -7,13 +7,13 @@ const works={
  classic:{name:'ボド雀',voice:'title-classic',mode:0,caption:'9枚・基本'},
  blacklist:{name:'ブラックリスト雀',voice:'title-blacklist',mode:0,caption:'9枚・別デザイン'},
  plus:{name:'ボド雀＋',voice:'title-plus',mode:8,caption:'8枚・麻雀入門'},
- dx:{name:'ボド雀DX',voice:'title-classic',mode:11,caption:'11枚・本格麻雀'}
+ dx:{name:'ボド雀DX',voice:'title-dx',mode:11,caption:'11枚・本格麻雀'}
 };
 const valid=key=>Object.hasOwn(works,key);
 const basePath=new URL(/(?:^|\/)(?:dx|plus)\/(?:index\.html)?$/.test(root.location.pathname)?'../':'./',root.location.href);
 function workUrl(key){
  const u=new URL(key==='dx'?'dx/':key==='plus'?'plus/':'./',basePath);
- u.searchParams.set('v',key==='classic'||key==='blacklist'?'159':'143');
+ u.searchParams.set('v',key==='classic'||key==='blacklist'?'160':'144');
  if(works[key]?.mode===0){u.searchParams.set('from','series');u.searchParams.set('edition',key)}
  else u.searchParams.set('mode',String(works[key].mode));
  return u.href
@@ -52,8 +52,10 @@ function speak(title){
  const prefs=root.bodojanAudioSettings?.()||{};
  root.BodojanSE?.gesture();root.syncBodojanBGM?.();root.BodojanBGM?.gesture();
  if(root.bodojanSEEnabled?.()===false||prefs.master===0||prefs.voice===0)return false;
- const ok=root.BodojanSE?.playVoice(title,false,prefs.cv);
- if(ok)root.BodojanBGM?.duck(title==='title-plus'?2400:1700);
+ const cv=prefs.cv||'ichika',bank=root.BodojanSE?.getCVBank?.(cv);
+ const voice=title==='title-dx'&&!(bank?.urls?.has('title-dx')??['ichika','kiho','yudai'].includes(cv))?'title-classic':title;
+ const ok=root.BodojanSE?.playVoice(voice,false,cv);
+ if(ok)root.BodojanBGM?.duck(voice==='title-plus'||voice==='title-dx'?2400:1700);
  return !!ok
 }
 function install({restore,getOwnKey}){

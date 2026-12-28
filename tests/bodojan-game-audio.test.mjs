@@ -139,7 +139,7 @@ test('online Ready keeps the same unlocked audio host when the match opens',()=>
  const lobby=readFileSync(new URL('../online/lobby.js',import.meta.url),'utf8');
  const base=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8');
  assert.match(lobby,/if\(me\)\{if\(isBodojan\(room.gameId\)\)unlockBoardAudio\(\);send\(\{type:'ready'/);
- assert.match(lobby,/boardWaiting=isBodojan\(room.gameId\)&&!audioReady\(\)&&!boardAudioFailed/);
+ assert.match(lobby,/boardWaiting=!viewing&&isBodojan\(room.gameId\)&&!audioReady\(\)&&!boardAudioFailed/);
  assert.match(lobby,/frame\.src=url\+'&hosted=1'/);
  assert.match(lobby,/boardFrame\.contentWindow!==child/);
  assert.match(base,/window\.BodojanSE=host\.BodojanSE;window\.BodojanBGM=host\.BodojanBGM/)
@@ -204,9 +204,9 @@ test('voice completion callback distinguishes finished and interrupted playback'
 test('every published CV file including each title and Plus preview uses the new asset revision',()=>{
  for(const cv of ['ichika','kiho','yudai','momo']){
   const bank=new VoiceBank(async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(12)}),cv,true);
-  assert.equal(bank.urls.size,cv==='momo'?14:12);
+  assert.equal(bank.urls.size,cv==='momo'?14:13);
   for(const [id,url] of bank.urls){
-   assert.equal(url.searchParams.get('v'),id==='dora-discard'?'1':cv==='yudai'&&id==='reach'?'108':cv==='ichika'&&id==='chi'?'117':cv==='momo'&&['pon','kan','kan2','chi','title-plus'].includes(id)?'105':'100',cv+':'+id);
+   assert.equal(url.searchParams.get('v'),['dora-discard','title-dx'].includes(id)?'1':cv==='yudai'&&id==='reach'?'108':cv==='ichika'&&id==='chi'?'117':cv==='momo'&&['pon','kan','kan2','chi','title-plus'].includes(id)?'105':'100',cv+':'+id);
    assert.ok(readFileSync(url).length>1000,cv+':'+id);
   }
  }
