@@ -181,3 +181,30 @@
  :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .pr-screen:has(.pr-tabs[aria-label="役の加点"],.pr-tabs[aria-label="ルールの項目"]) .pr-equation{padding:4px;margin:3px 0;font-size:12px;line-height:1.2}
  :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .pr-screen:has(.pr-tabs[aria-label="ルールの項目"]) .pr-link{min-height:27px;margin:3px auto 0;padding:3px 8px;font-size:11px}
 }
+
+/* Catalog only: use the numeric suit's columns for every character/honor tile.
+   Labels cannot enlarge a track, even for long character names. */
+.pr-screen.inventory-plus{--inventory-suit-columns:7;--inventory-physical-gap:3px}
+.pr-screen.inventory-plus .inventory-honor-types{
+ grid-template-columns:repeat(var(--inventory-suit-columns),minmax(0,1fr));width:100%;max-width:none;margin-inline:0
+}
+.pr-screen.inventory-plus .inventory-type-card{grid-template-columns:minmax(0,1fr)}
+:is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .inventory-plus .inventory-honor-types .inventory-count{
+ width:100%;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:normal;text-align:center
+}
+:is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .inventory-plus :is(.inventory-physical-numbers,.inventory-honor-row){
+ grid-template-columns:repeat(var(--inventory-suit-columns),minmax(0,1fr));gap:var(--inventory-physical-gap)
+}
+.pr-screen.inventory-plus .inventory-honor-row>strong{
+ grid-column:span calc(var(--inventory-suit-columns) - 4);min-width:0;white-space:normal;overflow-wrap:anywhere
+}
+.pr-screen.inventory-plus .inventory-physical-honors{display:contents}
+@media(orientation:landscape) and (max-height:500px){
+ .pr-screen.inventory-plus{--inventory-physical-gap:2px}
+}
+/* Keep the name and quantity within the same card, on independent lines. */
+:is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .inventory-plus .inventory-honor-types .inventory-count>span{
+ display:block;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere
+}
+.inventory-plus .inventory-honor-name{line-break:anywhere}
+:is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .inventory-plus .inventory-honor-types .inventory-count>.inventory-honor-qty{white-space:nowrap}
