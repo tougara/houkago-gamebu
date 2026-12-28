@@ -61,7 +61,7 @@ if(params.get('online')!=='1'){
 const STORE='houkago-online-session-v1',base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
 let session;try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
 const requested=params.get('room')||'';
-const lobbyURL=code=>'../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan&edition='+(classicEdition?'classic':'blacklist'))+'&v=195';
+const lobbyURL=code=>'../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan&edition='+(classicEdition?'classic':'blacklist'))+'&v=196';
 if(!session||!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||(requested&&session.code!==requested)||!/^https?:\/\/(?:[a-z0-9.-]+)(?::\d+)?$/i.test(base)){
  if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,true);else location.replace(lobbyURL(requested));return;
 }
@@ -241,7 +241,7 @@ function presentResult(v,audible=true){
   else later(showRoleCutins,roleAt-elapsed);
   return;
  }
- flash(word,wins[0].i,wins.some(w=>w.r.score===600),audible&&elapsed<=700);$('flash').classList.add('winfx');
+ flash(word,wins[0].i,wins.some(w=>w.r.score===600),audible&&elapsed<=700,BodojanResults.maxWinTier(wins,baseWinTier));$('flash').classList.add('winfx');
  later(()=>{$('flash').classList.remove('show','winfx');if(from===null){revealWinHands();return}playRonBeam(from,wins,audible&&elapsed<=cut+180);later(()=>{clearRonBeam();revealWinHands()},1000)},Math.max(0,cut-elapsed));
 }
 function autoDecision(){

@@ -12,13 +12,13 @@
 <div id="groups"></div><footer>対局で使う効果音を試聴できます。共通20種類を比較でき、ロン・ビームは改良版専用です。牌の質感は6種類の牌音に反映されます。連続試聴は一局を短縮したサンプルです。既存作品の録音・音源は使用していません。</footer>
 </main>
 <script type="module">
-import {SE_GROUPS,SE_ITEMS,V1_ITEMS,KEPT_IDS,previewSequence,SEPlayer} from '../games/bodojan/sfx-v2.mjs?v=3';
+import {SE_GROUPS,SE_ITEMS,V1_ITEMS,KEPT_IDS,previewSequence,SEPlayer} from '../games/bodojan/sfx-v2.mjs?v=6';
 const $=id=>document.getElementById(id),player=new SEPlayer(),cards=new Map();
 let variant='standard',version=2,generation=0,timers=[],lastSound=null;
 const status=t=>$('status').textContent=t;
 const item=id=>(version===1?V1_ITEMS:SE_ITEMS).find(x=>x[0]===id);
 const label=id=>item(id)[1],versionLabel=()=>version===1?'前回版':'改良版';
-function updateComparison(){const compare=$('compare');compare.disabled=!lastSound||lastSound==='ron-beam';compare.textContent=lastSound==='ron-beam'?'ビームは改良版専用':lastSound?(version===1?'改良版':'前回版')+'で「'+label(lastSound)+'」を聴く':'同じ音を別の版で再生'}
+function updateComparison(){const compare=$('compare');const v2only=lastSound&&!V1_ITEMS.some(x=>x[0]===lastSound);compare.disabled=!lastSound||v2only;compare.textContent=v2only?'改良版専用':lastSound?(version===1?'改良版':'前回版')+'で「'+label(lastSound)+'」を聴く':'同じ音を別の版で再生'}
 function setVersion(v,showStatus=true){stop(false);version=v;player.setVersion(v);for(const n of [1,2])$('version'+n).setAttribute('aria-pressed',String(v===n));for(const [id,card] of cards){const cue=item(id);card.hidden=!cue;card.disabled=!cue;if(cue){card.querySelector('small').textContent=cue[2];card.style.setProperty('--duration',cue[3]+'s')}}if(lastSound&&!item(lastSound))lastSound=null;updateComparison();if(showStatus)status(versionLabel()+'：聴きたい音を選択')}
 
 function stop(update=true){generation++;player.stop();timers.forEach(clearTimeout);timers=[];cards.forEach(b=>b.classList.remove('playing'));if(update)status('停止しました。')}
@@ -39,7 +39,7 @@ $('volume').addEventListener('input',e=>{player.setVolume(+e.target.value/100);$
 for(const id of ['standard','soft'])$(id).addEventListener('click',()=>{stop(false);variant=id;$('standard').setAttribute('aria-pressed',String(id==='standard'));$('soft').setAttribute('aria-pressed',String(id==='soft'));status('牌の質感：'+(id==='standard'?'硬質':'柔らか')+'。音をタップして確認できます。')});
 $('stop').addEventListener('click',()=>stop());
 for(const v of [1,2])$('version'+v).addEventListener('click',()=>setVersion(v));
-$('compare').addEventListener('click',()=>{if(lastSound&&lastSound!=='ron-beam'){setVersion(version===1?2:1,false);listen(lastSound)}});
+$('compare').addEventListener('click',()=>{if(lastSound&&V1_ITEMS.some(x=>x[0]===lastSound)){setVersion(version===1?2:1,false);listen(lastSound)}});
 async function playSequence(win){
  const sequence=previewSequence(win,version);
  stop(false);const token=generation;

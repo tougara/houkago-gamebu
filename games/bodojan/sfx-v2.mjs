@@ -27,7 +27,17 @@ const changed={
  clock:['高すぎない短い一音。毎秒繰り返しても邪魔しにくい',.15],
  score:['得点移動の約900msに沿う細かな刻み音',.93],
 };
-export const SE_GROUPS=V1_GROUPS.map(g=>({...g,items:g.items.flatMap(([id,name,description,duration])=>[[id,name,...(changed[id]??[description,duration])],...(id==='ron'?[RON_BEAM_ITEM]:id==='start'?[DORA_SLOT_ITEM]:[])])}));
+// These are non-musical, original impacts. More layers and longer tails
+// distinguish higher scores without increasing the overall mixer level.
+export const WIN_SE_ITEMS=Object.freeze([
+ ['ron-high','ロン・高得点','重い衝撃と金属の余韻',1.05],
+ ['ron-grand','ロン・大物手','二重の衝撃と広がる風切り音',1.32],
+ ['ron-legend','ロン・最高演出','深い一撃、広がる衝撃波と煌めき',1.64],
+ ['tsumo-high','ツモ・高得点','力強い衝撃と明るい余韻',1.05],
+ ['tsumo-grand','ツモ・大物手','厚い衝撃と二重の煌めき',1.32],
+ ['tsumo-legend','ツモ・最高演出','重厚な衝撃波と長く広がる煌めき',1.64]
+]);
+export const SE_GROUPS=V1_GROUPS.map(g=>({...g,items:g.items.flatMap(([id,name,description,duration])=>[[id,name,...(changed[id]??[description,duration])],...(id==='ron'?[RON_BEAM_ITEM]:id==='start'?[DORA_SLOT_ITEM]:[]),...WIN_SE_ITEMS.filter(x=>x[0].startsWith(id+'-'))])}));
 export const SE_ITEMS=SE_GROUPS.flatMap(g=>g.items);
 export const V1_ITEMS=V1_GROUPS.flatMap(g=>g.items);
 const itemFor=(id,version=2)=>(version===1?V1_ITEMS:SE_ITEMS).find(x=>x[0]===id);
@@ -125,6 +135,17 @@ export function renderSE(id,variant='standard',rate=44100,version=2) {
   break;
  }
  case 'tsumo':thud(0,.91);shine(.035,.98,.53,1.06);tone(.045,330,.45,.19,{attack:.005,decay:.12,sweep:110});tone(.14,520,.45,.12,{attack:.009,decay:.13,sweep:140});break;
+ case 'ron-high':case 'ron-grand':case 'ron-legend':
+ case 'tsumo-high':case 'tsumo-grand':case 'tsumo-legend':{
+  const kind=id.startsWith('ron-')?'ron':'tsumo',level=id.endsWith('legend')?3:id.endsWith('grand')?2:1;
+  thud(0,1.02+level*.10);noise(0,.20,.55+level*.08,{low:kind==='ron'?160:450,high:6500,decay:.035});
+  rush(.04,.43+level*.13,.30+level*.09);
+  // Inharmonic resonance and broad noise, not a melodic fanfare.
+  shine(.08,.42+level*.16,.47+level*.14,kind==='ron'?.68:1.13);
+  if(level>=2){thud(.23,.56);rush(.24,.58,.34);shine(.27,.52,.64,kind==='ron'?.84:1.34)}
+  if(level===3){thud(.46,.52);rush(.45,.64,.55);noise(.48,.83,.23,{low:120,high:1800,attack:.025,decay:.22});shine(.53,.66,.88,kind==='ron'?.95:1.48)}
+  break;
+ }
  case 'role':rush(0,.35,.085);thud(.055,.40);shine(.065,.75,.35,.94);break;
  case 'role-high':rush(0,.64,.18);thud(.13,.9);shine(.15,1.02,.75,.84);tone(.14,196,.77,.17,{attack:.012,decay:.22});tone(.17,294,.68,.13,{attack:.009,decay:.17});shine(.35,.31,.56,1.18);break;
  case 'clock':tone(0,850,.13,.43,{attack:.005,decay:.032});tone(0,1400,.08,.045,{attack:.004,decay:.014});break;
@@ -132,7 +153,7 @@ export function renderSE(id,variant='standard',rate=44100,version=2) {
  }
  // Relative peak levels are intentional: touch/draw are quiet, discard clear,
  // warnings audible, important cut-ins strong. Keep headroom even in rapid playback.
- const target={select:.24,draw:.36,discard:.61,deal:.39,sort:.36,stick:.39,reveal:.50,start:.62,reach:.67,ron:.82,'ron-beam':.72,tsumo:.78,role:.56,'role-high':.76,clock:.36,score:.39,'dora-slot':.27}[id];
+ const target={select:.24,draw:.36,discard:.61,deal:.39,sort:.36,stick:.39,reveal:.50,start:.62,reach:.67,ron:.82,'ron-beam':.72,tsumo:.78,role:.56,'role-high':.76,clock:.36,score:.39,'dora-slot':.27,'ron-high':.79,'ron-grand':.82,'ron-legend':.84,'tsumo-high':.79,'tsumo-grand':.82,'tsumo-legend':.84}[id];
  let peak=0;for(const x of out)peak=Math.max(peak,Math.abs(x));
  for(let i=0;i<out.length;i++)out[i]=out[i]*target/Math.max(peak,1e-8)*Math.min(1,i/(rate*.0005),(out.length-1-i)/(rate*.008));
  out[0]=out[out.length-1]=0;

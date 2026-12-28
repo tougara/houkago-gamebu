@@ -121,3 +121,38 @@
 /* Three-character scenes already reserve a separate name row. Align
    every character to that common image baseline within its own row. */
 .cutin-cast[data-count="3"] .cutin-character img{object-position:center bottom}
+
+/* Payout-level effects share the existing cut-in footprint and duration.
+   Gradients and a single soft expanding wave are paint-only, not layout. */
+#flash.winfx[data-win-tier="high"]::before{
+ background:linear-gradient(90deg,transparent 0%,#74471bef 18%,#d3a446f5 47%,#fff0b0f0 50%,#d3a446f5 53%,#74471bef 82%,transparent 100%);
+ border-block-color:#ffe49dbb;box-shadow:0 0 16px #ffc95b66
+}
+#flash.winfx[data-win-tier="high"]>span{color:#fff7d5;text-shadow:0 2px 0 #75451e,0 0 12px #ffd577}
+#flash.winfx[data-win-tier="grand"]::before{
+ background:linear-gradient(90deg,transparent,#2f237ceb 15%,#7e55b8f5 33%,#fae2a1f5 50%,#7e55b8f5 67%,#2f237ceb 85%,transparent);
+ border-block-color:#fcebb5;box-shadow:0 0 24px #c49aff99,inset 0 0 14px #fff6bd66
+}
+#flash.winfx[data-win-tier="grand"]>span{color:#fff4c4;text-shadow:0 2px 0 #60409c,0 0 9px #fbe4a1,0 0 20px #9876ff}
+#flash.winfx[data-win-tier="legend"]::before{
+ background:linear-gradient(90deg,transparent,#542a7ff0 14%,#217ca5f3 29%,#f3cf80f9 44%,#fff7dc 50%,#f3cf80f9 56%,#217ca5f3 71%,#542a7ff0 86%,transparent);
+ border-block-color:#fff2b9;box-shadow:0 0 32px #ffdd80a6,inset 0 0 22px #fff9e8b0
+}
+#flash.winfx[data-win-tier="legend"]>span{color:#fff9e6;text-shadow:0 2px 0 #80501c,0 0 8px #fff8dc,0 0 23px #c9a1ff}
+#flash.winfx:is([data-win-tier="grand"],[data-win-tier="legend"])::after{
+ content:"";position:absolute;inset:-12% 15%;z-index:-2;pointer-events:none;border-radius:50%;
+ background:radial-gradient(ellipse,#fff5bb55 0%,transparent 64%);
+ border:2px solid #f4d38e88;box-shadow:0 0 24px #ebd19d5c;
+ opacity:.68;transform:scale(1);animation:winPayoutWave .95s ease-out both;
+}
+#flash.winfx[data-win-tier="legend"]::after{
+ inset:-18% 10%;background:repeating-conic-gradient(from 15deg,#ffe6a12b 0deg 4deg,transparent 4deg 20deg),radial-gradient(ellipse,#fff6cc60,transparent 70%);
+ border:3px solid #fff0b5bb;box-shadow:0 0 32px #ffc85a99;animation-duration:1.35s;
+}
+#flash.winfx[data-win-tier="legend"] .avatar{box-shadow:0 0 12px #fff6ca,0 0 23px #e0aaff99}
+@keyframes winPayoutWave{from{opacity:.85;transform:scale(.78)}to{opacity:.18;transform:scale(1.05)}}
+.role-cutin[data-tier="legend"]{box-shadow:inset 0 0 30px #e8afef60,inset 0 0 55px #ffe0a588}
+.role-cutin[data-tier="legend"] .cutin-title strong{color:#fff4c8;text-shadow:0 2px 0 #995e29,0 4px 10px #301909,0 0 24px #e5b5ff}
+@media(prefers-reduced-motion:reduce){
+ #flash.winfx:is([data-win-tier="grand"],[data-win-tier="legend"])::after{animation:none;opacity:.35;transform:none}
+}

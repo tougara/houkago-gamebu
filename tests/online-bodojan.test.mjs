@@ -391,7 +391,7 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
   const b=browser('local',false,'?edition='+edition);
   b.enableBeam();b.run("sound=true;showLayoutPreview('ron',2)");
   const cut=b.run('pending.eligible[0].r.score===600?3100:2500');
-  b.run('resolveRon(true)');assert.equal(b.audioLog.at(-1)[0],'ron');
+  b.run('resolveRon(true)');assert.equal(b.audioLog.at(-1)[0],'ron-high');assert.equal(b.audioLog.at(-1)[2],'ron');
   assert.ok(!b.audioLog.some(x=>x[0]==='ron-beam'));
   b.fireTimer(cut);assert.equal(b.get('ronbeam').className,'strike');
   assert.deepEqual(b.audioLog.at(-1),['ron-beam',null,null]);

@@ -43,7 +43,7 @@ function prepareBoardAudio(){
  window.bodojanSEUnlockEnabled=()=>boardWindow?.bodojanSEUnlockEnabled?.()??(isBodojan(room?.gameId)&&boardPrefs().enabled);
  window.bodojanBGMState=()=>boardFrame?(boardWindow?.bodojanBGMState?.()||{phase:'intro',connected:true}):{plus:isPlus(room?.gameId),classic:room?.gameId==='bodojan'&&boardEdition()==='classic',phase:'setup',connected:true,preview:!isBodojan(room?.gameId)};
  window.onBodojanAudioReady=()=>boardWindow?.onBodojanAudioReady?.();
- boardAudioLoading=Promise.all([import('../games/bodojan/game-audio.mjs?v=116'),import('../games/bodojan/bgm.mjs?v=98')])
+ boardAudioLoading=Promise.all([import('../games/bodojan/game-audio.mjs?v=117'),import('../games/bodojan/bgm.mjs?v=98')])
   .catch(()=>{boardAudioFailed=true}).finally(()=>{if(room?.phase==='lobby')draw()});
  // A broken asset must never lock a room. Normal ready taps wait for the bridge.
  setTimeout(()=>{if(!audioReady()){boardAudioFailed=true;if(room?.phase==='lobby')draw()}},6000)
@@ -73,7 +73,7 @@ window.leaveBodojanHostedMatch=(child,clear=false)=>{
   destination.searchParams.set('room',code);notice('対局が終了しました。ロビーへ戻っています',true);
   $('start-secret').disabled=true;$('ready').disabled=true;
  }
- destination.searchParams.set('v','195');
+ destination.searchParams.set('v','196');
  try{history.replaceState(null,'',destination.href)}catch{}
  try{window.syncBodojanBGM?.()}catch{}
  if(!clear&&code)connect();
@@ -88,7 +88,7 @@ function setBoardEdition(value){
 }
 function enterBoardGame(){
  const viewing=isObserver();
- const url='../games/bodojan/'+(room.gameId==='bodojan-dx'?'dx/play.html?online=1&v=153&room=':room.gameId==='bodojan-plus'?'plus/play.html?online=1&v=153&room=':'?online=1&v=169&edition='+boardEdition()+'&room=')+encodeURIComponent(session.code)+(viewing?'&spectator=1':'');
+ const url='../games/bodojan/'+(room.gameId==='bodojan-dx'?'dx/play.html?online=1&v=154&room=':room.gameId==='bodojan-plus'?'plus/play.html?online=1&v=154&room=':'?online=1&v=170&edition='+boardEdition()+'&room=')+encodeURIComponent(session.code)+(viewing?'&spectator=1':'');
  if(!viewing&&!audioReady()){location.replace(url);return}
  if(boardFrame)return;
  const frame=document.createElement('iframe');frame.title=names[room.gameId]+(viewing?' 神視点':' 対局');frame.id='board-online-frame';frame.allow='autoplay';frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#102834;z-index:1000';
@@ -149,7 +149,7 @@ function backToEntry(message){
  busy(false);syncBoardLobby($('game').value);if(message)notice(message);
 }
 const persist=()=>{if(session)sessionStorage.setItem(STORE,JSON.stringify(session))};
-const invite=()=>{const u=new URL('?room='+encodeURIComponent(room?.code||''),location.href);if(isBodojan(room?.gameId)){u.searchParams.set('game',room.gameId);if(room.gameId==='bodojan')u.searchParams.set('edition',boardEdition());u.searchParams.set('v','195')}return u.href};
+const invite=()=>{const u=new URL('?room='+encodeURIComponent(room?.code||''),location.href);if(isBodojan(room?.gameId)){u.searchParams.set('game',room.gameId);if(room.gameId==='bodojan')u.searchParams.set('edition',boardEdition());u.searchParams.set('v','196')}return u.href};
 async function post(path,body){
  const r=await fetch(base+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),cache:'no-store'});
  const answer=await r.json().catch(()=>({ok:false,error:'通信を確認してね'}));

@@ -45,8 +45,24 @@ function finalAudio({count,later,valid,rankCue,victory}){
  for(let i=0;i<count;i++)later(()=>{if(valid())rankCue()},150+i*620);
  later(()=>{if(valid())victory()},150+count*620)
 }
+// Intensity reflects the actual win payout (not the riichi deposit). The
+// eight-tile beginner game intentionally reaches its top celebration earlier.
+const WIN_TIERS=['standard','high','grand','legend'];
+function winTier(points,profile='normal'){
+ const value=Number.isFinite(points)?points:0;
+ return value>=(profile==='plus'?12000:16000)?'legend':value>=8000?'grand':value>=4000?'high':'standard';
+}
+function maxWinTier(wins,tierOf){
+ let level='standard';for(const win of wins){const next=tierOf(win);if(WIN_TIERS.indexOf(next)>WIN_TIERS.indexOf(level))level=next}return level
+}
+function winCue(cue,level){
+ return ['ron','tsumo'].includes(cue)&&WIN_TIERS.includes(level)&&level!=='standard'?cue+'-'+level:cue
+}
+function setWinTier(el,cue,level='standard'){
+ if(['ron','tsumo'].includes(cue))el.dataset.winTier=WIN_TIERS.includes(level)?level:'standard';else delete el.dataset.winTier;
+}
 function roleMarkup({role,name,player,word,cast,accent,accent2,motif,tier:level,index,count,elapsed=0,escape}){
  return '<section class="role-cutin" data-role="'+role+'" data-tier="'+level+'" data-motif="'+motif+'" style="--accent:'+accent+';--accent2:'+accent2+';--shade:'+accent+';--elapsed:'+Math.max(0,elapsed)+'ms;--title-chars:'+Math.max(2,name.length)+'"><div class="cutin-winner">'+escape(player)+'　'+escape(word)+(count>1?'<small>'+(index+1)+' / '+count+'</small>':'')+'</div><div class="cutin-cast" data-count="'+cast.length+'" data-many="'+(cast.length>3)+'" style="--count:'+cast.length+'">'+cast.map((c,j)=>'<div class="cutin-character" style="--char-color:'+c.color+';--arrival:'+Math.min(260,j*90)+'ms;--from-x:'+(j<(cast.length-1)/2?-90:j>(cast.length-1)/2?90:0)+'px"><img src="'+c.src+'" data-character-alt="'+c.id+'" alt="'+escape(c.name)+'"><span class="cutin-char-name">'+(c.label??escape(c.name))+'</span></div>').join('')+'</div><div class="cutin-title"><strong data-role-name="'+role+'">'+escape(name)+'</strong></div></section>'
 }
-global.BodojanResults=Object.freeze({rank,tier,placements,scoreStage,finalMarkup,finalAudio,roleMarkup,roleCutinMs:2400});
+global.BodojanResults=Object.freeze({rank,tier,placements,scoreStage,finalMarkup,finalAudio,roleMarkup,winTier,maxWinTier,winCue,setWinTier,roleCutinMs:2400});
 })(globalThis);

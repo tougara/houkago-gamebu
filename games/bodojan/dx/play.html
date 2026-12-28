@@ -1930,7 +1930,7 @@ body.plus-booting #game{visibility:hidden;pointer-events:none}
  #plane[data-river-wide="1"]{width:100%}
  #plane[data-river-wide="1"] #center-anchor{width:clamp(100px,35.1%,170px)}
 }
-</style><link rel="stylesheet" href="./reference.css?v=138"><link rel="stylesheet" href="../settings-ui.css?v=6"><link rel="stylesheet" href="../cv-picker.css?v=2"><script src="../cv-picker.js?v=1"></script><link rel="stylesheet" href="../cutin-layout.css?v=4"><link rel="stylesheet" href="../result-detail.css?v=10"><script src="./result-detail.js?v=004"></script><style>
+</style><link rel="stylesheet" href="./reference.css?v=138"><link rel="stylesheet" href="../settings-ui.css?v=6"><link rel="stylesheet" href="../cv-picker.css?v=2"><script src="../cv-picker.js?v=1"></script><link rel="stylesheet" href="../cutin-layout.css?v=5"><link rel="stylesheet" href="../result-detail.css?v=10"><script src="./result-detail.js?v=004"></script><style>
 /* Result tiles: reserve a definite portrait-shaped box even on tablet Safari.
    Size from the actual hand row, not the surrounding winner card. */
 .rd-hand .rd-tiles{display:flex;align-items:flex-start;gap:4px;container-type:inline-size}
@@ -2100,9 +2100,9 @@ body.dx-edition #actions #tenpai-badge.furiten{cursor:pointer;color:#a60013;back
 #panel .dx-assist-winds b{padding:4px 7px;border:1px solid #b4a372;border-radius:5px;background:#284849;color:#ffe7a1}
 #table-hud #decision .decision-buttons.dx-multi .decision-main small{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 
-</style><link rel="stylesheet" href="../mahjong-display.css?v=3"><script src="../mahjong-display.js?v=2"></script><link rel="stylesheet" href="./premium.css?v=1"><link rel="stylesheet" href="../round-display.css?v=1"><script src="../round-display.js?v=1"></script></head><body class="plus-booting dx-edition"><div id="game"><header><div class="header-brand"><b><span data-game-title>ボド雀DX</span> <small class="dx-mode-label">11枚</small> <small style="font-size:10px;color:#aac1b9">v0.153</small></b><span id="round">対局準備</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button type="button" data-mahjong-toggle aria-label="牌の表示切替" aria-pressed="false">牌切替</button> <button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><span class="dx-wind-mark" data-seat="own" hidden><b></b></span><span class="dx-wind-mark" data-seat="left" hidden><b></b></span><span class="dx-wind-mark" data-seat="top" hidden><b></b></span><span class="dx-wind-mark" data-seat="right" hidden><b></b></span><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay" class="hide"><div class="panel" id="panel"></div></div>
+</style><link rel="stylesheet" href="../mahjong-display.css?v=3"><script src="../mahjong-display.js?v=2"></script><link rel="stylesheet" href="./premium.css?v=1"><link rel="stylesheet" href="../round-display.css?v=1"><script src="../round-display.js?v=1"></script></head><body class="plus-booting dx-edition"><div id="game"><header><div class="header-brand"><b><span data-game-title>ボド雀DX</span> <small class="dx-mode-label">11枚</small> <small style="font-size:10px;color:#aac1b9">v0.154</small></b><span id="round">対局準備</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button type="button" data-mahjong-toggle aria-label="牌の表示切替" aria-pressed="false">牌切替</button> <button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><span class="dx-wind-mark" data-seat="own" hidden><b></b></span><span class="dx-wind-mark" data-seat="left" hidden><b></b></span><span class="dx-wind-mark" data-seat="top" hidden><b></b></span><span class="dx-wind-mark" data-seat="right" hidden><b></b></span><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay" class="hide"><div class="panel" id="panel"></div></div>
 
-<script>window.bodojanAudioProfile="plus";try{if(window.parent!==window&&new URLSearchParams(location.search).get('hosted')==='1'){const host=window.parent.attachPlusAudioHost?.(window);if(host){window.bodojanAudioHost=host;window.BodojanSE=host.BodojanSE;window.BodojanBGM=host.BodojanBGM;window.syncBodojanBGM=()=>host.syncBodojanBGM?.()}}}catch{}</script><script src="./audio.js?v=137"></script><script src="./art.js?v=004"></script><script src="./selection.js?v=003"></script><script src="../reference-ui.js?v=1"></script><script src="./reference.js?v=153"></script><script src="../result-flow.js?v=1"></script><script src="../dialog-ui.js?v=5"></script><script>
+<script>window.bodojanAudioProfile="plus";try{if(window.parent!==window&&new URLSearchParams(location.search).get('hosted')==='1'){const host=window.parent.attachPlusAudioHost?.(window);if(host){window.bodojanAudioHost=host;window.BodojanSE=host.BodojanSE;window.BodojanBGM=host.BodojanBGM;window.syncBodojanBGM=()=>host.syncBodojanBGM?.()}}}catch{}</script><script src="./audio.js?v=137"></script><script src="./art.js?v=004"></script><script src="./selection.js?v=003"></script><script src="../reference-ui.js?v=1"></script><script src="./reference.js?v=154"></script><script src="../result-flow.js?v=2"></script><script src="../dialog-ui.js?v=5"></script><script>
 'use strict';
 const plusLaunchParams=new URLSearchParams(location.search),plusOnlinePage=plusLaunchParams.get('online')==='1'||plusLaunchParams.has('room');
 const plusCpuMatchAllowed=!plusOnlinePage&&(plusLaunchParams.get('cpu')==='1'||plusLaunchParams.has('layoutTest')||
@@ -3169,6 +3169,7 @@ function finishWin(winners,tsumo){
 }
 function resultLater(fn,ms){const ref=S,token=serial;setTimeout(()=>{if(S===ref&&serial===token&&S?.phase==='result')fn()},Math.max(0,ms))}
 function plusWinTier(w){return w.points>=6000?'grand':w.points>=4000?'high':'standard'}
+function plusCelebrationTier(w){return BodojanResults.winTier(w.points,'normal')}
 // The original game's public result timeline also works for reconnections.
 // Plus retains its own additive roles and all winner groups (including Pon).
 function presentPlusResult(elapsed=0,audible=true){
@@ -3186,7 +3187,7 @@ function presentPlusResult(elapsed=0,audible=true){
   return
  }
  const reveal=()=>{clearFlash();clearRonBeam();revealWinHands(audible)};
- if(elapsed<cut){plusFlash(word,wins[0].i,audible&&elapsed<=700,high);$('flash').classList.add('winfx')}
+ if(elapsed<cut){plusFlash(word,wins[0].i,audible&&elapsed<=700,high,BodojanResults.maxWinTier(wins,plusCelebrationTier));$('flash').classList.add('winfx')}
  if(from===null){resultLater(reveal,revealAt-elapsed);return}
  const beam=()=>{clearFlash();playRonBeam(from,wins,audible&&elapsed<=cut+180);resultLater(reveal,Math.max(0,revealAt-Math.max(elapsed,cut)))};
  if(elapsed<cut)resultLater(beam,cut-elapsed);else beam()
@@ -3200,7 +3201,7 @@ function plusRoleCutinMarkup(w,index,count,elapsed){
  const scene=plusRoleScenes.find(x=>key===x[0]||key.startsWith(x[0]+'×')||x[0]==='ヤクハイ'&&key.startsWith('ヤクハイ('))||plusRoleScenes[0];
  const chars=[...new Set(w.groups.flat().map(t=>picks[suit(t)]))];
  return BodojanResults.roleMarkup({role:plusRoleScenes.indexOf(scene),name,player:S.players[w.i].name,word:S.winWord,
-  cast:chars.map(n=>({id:n,src:ART[n],name:NAMES[n],color:COLORS[C[n]]})),accent:scene[1],accent2:scene[2],motif:scene[3],tier:plusWinTier(w),index,count,elapsed,escape:escapePlusName})
+  cast:chars.map(n=>({id:n,src:ART[n],name:NAMES[n],color:COLORS[C[n]]})),accent:scene[1],accent2:scene[2],motif:scene[3],tier:plusCelebrationTier(w),index,count,elapsed,escape:escapePlusName})
 }
 function showPlusRoleCutins(elapsed=0,audible=true){
  if(S?.phase!=='result')return;
@@ -3214,14 +3215,14 @@ function showPlusRoleCutins(elapsed=0,audible=true){
 // Reuse the original game's cut-in, beam, and reveal timing; don't let
 // the following player or result dialog overtake the animation.
 function clearFlash(){const f=$('flash');f.className='';f.innerHTML=''}
-function plusFlash(word,i=null,audible=true,special=false){
+function plusFlash(word,i=null,audible=true,special=false,level='standard'){
  const f=$('flash'),cue=word.includes('ロン')?'ron':word.includes('ツモ')?'tsumo':word.includes('リーチ')?'reach':word.includes('ポン')?'pon':word.includes('チー')?'chi':word.includes('カン')?'kan':word.includes('流局')?'draw-round':'start';
  const finalStart=word==='対局開始'&&isFinalRound();if(finalStart)word='オーラス';
  f.style.setProperty('--flash-length',Math.max(2,Array.from(word).length));
  f.innerHTML=(i!==null?avatar(avatarIds[i]):'')+'<span>'+word+'</span>';
  f.className=special?'specialfx':cue==='reach'?'reachfx':['pon','chi','kan'].includes(cue)?'ponfx':cue==='start'?(finalStart?'startfx finalroundfx':'startfx'):'';
- void f.offsetWidth;f.classList.add('show');
- if(audible){if(['pon','chi','kan'].includes(cue))audio?.play('reveal',null,cue,i??0);else audio?.play(cue,null,['start','reach','ron','tsumo'].includes(cue)?cue:null,i??0)}
+ BodojanResults.setWinTier(f,cue,level);void f.offsetWidth;f.classList.add('show');
+ if(audible){if(['pon','chi','kan'].includes(cue))audio?.play('reveal',null,cue,i??0);else audio?.play(BodojanResults.winCue(cue,level),null,['start','reach','ron','tsumo'].includes(cue)?cue:null,i??0)}
  if(cue==='reach'){const token=serial;setTimeout(()=>{if(token===serial&&S?.phase==='react')audio?.play('stick')},700)}
 }
 function clearRonBeam(){const e=$('ronbeam');e.innerHTML='';e.className='';document.querySelectorAll('.ron-origin,.ron-target').forEach(x=>x.classList.remove('ron-origin','ron-target'))}
@@ -3542,7 +3543,7 @@ function openGameSettings(){if(presenting())return;openDialog(window.BodojanDial
 function openPlusAudio(){if(!audio)return;openDialog(audio.markup(!!S),'plus-audio');audio.update()}
 function closePlusAudio(){audio?.stopPreview();openGameSettings()}
 function confirmExit(){if(!S||presenting())return;openDialog(BodojanDialogs.exitMarkup('cpu'),'exit-confirm');BodojanDialogs.bindExit($('panel'),goHome,closeDialog)}
-function goHome(){if(plusOnlinePage){if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window);else location.replace('../../../online/?game=bodojan-dx&v=195');return}BodojanResultDetail.cancel?.($('panel'));serial++;stopPlusDoraSlot();cancelScheduledStep();audio?.stop();stopClock();clearOfflinePause();if(window.bodojanAudioHost){window.bodojanAudioHost.leavePlusHostedMatch(window);return}location.href='./?v=153'}
+function goHome(){if(plusOnlinePage){if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window);else location.replace('../../../online/?game=bodojan-dx&v=196');return}BodojanResultDetail.cancel?.($('panel'));serial++;stopPlusDoraSlot();cancelScheduledStep();audio?.stop();stopClock();clearOfflinePause();if(window.bodojanAudioHost){window.bodojanAudioHost.leavePlusHostedMatch(window);return}location.href='./?v=154'}
 // The original game's detail sheet: title/points, condition, completion
 // example, and a return button. In Plus the example uses the current
 // candidate search, including existing calls, rather than an unrelated hand.
@@ -3657,6 +3658,6 @@ if(plusCpuMatchAllowed){
  if(plusLaunchParams.get('cpu')==='1')try{const url=new URL(location.href);url.searchParams.delete('cpu');history.replaceState(history.state,'',url.href)}catch{}
  startRound(0)
 }else if(plusLaunchParams.get('online')!=='1'){
- const room=plusLaunchParams.get('room');location.replace(room?'../../../online/?room='+encodeURIComponent(room)+'&v=195':'./?v=153')
+ const room=plusLaunchParams.get('room');location.replace(room?'../../../online/?room='+encodeURIComponent(room)+'&v=196':'./?v=154')
 }
-</script><script src="../../../online/config.js"></script><link rel="stylesheet" href="../spectator-board.css?v=3"><script src="../spectator-board.js?v=3"></script><script src="./online.js?v=153"></script><script type="module" src="../game-audio.mjs?v=116"></script><script type="module" src="../bgm.mjs?v=98"></script></body></html>
+</script><script src="../../../online/config.js"></script><link rel="stylesheet" href="../spectator-board.css?v=3"><script src="../spectator-board.js?v=3"></script><script src="./online.js?v=154"></script><script type="module" src="../game-audio.mjs?v=117"></script><script type="module" src="../bgm.mjs?v=98"></script></body></html>
