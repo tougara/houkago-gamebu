@@ -24,3 +24,9 @@
 .role-swap-dialog-actions button:last-child{background:#d4ae58;color:#192e34}
 
 #role-swap-lobby:empty{display:none}
+
+/* The base table is normally pointer-transparent. Only the actual opposing
+   hand rails in observer mode accept taps; discard rivers remain inert. */
+.spectator-board #plane .handbacks.spectator-hand-select,
+.spectator-board #plane .handbacks.spectator-hand-select *{pointer-events:auto!important;cursor:pointer;touch-action:manipulation}
+.spectator-board #plane .handbacks.spectator-hand-select:focus-visible{outline:2px solid #ffe3a3;outline-offset:2px}

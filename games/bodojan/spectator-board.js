@@ -12,7 +12,7 @@ window.BodojanSpectatorBoard=(()=>{
   document.body.classList.add('spectator-board');
   const status=document.querySelector('#online-status,.plus-online-status');if(status){status.textContent='神視点';status.title='観戦専用（対局操作不可）';status.setAttribute('aria-label',status.title)}
   if(setup)return;
-  const hint=document.getElementById('hint');if(hint){hint.textContent=p.name+' の視点';hint.title='観戦中：キャラクターをタップして卓を回転'}
+  const hint=document.getElementById('hint');if(hint){hint.textContent=p.name+' の視点';hint.title='観戦中：キャラクターや卓上の手牌をタップして卓を回転'}
   const center=document.getElementById('status');if(center&&['turn','draw'].includes(v.phase)&&v.players[v.turn])center.textContent=(v.phase==='draw'?'ツモ待ち：':'手番：')+v.players[v.turn].name;
   const controls=document.querySelector('#actions .game-controls');
   if(controls){
@@ -22,11 +22,28 @@ window.BodojanSpectatorBoard=(()=>{
    select.value=p.id;select.disabled=locked;select.onchange=()=>change(select.value);
   }
   const rel=n===4?[2,1,3]:n===3?[1,null,2]:[1,null,null];
+  // The icon and the standing hand are two targets for the same physical
+  // seat. Use the same relative mapping as the normal board, and never
+  // leave a stale click handler on a seat that is absent or locked.
+  function bindSeat(el,offset,cls){
+   if(!el)return;
+   const q=offset===null?null:v.players[(i+offset)%n],canSwitch=!!q&&!locked&&offset!==0;
+   el.classList.toggle(cls,canSwitch);
+   if(q)el.dataset.spectatorSeat=q.id;else delete el.dataset.spectatorSeat;
+   if(canSwitch){
+    const label=q.name+' の視点に切り替える';
+    el.setAttribute('role','button');el.tabIndex=0;el.setAttribute('aria-label',label);el.title=label;
+    el.onclick=e=>{e.stopPropagation();change(q.id)};
+    el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();change(q.id)}};
+   }else{
+    el.onclick=null;el.onkeydown=null;
+    el.removeAttribute('role');el.removeAttribute('tabindex');el.removeAttribute('aria-label');el.removeAttribute('title');
+   }
+  }
   for(const [j,id] of ['top','left','right','self-seat'].entries()){
-   const el=document.getElementById(id),offset=j===3?0:rel[j];if(!el||offset===null)continue;
-   const q=v.players[(i+offset)%n];el.dataset.spectatorSeat=q.id;el.classList.toggle('spectator-seat-select',!locked&&offset!==0);
-   el.onclick=()=>{if(!locked&&offset!==0)change(q.id)};
-   if(offset!==0){el.setAttribute('role','button');el.tabIndex=locked?-1:0;el.setAttribute('aria-label',q.name+' の視点に切り替える');el.onkeydown=e=>{if(!locked&&(e.key==='Enter'||e.key===' ')){e.preventDefault();change(q.id)}}}
+   const offset=j===3?0:rel[j];
+   bindSeat(document.getElementById(id),offset,'spectator-seat-select');
+   if(j<3)bindSeat(document.getElementById('backs-'+id),offset,'spectator-hand-select');
   }
   const hand=document.getElementById('handrow');if(hand){hand.classList.remove('locked');hand.querySelectorAll('.handtile').forEach(el=>{el.classList.remove('dim','can');el.dataset.discardable='false'})}
   document.getElementById('table')?.classList.remove('decision-visible');

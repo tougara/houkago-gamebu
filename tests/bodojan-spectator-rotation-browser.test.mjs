@@ -26,7 +26,7 @@ test('four real board renderers: viewing any seat rotates table and shows its ex
  try{
  for(const [mode,game,file,suffix,prefix,url] of modes){
   const mod=await import(pathToFileURL(resolve(root,'worker/src',file)).href),g=mod['create'+suffix](members,'p0',Date.now()),view=mod[prefix+'View'],action=mod[prefix+'Action'],advance=mod['advance'+suffix];
-  const ctx=await browser.newContext({viewport:{width:390,height:660},reducedMotion:'reduce'});
+  const ctx=await browser.newContext({viewport:{width:390,height:660},hasTouch:true,reducedMotion:'reduce'});
   try{
    await ctx.addInitScript(()=>{sessionStorage.setItem('houkago-online-session-v1',JSON.stringify({code:'1234',id:'s0',token:'a'.repeat(64)}));window.sent=[];class FakeSocket{static OPEN=1;constructor(){this.readyState=1;window.testSocket=this;setTimeout(()=>this.onopen?.(),0)}send(s){window.sent.push(JSON.parse(s))}close(){this.readyState=3}}window.WebSocket=FakeSocket});
    await ctx.route('**/*',r=>/\.(mp3|m4a|wav)(\?|$)/.test(r.request().url())?r.abort():r.continue());
@@ -56,6 +56,27 @@ test('four real board renderers: viewing any seat rotates table and shows its ex
    for(const [w,h] of [[320,450],[390,660],[640,245],[844,390],[1024,768]]){
     await p.setViewportSize({width:w,height:h});
     for(let i=0;i<4;i++){await p.locator('.spectator-perspective').selectOption('p'+i);await check(i)}
+    // Actual touchscreen hit testing against projected 3D tile faces;
+    // no artificial DOM dispatch or forced click.
+    for(const [key,offset] of [['top',2],['left',1],['right',3]]){
+     await p.locator('.spectator-perspective').selectOption('p0');
+     await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+     const point=await p.evaluate(key=>{
+      const rail=document.getElementById('backs-'+key),els=[...rail.querySelectorAll('i, i>span')];
+      for(const el of els){
+       const r=el.getBoundingClientRect();
+       for(const fx of [.5,.25,.75])for(const fy of [.5,.25,.75]){
+        const x=Math.round(r.left+r.width*fx),y=Math.round(r.top+r.height*fy);
+        if(x>=1&&x<innerWidth-1&&y>=1&&y<innerHeight-1&&rail.contains(document.elementFromPoint(x,y)))return {x,y};
+       }
+      }
+      return null;
+     },key);
+     assert(point,JSON.stringify({mode,w,h,key,reason:'no touchable tile'}));
+     await p.evaluate(()=>{window.tapEvents=[];for(const type of ['pointerdown','pointerup','click'])document.addEventListener(type,e=>window.tapEvents.push([type,e.target?.id,e.target?.className,e.target?.closest('.handbacks')?.id]),{capture:true,once:true})});
+     await p.touchscreen.tap(point.x,point.y);
+     try{await p.waitForFunction(id=>document.querySelector('.spectator-perspective').value===id,'p'+offset,{timeout:2000});await check(offset)}catch(e){console.log(JSON.stringify({mode,w,h,key,point,events:await p.evaluate(()=>window.tapEvents),current:await p.locator('.spectator-perspective').inputValue()}));throw e}
+    }
     const r=await p.locator('.spectator-perspective').boundingBox();assert(r.x>=-1&&r.y>=-1&&r.x+r.width<=w+1&&r.y+r.height<=h+1,JSON.stringify({mode,w,h,r}));
    }
    await p.locator('#left').click();await check(0); // selected p3 -> relative left p0
