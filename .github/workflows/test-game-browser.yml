@@ -13,6 +13,7 @@ on:
       - 'online/lobby.js'
       - 'online/preview/index.html'
       - 'tests/games-browser.test.mjs'
+      - 'tests/bodojan-spectator-lobby-browser.test.mjs'
       - '.github/workflows/test-game-browser.yml'
 
 permissions:
@@ -31,4 +32,4 @@ jobs:
           npm install --no-save --no-package-lock playwright
           npx playwright install chromium
       - name: Test game filters and responsive layout
-        run: node --test tests/games-browser.test.mjs
+        run: node --test tests/games-browser.test.mjs tests/bodojan-spectator-lobby-browser.test.mjs

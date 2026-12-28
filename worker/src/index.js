@@ -152,7 +152,7 @@ const sabotageRoomSettings=room=>{
 const view=room=>({code:room.code,gameId:room.gameId,hostId:room.hostId,
   expiresAt:room.expiresAt,phase:room.bodojan?'bodojan':room.rise?'rise':room.sabotage?'sabotage':room.link?'link':room.tower?'tower':room.meter?'meter':room.pita?'pita':room.wolf?'wolf':room.nise?'nise':room.secret?'secret':'lobby',secret:secretView(room),
   maxPlayers:isBodo(room.gameId)?BODO_MAX:room.gameId===RISE_ID?RISE_MAX_PLAYERS:MAX,sabotageSettings:sabotageRoomSettings(room),rise:riseView(room.rise),
-  ...(isBodo(room.gameId)?{roleSwap:true,maxSpectators:BODO_SPECTATOR_MAX,observerHost:observers(room).some(m=>m.id===room.hostId),activePlayers:activeMembers(room).length,spectatorCount:observers(room).length,spectatorAvailable:observers(room).length<BODO_SPECTATOR_MAX,
+  ...(isBodo(room.gameId)?{roleSwap:true,lobbyObserverSelection:true,maxSpectators:BODO_SPECTATOR_MAX,observerHost:observers(room).some(m=>m.id===room.hostId),activePlayers:activeMembers(room).length,spectatorCount:observers(room).length,spectatorAvailable:observers(room).length<BODO_SPECTATOR_MAX,
     spectators:observers(room).map(({id,name,icon})=>({id,name,icon,spectator:true}))}:{}),
   members:activeMembers(room).map(({id,name,icon,ready})=>({id,name,icon,ready}))});
 const cors=origin=>({'access-control-allow-origin':origin,'vary':'Origin','access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'Content-Type'});
@@ -172,7 +172,7 @@ export default {
     const url=new URL(request.url),origin=request.headers.get('Origin');
     const allowed=[env.ALLOWED_ORIGIN,'http://localhost:8788','http://127.0.0.1:8788'].filter(Boolean);
     if(request.method==='GET'&&url.pathname==='/api/health')
-      return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage-rise-bodojan',version:50,bodojanSpectator:true,bodojanRoleSwap:true,bodojanDX:true,bodojanDXRules:1,bodojanDXCallRules:2,bodojanTempo:800,bodojanNegativeBust:true,bodojanRoleRules:3,bodojanPlus:true,bodojanPlusRules:13,bodojanPlusRoleRules:15},200,allowed.includes(origin)?cors(origin):{});
+      return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage-rise-bodojan',version:51,bodojanSpectator:true,bodojanRoleSwap:true,bodojanLobbyObserver:true,bodojanDX:true,bodojanDXRules:1,bodojanDXCallRules:2,bodojanTempo:800,bodojanNegativeBust:true,bodojanRoleRules:3,bodojanPlus:true,bodojanPlusRules:13,bodojanPlusRoleRules:15},200,allowed.includes(origin)?cors(origin):{});
     if(!allowed.includes(origin))return err('許可されていないアクセスです',403);
     const headers=cors(origin),reply=(data,status=200)=>response(data,status,headers);
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
@@ -184,7 +184,7 @@ export default {
       for(let i=0;i<12;i++){
         const code=randomCode(),obj=env.ROOMS.get(env.ROOMS.idFromName('room:'+code));
         const r=await obj.fetch(new Request('https://internal/create',{method:'POST',
-          body:JSON.stringify({code,name,gameId,icon:ICONS.has(body.icon)?body.icon:'🎮',spectator:body.spectator===true})}));
+          body:JSON.stringify({code,name,gameId,icon:ICONS.has(body.icon)?body.icon:'🎮',spectator:body.spectator===true,lobbyRoles:body.lobbyRoles===true})}));
         if(r.status===409)continue;
         return reply(await r.json(),r.status);
       }
@@ -275,11 +275,12 @@ export class OnlineRoom{
   active(){return this.room&&this.room.expiresAt>Date.now()}
   async create(request){
     if(this.active())return err('room exists',409);
-    const {code,name,gameId,icon,spectator}=await request.json();
+    const {code,name,gameId,icon,spectator,lobbyRoles}=await request.json();
+    if(lobbyRoles===true&&spectator===true)return err('入室後にホストが神視点を設定してください',400);
     if(spectator===true&&!isBodo(gameId))return err('神視点はボド雀シリーズ専用です',400);
     if(!CODE.test(code)||!safeName(name)||!GAMES.has(gameId))return err('bad input');
     const token=randomToken(),id=crypto.randomUUID(),now=Date.now();
-    this.room={code,gameId,hostId:id,createdAt:now,expiresAt:now+TTL,
+    this.room={code,gameId,hostId:id,createdAt:now,expiresAt:now+TTL,...(lobbyRoles===true?{lobbyRoles:true}:{}),
       members:[{id,name:safeName(name),icon:ICONS.has(icon)?icon:'🎮',ready:false,...(spectator===true?{spectator:true}:{}),tokenHash:await digest(token)}]};
     await this.ctx.storage.put('room',this.room);
     await this.ctx.storage.setAlarm(this.room.expiresAt);
@@ -293,14 +294,16 @@ export class OnlineRoom{
     // simultaneous joins cannot pass a stale seat count across an await.
     const token=randomToken(),id=crypto.randomUUID(),tokenHash=await digest(token);
     if(!this.active())return err('部屋が見つからないか期限切れです',404);
+    if(isBodo(this.room.gameId)&&this.room.members.length>=BODO_MAX+BODO_SPECTATOR_MAX)return err('部屋は5人までです（対局4人・神視点1人）',409);
     if(spectating){
+      if(this.room.lobbyRoles)return err('入室後にホストが神視点を設定してください',409);
       if(!isBodo(this.room.gameId))return err('神視点はボド雀シリーズ専用です',409);
       if(observers(this.room).length>=BODO_SPECTATOR_MAX)return err('神視点は1人まで参加できます',409);
     }else{
       if(this.room.secret||this.room.nise||this.room.wolf||this.room.pita||this.room.meter||this.room.tower||this.room.link||this.room.sabotage||this.room.rise||this.room.bodojan)return err(isBodo(this.room.gameId)?'ゲーム中は新しく対局参加できません。神視点での参加又は終了後に試してね':'ゲーム中は新しく参加できません。終了後に試してね',409);
       if(this.room.gameId==='link-burst'&&this.room.members.length>=2)return err('リンクバースト！は2人専用です',409);
       if(this.room.gameId===RISE_ID&&this.room.members.length>=RISE_MAX_PLAYERS)return err('出世競争は6人までだよ',409);
-      if(isBodo(this.room.gameId)&&activeMembers(this.room).length>=BODO_MAX)return err('対局席は4人まで。神視点で参加できます',409);
+      if(isBodo(this.room.gameId)&&!this.room.lobbyRoles&&activeMembers(this.room).length>=BODO_MAX)return err('対局席は4人まで。神視点で参加できます',409);
       if(this.room.members.length>=MAX)return err('満員です',409);
     }
     this.room.members.push({id,name:safeName(name),icon:ICONS.has(icon)?icon:'🎮',ready:false,...(spectating?{spectator:true}:{}),tokenHash});
@@ -315,7 +318,7 @@ export class OnlineRoom{
     room.members=room.members.map(m=>({...m,connected:connected.has(m.id)}));
     if(room.spectators)room.spectators=room.spectators.map(m=>({...m,connected:connected.has(m.id)}));
     const players=activeMembers(room);
-    room.allReady=players.length>=2&&players.every(m=>m.ready&&m.connected);
+    room.allReady=players.length>=2&&(!isBodo(room.gameId)||players.length<=BODO_MAX)&&players.every(m=>m.ready&&m.connected);
     if(isBodo(room.gameId))room.allActiveConnected=players.every(m=>m.connected);
     return room;
   }
@@ -440,6 +443,24 @@ export class OnlineRoom{
     const id=ws.deserializeAttachment()?.id,player=this.room.members.find(m=>m.id===id);
     if(this.room?.link)this.startLinkLoop();
     if(!player)return void ws.close(4003,'unauthorized');
+    if(data.type==='bodojan-lobby-observer'){
+      if(id!==this.room.hostId||!isBodo(this.room.gameId)||this.snapshot().phase!=='lobby')return;
+      const target=data.observerId===null?null:this.room.members.find(m=>m.id===data.observerId);
+      if(data.observerId!==null&&!target){this.send(ws,{type:'error',error:'参加者を確認してください'});return}
+      if((observers(this.room)[0]?.id||null)===(target?.id||null))return;
+      if(target&&!this.sockets().some(s=>s.deserializeAttachment()?.id===target.id)){
+        this.send(ws,{type:'error',error:'神視点にする人の接続を待ってください'});return;
+      }
+      for(const member of this.room.members){
+        if(member===target)member.spectator=true;else delete member.spectator;
+        member.ready=false;
+      }
+      for(const s of this.sockets()){
+        const m=this.room.members.find(m=>m.id===s.deserializeAttachment()?.id);
+        if(m)s.serializeAttachment?.({id:m.id,...(isObserver(m)?{spectator:true}:{})});
+      }
+      await this.saveAndBroadcast();return;
+    }
     if(data.type==='bodojan-role-swap'){
       if(id!==this.room.hostId)return;
       const connected=new Set(this.sockets().map(s=>s.deserializeAttachment()?.id));
@@ -468,7 +489,7 @@ export class OnlineRoom{
       }
       if(data.gameId==='link-burst'&&this.room.members.length!==2)return;
       if(data.gameId===RISE_ID&&this.room.members.length>RISE_MAX_PLAYERS)return;
-      if(isBodo(data.gameId)&&activeMembers(this.room).length>BODO_MAX)return;
+      if(isBodo(data.gameId)&&(this.room.lobbyRoles?this.room.members.length>BODO_MAX+BODO_SPECTATOR_MAX:activeMembers(this.room).length>BODO_MAX))return;
       this.room.gameId=data.gameId;
       this.room.sabotageRoleSettings=null;
       for(const m of this.room.members)m.ready=false;

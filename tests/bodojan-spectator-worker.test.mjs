@@ -292,3 +292,36 @@ for(const gameId of ['bodojan','bodojan-plus','bodojan-dx'])test(gameId+' stop/a
   await f.send(fresh[0],{type:'bodojan-start'});assert.equal(o.snapshot().phase,'bodojan');assert(!newObserver.closed);
  }
 });
+
+for(const gameId of ['bodojan','bodojan-plus','bodojan-dx'])test(gameId+' unified lobby admits five then only the host assigns or clears observer',async()=>{
+ const f=fixture(),o=f.object;
+ const host=await (await f.invoke('/create',{code:'1234',name:'Host',gameId,lobbyRoles:true})).json();
+ assert.equal(host.room.lobbyObserverSelection,true);
+ const hs=f.socket(host.id);
+ const guests=await Promise.all([1,2,3,4].map(i=>join(f,'Player '+i)));
+ const gs=guests.map(p=>f.socket(p.id));
+ assertPublicRoom(o.snapshot(),5,0);
+ assert.equal((await f.invoke('/join',{name:'Sixth'})).status,409);
+ assert.equal((await f.invoke('/join',{name:'Direct observer',spectator:true})).status,409);
+ for(const s of [hs,...gs])await f.send(s,{type:'ready',ready:true});
+ assert.equal(o.snapshot().allReady,false);
+ await f.send(hs,{type:'bodojan-start'});assert.equal(o.room.bodojan,undefined);
+ await f.send(gs[0],{type:'bodojan-lobby-observer',observerId:guests[0].id});assertPublicRoom(o.snapshot(),5,0);
+ await f.send(hs,{type:'bodojan-lobby-observer',observerId:'missing'});assertPublicRoom(o.snapshot(),5,0);
+ await f.send(hs,{type:'bodojan-lobby-observer',observerId:host.id});assertPublicRoom(o.snapshot(),4,1);
+ assert(o.snapshot().observerHost);assert(o.room.members.every(m=>!m.ready));
+ await f.send(hs,{type:'bodojan-lobby-observer',observerId:null});assertPublicRoom(o.snapshot(),5,0);
+ await f.send(hs,{type:'bodojan-lobby-observer',observerId:guests[0].id});assertPublicRoom(o.snapshot(),4,1);
+ assert.equal(o.snapshot().spectators[0].id,guests[0].id);
+ for(const s of [hs,...gs.slice(1)])await f.send(s,{type:'ready',ready:true});
+ assert(o.snapshot().allReady);await f.send(hs,{type:'bodojan-start'});assert(o.room.bodojan);
+ assert.equal(o.room.bodojan.players.filter(p=>!p.cpu).length,4);assertSpectatorProjection(gs[0],o.room.bodojan,gameId);
+ await f.send(hs,{type:'bodojan-lobby-observer',observerId:null});assertPublicRoom(o.snapshot(),4,1);
+});
+test('unified lobby disallows self-selected spectator even before it fills',async()=>{
+ const f=fixture();const h=await (await f.invoke('/create',{code:'1234',name:'Host',gameId:'bodojan',lobbyRoles:true})).json();
+ assert.equal((await f.invoke('/join',{name:'Viewer',spectator:true})).status,409);
+ const hs=f.socket(h.id),a=await join(f,'A'),b=await join(f,'B');f.socket(a.id);f.socket(b.id);
+ await f.send(hs,{type:'bodojan-lobby-observer',observerId:a.id});assertPublicRoom(f.object.snapshot(),2,1);
+ await f.send(hs,{type:'bodojan-lobby-observer',observerId:null});assertPublicRoom(f.object.snapshot(),3,0);
+});
