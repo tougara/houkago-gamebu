@@ -6,7 +6,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.
 const browser=await chromium.launch({...(process.env.BODO_CHROMIUM_PATH?{executablePath:process.env.BODO_CHROMIUM_PATH}:{}),headless:true,args:['--no-sandbox','--disable-gpu']});
 const page=await browser.newPage({viewport:{width:390,height:660},reducedMotion:'reduce'}),errors=[];
 page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',r=> /\.(?:pack|mp3|m4a)(?:\?|$)/.test(r.request().url())?r.abort():r.continue());
-const sizes=[[648,277],[550,270],[640,245],[690,300],[780,330],[844,390],[390,660],[320,450],[1024,768]];
+const sizes=[[648,277],[550,270],[640,245],[690,300],[780,330],[844,390],[390,660],[393,660],[360,640],[412,720],[320,450],[1024,768]];
 const names={classic:'ボド雀',blacklist:'ブラックリスト雀',plus:'ボド雀＋',dx:process.env.BODO_DX_BRAND_PENDING?'ボド雀＋':'ボド雀DX'};
 const isBase=k=>k==='blacklist'||k==='classic';
 async function active(key){
@@ -24,6 +24,8 @@ async function inspect(key){
   const rects=await f.evaluate(()=>{const pick=document.querySelector('#series-picker-button'),title=document.querySelector('.series-picker-row [data-game-title]'),home=document.querySelector('#homeScreen,#home'),b=pick.getBoundingClientRect(),t=title.getBoundingClientRect(),h=home.getBoundingClientRect();return {b:b.toJSON(),t:t.toJSON(),h:h.toJSON(),summary:document.querySelectorAll('#tile-summary>span').length}});
   const {b,t,h,summary}=rects;
   assert(b.left>=-1&&b.right<=width+1&&b.top>=-1&&b.bottom<=height+1&&t.right<=b.left+1&&h.bottom<=height+2,JSON.stringify({key,width,height,rects}));
+  const center=(t.left+t.right)/2;
+  assert(Math.abs(center-width/2)<=1.5,JSON.stringify({key,width,height,center,expected:width/2,delta:center-width/2,rects}));
   if(!isBase(key))assert.equal(summary,key==='plus'?7:10);
   await f.locator('#series-picker-button').click();
   await f.locator('.series-picker-dialog[open]').waitFor();
@@ -70,6 +72,6 @@ try{
  await f.locator('#home-start').click();await f.locator('#plus-match-frame').waitFor();assert.match(await f.locator('#plus-match-frame').getAttribute('src'),/cpu=1&hosted=1/);
  const play=page.frames().find(x=>x.url().includes('/dx/play.html'))||await new Promise(r=>{const t=setInterval(()=>{const p=page.frames().find(x=>x.url().includes('/dx/play.html'));if(p){clearInterval(t);r(p)}},40)});
  assert.equal(await play.locator('#series-picker-button').count(),0,'no chooser during match');
- console.log('4 titles × 9 sizes; direct, iframe, back, reload, legacy links, and CPU start verified');
+ console.log('4 titles × 12 sizes; direct, iframe, back, reload, legacy links, and CPU start verified');
  assert.deepEqual(errors,[]);
 }finally{await browser.close();await new Promise(r=>server.close(r))}
