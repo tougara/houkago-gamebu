@@ -7,7 +7,7 @@ import path from 'node:path';
 import {createRequire} from 'node:module';
 const {chromium}=createRequire(import.meta.url)('playwright'),root=fileURLToPath(new URL('../',import.meta.url));
 const types={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.webp':'image/webp'};
-test('4 titles share reference components; 11-tile role examples enlarge without changing tile IDs or clipping',async()=>{
+test('4 titles share reference components; 11-tile role examples stay on one row without changing tile IDs or clipping',async()=>{
  const server=createServer(async(req,res)=>{try{let p=path.join(root,new URL(req.url,'http://localhost').pathname);if(p.endsWith('/'))p+='index.html';const bytes=await readFile(p);res.writeHead(200,{'Content-Type':types[path.extname(p)]||'application/octet-stream'}).end(bytes)}catch{res.writeHead(404).end()}});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
  try{
@@ -35,11 +35,11 @@ test('4 titles share reference components; 11-tile role examples enlarge without
       const sc=document.querySelector(base?'.reference-scroll':'.pr-scroll'),r=sc.getBoundingClientRect(),items=[...sc.querySelectorAll(type==='roles'?(base?'.role-sheet':'.pr-card'):'.inventory-type-card')];
       const f=items[0]?.querySelector(base?'.tile':'.pr-tile'),rect=f?.getBoundingClientRect(),first=items[0]?.getBoundingClientRect(),tiles=[...items[0].querySelectorAll(base?'.tile':'.pr-tile')].map(e=>e.getBoundingClientRect()),visible=tiles.every(a=>a.left>=first.left-1&&a.right<=first.right+1&&a.top>=first.top-1&&a.bottom<=first.bottom+1);
       const labels=[...sc.querySelectorAll('.inventory-red-count')].map(e=>e.parentElement.textContent);
-      return {total:items.length,width:rect?.width??0,overflow:sc.scrollWidth-sc.clientWidth,visible,labels,firstCardHeight:first?.height??0,exampleCount:tiles.length}
+      return {total:items.length,width:rect?.width??0,overflow:sc.scrollWidth-sc.clientWidth,visible,labels,firstCardHeight:first?.height??0,exampleCount:tiles.length,rows:new Set(tiles.map(t=>Math.round(t.top))).size}
      },{base,type});
      assert.equal(info.total,type==='roles'?(base?23:mode==='plus'?26:34):(base?15:mode==='plus'?25:34));
      assert(info.overflow<=1&&info.visible,JSON.stringify({mode,w,h,type,info}));
-     if(type==='roles'&&w===390){assert(info.width>=35,JSON.stringify({mode,info}));if(mode==='dx')assert.equal(info.exampleCount,11)}
+     if(type==='roles'&&w===390){assert(info.width>=(mode==='dx'?24:35),JSON.stringify({mode,info}));if(mode==='dx'){assert.equal(info.exampleCount,11);assert.equal(info.rows,1)}}
      if(type==='inventory'&&!base)assert.deepEqual(info.labels,['4枚赤1','4枚赤1','4枚赤1']);
      metrics.push({mode,w,h,type,width:Math.round(info.width*10)/10,firstCardHeight:Math.round(info.firstCardHeight)});
      await p.evaluate(({base,type})=>base?(type==='roles'?closeHelp():closeTileInventory()):closePlusReference(),{base,type});

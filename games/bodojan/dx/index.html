@@ -307,7 +307,7 @@ h1{color:#125367;letter-spacing:.025em}
  .dialog .char-grid{grid-template-columns:repeat(9,minmax(0,1fr))}
 }
 @media(orientation:landscape) and (max-width:650px){#setup .char-label{white-space:normal;line-height:1.1;min-height:2.2em;overflow-wrap:anywhere;overflow:visible;text-overflow:clip}}
-</style><link rel="stylesheet" href="./reference.css?v=138"><link rel="stylesheet" href="../settings-ui.css?v=6"><link rel="stylesheet" href="../cv-picker.css?v=2"><script src="../cv-picker.js?v=1"></script><link rel="stylesheet" href="../plus/responsive-ui.css?v=7"><link rel="stylesheet" href="../inventory-ui.css?v=2"><script src="../cv-juri.js?v=2"></script><style>
+</style><link rel="stylesheet" href="./reference.css?v=138"><link rel="stylesheet" href="../settings-ui.css?v=7"><link rel="stylesheet" href="../cv-picker.css?v=2"><script src="../cv-picker.js?v=1"></script><link rel="stylesheet" href="../plus/responsive-ui.css?v=7"><link rel="stylesheet" href="../inventory-ui.css?v=2"><script src="../cv-juri.js?v=2"></script><style>
 #app .plus-home #tile-summary .title-mj-preview{height:42px;width:34px;max-width:100%;display:grid;place-items:center}
 #app .plus-home #tile-summary .title-mj-preview .pr-tile{width:auto;height:100%;aspect-ratio:.72}
 @media(orientation:landscape) and (max-height:420px),(orientation:portrait) and (max-height:500px){#app .plus-home #tile-summary .title-mj-preview{height:24px;width:20px}}
@@ -423,7 +423,7 @@ h1{color:#125367;letter-spacing:.025em}
  #app .plus-home .plus-home-links button{font-size:clamp(10px,3.1vw,11px);padding-inline:1px}
 }
 </style><link rel="stylesheet" href="./premium.css?v=1"></head>
-<body><main id="app"><header><div><h1>ボド雀DX <small>v0.154</small></h1><div class="round">10キャラ・11枚和了</div></div><nav><button id="audio-settings">音量</button><button id="help">遊び方</button></nav></header><section id="home" class="screen plus-home"><div class="plus-home-title"><div class="series-picker-row"><h1><span data-game-title>ボド雀DX</span></h1><button type="button" id="series-picker-button" data-series-picker aria-haspopup="dialog" aria-label="作品を切り替える">作品切替 <span aria-hidden="true">▾</span></button></div><p>10キャラ・11枚和了 ・ v0.154</p></div>
+<body><main id="app"><header><div><h1>ボド雀DX <small>v0.155</small></h1><div class="round">10キャラ・11枚和了</div></div><nav><button id="audio-settings">音量</button><button id="help">遊び方</button></nav></header><section id="home" class="screen plus-home"><div class="plus-home-title"><div class="series-picker-row"><h1><span data-game-title>ボド雀DX</span></h1><button type="button" id="series-picker-button" data-series-picker aria-haspopup="dialog" aria-label="作品を切り替える">作品切替 <span aria-hidden="true">▾</span></button></div><p>10キャラ・11枚和了 ・ v0.155</p></div>
 <div class="plus-home-player"><button id="own-avatar" class="plus-player-button"></button><div id="home-cv"></div></div>
 <div id="cpu-roster" class="plus-roster"></div>
 <button id="match-settings" class="plus-summary"><span>対局設定 <small>変更 ›</small></span><strong id="match-summary"></strong><small id="match-details"></small></button>
@@ -526,11 +526,11 @@ $('match-settings').onclick=openMatch;$('tile-settings').onclick=()=>{$('home').
   // Cancel even an asynchronously decoding title voice before the hosted match starts.
   window.BodojanSE?.stopVoice();
   PlusAudio.gesture();window.BodojanSE?.prepareStart?.(homePrefs().cv);
-  if(!PlusAudio.available()){location.href='play.html?v=154&cpu=1';return}
+  if(!PlusAudio.available()){location.href='play.html?v=155&cpu=1';return}
   const frame=document.createElement('iframe');frame.title='ボド雀DX 11枚対局';frame.id='plus-match-frame';frame.allow='autoplay';
   frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#102834;z-index:1000';
   matchFrame=frame;$('app').hidden=true;$('app').inert=true;$('overlay').hidden=true;
-  history.pushState({plusMatch:true},'','#match');frame.src='play.html?v=154&cpu=1&hosted=1';document.body.append(frame);window.syncBodojanBGM?.()
+  history.pushState({plusMatch:true},'','#match');frame.src='play.html?v=155&cpu=1&hosted=1';document.body.append(frame);window.syncBodojanBGM?.()
  };
 $('online-start').onclick=()=>{savePicks();saveMatch();if(window.BodojanSeriesBridge)BodojanSeriesBridge.navigate('../../../online/?game=bodojan-dx&v=196');else location.href='../../../online/?game=bodojan-dx&v=196'};
 // No extra title gate: speak on the first trusted home gesture, except
@@ -554,6 +554,6 @@ if(window.BodojanSeriesBridge){
   if(window.bodojanSeries.open(key))return;
   BodojanSeriesBridge.navigate(BodojanSeriesBridge.workUrl(key))
  }});
- BodojanSeriesBridge.prefetch(['play.html?v=154&cpu=1&hosted=1','../result-flow.js?v=2','../dialog-ui.js?v=5',BodojanSeriesBridge.workUrl('blacklist')]);
+ BodojanSeriesBridge.prefetch(['play.html?v=155&cpu=1&hosted=1','../result-flow.js?v=2','../dialog-ui.js?v=5',BodojanSeriesBridge.workUrl('blacklist')]);
 }
 </script><script type="module" src="../game-audio.mjs?v=117"></script><script type="module" src="../bgm.mjs?v=98"></script></body></html>
