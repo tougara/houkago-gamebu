@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ja">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101b29"><title>ボドキングダム | BODO KINGDOM</title><link rel="stylesheet" href="./style.css?v=1"></head>
+<body>
+<header class="topbar" id="topbar"><button class="brand" id="home" aria-label="トップへ"><span class="crest">♛</span><span>ボドキングダム<small>BODO KINGDOM</small></span></button><div id="topright"><button class="quiet" data-open="rules">遊び方</button><button class="quiet" data-open="catalog">カード一覧</button></div></header>
+<main id="app" aria-live="polite"></main>
+<dialog id="modal"><div class="modal-shell"><header class="modal-head"><div><small id="modal-kicker">BODO KINGDOM</small><h2 id="modal-title"></h2></div><button id="close-modal" class="icon-close" aria-label="閉じる">×</button></header><div id="modal-body"></div></div></dialog>
+<div id="toast" role="status"></div>
+<template id="home-template">
+ <section class="landing">
+  <div class="hero"><div class="hero-deco">♜</div><div class="hero-copy"><div class="eyebrow"><span class="dot"></span> デッキ構築 × 戦略</div><h1>ボド<span>キングダム</span></h1><p class="en-title">BODO KINGDOM</p><p class="hero-tag">小さな手札から、<br>あなただけの王国を。</p><div class="hero-meta"><span>2〜4人</span><span>全33種</span><span>CPU / ONLINE</span></div></div><div class="hero-characters" aria-hidden="true"><img class="hero-a" src="../bodojan/plus/art/15.webp"><img class="hero-b" src="../bodojan/plus/art/00.webp"><img class="hero-c" src="../bodojan/plus/art/16.webp"><img class="hero-pet" src="../bodojan/plus/art/core.webp"><div class="stage-line"></div></div></div>
+  <div class="mode-grid"><button id="cpu-mode" class="mode-card"><div class="mode-icon">♟</div><div><small>SOLO PLAY</small><strong>CPU対戦</strong><span>自分のペースで王国を築こう</span></div><b>›</b></button><button id="online-mode" class="mode-card online-card"><div class="mode-icon">◎</div><div><small>MULTIPLAYER</small><strong>オンライン対戦</strong><span>部屋番号で友達や家族と</span></div><b>›</b></button></div>
+  <div id="resumes" class="resumes"></div>
+  <div class="intro-grid"><article><b>01</b><h3>使う</h3><p>手札の効果で行動や金量を増やす。</p></article><article><b>02</b><h3>買う</h3><p>新しいカードを手に入れ、自分のデッキに。</p></article><article><b>03</b><h3>勝つ</h3><p>属州などの勝利点を集めよう。</p></article></div>
+  <footer>独自キャラによる非公式ファン制作ゲーム。第2版基本セットのルールを参考に独自実装。<br><a href="https://www.riograndegames.com/games/dominion/" target="_blank" rel="noopener">参考：公式ゲーム情報・ルール</a></footer>
+ </section>
+</template>
+<script type="module" src="./app.mjs?v=1"></script>
+</body></html>

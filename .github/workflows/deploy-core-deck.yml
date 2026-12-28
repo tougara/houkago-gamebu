@@ -1,0 +1,34 @@
+name: Deploy Core Deck Game
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'games/core-deck/**'
+      - 'core-deck-worker/**'
+      - 'tests/core-deck.test.mjs'
+      - '.github/workflows/deploy-core-deck.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: core-deck-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/core-deck.test.mjs
+      - name: Deploy isolated online API
+        working-directory: core-deck-worker
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CF_TOKEN" | tr -d '[:space:]')"
+          export CLOUDFLARE_ACCOUNT_ID="$(printf '%s' "$CF_ACCOUNT_ID" | tr -d '[:space:]')"
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
+          npx --yes wrangler@4 deploy --config wrangler.jsonc
