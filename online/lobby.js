@@ -116,12 +116,12 @@ for(const id of ['board-edition','room-board-edition'])$(id).addEventListener('c
 if(preferred!=='gesture-battle'&&names[preferred])$('game').value=preferred;
 // Only the Bodojan entry and rooms use a compact series-specific lobby.
 // The shared room protocol and all other games keep their existing presentation.
-function syncObserverEntry(gameId=$('game').value){const board=isBodojan(gameId),show=board||$('code').value.trim().length>0;$('create-spectator').hidden=!board;$('create').textContent=board?'対局ホストで作成':'部屋をつくる';$('join-spectator').hidden=!show;$('observer-entry-note').hidden=!show;$('join').textContent=isBodojan(gameId)?'対局に参加する':'部屋に参加する'}
+function syncObserverEntry(){ $('create').textContent='部屋をつくる';$('join').textContent='部屋に参加する' }
 function syncBoardLobby(gameId){
  const board=isBodojan(gameId);document.body.classList.toggle('bodojan-lobby',board);document.body.classList.toggle('dx-lobby',gameId==='bodojan-dx');syncEditionPicker(gameId);syncObserverEntry(gameId);
  const hero=document.querySelector('.hero');
  hero.querySelector('h1').textContent=gameId==='bodojan-dx'?'ボド雀DX オンライン':board?'ボド雀シリーズ オンライン':'友達と同じ部屋に集合！';
- hero.querySelector('p:last-child').textContent=board?'対局2〜4人＋神視点1人。招待コードで参加。':'招待コードで集まるオンラインルーム。会員登録はいらないよ。';
+ hero.querySelector('p:last-child').textContent=board?'2〜5人で入室。神視点は入室後にホストが設定。':'招待コードで集まるオンラインルーム。会員登録はいらないよ。';
 }
 syncBoardLobby($('game').value);
 $('game').addEventListener('change',()=>syncBoardLobby($('game').value));$('code').addEventListener('input',()=>syncObserverEntry());
@@ -129,9 +129,9 @@ const onlineUI=window.HoukagoOnlineUI;
 function notice(text,good=false){onlineUI.notice('notice',text==='ボド雀は4人までだよ'?'ボド雀シリーズは4人までだよ':text,good)}
 function connected(value,phase='reconnecting'){
  onlineUI.connection('connection',value?'connected':phase);
- $('ready').disabled=!value||!room||isObserver();
+ $('ready').disabled=!value||!room||isObserver();if(!value)$('lobby-observer-select').disabled=true;
 }
-function busy(value){$('create').disabled=value||!configured;$('join').disabled=value||!configured;$('join-spectator').disabled=value||!configured;$('create-spectator').disabled=value||!configured}
+function busy(value){$('create').disabled=value||!configured;$('join').disabled=value||!configured}
 icons.forEach(value=>{
  const b=document.createElement('button');b.type='button';b.className='icon-option'+(value===icon?' selected':'');
  b.textContent=value;b.setAttribute('aria-label',value);
@@ -170,32 +170,46 @@ function enter(answer){
  session={code:answer.code,id:answer.id,token:answer.token,name:$('nickname').value.trim().slice(0,16)};
  persist();room=answer.room;$('entry').hidden=true;$('room-panel').hidden=false;
  history.replaceState(null,'','?room='+encodeURIComponent(session.code));
- notice(isObserver()?'神視点で入室したよ！':'部屋に入れたよ！',true);connected(false,'connecting');draw();if(room?.phase==='lobby')connect();
+ notice('部屋に入れたよ！',true);connected(false,'connecting');draw();if(room?.phase==='lobby')connect();
 }
-async function createRoom(spectator=false){
+async function createRoom(){
  const name=nameInput(),gameId=$('game').value;if(!name||!configured)return;
  busy(true);notice('部屋を作成中…',true);
  try{
-  if(isBodojan(gameId)){const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(!supportsBoardServer(health,gameId))throw Error(names[gameId]+'の通信サーバー更新待ちだよ。');if(spectator&&health.bodojanSpectator!==true)throw Error('神視点はサーバー更新後に利用できます。')}
-  if(spectator&&!isBodojan(gameId))throw Error('神視点はボド雀シリーズ専用です。');
-  enter(await post('/api/rooms',{name,icon,gameId,...(spectator?{spectator:true}:{})}))
+  if(isBodojan(gameId)){const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(!supportsBoardServer(health,gameId))throw Error(names[gameId]+'の通信サーバー更新待ちだよ。');}
+  enter(await post('/api/rooms',{name,icon,gameId,lobbyRoles:true}))
  }catch(error){notice(error.message);busy(false)}
 }
-$('create').addEventListener('click',()=>createRoom(false));
-$('create-spectator').addEventListener('click',()=>createRoom(true));
-async function joinRoom(spectator=false){
+$('create').addEventListener('click',createRoom);
+async function joinRoom(){
  const name=nameInput(),code=$('code').value.trim().normalize('NFKC').toUpperCase();
  if(!name||!configured)return;
  if(!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(code)){notice('招待コードは数字4桁だよ');return}
- busy(true);notice(spectator?'神視点の枠を確認中…':'部屋を探しているよ…',true);
+ busy(true);notice('部屋を探しているよ…',true);
  try{
-  if(spectator){const h=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(h.bodojanSpectator!==true)throw Error('神視点はサーバー更新後に利用できます。')}
-  enter(await post('/api/rooms/'+code+'/join',{name,icon,...(spectator?{spectator:true}:{})}))
+  enter(await post('/api/rooms/'+code+'/join',{name,icon}))
  }catch(error){notice(error.message);busy(false)}
 }
-$('join').addEventListener('click',()=>joinRoom(false));
-$('join-spectator').addEventListener('click',()=>joinRoom(true));
+$('join').addEventListener('click',joinRoom);
 const send=command=>{if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify(command))};
+function renderLobbyObserver(){
+ const panel=$('lobby-observer'),select=$('lobby-observer-select');
+ const active=!!room&&isBodojan(room.gameId)&&room.phase==='lobby';
+ panel.hidden=!active;if(!active)return;
+ const watcher=observers()[0],host=room.hostId===session?.id,people=[...room.members,...observers()];
+ $('lobby-observer-current').textContent=watcher?watcher.name:'なし';
+ select.hidden=!host||!room.lobbyObserverSelection;
+ select.disabled=!host||!room.lobbyObserverSelection||ws?.readyState!==WebSocket.OPEN;
+ const none=document.createElement('option');none.value='';none.textContent='なし（全員対局）';select.replaceChildren(none);
+ for(const member of people){const option=document.createElement('option');option.value=member.id;option.textContent=member.name+(member.id===room.hostId?'（ホスト）':'')+(member.id===session?.id?'（自分）':'');option.disabled=!member.connected&&member.id!==watcher?.id;select.append(option)}
+ select.value=watcher?.id||'';
+ $('lobby-observer-help').textContent=!room.lobbyObserverSelection?'神視点の設定はサーバー更新後に利用できます。':room.members.length>4?'5人で遊ぶ場合は1人を神視点に指定してください。':host?'担当者は1人まで。変更すると全員の準備状態が解除されます。':'神視点はホストが設定します。';
+}
+$('lobby-observer-select').addEventListener('change',()=>{
+ if(!room?.lobbyObserverSelection||room.phase!=='lobby'||room.hostId!==session?.id)return;
+ const select=$('lobby-observer-select');if(select.disabled)return;
+ send({type:'bodojan-lobby-observer',observerId:select.value||null});select.disabled=true;
+});
 function draw(){
  if(!room)return;
  syncBoardLobby(room.gameId);if(isBodojan(room.gameId))$('game').value=room.gameId;
@@ -219,7 +233,7 @@ function draw(){
  }
  $('game-in-room').value=room.gameId;
  const board=isBodojan(room.gameId),watchers=observers(),viewing=isObserver();
- $('member-count').textContent=board?'対局 '+room.members.length+'/4人 ・ 神視点 '+watchers.length+'/1人':room.members.length+' / '+(room.maxPlayers||10)+'人';
+ $('member-count').textContent=board?(room.members.length>4?'参加 '+(room.members.length+watchers.length)+'/5人 ・ 神視点未設定':'対局 '+room.members.length+'/4人 ・ 神視点 '+watchers.length+'/1人'):room.members.length+' / '+(room.maxPlayers||10)+'人';
  const host=room.hostId===session?.id;
  const settingsPanel=$('sabotage-settings');
  settingsPanel.hidden=room.gameId!=='sabotage'||room.phase!=='lobby'||room.members.length<4||room.members.length>10||!room.sabotageSettings;
@@ -237,14 +251,15 @@ function draw(){
  hostStart.hidden=!host||!supported;
  hostStart.textContent=isBodojan(room.gameId)?'対局設定へ進む':(names[room.gameId]||room.gameId)+' の画面へ進む';
  hostStart.disabled=!room.allReady||room.members.length<minimum||tooMany||ws?.readyState!==WebSocket.OPEN||boardWaiting;
- $('waiting').textContent=!supported?'このゲームのオンライン版は準備中だよ。ホストがゲームを変更してね。':tooMany?(room.gameId==='link-burst'?'リンクバースト！は2人専用。ホストが人数を調整してね。':isBodojan(room.gameId)?names[room.gameId]+'は最大4人まで。人数を調整してね。':'このゲームは最大6人まで。ホストが人数を調整してね。'):room.members.length<minimum&&supported?
+ $('waiting').textContent=!supported?'このゲームのオンライン版は準備中だよ。ホストがゲームを変更してね。':tooMany?(room.gameId==='link-burst'?'リンクバースト！は2人専用。ホストが人数を調整してね。':isBodojan(room.gameId)?'5人で遊ぶ場合はホストが1人を神視点に指定してね。':'このゲームは最大6人まで。ホストが人数を調整してね。'):room.members.length<minimum&&supported?
    'このゲームは'+minimum+'人以上で遊べるよ。友達を招待してね。':
    room.allReady?(supported?'全員準備OK！ ホストが進むと全員同時に移動するよ。':'このゲームのオンライン版は準備中だよ。'):
    '全員が準備OKになったらホストがゲーム画面に進めるよ。';
- const observerNote=$('observer-notice');observerNote.hidden=!board||!watchers.length;observerNote.textContent=viewing?(host?'神視点のホストです。対局設定・開始・次局・終了を管理できます。':'神視点として入室しています。対局開始後、選んだ人の手牌を見ることができます。'):'神視点が入室中です。観戦者は全員の手牌を確認できます。';if(viewing)$('waiting').textContent=host?(room.allReady?'全対局者の準備が完了！ 対局設定へ進めます。':'対局者を招待して、準備完了を待とう。'): '対局が始まるまで待ってね。準備完了は不要です。';
+ const observerNote=$('observer-notice');observerNote.hidden=!board||!watchers.length;observerNote.textContent=viewing?(host?'神視点のホストです。対局設定・開始・次局・終了を管理できます。':'神視点に指定されています。対局開始後、選んだ人の手牌を見ることができます。'):'神視点が入室中です。観戦者は全員の手牌を確認できます。';if(viewing)$('waiting').textContent=host?(room.allReady?'全対局者の準備が完了！ 対局設定へ進めます。':'対局者を招待して、準備完了を待とう。'): '対局が始まるまで待ってね。準備完了は不要です。';
  $('members').replaceChildren();
  $('role-swap-lobby').replaceChildren();
- if(board&&host&&ws?.readyState===WebSocket.OPEN)BodojanSpectatorBoard.mountSwap(room,session.id,send,$('role-swap-lobby'),'lobby');
+ renderLobbyObserver();
+ if(board&&host&&!room.lobbyObserverSelection&&ws?.readyState===WebSocket.OPEN)BodojanSpectatorBoard.mountSwap(room,session.id,send,$('role-swap-lobby'),'lobby');
  [...room.members,...watchers].forEach(m=>{
   const row=document.createElement('div');row.className='member'+(m.spectator?' observer-member':'');
   const avatar=document.createElement('span');avatar.className='member-icon';avatar.textContent=m.spectator?'👁️':m.icon||'🎮';
@@ -274,7 +289,7 @@ function connect(){
   let msg;try{msg=JSON.parse(event.data)}catch{return}
   if(msg.type==='welcome'||msg.type==='room'){room=msg.room;draw()}
   else if(msg.type==='left'){backToEntry('部屋から退出したよ');leaving=false}
-  else if(msg.type==='error')notice(msg.error||'通信エラー');
+  else if(msg.type==='error'){notice(msg.error||'通信エラー');renderLobbyObserver()}
  };
  current.onclose=event=>{
   if(ws!==current||leaving)return;

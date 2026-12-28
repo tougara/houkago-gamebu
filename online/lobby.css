@@ -127,3 +127,6 @@ body.bodojan-lobby{background:radial-gradient(ellipse at 50% 0,#204d58 0,#112f3c
 .bodojan-lobby.dx-lobby .member,.bodojan-lobby.dx-lobby .icon-option{background:#263a2d;border-color:#857044}
 .bodojan-lobby.dx-lobby button.primary,.bodojan-lobby.dx-lobby .entry-part button:not(.observer-join),.bodojan-lobby.dx-lobby .game-change button{color:#231a0c;background:linear-gradient(145deg,#fff0b6,#d9a94a 70%,#ae7935);border-color:#f5dfa1}
 .bodojan-lobby.dx-lobby .icon-option.selected{border-color:#f7dc8d;box-shadow:0 0 0 2px #cfa85d}
+
+/* One shared sign-in; host chooses the observer after joining the room. */
+.lobby-observer{margin-top:7px;display:grid;gap:5px;padding:8px 9px;border-radius:10px;border:1px solid var(--border);background:#102936}.lobby-observer[hidden],.lobby-observer select[hidden]{display:none!important}.observer-setting-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.observer-setting-head label{font-size:13px;font-weight:800;margin:0}.observer-setting-head span{font-size:12px;text-align:right;overflow-wrap:anywhere}.lobby-observer select{width:100%;min-height:40px;font-size:13px}.lobby-observer p{font-size:11px;line-height:1.35;margin:0;color:var(--muted)}.dx-lobby .lobby-observer{background:#182a23;border-color:#816a3e}

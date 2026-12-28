@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#111d38"><title>オンラインルーム | 放課後ゲーム部</title><link rel="stylesheet" href="./lobby.css?v=20261228-dx1"><link rel="stylesheet" href="../games/sabotage/settings.css?v=20261025-sabroles1"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#111d38"><title>オンラインルーム | 放課後ゲーム部</title><link rel="stylesheet" href="./lobby.css?v=20261229-observer-lobby"><link rel="stylesheet" href="../games/sabotage/settings.css?v=20261025-sabroles1"></head>
 <body>
 <main class="online-page">
  <nav class="top-nav"><a href="../games/">← ゲームをえらぶ</a><a href="../">トップへ</a></nav>
@@ -23,10 +23,10 @@
      <option value="word-wolf">ことばのオオカミ</option>
      <option value="sabotage">サボタージュ</option>
      <optgroup label="ボド雀シリーズ"><option value="bodojan" aria-label="ボド雀／ブラックリスト雀（2〜4人）">ボド雀／BL雀</option><option value="bodojan-plus">ボド雀＋（8枚）</option><option value="bodojan-dx">ボド雀DX（11枚）</option></optgroup>
-    </select><div id="entry-edition" hidden><label for="board-edition">自分の作品表示</label><select id="board-edition"><option value="classic">ボド雀</option><option value="blacklist">ブラックリスト雀</option></select></div><button id="create" type="button" class="primary">対局ホストで作成</button><button id="create-spectator" class="observer-join" type="button" hidden>👁 神視点ホストで作成</button></div>
+    </select><div id="entry-edition" hidden><label for="board-edition">自分の作品表示</label><select id="board-edition"><option value="classic">ボド雀</option><option value="blacklist">ブラックリスト雀</option></select></div><button id="create" type="button" class="primary">部屋をつくる</button></div>
    <div class="entry-part"><h2>友達の部屋に参加する</h2><label for="code">4桁の招待コード</label>
     <input id="code" type="text" inputmode="numeric" enterkeyhint="done" maxlength="4" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="例：0123">
-    <button id="join" type="button">対局に参加する</button><button id="join-spectator" type="button" class="observer-join" hidden>👁 神視点で参加</button><small id="observer-entry-note" class="observer-hint" hidden>ボド雀シリーズ専用。対局せず、手牌を観戦できます（1人まで）。</small></div>
+    <button id="join" type="button">部屋に参加する</button></div>
   </div>
   <p class="hint">「みんなはどっち？」「ニセ転校生を探せ！」「ことばのオオカミ」「ピタ止めチャレンジ」「感覚メーター」「教科書タワー」「リンクバースト！」「サボタージュ」「ブラックリスト雀」「ボド雀＋」がオンライン対応！ リンクバースト！は2人でリアルタイム対戦できるよ。</p>
  </section>
@@ -41,7 +41,7 @@
   <div id="room-edition" hidden><label for="room-board-edition">自分の作品表示（対局ルールは共通）</label><select id="room-board-edition"><option value="classic">ボド雀</option><option value="blacklist">ブラックリスト雀</option></select></div><div id="sabotage-settings" class="sab-lobby-settings" hidden></div>
   </div><div class="room-players"><div class="member-head"><h2>参加メンバー</h2><span id="member-count">0 / 10人</span></div>
   <div id="members" class="members"></div><div id="observer-notice" class="observer-notice" hidden></div>
-  <div id="role-swap-lobby"></div><div class="room-bottom">
+  <section id="lobby-observer" class="lobby-observer" hidden><div class="observer-setting-head"><label for="lobby-observer-select">神視点</label><span id="lobby-observer-current"></span></div><select id="lobby-observer-select" hidden aria-label="神視点の担当者"></select><p id="lobby-observer-help"></p></section><div id="role-swap-lobby"></div><div class="room-bottom">
    <button id="ready" type="button" class="primary" disabled>準備完了にする</button>
    <button id="start-secret" type="button" class="primary" hidden disabled>みんなはどっち？ の画面へ進む</button>
    <p id="waiting" class="hint">全員準備OKになったらホストがゲーム画面に進めるよ。</p>
@@ -51,5 +51,5 @@
 <script src="../player-registry.js?v=20261024-sabtitle1"></script><script src="./config.js"></script>
 <script src="./shared-ui.js?v=20261018-shared2"></script>
 <link rel="stylesheet" href="../games/bodojan/spectator-board.css?v=3"><script src="../games/bodojan/spectator-board.js?v=3"></script>
-<script type="module" src="./lobby.js?v=197-hide-drafts"></script>
+<script type="module" src="./lobby.js?v=198-observer-lobby"></script>
 </body></html>
