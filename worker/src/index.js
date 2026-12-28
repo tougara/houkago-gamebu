@@ -12,6 +12,7 @@ import {RISE_ID,RISE_MAX_PLAYERS,createRise,riseView,riseAction} from '../../gam
 import {BODO_ID,BODO_MAX,createBodojan,bodojanView,bodojanAction,advanceBodojan} from './bodojan-engine.js';
 import {BODO_PLUS_ID,createBodojanPlus,bodojanPlusView,bodojanPlusAction,advanceBodojanPlus} from './bodojan-plus-engine.js';
 import {BODO_DX_ID,createBodojanDX,bodojanDXView,bodojanDXAction,advanceBodojanDX} from './bodojan-dx-engine.js';
+import {routeGuild,guildRoomRequest} from './chapi-guild-room.js';
 const isBodo=id=>id===BODO_ID||id===BODO_PLUS_ID||id===BODO_DX_ID;
 const bodoEngine=room=>room.gameId===BODO_DX_ID?{create:createBodojanDX,view:bodojanDXView,action:bodojanDXAction,advance:advanceBodojanDX}:room.gameId===BODO_PLUS_ID?{create:createBodojanPlus,view:bodojanPlusView,action:bodojanPlusAction,advance:advanceBodojanPlus}:{create:createBodojan,view:bodojanView,action:bodojanAction,advance:advanceBodojan};
 const TTL=2*60*60*1000, MAX=10;
@@ -97,6 +98,7 @@ export default {
     if(!allowed.includes(origin))return err('許可されていないアクセスです',403);
     const headers=cors(origin),reply=(data,status=200)=>response(data,status,headers);
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
+    if(url.pathname.startsWith('/api/chapi-guild/'))return routeGuild(request,env,reply,admit);
     if(request.method==='POST'&&url.pathname==='/api/rooms'){
       const body=await readBody(request),name=safeName(body?.name),gameId=body?.gameId||'minna-wa-docchi';
       if(!name||!GAMES.has(gameId))return reply({ok:false,error:'名前かゲームを確認してね'},400);
@@ -174,6 +176,7 @@ export class OnlineRoom{
   stopLinkLoop(){if(this.linkTimer){clearInterval(this.linkTimer);this.linkTimer=null}}
   async fetch(request){
     const path=new URL(request.url).pathname;
+    if(path.startsWith('/chapi-guild/'))return guildRoomRequest(this.ctx,request);
     if(path==='/limit')return this.limit(request);
     if(path==='/create')return this.create(request);
     if(path==='/join')return this.join(request);

@@ -7,6 +7,8 @@ on:
       - main
     paths:
       - 'worker/**'
+      - 'games/after-school-guild/engine.mjs'
+      - 'tests/chapi-guild.test.mjs'
       - 'games/sabotage/engine.js'
       - 'games/shusse-race/**'
       - 'tests/sabotage.test.mjs'
