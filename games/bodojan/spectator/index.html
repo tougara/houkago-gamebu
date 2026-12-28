@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#142b2c">
+<meta name="robots" content="noindex, nofollow">
+<title>神視点モード | ボド雀シリーズ</title>
+<link rel="stylesheet" href="../mahjong-display.css?v=3">
+<link rel="stylesheet" href="./spectator.css?v=1">
+<script defer src="../../../online/config.js"></script>
+<script defer src="../mahjong-display.js?v=3"></script>
+<script defer src="./spectator.js?v=1"></script>
+</head>
+<body>
+<div id="app">
+<header class="topbar">
+  <div class="brand"><span class="eye" aria-hidden="true">◇</span><div><strong id="game-title">ボド雀</strong><span class="spectator-label">神視点モード</span></div></div>
+  <div class="header-actions"><span id="room-label" class="room-label"></span><button type="button" data-mahjong-toggle hidden id="tile-toggle">牌切替</button><button type="button" id="exit-watch" class="exit-btn">退室</button></div>
+</header>
+<section id="match-hud" aria-label="対局情報">
+  <div class="match-info"><span class="badge live" id="status">接続中…</span><strong id="round">観戦準備中</strong><span id="wall"></span><span id="pot"></span></div>
+  <div class="dora-info" id="dora-panel" hidden><strong>ドラ</strong><div id="doras"></div></div>
+  <div class="turn-message" id="turn-message" aria-live="polite"></div><div id="host-controls" class="host-controls" hidden><span>ホスト</span><button id="host-settings">対局設定</button><button id="host-begin">対局開始</button><button id="host-next">次へ</button><button id="host-rematch">再戦</button><button id="host-stop">対局終了</button><span id="host-status" role="status"></span></div>
+</section>
+<main id="main" hidden>
+ <section class="board-area" aria-label="対局卓">
+  <div class="board-title"><span>対局卓</span><span class="hint">席をタップして手牌を見る</span></div>
+  <div id="seats" class="seats" aria-label="プレイヤー選択"></div>
+ </section>
+ <section class="inspect-panel" aria-label="選択したプレイヤーの手牌">
+  <div class="inspect-header" id="inspect-header"></div>
+  <div class="inspect-scroll">
+   <div id="result-summary" hidden></div>
+   <div class="hand-heading"><strong>手牌</strong><span id="hand-count"></span></div>
+   <div id="hand" class="hand-tiles" aria-label="手牌"></div>
+   <div id="inspect-melds" class="inspect-melds" hidden></div>
+  </div>
+  <footer class="inspect-footer" id="inspect-footer"><span>観戦専用</span> 対局には参加せず、操作・得点に影響しません。</footer>
+ </section>
+</main>
+<section id="waiting" class="waiting">
+ <div><span class="waiting-icon" aria-hidden="true">◇</span><h1 id="waiting-title">観戦に接続しています</h1><p id="waiting-detail">ルームに接続できるまでお待ちください。</p><button type="button" id="retry" hidden>再接続</button><button type="button" id="back-lobby" hidden>ロビーへ</button></div>
+</section>
+</div>
+<dialog id="leave-dialog">
+ <form method="dialog"><h2 id="leave-title">観戦ルームを退室する？</h2><p id="leave-description">対局者のゲームはそのまま続きます。</p><p id="exit-status" role="status"></p><div class="dialog-actions"><button value="cancel">キャンセル</button><button type="button" id="confirm-leave">退室する</button></div></form>
+</dialog>
+<dialog id="host-dialog">
+<form method="dialog"><h2>対局設定</h2><div id="host-form" class="host-form"></div><p id="host-form-notice" role="status"></p><div class="dialog-actions"><button value="cancel">閉じる</button><button type="button" id="host-save">設定を保存</button></div></form>
+</dialog></body>
+</html>

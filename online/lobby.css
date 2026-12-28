@@ -105,3 +105,16 @@ body.bodojan-lobby{background:radial-gradient(ellipse at 50% 0,#204d58 0,#112f3c
  .bodojan-lobby .notice{padding-block:4px}
  .bodojan-lobby .panel{padding-block:6px}
 }
+
+/* Spectating is a distinct, explicitly chosen role, not a fifth player seat. */
+.observer-join{background:linear-gradient(135deg,#294c5a,#215265);border:1px solid #80b4c4;color:#ecfbff;font-weight:800}
+.observer-hint{display:block;color:#bddeeb;font-size:11px;line-height:1.4;margin-top:5px}
+.observer-join[hidden],.observer-hint[hidden],.observer-notice[hidden]{display:none!important}
+.observer-member{border-color:#80b4c4!important;background:#234958!important}
+.observer-member em{color:#9de0ed}
+.observer-notice{border:1px solid #6396a8;background:#173d4a;color:#e4f7fa;font-size:11px;line-height:1.4;padding:6px 9px;border-radius:9px;margin-top:5px}
+.bodojan-lobby .member-head #member-count{font-size:11px;white-space:normal;text-align:right}
+.bodojan-lobby .room-bottom #ready[hidden]{display:none!important}
+@media(min-width:780px){.bodojan-lobby .room-players:has(.member:nth-child(5)) .members{grid-template-columns:repeat(2,minmax(0,1fr))}.bodojan-lobby .observer-member{grid-column:1/-1}}
+
+.bodojan-lobby .room-bottom:has(#ready[hidden]) #start-secret{grid-column:1/-1}

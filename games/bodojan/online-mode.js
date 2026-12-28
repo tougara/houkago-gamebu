@@ -4,6 +4,23 @@
 'use strict';
 const params=new URLSearchParams(location.search);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// Observer metadata is public; never use it to add a score seat or a hand.
+function observerSummary(room){
+ const observers=Array.isArray(room?.spectators)?room.spectators.filter(s=>s?.spectator===true):[];
+ if(!observers.length)return null;
+ const count=observers.length,live=observers.some(s=>s.connected===true),names=observers.map(s=>String(s.name||'観戦者')).join('、');
+ return {short:'神視点'+count+'人',label:'神視点'+count+'人'+(live?'観戦中':'接続待ち'),title:'神視点'+count+'人（'+names+'）'+(live?'観戦中':'再接続待ち')};
+}
+function paintObserverStatus(status,room,value,title){
+ const observer=value==='オンライン'?observerSummary(room):null;
+ status.textContent=observer?observer.short:value;
+ status.title=observer?title+' ・ '+observer.title:title;
+ status.setAttribute('aria-label',observer?value+' ・ '+observer.label:value);
+ status.dataset.spectatorPresent=observer?'true':'false';
+ status.style.color=observer?'#ffe3a3':'';
+ status.style.fontWeight=observer?'700':'';
+}
 // Roster-first lobby shared by the two editions; the host's rule controls
 // are on a separate sheet, and guests see a genuinely read-only rule summary.
 const lengthLabels=['1局勝負','東風戦','半荘戦'];
@@ -24,8 +41,8 @@ function lobbyPlayer(p,i,room,session,isConnected){
 function renderOnlineLobby(g,room,session,isConnected,notice='',busy=false){
  const host=room.hostId===session.id,all=room.members.every(m=>m.connected),self=g.players.findIndex(p=>p.id===session.id);
  const indexes=[self,...g.players.map((_,i)=>i).filter(i=>i!==self)].filter(i=>i>=0),cards=indexes.map(i=>lobbyPlayer(g.players[i],i,room,session,isConnected&&!busy)).join('');
- const s=roomSettings(g),message=notice||(!isConnected?'再接続を待っています':!all?'全員の接続を待っています':host?'全員が接続したら対局開始できます':'対局設定はホストが行います');
- pop('<div class="online-lobby bodo-lobby-home"><div class="bodo-lobby-heading"><h2>'+gameTitleSpan()+'<small>オンライン</small></h2><div class="bodo-lobby-edition"><small>ルーム '+esc(session.code)+' ・ '+(host?'ホスト':'参加者')+'</small><button type="button" id="bodo-edition-switch" onclick="bodoSwitchEdition()" aria-label="作品表示を切り替える（自分のみ）" title="ボド雀とブラックリスト雀を切り替える（自分の表示のみ）" '+(busy?'disabled':'')+'>作品切替</button></div></div><section class="bodo-lobby-roster"><div class="bodo-lobby-section-label"><strong>プレイヤー</strong><small>自分のキャラをタップして変更</small></div><div class="bodo-lobby-players" data-count="'+g.players.length+'">'+cards+'</div></section><div class="bodo-lobby-bottom"><div class="bodo-lobby-personal"><small>自分のボイス</small>'+cvPickerMarkup('onlineCV')+'</div><button type="button" id="bodo-setup-settings" class="bodo-lobby-settings-card" onclick="bodoOpenSettings()" '+(busy?'disabled':'')+'><span class="bodo-lobby-settings-title"><strong>'+(host?'対局設定':'現在の対局設定')+'</strong><small>'+(host?'ホストが設定':'閲覧のみ')+'</small><b>'+(host?'詳細設定 ›':'設定を見る ›')+'</b></span>'+summaryMarkup(s,g)+'</button></div><p id="online-message" class="bodo-online-notice">'+esc(message)+'</p></div><div class="bodo-lobby-footer"><div class="bodo-lobby-links">'+seButtonMarkup()+'<button onclick="openAudioSettings(&quot;online-setup&quot;)">音量</button><button onclick="showRules()">ルール</button><button onclick="showRoles()">役一覧</button><button onclick="showTileInventory()">牌一覧</button></div><div class="bodo-lobby-primary">'+(host?'<button id="bodo-begin" class="gold" onclick="bodoBegin()" '+(all&&isConnected&&!busy?'':'disabled')+'>対局開始</button>':'<p class="bodo-lobby-waiting">ホストの開始待ち</p>')+'<button onclick="home()">退室</button></div></div>','online-setup');
+ const observer=observerSummary(room),s=roomSettings(g),message=notice||(!isConnected?'再接続を待っています':!all?'全員の接続を待っています':host?'全員が接続したら対局開始できます':'対局設定はホストが行います');
+ pop('<div class="online-lobby bodo-lobby-home"><div class="bodo-lobby-heading"><h2>'+gameTitleSpan()+'<small>オンライン</small></h2><div class="bodo-lobby-edition"><small>ルーム '+esc(session.code)+' ・ '+(host?'ホスト':'参加者')+'</small><button type="button" id="bodo-edition-switch" onclick="bodoSwitchEdition()" aria-label="作品表示を切り替える（自分のみ）" title="ボド雀とブラックリスト雀を切り替える（自分の表示のみ）" '+(busy?'disabled':'')+'>作品切替</button></div></div><section class="bodo-lobby-roster"><div class="bodo-lobby-section-label"><strong>プレイヤー</strong><small title="'+(observer?esc(observer.title):'')+'">'+(observer?esc(observer.label):'自分のキャラをタップして変更')+'</small></div><div class="bodo-lobby-players" data-count="'+g.players.length+'">'+cards+'</div></section><div class="bodo-lobby-bottom"><div class="bodo-lobby-personal"><small>自分のボイス</small>'+cvPickerMarkup('onlineCV')+'</div><button type="button" id="bodo-setup-settings" class="bodo-lobby-settings-card" onclick="bodoOpenSettings()" '+(busy?'disabled':'')+'><span class="bodo-lobby-settings-title"><strong>'+(host?'対局設定':'現在の対局設定')+'</strong><small>'+(host?'ホストが設定':'閲覧のみ')+'</small><b>'+(host?'詳細設定 ›':'設定を見る ›')+'</b></span>'+summaryMarkup(s,g)+'</button></div><p id="online-message" class="bodo-online-notice">'+esc(message)+'</p></div><div class="bodo-lobby-footer"><div class="bodo-lobby-links">'+seButtonMarkup()+'<button onclick="openAudioSettings(&quot;online-setup&quot;)">音量</button><button onclick="showRules()">ルール</button><button onclick="showRoles()">役一覧</button><button onclick="showTileInventory()">牌一覧</button></div><div class="bodo-lobby-primary">'+(host?'<button id="bodo-begin" class="gold" onclick="bodoBegin()" '+(all&&isConnected&&!busy?'':'disabled')+'>対局開始</button>':'<p class="bodo-lobby-waiting">ホストの開始待ち</p>')+'<button onclick="home()">退室</button></div></div>','online-setup');
 }
 if(params.get('online')!=='1'){
  if(params.get('layoutTest')==='online-lobby'){
@@ -60,8 +77,8 @@ const connected=()=>socket?.readyState===WebSocket.OPEN;
 window.bodojanOnlineAudio=true;
 window.bodojanSEEnabled=()=>sound&&connected()&&!leaving;
 const isHost=()=>room?.hostId===session.id;
-function setStatus(value){statusText=value;status.textContent=value;status.title='ルーム '+session.code;document.body.classList.toggle('online-offline',value!=='オンライン');window.syncBodojanBGM?.()}
-function message(text){notice=text||'';let el=$('online-message');if(el)el.textContent=notice;else if(notice){status.textContent=notice;status.title=notice}}
+function setStatus(value){statusText=value;paintObserverStatus(status,room,value,'ルーム '+session.code);document.body.classList.toggle('online-offline',value!=='オンライン');window.syncBodojanBGM?.()}
+function message(text){notice=text||'';let el=$('online-message');if(el)el.textContent=notice;else if(notice)paintObserverStatus(status,room,notice,notice)}
 function send(action,extra={},wait=true){
  if(leaving||returning)return false;
  if(!connected()||!g){message('再接続を待ってね');return false}
@@ -217,7 +234,9 @@ function autoDecision(){
 function receive(nextRoom,cvOnly=false){
  if(leaving||returning)return;
  if(!nextRoom||nextRoom.code!==session.code)return;room=nextRoom;
- if(room.phase!=='bodojan'||!room.bodojan){goLobby();return}
+ if(room.phase!=='bodojan'||!room.bodojan||room.bodojan.spectator===true){goLobby();return}
+ // Presence can change without a game stamp; update just the existing status.
+ if(!notice||$('online-message'))paintObserverStatus(status,room,statusText,'ルーム '+session.code);
  const next=room.bodojan,previous=g,restoring=resync||!previous,changed=resync||stamp!==next.stamp||phase!==next.phase||modal==='online-connect';
  resync=false;
  g=next;serverOffset=next.serverNow-Date.now();

@@ -7,11 +7,28 @@ if(params.get('online')!=='1')return;
 const STORE='houkago-online-session-v1',base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
 const requested=params.get('room')||'';
 let session;try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
-const lobbyURL=code=>'../../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan-plus')+'&v=179';
+const lobbyURL=code=>'../../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan-plus')+'&v=180';
 if(!session||!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||(requested&&requested!==session.code)||!/^https?:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(base)){if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,true);else location.replace(lobbyURL(requested));return}
 let room=null,g=null,socket=null,retryTimer=null,retry=0,busy=false,leaving=false,clockTimer=null,openingTimer=null,resultKey='',offset=0,notice='',resync=false,cvSent=false,akaSentResult=false,hostDraft=null,onlineClockCueState=null,returning=false;
 const esc=escapePlusName,connected=()=>socket?.readyState===WebSocket.OPEN,isHost=()=>room?.hostId===session.id,allConnected=()=>room?.members.every(m=>m.connected);
 const status=document.createElement('span');status.className='plus-online-status';status.textContent='接続中…';document.querySelector('.header-brand').append(status);
+
+// Observer metadata is public; never use it to add a score seat or a hand.
+function observerSummary(room){
+ const observers=Array.isArray(room?.spectators)?room.spectators.filter(s=>s?.spectator===true):[];
+ if(!observers.length)return null;
+ const count=observers.length,live=observers.some(s=>s.connected===true),names=observers.map(s=>String(s.name||'観戦者')).join('、');
+ return {short:'神視点'+count+'人',label:'神視点'+count+'人'+(live?'観戦中':'接続待ち'),title:'神視点'+count+'人（'+names+'）'+(live?'観戦中':'再接続待ち')};
+}
+function paintObserverStatus(status,room,value,title){
+ const observer=value==='オンライン'?observerSummary(room):null;
+ status.textContent=observer?observer.short:value;
+ status.title=observer?title+' ・ '+observer.title:title;
+ status.setAttribute('aria-label',observer?value+' ・ '+observer.label:value);
+ status.dataset.spectatorPresent=observer?'true':'false';
+ status.style.color=observer?'#ffe3a3':'';
+ status.style.fontWeight=observer?'700':'';
+}
 const localDefaults={...matchSettings,picks:picks.slice()};
 let onlinePickMode=pickMode,onlineSelection=null,onlineRosterKey='';
 const selectionStore='bodojan.plus.roomSelection.'+session.code;
@@ -23,7 +40,8 @@ function autoForSeats(seats,force=false){
  return onlineSelection.slice();
 }
 
-function message(s){notice=s||'';status.textContent=notice|| (connected()?'オンライン':'再接続中');status.title='ルーム '+session.code;const el=$('plus-online-notice');if(el)el.textContent=notice}
+function paintConnectionStatus(){paintObserverStatus(status,room,notice||(connected()?'オンライン':'再接続中'),'ルーム '+session.code)}
+function message(s){notice=s||'';paintConnectionStatus();const el=$('plus-online-notice');if(el)el.textContent=notice}
 function send(action,extra={},wait=true){if(leaving||returning)return false;if(!connected()||!g){message('再接続を待ってね');return false}if(wait&&busy)return false;try{socket.send(JSON.stringify({type:'bodojan-action',stamp:g.stamp,action,...extra}));if(wait)busy=true;return true}catch{message('通信に失敗したよ');return false}}
 function clearTimers(){clearInterval(clockTimer);clockTimer=null;clearInterval(openingTimer);openingTimer=null;clearTimeout(restartTimer);restartTimer=null;clockRun=null;showBoardClock();$('round-banner').classList.add('hide')}
 function stopSocket(){clearTimeout(retryTimer);retryTimer=null;if(socket){const old=socket;socket=null;old.onclose=null;try{old.close()}catch{}}}
@@ -89,11 +107,11 @@ function lobbyHeader(title='ボド雀＋ オンライン'){return '<div class="p
 function lobbyNote(s,dirty=false){return esc(notice||(pendingSettings?'設定を反映中…':!connected()?'再接続を待っています':isHost()?dirty?'開始時に設定を全員に反映します':'全員が接続したら対局開始できます':'対局設定はホストが行います')+(g?.akaProtocol&&!g?.akaReady?'　赤ドラは全員の対応版で有効。':'')+(g?.tsuuiisouProtocol&&!g?.tsuuiisouReady?'　字一色は全員の対応版で有効。':''))}
 function setup(){
  if(!g||g.phase!=='setup')return;settingsOpen=false;detailSnapshot=null;pickerState=null;S=null;stopPlusDoraSlot();paintDora();clearTimers();
- const host=isHost(),draft=currentDraft(),dirty=host&&!sameSettings(draft,g.settings),own=g.players.find(p=>p.id===session.id),players=[own,...g.players.filter(p=>p!==own)].filter(Boolean);
+ const observer=observerSummary(room),host=isHost(),draft=currentDraft(),dirty=host&&!sameSettings(draft,g.settings),own=g.players.find(p=>p.id===session.id),players=[own,...g.players.filter(p=>p!==own)].filter(Boolean);
  const cards=players.map(p=>lobbyPlayer(p,connected()&&p.id===session.id)).join('');
  // Only the own-character card is a button. Other humans and CPUs are
  // displayed as information; CPU editing is grouped with host settings.
- openDialog('<div class="plus-online-setup plus-lobby-home">'+lobbyHeader()+'<section class="plus-lobby-roster"><div class="plus-lobby-section-label"><strong>プレイヤー</strong><small>'+(draft.seats!==g.players.length?'人数変更は設定保存後に反映':'自分のキャラをタップして変更')+'</small></div><div class="plus-lobby-players" data-count="'+players.length+'">'+cards+'</div></section><div class="plus-lobby-bottom"><div class="plus-lobby-personal"><small>自分のボイス</small>'+(audio?.cvMarkup?.('onlineCV')||'')+'</div><button type="button" id="plus-setup-settings" class="plus-lobby-settings-card"><span class="plus-lobby-settings-title"><strong>'+(host?'対局設定':'現在の対局設定')+'</strong><small>'+(host?(dirty?'未反映の設定あり':'ホストが設定'):'閲覧のみ')+'</small><b>'+(host?'詳細設定 ›':'設定を見る ›')+'</b></span>'+summaryMarkup(draft)+'</button></div><p id="plus-online-notice" class="plus-online-notice">'+lobbyNote(draft,dirty)+'</p></div><div class="plus-online-actions plus-online-footer plus-lobby-footer"><div class="plus-lobby-links"><button id="plus-setup-audio">音量</button><button id="plus-setup-rules">ルール</button><button id="plus-setup-roles">役一覧</button><button id="plus-setup-inventory">牌一覧</button></div><div class="plus-lobby-primary">'+(host?'<button id="plus-begin" class="gold">対局開始</button>':'<p class="plus-lobby-waiting">ホストの開始待ち</p>')+'<button id="plus-lobby-exit">退室</button></div></div>','plus-online-setup');
+ openDialog('<div class="plus-online-setup plus-lobby-home">'+lobbyHeader()+'<section class="plus-lobby-roster"><div class="plus-lobby-section-label"><strong>プレイヤー</strong><small title="'+(observer?esc(observer.title):'')+'">'+(observer?esc(observer.label):draft.seats!==g.players.length?'人数変更は設定保存後に反映':'自分のキャラをタップして変更')+'</small></div><div class="plus-lobby-players" data-count="'+players.length+'">'+cards+'</div></section><div class="plus-lobby-bottom"><div class="plus-lobby-personal"><small>自分のボイス</small>'+(audio?.cvMarkup?.('onlineCV')||'')+'</div><button type="button" id="plus-setup-settings" class="plus-lobby-settings-card"><span class="plus-lobby-settings-title"><strong>'+(host?'対局設定':'現在の対局設定')+'</strong><small>'+(host?(dirty?'未反映の設定あり':'ホストが設定'):'閲覧のみ')+'</small><b>'+(host?'詳細設定 ›':'設定を見る ›')+'</b></span>'+summaryMarkup(draft)+'</button></div><p id="plus-online-notice" class="plus-online-notice">'+lobbyNote(draft,dirty)+'</p></div><div class="plus-online-actions plus-online-footer plus-lobby-footer"><div class="plus-lobby-links"><button id="plus-setup-audio">音量</button><button id="plus-setup-rules">ルール</button><button id="plus-setup-roles">役一覧</button><button id="plus-setup-inventory">牌一覧</button></div><div class="plus-lobby-primary">'+(host?'<button id="plus-begin" class="gold">対局開始</button>':'<p class="plus-lobby-waiting">ホストの開始待ち</p>')+'<button id="plus-lobby-exit">退室</button></div></div>','plus-online-setup');
  audio?.update();
  document.querySelectorAll('[data-plus-avatar]').forEach(el=>el.onclick=()=>openAvatarPicker(el.dataset.plusAvatar));
  $('plus-setup-settings').onclick=openSettings;
@@ -254,7 +272,9 @@ function autoDecision(){if(!autoWin||busy||!connected()||!g||!S)return;if(g.myOf
 function receive(nextRoom,cvOnly=false){
  if(leaving||returning)return;
  if(nextRoom?.code!==session.code)return;room=nextRoom;
- if(room.gameId!=='bodojan-plus'||room.phase!=='bodojan'||!room.bodojan){goLobby();return}
+ if(room.gameId!=='bodojan-plus'||room.phase!=='bodojan'||!room.bodojan||room.bodojan.spectator===true){goLobby();return}
+ // Same-stamp membership broadcasts must not change a selected tile or timer.
+ paintConnectionStatus();
  const v=room.bodojan,prev=g,changed=!prev||prev.stamp!==v.stamp||prev.phase!==v.phase||prev.myOffer!==v.myOffer||resync,wasResync=resync;
  g=v;offset=v.serverNow-Date.now();
  if(v.players.find(p=>p.id===session.id)?.cv===pendingCV)pendingCV=null;

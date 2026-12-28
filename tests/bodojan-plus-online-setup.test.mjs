@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {createBodojanPlus,bodojanPlusView,bodojanPlusAction} from '../worker/src/bodojan-plus-engine.js';
 const source=fs.readFileSync(new URL('../games/bodojan/plus/online.js',import.meta.url),'utf8');
-const block=source.slice(source.indexOf('const PICK_LABELS='),source.indexOf('window.plusOnlineCVChanged='));
+const block=source.slice(source.indexOf('function observerSummary('),source.indexOf('function paintObserverStatus('))+source.slice(source.indexOf('const PICK_LABELS='),source.indexOf('window.plusOnlineCVChanged='));
 const members=[{id:'p0',name:'ホスト',connected:true},{id:'p1',name:'ゲスト',connected:true}];
 const plain=x=>JSON.parse(JSON.stringify(x));
 function fixture(id,game){

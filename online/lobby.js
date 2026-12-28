@@ -20,6 +20,8 @@ let icon=icons[0],session=null,room=null,ws=null,retry=0,timer=null,leaving=fals
 // may never tap the next game page before the host starts the first round.
 const isPlus=id=>id==='bodojan-plus'||id==='bodojan-dx';
 const isBodojan=id=>id==='bodojan'||isPlus(id);
+const observers=()=>Array.isArray(room?.spectators)?room.spectators:[];
+const isObserver=()=>observers().some(m=>m.id===session?.id);
 // Plus scoreRules13 is the red-five protocol. Older compatible servers
 // (10–12) remain supported, but unknown future rules fail closed.
 function supportsBoardServer(health,gameId){
@@ -63,7 +65,7 @@ window.leaveBodojanHostedMatch=(child,clear=false)=>{
  const destination=new URL('./',location.href);
  if(clear||!code){destination.searchParams.set('game',gameId);if(gameId==='bodojan')destination.searchParams.set('edition',boardEdition())}
  else destination.searchParams.set('room',code);
- destination.searchParams.set('v','175');
+ destination.searchParams.set('v','180');
  location.replace(destination.href)
 };
 const boardEditionKey='bodojan.displayEdition';
@@ -74,10 +76,11 @@ function setBoardEdition(value){
  try{if(value==='classic')sessionStorage.setItem(boardEditionKey,'classic');else sessionStorage.removeItem(boardEditionKey)}catch{}
 }
 function enterBoardGame(){
- const url='../games/bodojan/'+(room.gameId==='bodojan-dx'?'dx/play.html?online=1&v=136&room=':room.gameId==='bodojan-plus'?'plus/play.html?online=1&v=137&room=':'?online=1&v=153&edition='+boardEdition()+'&room=')+encodeURIComponent(session.code);
- if(!audioReady()){location.replace(url);return}
+ const viewing=isObserver();
+ const url=viewing?'../games/bodojan/spectator/?v=1&edition='+boardEdition()+'&room='+encodeURIComponent(session.code):'../games/bodojan/'+(room.gameId==='bodojan-dx'?'dx/play.html?online=1&v=138&room=':room.gameId==='bodojan-plus'?'plus/play.html?online=1&v=138&room=':'?online=1&v=154&edition='+boardEdition()+'&room=')+encodeURIComponent(session.code);
+ if(!viewing&&!audioReady()){location.replace(url);return}
  if(boardFrame)return;
- const frame=document.createElement('iframe');frame.title=names[room.gameId]+' 対局';frame.id='board-online-frame';frame.allow='autoplay';frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#102834;z-index:1000';
+ const frame=document.createElement('iframe');frame.title=names[room.gameId]+(viewing?' 神視点':' 対局');frame.id='board-online-frame';frame.allow='autoplay';frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#102834;z-index:1000';
  boardFrame=frame;document.querySelector('main').inert=true;frame.src=url+'&hosted=1';document.body.append(frame);window.syncBodojanBGM?.()
 }
 const supplied=(new URLSearchParams(location.search).get('room')||'').toUpperCase();
@@ -97,21 +100,22 @@ for(const id of ['board-edition','room-board-edition'])$(id).addEventListener('c
 if(preferred!=='gesture-battle'&&names[preferred])$('game').value=preferred;
 // Only the Bodojan entry and rooms use a compact series-specific lobby.
 // The shared room protocol and all other games keep their existing presentation.
+function syncObserverEntry(gameId=$('game').value){const board=isBodojan(gameId),show=board||$('code').value.trim().length>0;$('create-spectator').hidden=!board;$('create').textContent=board?'対局ホストで作成':'部屋をつくる';$('join-spectator').hidden=!show;$('observer-entry-note').hidden=!show;$('join').textContent=isBodojan(gameId)?'対局に参加する':'部屋に参加する'}
 function syncBoardLobby(gameId){
- const board=isBodojan(gameId);document.body.classList.toggle('bodojan-lobby',board);syncEditionPicker(gameId);
+ const board=isBodojan(gameId);document.body.classList.toggle('bodojan-lobby',board);syncEditionPicker(gameId);syncObserverEntry(gameId);
  const hero=document.querySelector('.hero');
  hero.querySelector('h1').textContent=board?'ボド雀シリーズ オンライン':'友達と同じ部屋に集合！';
- hero.querySelector('p:last-child').textContent=board?'2〜4人。部屋作成・招待コードで参加。':'招待コードで集まるオンラインルーム。会員登録はいらないよ。';
+ hero.querySelector('p:last-child').textContent=board?'対局2〜4人＋神視点1人。招待コードで参加。':'招待コードで集まるオンラインルーム。会員登録はいらないよ。';
 }
 syncBoardLobby($('game').value);
-$('game').addEventListener('change',()=>syncBoardLobby($('game').value));
+$('game').addEventListener('change',()=>syncBoardLobby($('game').value));$('code').addEventListener('input',()=>syncObserverEntry());
 const onlineUI=window.HoukagoOnlineUI;
 function notice(text,good=false){onlineUI.notice('notice',text==='ボド雀は4人までだよ'?'ボド雀シリーズは4人までだよ':text,good)}
 function connected(value,phase='reconnecting'){
  onlineUI.connection('connection',value?'connected':phase);
- $('ready').disabled=!value;
+ $('ready').disabled=!value||isObserver();
 }
-function busy(value){$('create').disabled=value||!configured;$('join').disabled=value||!configured}
+function busy(value){$('create').disabled=value||!configured;$('join').disabled=value||!configured;$('join-spectator').disabled=value||!configured;$('create-spectator').disabled=value||!configured}
 icons.forEach(value=>{
  const b=document.createElement('button');b.type='button';b.className='icon-option'+(value===icon?' selected':'');
  b.textContent=value;b.setAttribute('aria-label',value);
@@ -134,7 +138,7 @@ function backToEntry(message){
  busy(false);syncBoardLobby($('game').value);if(message)notice(message);
 }
 const persist=()=>{if(session)sessionStorage.setItem(STORE,JSON.stringify(session))};
-const invite=()=>new URL('?room='+encodeURIComponent(room?.code||''),location.href).href;
+const invite=()=>{const u=new URL('?room='+encodeURIComponent(room?.code||''),location.href);if(isBodojan(room?.gameId)){u.searchParams.set('game',room.gameId);if(room.gameId==='bodojan')u.searchParams.set('edition',boardEdition());u.searchParams.set('v','180')}return u.href};
 async function post(path,body){
  const r=await fetch(base+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),cache:'no-store'});
  const answer=await r.json().catch(()=>({ok:false,error:'通信を確認してね'}));
@@ -150,30 +154,36 @@ function enter(answer){
  session={code:answer.code,id:answer.id,token:answer.token,name:$('nickname').value.trim().slice(0,16)};
  persist();room=answer.room;$('entry').hidden=true;$('room-panel').hidden=false;
  history.replaceState(null,'','?room='+encodeURIComponent(session.code));
- notice('部屋に入れたよ！',true);connected(false,'connecting');draw();connect();
+ notice(isObserver()?'神視点で入室したよ！':'部屋に入れたよ！',true);connected(false,'connecting');draw();if(room?.phase==='lobby')connect();
 }
-$('create').addEventListener('click',async()=>{
- const name=nameInput();if(!name||!configured)return;
+async function createRoom(spectator=false){
+ const name=nameInput(),gameId=$('game').value;if(!name||!configured)return;
  busy(true);notice('部屋を作成中…',true);
  try{
-  if(isBodojan($('game').value)){const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(!supportsBoardServer(health,$('game').value))throw Error(names[$('game').value]+'の通信サーバー更新待ちだよ。')}
-  enter(await post('/api/rooms',{name,icon,gameId:$('game').value}))
- }
- catch(error){notice(error.message);busy(false)}
-});
-$('join').addEventListener('click',async()=>{
+  if(isBodojan(gameId)){const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(!supportsBoardServer(health,gameId))throw Error(names[gameId]+'の通信サーバー更新待ちだよ。');if(spectator&&health.bodojanSpectator!==true)throw Error('神視点はサーバー更新後に利用できます。')}
+  if(spectator&&!isBodojan(gameId))throw Error('神視点はボド雀シリーズ専用です。');
+  enter(await post('/api/rooms',{name,icon,gameId,...(spectator?{spectator:true}:{})}))
+ }catch(error){notice(error.message);busy(false)}
+}
+$('create').addEventListener('click',()=>createRoom(false));
+$('create-spectator').addEventListener('click',()=>createRoom(true));
+async function joinRoom(spectator=false){
  const name=nameInput(),code=$('code').value.trim().normalize('NFKC').toUpperCase();
  if(!name||!configured)return;
  if(!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(code)){notice('招待コードは数字4桁だよ');return}
- busy(true);notice('部屋を探しているよ…',true);
- try{enter(await post('/api/rooms/'+code+'/join',{name,icon}))}
- catch(error){notice(error.message);busy(false)}
-});
+ busy(true);notice(spectator?'神視点の枠を確認中…':'部屋を探しているよ…',true);
+ try{
+  if(spectator){const h=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(h.bodojanSpectator!==true)throw Error('神視点はサーバー更新後に利用できます。')}
+  enter(await post('/api/rooms/'+code+'/join',{name,icon,...(spectator?{spectator:true}:{})}))
+ }catch(error){notice(error.message);busy(false)}
+}
+$('join').addEventListener('click',()=>joinRoom(false));
+$('join-spectator').addEventListener('click',()=>joinRoom(true));
 const send=command=>{if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify(command))};
 function draw(){
  if(!room)return;
  syncBoardLobby(room.gameId);if(isBodojan(room.gameId))$('game').value=room.gameId;
- if(isBodojan(room.gameId)&&room.phase==='lobby')prepareBoardAudio();else window.syncBodojanBGM?.();
+ if(isBodojan(room.gameId)&&room.phase==='lobby'&&!isObserver())prepareBoardAudio();else window.syncBodojanBGM?.();
  if((room.phase==='secret'||room.phase==='nise'||room.phase==='wolf'||room.phase==='pita'||room.phase==='meter'||room.phase==='tower'||room.phase==='link'||room.phase==='sabotage'||room.phase==='rise'||room.phase==='bodojan')&&session?.code){
    stopSocket();
    if(room.phase==='bodojan'){enterBoardGame();return}
@@ -184,16 +194,18 @@ function draw(){
  $('room-code').textContent=room.code;
  $('game-name').textContent=room.gameId==='bodojan'?boardEditionTitle():(names[room.gameId]||room.gameId);
  $('game-in-room').value=room.gameId;
- $('member-count').textContent=room.members.length+' / '+(room.maxPlayers||10)+'人';
+ const board=isBodojan(room.gameId),watchers=observers(),viewing=isObserver();
+ $('member-count').textContent=board?'対局 '+room.members.length+'/4人 ・ 神視点 '+watchers.length+'/1人':room.members.length+' / '+(room.maxPlayers||10)+'人';
  const host=room.hostId===session?.id;
  const settingsPanel=$('sabotage-settings');
  settingsPanel.hidden=room.gameId!=='sabotage'||room.phase!=='lobby'||room.members.length<4||room.members.length>10||!room.sabotageSettings;
  if(!settingsPanel.hidden)settingsPanel.innerHTML=sabotageSettingsPanel(room.members.length,room.sabotageSettings,host&&ws?.readyState===WebSocket.OPEN);
  $('change-game').hidden=!host||room.phase!=='lobby';if(!host||room.phase!=='lobby')$('game-change').hidden=true;
  const self=room.members.find(m=>m.id===session?.id);
+ $('ready').hidden=viewing;
  $('ready').textContent=self?.ready?'準備完了を取り消す':'準備完了にする';
- const boardWaiting=isBodojan(room.gameId)&&!audioReady()&&!boardAudioFailed;
- $('ready').disabled=ws?.readyState!==WebSocket.OPEN||boardWaiting;
+ const boardWaiting=!viewing&&isBodojan(room.gameId)&&!audioReady()&&!boardAudioFailed;
+ $('ready').disabled=viewing||ws?.readyState!==WebSocket.OPEN||boardWaiting;
  const hostStart=$('start-secret');
  const supported=['minna-wa-docchi','nise-transfer-student','word-wolf','pitadome-challenge','kankaku-meter','kyokasho-tower','link-burst','sabotage','shusse-race','bodojan','bodojan-plus','bodojan-dx'].includes(room.gameId);
  const minimum=['nise-transfer-student','word-wolf'].includes(room.gameId)?3:room.gameId==='sabotage'?4:2;
@@ -205,15 +217,17 @@ function draw(){
    'このゲームは'+minimum+'人以上で遊べるよ。友達を招待してね。':
    room.allReady?(supported?'全員準備OK！ ホストが進むと全員同時に移動するよ。':'このゲームのオンライン版は準備中だよ。'):
    '全員が準備OKになったらホストがゲーム画面に進めるよ。';
+ const observerNote=$('observer-notice');observerNote.hidden=!board||!watchers.length;observerNote.textContent=viewing?(host?'神視点のホストです。対局設定・開始・次局・終了を管理できます。':'神視点として入室しています。対局開始後、選んだ人の手牌を見ることができます。'):'神視点が入室中です。観戦者は全員の手牌を確認できます。';if(viewing)$('waiting').textContent=host?(room.allReady?'全対局者の準備が完了！ 対局設定へ進めます。':'対局者を招待して、準備完了を待とう。'): '対局が始まるまで待ってね。準備完了は不要です。';
  $('members').replaceChildren();
- room.members.forEach(m=>{
-  const row=document.createElement('div');row.className='member';
-  const avatar=document.createElement('span');avatar.className='member-icon';avatar.textContent=m.icon||'🎮';
+ [...room.members,...watchers].forEach(m=>{
+  const row=document.createElement('div');row.className='member'+(m.spectator?' observer-member':'');
+  const avatar=document.createElement('span');avatar.className='member-icon';avatar.textContent=m.spectator?'👁️':m.icon||'🎮';
   const label=document.createElement('strong');label.textContent=m.name;
+  if(m.spectator){const badge=document.createElement('em');badge.textContent=' 神視点';label.append(badge)}
   if(m.id===room.hostId){const badge=document.createElement('em');badge.textContent=' ホスト';label.append(badge)}
   if(m.id===session?.id){const badge=document.createElement('em');badge.textContent='（自分）';label.append(badge)}
   const status=document.createElement('span');status.className='member-status'+(m.connected&&m.ready?' ready':'');
-  status.textContent=!m.connected?'オフライン':m.ready?'準備OK':'待機中';
+  status.textContent=!m.connected?'オフライン':m.spectator?'観戦待機':m.ready?'準備OK':'待機中';
   row.append(avatar,label,status);
   if(host&&m.id!==session.id){
    const remove=document.createElement('button');remove.type='button';remove.textContent='退出させる';
@@ -318,6 +332,7 @@ $('change-game').addEventListener('click',()=>{$('game-change').hidden=!$('game-
 $('apply-game').addEventListener('click',async()=>{
  const gameId=$('game-in-room').value;
  if(room?.phase!=='lobby'||room.hostId!==session?.id)return;
+ if(observers().length&&!isBodojan(gameId)){notice('神視点の人が退出してから別ゲームに変更してね。');return}
  if(isBodojan(gameId)){try{const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(!supportsBoardServer(health,gameId)){notice(names[gameId]+'の通信サーバー更新待ちだよ。');return}}catch{notice('通信サーバーを確認できないよ。');return}}
  if(room?.phase!=='lobby'||room.hostId!==session?.id)return;send({type:'game',gameId});$('game-change').hidden=true;
 });
