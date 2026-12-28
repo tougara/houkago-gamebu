@@ -61,10 +61,11 @@ if(params.get('online')!=='1'){
 const STORE='houkago-online-session-v1',base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
 let session;try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
 const requested=params.get('room')||'';
-const lobbyURL=code=>'../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan&edition='+(classicEdition?'classic':'blacklist'))+'&v=176';
+const lobbyURL=code=>'../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan&edition='+(classicEdition?'classic':'blacklist'))+'&v=181';
 if(!session||!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||(requested&&session.code!==requested)||!/^https?:\/\/(?:[a-z0-9.-]+)(?::\d+)?$/i.test(base)){
  if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,true);else location.replace(lobbyURL(requested));return;
 }
+let spectating=false,viewId=null;
 let room=null,g=null,socket=null,retry=0,retryTimer=null,leaving=false,returning=false,busy=false,stamp=null,phase=null,serial=null;
 let autoSent='',avatarPicker=null,notice='',statusText='接続中',clockInterval=null,exitPrevious=null,lastPlayedDiscard=null,serverOffset=0,resync=false;
  let settingsOpen=false,settingsDraft=null,pendingSettings=null;
@@ -80,6 +81,7 @@ const isHost=()=>room?.hostId===session.id;
 function setStatus(value){statusText=value;paintObserverStatus(status,room,value,'ルーム '+session.code);document.body.classList.toggle('online-offline',value!=='オンライン');window.syncBodojanBGM?.()}
 function message(text){notice=text||'';let el=$('online-message');if(el)el.textContent=notice;else if(notice)paintObserverStatus(status,room,notice,notice)}
 function send(action,extra={},wait=true){
+ if(spectating&&(!isHost()||!["settings","cpu-avatar","begin","next","rematch"].includes(action)))return false;
  if(leaving||returning)return false;
  if(!connected()||!g){message('再接続を待ってね');return false}
  if(wait&&busy)return false;
@@ -178,16 +180,16 @@ function resolveOnlineCpuVoices(v){
  }
 }
 function syncOnlineVoices(v){
- resolveOnlineCpuVoices(v);const me=v.players.findIndex(p=>p.id===session.id);
- if(S&&me>=0)v.players.forEach((p,i)=>{const j=(i-me+v.players.length)%v.players.length;if(S.players[j])S.players[j].cv=j===0?cv:p.cpu?onlineCpuVoices.get(p.id):(p.cv||'ichika')});
+ resolveOnlineCpuVoices(v);const me=spectating?BodojanSpectatorBoard.index(v,viewId):v.players.findIndex(p=>p.id===session.id);
+ if(S&&me>=0)v.players.forEach((p,i)=>{const j=(i-me+v.players.length)%v.players.length;if(S.players[j])S.players[j].cv=j===0&&!spectating?cv:p.cpu?onlineCpuVoices.get(p.id):(p.cv||'ichika')});
 }
 function makeState(v){
  resolveOnlineCpuVoices(v);
- const n=v.players.length,me=v.players.findIndex(p=>p.id===session.id),local=i=>(i-me+n)%n,order=Array.from({length:n},(_,j)=>(j+me)%n);
+ const n=v.players.length,me=spectating?BodojanSpectatorBoard.index(v,viewId):v.players.findIndex(p=>p.id===session.id),local=i=>(i-me+n)%n,order=Array.from({length:n},(_,j)=>(j+me)%n);
  let r=v.result;
  // Placeholder values only reserve slots. paintStandingHand renders CPU/opponent
  // backs without a face unless the server publicly reveals the winning hand.
- const players=order.map((i,j)=>{const p=v.players[i];return {name:String(p.name||(j===0?session.name:'')||displayName(p.avatar)),avatar:p.avatar,cpu:!!p.cpu,cv:j===0?cv:p.cpu?onlineCpuVoices.get(p.id):(p.cv||'ichika'),score:p.score,h:p.hand?.slice()||Array(p.count).fill(0),d:p.d.map(x=>({...x})),reach:p.reach,drawn:p.drawn,first:!!p.first,initial:!!p.initial,furitenPassed:j===0&&!!v.myFuritenPassed}});
+ const players=order.map((i,j)=>{const p=v.players[i];return {name:String(p.name||(j===0?session.name:'')||displayName(p.avatar)),avatar:p.avatar,cpu:!!p.cpu,cv:j===0&&!spectating?cv:p.cpu?onlineCpuVoices.get(p.id):(p.cv||'ichika'),score:p.score,h:p.hand?.slice()||Array(p.count).fill(0),d:p.d.map(x=>({...x})),reach:p.reach,drawn:p.drawn,first:!!p.first,initial:!!p.initial,furitenPassed:j===0&&!!v.myFuritenPassed}});
  const s={n,scoreVersion:v.scoreVersion??1,roleRules:v.roleRules??1,negativeBust:v.negativeBust===true,length:v.settings.length,limit:v.settings.limit,multi:v.settings.multi,furiten:v.settings.furiten??true,cpuDifficulty:normalizeCpuDifficulty(v.settings.cpuDifficulty),players,dealer:local(v.dealer),turn:local(v.turn),moves:v.moves,honba:v.honba??0,roundHonba:v.roundHonba??0,serial:v.serial,dora:v.dora,pot:v.pot,wall:Array(v.wallCount).fill(0),last:v.last?{...v.last,i:local(v.last.i)}:null,initialDealer:v.initialDealer,finished:v.finished,phase:v.phase==='opening'?'dealing':v.phase==='ron'?(v.myRon?'ron':'resolve'):v.phase};
  const result=r?{wins:r.wins.map(w=>({i:local(w.i),r:w.r,amount:w.amount,baseAmount:w.baseAmount,doraCount:w.doraCount,doraBonus:w.doraBonus,secondaryRoles:w.secondaryRoles})),from:r.from===null?null:local(r.from),t:r.t,before:order.map(i=>r.before[i]),word:r.word,roundDealer:Number.isInteger(r.roundDealer)?local(r.roundDealer):undefined,winPot:r.winPot,tenpai:r.tenpai?.map(local),repeat:r.repeat,finishReason:r.finishReason,finalPot:r.finalPot?{i:local(r.finalPot.i),amount:r.finalPot.amount}:null}:null;
  return {s,result,local};
@@ -226,7 +228,7 @@ function presentResult(v,audible=true){
  later(()=>{$('flash').classList.remove('show','winfx');if(from===null){revealWinHands();return}playRonBeam(from,wins,audible&&elapsed<=cut+180);later(()=>{clearRonBeam();revealWinHands()},1000)},Math.max(0,cut-elapsed));
 }
 function autoDecision(){
- if(!autoWin||!connected()||!g||busy)return;
+ if(spectating||!autoWin||!connected()||!g||busy)return;
  const action=g.phase==='turn'&&S?.turn===0&&g.myWin&&!tsumoSkipped?'tsumo':g.phase==='ron'&&g.myRon?'ron':null;
  if(!action||autoSent===g.stamp+':'+action)return;
  if(send(action,action==='ron'?{accept:true}:{}))autoSent=g.stamp+':'+action;
@@ -234,7 +236,8 @@ function autoDecision(){
 function receive(nextRoom,cvOnly=false){
  if(leaving||returning)return;
  if(!nextRoom||nextRoom.code!==session.code)return;room=nextRoom;
- if(room.phase!=='bodojan'||!room.bodojan||room.bodojan.spectator===true){goLobby();return}
+ if(room.phase!=='bodojan'||!room.bodojan ){goLobby();return}
+ if(room.bodojan.spectator===true){if(!BodojanSpectatorBoard.allowed(room,session.id)){goLobby();return}spectating=true;viewId=room.bodojan.players[BodojanSpectatorBoard.index(room.bodojan,viewId)].id;document.body.classList.add('spectator-board')}else if(params.get('spectator')==='1'||spectating){goLobby();return}
  // Presence can change without a game stamp; update just the existing status.
  if(!notice||$('online-message'))paintObserverStatus(status,room,statusText,'ルーム '+session.code);
  const next=room.bodojan,previous=g,restoring=resync||!previous,changed=resync||stamp!==next.stamp||phase!==next.phase||modal==='online-connect';
@@ -284,7 +287,7 @@ function receive(nextRoom,cvOnly=false){
  if(changed){epoch++;stopLocalClock();if(!isRoleModal()&&!isAudioModal()&&!['online-exit','online-exit-confirm'].includes(modal))closePop();if(newRound||previous?.phase==='opening'){hideRoundBanner();$('flash').classList.remove('show','startfx');clearRonBeam();resetWinHands();$('table').classList.remove('winhold')}
   selected=-1;declare=false;reachSkipped=false;tsumoSkipped=false;pending=null;handOptions=[];autoSent='';
  }
- if(S.phase==='turn'&&S.turn===0&&!S.players[0].reach)handOptions=choices(S.players[0].h);
+ if(!spectating&&S.phase==='turn'&&S.turn===0&&!S.players[0].reach)handOptions=choices(S.players[0].h);
  if(S.phase==='ron')pending={from:mapped.local(g.last.i),t:g.last.t,eligible:[{i:0,r:g.myRon}]};
  else pending=null;
  render();syncClock();
@@ -356,18 +359,24 @@ finalReplayState=()=>{
 function refreshFinalActions(){if(modal!=='end')return;const b=$('final-rematch');if(!b)return;let a=finalReplayState();b.textContent=a.label;b.disabled=a.disabled;b.title=notice||a.label;const note=$('final-rematch-note'),detail=a.detail||'';if(note&&note.textContent!==detail)note.textContent=detail}
 rematch=()=>{if(modal!=='end'||g?.phase!=='end'||finalReplayState().disabled)return;if(send('rematch'))refreshFinalActions()};
 
+const localRender=render;
+function selectPerspective(id){
+ if(!spectating||!g||!g.players.some(p=>p.id===id)||id===viewId||['opening','result','end','setup'].includes(g.phase))return;
+ viewId=id;epoch++;selected=-1;inspectedColor=inspectIndex=-1;declare=false;pending=null;handOptions=[];endWaitHold();const mapped=makeState(g);mapped.s.roundMoves=S?.roundMoves;S=mapped.s;roundResult=mapped.result;clearRonBeam();render();
+}
+render=()=>{localRender();if(spectating&&g&&S)BodojanSpectatorBoard.paint(g,viewId,selectPerspective)};
 showRoles=(...args)=>{originalRoles(...args)};
 enterTurn=()=>{}; // a local opening animation must NEVER start an offline turn
-getWin=i=>i===0&&g?.phase==='turn'&&S?.turn===0?g.myWin:null;
-choose=i=>{if(!busy&&connected())originalChoose(i)};
-tryDiscard=i=>{if(!busy&&connected())originalTry(i)};
+getWin=i=>!spectating&&i===0&&g?.phase==='turn'&&S?.turn===0?g.myWin:null;
+choose=i=>{if(!spectating&&!busy&&connected())originalChoose(i)};
+tryDiscard=i=>{if(!spectating&&!busy&&connected())originalTry(i)};
 discard=(index,reach)=>{if(S?.phase==='turn'&&S.turn===0&&send('discard',{index,reach:!!reach}))endWaitHold()};
 resolveRon=accept=>{if(S?.phase==='ron')send('ron',{accept:!!accept})};
 claimTsumo=()=>{if(needsTsumoDecision())send('tsumo')};
 // Explicitly declining a winning draw after riichi sends the drawn tile, not a local simulation.
 skipTsumo=()=>{if(needsTsumoDecision()&&S.players[0].reach){discard(8,false);return}originalSkipTsumo()};
-toggleReach=()=>{if(!busy&&connected())originalReach()};
-toggleAuto=()=>{autoWin=!autoWin;if(S)render();autoDecision()};
+toggleReach=()=>{if(!spectating&&!busy&&connected())originalReach()};
+toggleAuto=()=>{if(spectating)return;autoWin=!autoWin;if(S)render();autoDecision()};
 showScoreResult=()=>{originalScore();const b=$('scorenext');if(b&&!isHost()){b.textContent='ホストの進行待ち';b.onclick=()=>{b.disabled=true;b.textContent='ホストの進行待ち'}}};
 nextRound=()=>{if(!g)return;if(g.phase==='end'){exitMenu();return}if(g.phase==='result'&&isHost()){if($('scorenext')?.disabled)return;send('next')}};
 pop('<h2>'+gameTitleSpan()+' オンライン</h2><p>対戦ルームに接続中…</p>'+seButtonMarkup()+'<button onclick="home()">退室</button>','online-connect');

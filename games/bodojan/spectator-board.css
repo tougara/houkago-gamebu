@@ -1,0 +1,10 @@
+/* Observer replaces the auto-win control, preserving the dimensions of the real board. */
+.spectator-board #decision,.spectator-board #boardclock,.spectator-board #actions .auto-win,
+.spectator-board .plus-lobby-personal,.spectator-board .bodo-lobby-personal{display:none!important}
+.spectator-board #actions .spectator-perspective{display:block;grid-row:auto;width:100%;min-width:0;max-width:100%;min-height:23px;border:1px solid #d9ba76;border-radius:6px;padding:2px 3px;background:#243b38;color:#ffe3a3;font:inherit;font-size:clamp(9px,2.6vw,13px)}
+.spectator-board .spectator-seat-select{cursor:pointer}
+.spectator-board .spectator-seat-select:focus-visible{outline:2px solid #ffe3a3;outline-offset:1px}
+.spectator-board #self-seat .info{outline:1px solid #d9ba76;outline-offset:1px}
+.spectator-board #actions #hint{color:#ffe3a3}
+@media (orientation:landscape){.spectator-board #game #bottom #actions .game-controls .spectator-perspective{grid-row:2;min-height:18px;font-size:clamp(8px,2.8dvh,13px)}}
+.spectator-board #game #table>.seat.spectator-seat-select,.spectator-board #game header>#top.spectator-seat-select{pointer-events:auto!important}

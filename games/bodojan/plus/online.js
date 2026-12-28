@@ -7,8 +7,9 @@ if(params.get('online')!=='1')return;
 const STORE='houkago-online-session-v1',base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
 const requested=params.get('room')||'';
 let session;try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
-const lobbyURL=code=>'../../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan-plus')+'&v=180';
+const lobbyURL=code=>'../../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan-plus')+'&v=181';
 if(!session||!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||(requested&&requested!==session.code)||!/^https?:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(base)){if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,true);else location.replace(lobbyURL(requested));return}
+let spectating=false,viewId=null;
 let room=null,g=null,socket=null,retryTimer=null,retry=0,busy=false,leaving=false,clockTimer=null,openingTimer=null,resultKey='',offset=0,notice='',resync=false,cvSent=false,akaSentResult=false,hostDraft=null,onlineClockCueState=null,returning=false;
 const esc=escapePlusName,connected=()=>socket?.readyState===WebSocket.OPEN,isHost=()=>room?.hostId===session.id,allConnected=()=>room?.members.every(m=>m.connected);
 const status=document.createElement('span');status.className='plus-online-status';status.textContent='接続中…';document.querySelector('.header-brand').append(status);
@@ -40,9 +41,9 @@ function autoForSeats(seats,force=false){
  return onlineSelection.slice();
 }
 
-function paintConnectionStatus(){paintObserverStatus(status,room,notice||(connected()?'オンライン':'再接続中'),'ルーム '+session.code)}
+function paintConnectionStatus(){paintObserverStatus(status,room,notice||(connected()?'オンライン':'再接続中'),'ルーム '+session.code);if(spectating&&connected()&&!notice)status.textContent='神視点'}
 function message(s){notice=s||'';paintConnectionStatus();const el=$('plus-online-notice');if(el)el.textContent=notice}
-function send(action,extra={},wait=true){if(leaving||returning)return false;if(!connected()||!g){message('再接続を待ってね');return false}if(wait&&busy)return false;try{socket.send(JSON.stringify({type:'bodojan-action',stamp:g.stamp,action,...extra}));if(wait)busy=true;return true}catch{message('通信に失敗したよ');return false}}
+function send(action,extra={},wait=true){if(spectating&&(!isHost()||!['settings','cpu-avatar','begin','next','rematch'].includes(action)))return false;if(leaving||returning)return false;if(!connected()||!g){message('再接続を待ってね');return false}if(wait&&busy)return false;try{socket.send(JSON.stringify({type:'bodojan-action',stamp:g.stamp,action,...extra}));if(wait)busy=true;return true}catch{message('通信に失敗したよ');return false}}
 function clearTimers(){clearInterval(clockTimer);clockTimer=null;clearInterval(openingTimer);openingTimer=null;clearTimeout(restartTimer);restartTimer=null;clockRun=null;showBoardClock();$('round-banner').classList.add('hide')}
 function stopSocket(){clearTimeout(retryTimer);retryTimer=null;if(socket){const old=socket;socket=null;old.onclose=null;try{old.close()}catch{}}}
 function goLobby(clear=false){if(returning)return;returning=true;serial++;stopPlusDoraSlot();BodojanResultDetail.cancel?.($('panel'));leaving=true;stopSocket();clearTimers();audio?.stop();if(clear)sessionStorage.removeItem(STORE);if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,clear);else location.replace(lobbyURL(clear?'':session.code))}
@@ -195,17 +196,17 @@ window.plusOnlineInventoryPicks=()=>g?.phase==='setup'?(isHost()?hostDraft?.pick
 window.plusOnlineScoreRules=()=>g?.scoreRules??15;
 let pendingCV=null;
 window.plusOnlineCVChanged=cv=>{
- if(!g||!connected()||g.phase!=='setup'&&g.cvProtocol!==1)return;
+ if(spectating||!g||!connected()||g.phase!=='setup'&&g.cvProtocol!==1)return;
  const mine=g.players.find(p=>p.id===session.id),needsAka=g.phase==='setup'&&(mine?.akaReady!==true||g.tsuuiisouProtocol&&mine?.tsuuiisouReady!==true)||g.honorUnifiedProtocol&&mine?.honorUnifiedReady!==true;
  if(pendingCV===cv||pendingCV===null&&mine?.cv===cv&&!needsAka)return;
  if(send('cv',{cv,aka:true,tsuuiisou:true,honorUnified:true},false))pendingCV=cv;
 };
 function syncOnlineVoices(v){
- const me=v.players.findIndex(p=>p.id===session.id),n=v.players.length;
+ const me=spectating?BodojanSpectatorBoard.index(v,viewId):v.players.findIndex(p=>p.id===session.id),n=v.players.length;
  if(me>=0)window.plusOnlineVoices=Array.from({length:n},(_,j)=>v.players[(j+me)%n].cv);
 }
 function mapState(v){
- const n=v.players.length,me=v.players.findIndex(p=>p.id===session.id);if(me<0)return null;
+ const n=v.players.length,me=spectating?BodojanSpectatorBoard.index(v,viewId):v.players.findIndex(p=>p.id===session.id);if(me<0)return null;
  const local=i=>i===null||i===undefined?null:(i-me+n)%n,order=Array.from({length:n},(_,j)=>(j+me)%n);
  const players=order.map((i,j)=>{const p={...v.players[i],...(v.akaTiles?.players[i]||{})};return {name:p.name,score:p.score,hand:j===0?p.hand.slice():Array(p.count).fill(null),melds:p.melds.map(m=>m.slice()),meldSources:p.meldSources.map(local),river:p.river.map(x=>({...x})),reach:p.reach,ippatsu:!!p.ippatsu,drawn:j===0?p.drawnTile:p.drawn?0:null,furitenPassed:j===0&&!!p.furitenPassed}});
  const rawLast=v.akaTiles?.last||v.last,last=rawLast?{from:local(rawLast.from),t:rawLast.t,item:players[local(rawLast.from)].river[rawLast.index]}:null;
@@ -268,11 +269,12 @@ function presentResult(v,live){
  // same elapsed timeline as CPU, resuming at the correct stage on reconnect.
  presentPlusResult(Math.max(0,v.serverNow-v.phaseStart),live);
 }
-function autoDecision(){if(!autoWin||busy||!connected()||!g||!S)return;if(g.myOffer==='ron')send('ron',{accept:true});else if(g.phase==='turn'&&S.turn===0&&getMode()==='tsumo')send('tsumo')}
+function autoDecision(){if(spectating||!autoWin||busy||!connected()||!g||!S)return;if(g.myOffer==='ron')send('ron',{accept:true});else if(g.phase==='turn'&&S.turn===0&&getMode()==='tsumo')send('tsumo')}
 function receive(nextRoom,cvOnly=false){
  if(leaving||returning)return;
  if(nextRoom?.code!==session.code)return;room=nextRoom;
- if(room.gameId!=='bodojan-plus'||room.phase!=='bodojan'||!room.bodojan||room.bodojan.spectator===true){goLobby();return}
+ if(room.gameId!=='bodojan-plus'||room.phase!=='bodojan'||!room.bodojan){goLobby();return}
+ if(room.bodojan.spectator===true){if(!BodojanSpectatorBoard.allowed(room,session.id)){goLobby();return}spectating=true;viewId=room.bodojan.players[BodojanSpectatorBoard.index(room.bodojan,viewId)].id;document.body.classList.add('spectator-board')}else if(params.get('spectator')==='1'||spectating){goLobby();return}
  // Same-stamp membership broadcasts must not change a selected tile or timer.
  paintConnectionStatus();
  const v=room.bodojan,prev=g,changed=!prev||prev.stamp!==v.stamp||prev.phase!==v.phase||prev.myOffer!==v.myOffer||resync,wasResync=resync;
@@ -290,7 +292,7 @@ function receive(nextRoom,cvOnly=false){
   if(!cvSent||wasResync){cvSent=true;const cv=window.bodojanAudioSettings?.()?.cv;if(cv)window.plusOnlineCVChanged(cv)}if($('panel').dataset.view==='plus-online-picker'&&pickerState){if(pickerState.kind==='avatar')openAvatarPicker(pickerState.id);else openTilePicker(pickerState.slot)}else if($('panel').dataset.view==='plus-online-detail'&&settingsOpen)renderSettings();else if(!prev||prev.phase!=='setup'||wasResync||['plus-online-setup','plus-connect'].includes($('panel').dataset.view))setup();warmOpeningCandidates();window.syncBodojanBGM?.();resync=false;return}
  if(!changed){updateClock();if(v.phase==='result')updateResultButtons();return}
  clearTimers();serial++;const before=S;S=mapState(v);if(!S){goLobby();return}selected=-1;waitHold=null;if(!prev||prev.serial!==v.serial||before?.players[0]?.hand.join(",")!==S.players[0].hand.join(","))inspectIndex=-1;if(!prev||prev.serial!==v.serial||!S.players[0].hand.includes(inspectedTile)&&!S.players[0].melds.flat().includes(inspectedTile))inspectedTile=inspectIndex=-1;tsumoSkipped=false;reachSkipped=false;waitShown=false;
- const ownDecision=!!v.myOffer&&!prev?.myOffer||v.phase==='turn'&&S.turn===0&&(prev?.phase!=='turn'||prev?.turn!==v.turn);
+ const ownDecision=!spectating&&(!!v.myOffer&&!prev?.myOffer||v.phase==='turn'&&S.turn===0&&(prev?.phase!=='turn'||prev?.turn!==v.turn));
  if(v.phase!=='result'){if(!dialogPaused||!BodojanDialogs.keepOnlineDialog($('panel').dataset.view,{sameRound:prev?.serial===v.serial,ownDecision,resync:wasResync})||v.phase==='opening')closeDialog();clearFlash();clearRonBeam();document.querySelectorAll('#plane .win-tile').forEach(el=>el.classList.remove('win-tile'));winHandsRevealed=false;$('table').classList.remove('revealing','winhold');resultKey=''}
  if(v.phase!=='opening'&&(prev?.phase==='opening'||wasResync||prev?.serial!==v.serial))stopPlusDoraSlot();
  if(v.phase==='result'){if(wasResync)resultKey='';presentResult(v,!!prev&&!wasResync);resync=false;return}
@@ -359,13 +361,20 @@ showPlusFinalResult=()=>{
  localFinal({rematch:()=>{const again=$('rematch');if(g?.phase==='result'&&g.plan.finished&&!leaving&&isHost()&&again&&!again.disabled&&send('rematch',{aka:true,tsuuiisou:true,honorUnified:true}))updateResultButtons()},exit:exitMenu});
  updateResultButtons()
 };
-const localCan=canDiscard,localAct=act;
-canDiscard=(i,mode)=>connected()&&!busy&&localCan(i,mode);
+const localCan=canDiscard,localAct=act,localMode=getMode,localRender=render;
+getMode=()=>spectating?'':localMode();
+function selectPerspective(id){
+ if(!spectating||!g||!g.players.some(p=>p.id===id)||id===viewId||['opening','result','end','setup'].includes(g.phase))return;
+ viewId=id;serial++;selected=-1;inspectIndex=inspectedTile=-1;waitHold=null;waitShown=false;S=mapState(g);clearFlash();clearRonBeam();render();
+}
+render=()=>{localRender();if(spectating&&g&&S)BodojanSpectatorBoard.paint(g,viewId,selectPerspective)};
+
+canDiscard=(i,mode)=>!spectating&&connected()&&!busy&&localCan(i,mode);
 humanDiscard=i=>send('discard',{index:i,reach:!!S?.declare});
 decision=yes=>{if(g?.myOffer)send(g.myOffer,{accept:!!yes})};
 finishWin=()=>send('tsumo');
-act=a=>{if(connected()&&!busy)localAct(a)};
-toggleAuto=()=>{autoWin=!autoWin;if(S)render();autoDecision()};
+act=a=>{if(!spectating&&connected()&&!busy)localAct(a)};
+toggleAuto=()=>{if(spectating)return;autoWin=!autoWin;if(S)render();autoDecision()};
 syncClock=()=>updateClock();
 expireTurn=()=>{}; // deadlines are authoritative on the server
 goHome=exitMenu;openGameSettings=exitMenu;const closeLocalReference=closePlusReference;closePlusReference=()=>{if(plusReferenceBack==='online-setup'&&!(plusRefPage==='roles'&&plusRefRoleFromRules)&&!(plusRefPage==='inventory'&&plusRefInventoryFromRules)){plusRefPage='';plusRefRoleFromRules=false;plusRefInventoryFromRules=false;plusReferenceBack='game';setup()}else closeLocalReference()};confirmExit=exitMenu;closePlusAudio=()=>{audio?.stopPreview();if(g?.phase==='setup')setup();else exitMenu()};

@@ -21,7 +21,7 @@ async function setup({id='s0',game='bodojan-plus',phase='lobby',health=h,spectat
  await ctx.route('**/api/health',r=>r.fulfill({json:health,headers:{'access-control-allow-origin':'*'}}));
  await ctx.route('**/api/rooms',r=>{creates.push(r.request().postDataJSON());return r.fulfill({json:response,headers:{'access-control-allow-origin':'*'}})});
  await ctx.route('**/api/rooms/1234/join',r=>{joins.push(r.request().postDataJSON());return r.fulfill({json:response,headers:{'access-control-allow-origin':'*'}})});
- await ctx.route('**/games/bodojan/spectator/**',r=>r.fulfill({body:'<!doctype html><title>神視点</title><h1>観戦</h1>',contentType:'text/html'}));
+ await ctx.route(/\/games\/bodojan\/(?:dx\/play.html|plus\/play.html)?\?online=1.*spectator=1/,r=>r.fulfill({body:'<!doctype html><title>神視点</title><h1>観戦</h1>',contentType:'text/html'}));
  await ctx.route(/\.(mp3|m4a|wav)(\?|$)/,r=>r.abort());return {ctx,page,errors,joins,creates}
 }
 test('spectating is explicit, 4 seats + 1 viewer, no ready/action and responsive lobby for all modes',async()=>{
@@ -31,7 +31,7 @@ test('spectating is explicit, 4 seats + 1 viewer, no ready/action and responsive
  assert.match(await page.locator('#member-count').innerText(),/対局 4\/4人.*神視点 1\/1人/);assert.equal(await page.locator('#members .member').count(),5);assert.equal(await page.locator('#members .observer-member').count(),1);assert.equal(await page.locator('#ready').isVisible(),false);assert.equal(await page.locator('#start-secret').isVisible(),false);assert.match(await page.locator('#observer-notice').innerText(),/神視点として入室/);
  for(const [width,height] of [[320,450],[390,660],[648,277],[844,390],[1024,768]]){await page.setViewportSize({width,height});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))}
  await page.evaluate(r=>testSocket.onmessage({data:JSON.stringify({type:'room',room:r})}),room(game,'bodojan'));
- await page.locator('#board-online-frame').waitFor();assert.match(await page.locator('#board-online-frame').getAttribute('src'),/spectator\/\?v=1.*room=1234&hosted=1/);assert.deepEqual(errors,[]);
+ await page.locator('#board-online-frame').waitFor();assert.match(await page.locator('#board-online-frame').getAttribute('src'),/online=1.*room=1234&spectator=1&hosted=1/);assert.deepEqual(errors,[]);
  }finally{await ctx.close()}
  }
 });
