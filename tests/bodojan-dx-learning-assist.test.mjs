@@ -1,0 +1,32 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const source=fs.readFileSync(new URL('../games/bodojan/dx/play.html',import.meta.url),'utf8');
+const core=source.slice(source.indexOf('const TILE_TYPES=34'),source.indexOf('function schedule('));
+const ctx=vm.createContext({console,Math,window:{}});
+vm.runInContext('let S=null;'+core+';globalThis.api={dxAssistShanten,dxAssistUkeire,dxAssistPlan,dxAssistThreats,dxAssistCallWarning,waitTiles,complete}',ctx);
+const A=ctx.api,plain=v=>JSON.parse(JSON.stringify(v));
+test('11-tile exact shanten and ukeire normalize red tiles, respect logical kan size and remaining copies',()=>{
+ const rest=[0,1,2,9,10,11,18,19,31,31];
+ assert.equal(A.dxAssistShanten(rest),0);
+ assert.equal(A.dxAssistShanten([...rest,20]),-1);
+ assert.equal(A.dxAssistShanten([0,1,3,9,10,13,18,19,31,31]),2);
+ const available=Array(34).fill(4);available[20]=2;
+ assert.deepEqual(plain(A.dxAssistUkeire(rest,[],available)),[{t:20,n:2}]);
+ available[20]=0;assert.deepEqual(plain(A.dxAssistUkeire(rest,[],available)),[]);
+ const red=[0,1,2,3,34,5,18,19,31,31];assert.equal(A.dxAssistShanten(red),0);
+ assert.deepEqual(plain(A.dxAssistUkeire(red,[],Array(34).fill(4))),[{t:20,n:4}]);
+ const kan=[[0,0,0,0]],openRest=[9,10,11,18,19,31,31];assert.equal(A.dxAssistShanten(openRest,kan),0);
+ assert.equal(A.dxAssistShanten([...openRest,20],kan),-1);
+ assert.equal(A.dxAssistShanten([...openRest,0],kan),null);
+ assert.deepEqual(plain(A.dxAssistUkeire(openRest,kan,Array(34).fill(4))),[{t:20,n:4}]);
+});
+test('only revealed per-opponent rivers drive defense, selection drives discard advice; no closed warning for ankan',()=>{
+ const p={hand:[0,1,2,9,10,11,18,19,31,31,4],melds:[],meldKinds:[],reach:false};
+ const v=plain(A.dxAssistPlan(p,Array(34).fill(4),10));assert.equal(v.discard,4);assert.equal(v.shanten,0);
+ assert.deepEqual(plain(A.dxAssistThreats([p,{reach:true,name:'A',river:[{t:34,called:true}]},{reach:true,name:'B',river:[{t:0}]},{reach:false,name:'C',river:[{t:31}]}])),[{name:'A',tiles:[4]},{name:'B',tiles:[0]}]);
+ assert.match(A.dxAssistCallWarning(p,[{kind:'chi'}]),/リーチ/);
+ assert.equal(A.dxAssistCallWarning(p,[{kind:'ankan'}]),'');
+ assert.equal(A.dxAssistCallWarning({...p,melds:[[31,31,31]],meldKinds:['pon']},[{kind:'chi'}]),'');
+});

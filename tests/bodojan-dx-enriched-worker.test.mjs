@@ -76,7 +76,7 @@ test('kakan opens robbing window; no new indicator if robbed, ordinary kakan upg
  assert.equal(c.phase,'call');assert.deepEqual(c.players[0].meldKinds,['kakan']);assert(c.players[0].melds[0].includes(34));assert.equal(c.kanCount,1);invariant(c);
 });
 test('double reach and first win are derived by authoritative state, not by submitted role flags',()=>{
- const g=start();rig(g,[[0,1,2,9,10,11,18,19,20,27,5],[],[],[]]);assert(act(g,0,'discard',{index:10,reach:true}));assert(g.players[0].doubleReach);assert.equal(g.pot,1000);
+ const g=start();rig(g,[[0,1,2,9,10,11,18,19,20,27,5],[],[],[]]);assert(act(g,0,'discard',{index:10,reach:true}));assert(g.players[0].doubleReach);assert.equal(g.pot,0);step(g);while(g.phase==='ron')for(const o of [...g.offers])if(o.answer===null)assert(act(g,o.i,'ron',{accept:false}));assert.equal(g.pot,1000);
  const c=start();rig(c,[[0,1,2,9,10,11,18,19,20,27,27],[],[],[]]);assert.equal(view(c,'p0').players[0].firstWin,'天和');assert(act(c,0,'tsumo',{roles:['fake']}));assert.deepEqual(c.results[0].roles,[['天和',13]]);invariant(c);
  const d=start();rig(d,[[],[0,1,2,9,10,11,18,19,20,27,27],[],[]],{turn:1,dealer:0});assert.equal(view(d,'p1').players[1].firstWin,'地和');assert(act(d,1,'tsumo'));assert.deepEqual(d.results[0].roles,[['地和',13]]);invariant(d);
 });

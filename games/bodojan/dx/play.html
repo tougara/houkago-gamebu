@@ -2069,22 +2069,31 @@ body.offline-paused #game *,body.offline-paused #flash *,body.offline-paused #ro
 .rd-extra-doras .rd-dora-item{display:flex;align-items:center;gap:2px}
 .rd-extra-doras .rd-dora-item>span{font-size:.72em}
 /* 四隅の自風牌は、中央窓の実測した投影輪郭内に収める。 */
-#table #center{--wind-size:clamp(9px,calc(var(--center-h,30px)*.34),22px)}
-#table #center .dx-wind-mark{position:absolute;width:var(--wind-size);height:var(--wind-size);display:grid;place-items:center;z-index:2;font:900 calc(var(--wind-size)*.79)/1 system-ui,sans-serif;border:1px solid #658f95;border-radius:2px;background:#1c3a46;color:#d4e7df;box-shadow:0 1px 2px #081b2299;pointer-events:none}
+#table #center{--wind-size:clamp(10px,calc(var(--center-h,30px)*.42),26px)}
+#table #center .dx-wind-mark{position:absolute;width:var(--wind-size);height:var(--wind-size);display:grid;place-items:center;z-index:2;font:900 calc(var(--wind-size)*.90)/1 system-ui,sans-serif;border:1px solid #789a9d;border-radius:2px;background:#152f39;color:#f3fff9;box-shadow:0 1px 2px #081b2299;pointer-events:none}
 #table #center .dx-wind-mark[hidden]{display:none!important}
 #table #center .dx-wind-mark b{display:block;line-height:1;font:inherit}
-#table #center .dx-wind-mark[data-seat="own"]{bottom:2px;left:2px}
-#table #center .dx-wind-mark[data-seat="left"]{top:2px;left:calc(var(--center-slant-l,0px) + 2px)}
-#table #center .dx-wind-mark[data-seat="top"]{top:2px;right:calc(var(--center-slant-r,0px) + 2px)}
-#table #center .dx-wind-mark[data-seat="right"]{bottom:2px;right:2px}
+#table #center .dx-wind-mark[data-seat="own"]{bottom:1px;left:2px}
+#table #center .dx-wind-mark[data-seat="left"]{top:1px;left:calc(var(--center-slant-l,0px) + 2px)}
+#table #center .dx-wind-mark[data-seat="top"]{top:1px;right:calc(var(--center-slant-r,0px) + 2px)}
+#table #center .dx-wind-mark[data-seat="right"]{bottom:1px;right:2px}
 #table #center .dx-wind-mark[data-seat="left"] b{transform:rotate(90deg)}
 #table #center .dx-wind-mark[data-seat="top"] b{transform:rotate(180deg)}
 #table #center .dx-wind-mark[data-seat="right"] b{transform:rotate(-90deg)}
-#table #center .dx-wind-mark.is-round-wind{background:linear-gradient(#f4dc91,#c09a48);color:#12333b;border-color:#ffe4a4;box-shadow:0 0 5px #edca7e80}
+#table #center .dx-wind-mark.is-round-wind{background:linear-gradient(#ffedb8,#d8b35c);color:#10272c;border-color:#ffe9af;box-shadow:0 0 5px #edca7e80}
 #table #center .center-main{width:calc(100% - var(--wind-size)*2 - var(--center-slant-l,0px) - var(--center-slant-r,0px) - 3px)}
-</style><link rel="stylesheet" href="../mahjong-display.css?v=3"><script src="../mahjong-display.js?v=2"></script><link rel="stylesheet" href="./premium.css?v=1"></head><body class="plus-booting dx-edition"><div id="game"><header><div class="header-brand"><b><span data-game-title>ボド雀DX</span> <small class="dx-mode-label">11枚</small> <small style="font-size:10px;color:#aac1b9">v0.146</small></b><span id="round">対局準備</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button type="button" data-mahjong-toggle aria-label="牌の表示切替" aria-pressed="false">牌切替</button> <button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><span class="dx-wind-mark" data-seat="own" hidden><b></b></span><span class="dx-wind-mark" data-seat="left" hidden><b></b></span><span class="dx-wind-mark" data-seat="top" hidden><b></b></span><span class="dx-wind-mark" data-seat="right" hidden><b></b></span><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay" class="hide"><div class="panel" id="panel"></div></div>
+/* Learning button reuses the current candidate header; never adds a table row. */
+#role-candidates .dx-assist-launch{font:inherit;font-size:clamp(8px,2.1vmin,12px);line-height:1.1;min-width:0;padding:1px 3px;color:#fff4bd;background:#284849;border:1px solid #9bbfc4;border-radius:4px;white-space:nowrap}
+#panel .dx-assist-sheet h3{font-size:clamp(13px,3.4vmin,18px);margin:8px 0 4px;color:#f8e3ad}
+#panel .dx-assist-sheet .dx-assist-tiles{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+#panel .dx-assist-chip{display:inline-flex;flex-direction:column;align-items:center;gap:2px}
+#panel .dx-assist-chip .tile{width:clamp(25px,7vmin,44px);height:clamp(33px,9vmin,58px)}
+#panel .dx-assist-chip small{font-size:10px;color:#eaf8f9}
+#panel .dx-assist-threat{margin:5px 0 8px}
+#panel .dx-assist-threat b{font-size:clamp(11px,3vmin,15px)}
+</style><link rel="stylesheet" href="../mahjong-display.css?v=3"><script src="../mahjong-display.js?v=2"></script><link rel="stylesheet" href="./premium.css?v=1"></head><body class="plus-booting dx-edition"><div id="game"><header><div class="header-brand"><b><span data-game-title>ボド雀DX</span> <small class="dx-mode-label">11枚</small> <small style="font-size:10px;color:#aac1b9">v0.147</small></b><span id="round">対局準備</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button type="button" data-mahjong-toggle aria-label="牌の表示切替" aria-pressed="false">牌切替</button> <button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><span class="dx-wind-mark" data-seat="own" hidden><b></b></span><span class="dx-wind-mark" data-seat="left" hidden><b></b></span><span class="dx-wind-mark" data-seat="top" hidden><b></b></span><span class="dx-wind-mark" data-seat="right" hidden><b></b></span><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay" class="hide"><div class="panel" id="panel"></div></div>
 
-<script>window.bodojanAudioProfile="plus";try{if(window.parent!==window&&new URLSearchParams(location.search).get('hosted')==='1'){const host=window.parent.attachPlusAudioHost?.(window);if(host){window.bodojanAudioHost=host;window.BodojanSE=host.BodojanSE;window.BodojanBGM=host.BodojanBGM;window.syncBodojanBGM=()=>host.syncBodojanBGM?.()}}}catch{}</script><script src="./audio.js?v=137"></script><script src="./art.js?v=004"></script><script src="./selection.js?v=003"></script><script src="./reference.js?v=136"></script><script src="../result-flow.js?v=1"></script><script src="../dialog-ui.js?v=3"></script><script>
+<script>window.bodojanAudioProfile="plus";try{if(window.parent!==window&&new URLSearchParams(location.search).get('hosted')==='1'){const host=window.parent.attachPlusAudioHost?.(window);if(host){window.bodojanAudioHost=host;window.BodojanSE=host.BodojanSE;window.BodojanBGM=host.BodojanBGM;window.syncBodojanBGM=()=>host.syncBodojanBGM?.()}}}catch{}</script><script src="./audio.js?v=137"></script><script src="./art.js?v=004"></script><script src="./selection.js?v=003"></script><script src="./reference.js?v=147"></script><script src="../result-flow.js?v=1"></script><script src="../dialog-ui.js?v=3"></script><script>
 'use strict';
 const plusLaunchParams=new URLSearchParams(location.search),plusOnlinePage=plusLaunchParams.get('online')==='1'||plusLaunchParams.has('room');
 const plusCpuMatchAllowed=!plusOnlinePage&&(plusLaunchParams.get('cpu')==='1'||plusLaunchParams.has('layoutTest')||
@@ -2787,8 +2796,14 @@ function cpuThinkDelay(reached=false,rng=Math.random){
 }
 function cpuAcceptWin(level,kind,remaining,seats,rng=Math.random,lateBoost=false){
  if(level!=='easy')return true;
+ // DX keeps early opportunities for beginners, but takes more wins when
+ // roughly ten, six, and three draws per seat remain. Legal wins only.
+ if(lateBoost){
+  const chance=remaining<=seats*3?(kind==='ron'?0.90:1):remaining<=seats*6?(kind==='ron'?0.70:0.85):remaining<=seats*10?(kind==='ron'?0.50:0.65):0.35;
+  return rng()<chance;
+ }
  const late=remaining<=seats*3;
- return rng()<(kind==='ron'?(late?(lateBoost?0.75:0.55):0.35):(late?(lateBoost?0.80:0.60):0.35));
+ return rng()<(kind==='ron'?(late?0.55:0.35):(late?0.60:0.35));
 }
 // Rules 9: use the actual scoring function on each still-available winning tile.
 function cpuWaitValue(rest,melds,w,available,dora,requireYaku,scoreRules,ctx=winds()){
@@ -2844,7 +2859,9 @@ function cpuDiscardPlan(h,melds,tileTypes=activeTileTypes,requireYaku=false,leve
   // Beginners' opponents don't play perfectly, but preserve existing
   // tenpai when choosing a plausible alternate shape.
   const alternatives=candidates.slice(1).filter(c=>c.shape>=best.shape-1&&(!best.w.length||c.w.length));
-  const pick=alternatives.length&&rng()<0.65?alternatives[Math.floor(rng()*alternatives.length)]:best;
+  // An 11-tile hand takes longer to complete than an eight-tile hand.
+  // Keep the easy CPU imperfect, but reduce needless loss of shape.
+  const pick=alternatives.length&&rng()<0.40?alternatives[Math.floor(rng()*alternatives.length)]:best;
   return {i:pick.i,q:pick.q,w:pick.w};
  }
  const available=info?.available||counts(h.concat(melds.flat())).map(n=>COPIES-n);
@@ -2907,6 +2924,49 @@ function groupRoles(gs,openCount=0,scoreRules=activeScoreRules,winning=null,tsum
 }
 // Distance-to-shape remains responsive; Hard retains visible role tie-breaks.
 function qualityFor(h,melds,requireYaku=false,tileTypes=activeTileTypes,scoreRules=activeScoreRules){return quality(h,melds,scoreRules)}
+// Exact distance to a legal 3-meld + pair shape. Red fives are canonical;
+ // an existing physical kan consumes four copies but only one logical group.
+const dxAssistSuitCache=new Map();
+function dxAssistSuit(held,fixed){
+ if(!fixed.some(Boolean))return suitQuality(held);
+ const key=held.join('')+':'+fixed.join('');if(dxAssistSuitCache.has(key))return dxAssistSuitCache.get(key);
+ const out=localTargets.get(held.length).map(ps=>ps.map(targets=>{let best=-Infinity;for(const t of targets){let v=0,legal=true;for(let i=0;i<t.length;i++){if(t[i]+fixed[i]>COPIES){legal=false;break}v+=Math.min(held[i],t[i])}if(legal)best=Math.max(best,v)}return best}));
+ return cacheSet(dxAssistSuitCache,key,out,2048)
+}
+function dxAssistShanten(hand,melds=[]){
+ const n=MAX_MELDS-melds.length;if(n<0||hand.some(t=>!validTile(t)))return null;
+ const a=counts(hand),f=counts(melds.flat()),needed=n*3+2;
+ if(a.some((v,i)=>v+f[i]>COPIES)||![needed-1,needed].includes(hand.length))return null;
+ let dp=Array.from({length:n+1},()=>[-Infinity,-Infinity]);dp[0][0]=0;
+ for(const [start,end] of [[0,9],[9,18],[18,27],[27,34]]){
+  const q=dxAssistSuit(a.slice(start,end),f.slice(start,end)),next=Array.from({length:n+1},()=>[-Infinity,-Infinity]);
+  for(let m=0;m<=n;m++)for(let p=0;p<2;p++)for(let k=0;k<=n-m;k++)for(let j=0;j<=1-p;j++)next[m+k][p+j]=Math.max(next[m+k][p+j],dp[m][p]+q[k][j]);
+  dp=next
+ }
+ return needed-dp[n][1]-1
+}
+function dxAssistUkeire(rest,melds,available){
+ const shanten=dxAssistShanten(rest,melds);if(shanten===null||shanten<0)return [];
+ const a=counts(rest.concat(melds.flat()));
+ return available.flatMap((n,t)=>n>0&&a[t]<COPIES&&dxAssistShanten([...rest,t],melds)<shanten?[{t,n}]:[])
+}
+function dxAssistThreats(players,own=0){
+ return players.flatMap((q,i)=>i!==own&&q.reach?[{name:q.name,tiles:[...new Set(players[own].hand.map(baseTile).filter(t=>q.river.some(r=>sameTile(r.t,t))))].sort((a,b)=>a-b)}]:[])
+}
+function dxAssistPlan(p,available,pick=-1){
+ const hand=p.hand,melds=p.melds,shanten=dxAssistShanten(hand,melds);if(shanten===null)return null;
+ if(hand.length+melds.length*3===REST_SIZE)return {shanten,discard:null,ukeire:dxAssistUkeire(hand,melds,available)};
+ if(shanten===-1&&pick<0)return {shanten,discard:null,ukeire:[]};
+ const choices=pick>=0?[pick]:p.reach?[hand.length-1]:hand.map((_,i)=>i);
+ const candidates=choices.filter(i=>i<hand.length).map(i=>{const rest=hand.filter((_,j)=>i!==j);return {i,rest,shanten:dxAssistShanten(rest,melds)}});
+ candidates.sort((a,b)=>a.shanten-b.shanten||Number(isRed(hand[a.i]))-Number(isRed(hand[b.i]))||b.i-a.i);
+ const best=candidates[0];if(!best)return null;
+ return {shanten:best.shanten,discard:hand[best.i],ukeire:dxAssistUkeire(best.rest,melds,available)}
+}
+function dxAssistCallWarning(p,opts){
+ if(!isClosed(p)||!opts.some(o=>['pon','chi','minkan'].includes(o.kind)))return '';
+ return 'ポン・チー・明カンで門前を崩すと、リーチ・一発・門前ツモ・ピンフ・イーペーコー・サンアンコー（DXの判定）は狙えません。一部の役は1翻下がります。暗カンは門前を維持します。'
+}
 function dxBasePoints(han){return han>=13?8000:han>=11?6000:han>=8?4000:han>=6?3000:han>=5?2000:Math.min(2000,30*2**(han+2))}
 const dxRound100=n=>Math.ceil(n/100)*100;
 function roleScore(p,full,tsumo,dora,requireYaku=false,extra={}){
@@ -2948,7 +3008,10 @@ function newState(scores=[25000,25000,25000,25000],round=0,pot=0,rng=Math.random
 function resetCallSelection(){if(typeof kanSkipped!=='undefined')kanSkipped=false;if(typeof callPickKind!=='undefined')callPickKind=null}
 function takeDraw(){if(!S.deck.length){finishDraw();return false}let p=S.players[S.turn];if(!p.reach)p.furitenPassed=false;p.hand.sort(tileOrder);p.drawn=S.deck.pop();p.hand.push(p.drawn);p.rinshan=false;S.lastCall=null;audio?.play('draw');if(S.turn===0){inspectIndex=selected=-1;tsumoSkipped=false;reachSkipped=false;waitShown=false;resetCallSelection()}S.phase='turn';S.declare=false;return true}
 function playPlusDiscardCue(t,i,reach=false){const who=audio?.playerCV?.(i),voice=!reach&&([S?.dora,...(S?.doras||[]).slice(1)].some(d=>validTile(d)&&sameTile(t,d))||isRed(t))&&window.BodojanSE?.getCVBank?.(who)?.urls?.has('dora-discard')?'dora-discard':null;audio?.play('discard',null,voice,i)}
-function applyDiscard(i,reach=false){let p=S.players[S.turn];if(S.phase!=='turn'||i<0||i>=p.hand.length||p.reach&&i!==p.hand.length-1||reach&&!reachOptions(p).includes(i))return null;const t=p.hand.splice(i,1)[0],wasRinshan=p.rinshan;p.hand.sort(tileOrder);p.drawn=null;p.rinshan=false;S.lastCall=null;p.ippatsu=!!reach;if(reach){p.doubleReach=activeScoreRules>=14&&!p.river.length&&!S.hadCall;p.reach=true;p.score-=1000;S.pot+=1000}const item={t,called:false,reach};p.river.push(item);S.last={from:S.turn,t,item,...(wasRinshan?{rinshan:true}:{})};S.declare=false;S.phase='react';if(reach)plusFlash('リーチ！',S.turn);playPlusDiscardCue(t,S.turn,reach);return S.last}
+// Keep the declaration animation, but delay the deposit until Ron is resolved.
+function confirmReach(){if(!S.last?.reachPending)return;S.players[S.last.from].score-=1000;S.pot+=1000;S.last.reachPending=false}
+function cancelReachOnRon(){const last=S.last;if(!last?.item?.reach||last.chankan)return;const p=S.players[last.from];if(last.reachPending===undefined){p.score+=1000;S.pot-=1000}p.reach=false;p.ippatsu=false;p.doubleReach=false;last.item.reach=false;last.reachPending=false}
+function applyDiscard(i,reach=false){let p=S.players[S.turn];if(S.phase!=='turn'||i<0||i>=p.hand.length||p.reach&&i!==p.hand.length-1||reach&&!reachOptions(p).includes(i))return null;const t=p.hand.splice(i,1)[0],wasRinshan=p.rinshan;p.hand.sort(tileOrder);p.drawn=null;p.rinshan=false;S.lastCall=null;p.ippatsu=!!reach;if(reach){p.doubleReach=activeScoreRules>=14&&!p.river.length&&!S.hadCall;p.reach=true}const item={t,called:false,reach};p.river.push(item);S.last={from:S.turn,t,item,...(reach?{reachPending:true}:{}),...(wasRinshan?{rinshan:true}:{})};S.declare=false;S.phase='react';if(reach)plusFlash('リーチ！',S.turn);playPlusDiscardCue(t,S.turn,reach);return S.last}
 function isFuriten(p){if(p.furitenPassed)return true;const waits=waitTiles(p.hand,p.melds,false,activeScoreRules,dxContext(p));return p.river.some(x=>waits.includes(baseTile(x.t)))}
 function dxHasKanRoom(){return activeScoreRules>=14&&S.deck.length>0&&(S.kanCount||0)<4}
 function dxRemoveTiles(h,tiles){for(const t of tiles){const j=h.indexOf(t);if(j<0)return false;h.splice(j,1)}return true}
@@ -2962,7 +3025,7 @@ function dxClearIppatsu(){S.hadCall=true;for(const q of S.players)q.ippatsu=fals
 function dxEnsureMeldMeta(p){if(!Array.isArray(p.meldKinds)||p.meldKinds.length!==p.melds.length)p.meldKinds=p.melds.map(g=>g.length===4?'minkan':sequence(g)?'chi':'pon');if(!Array.isArray(p.meldCalled)||p.meldCalled.length!==p.melds.length)p.meldCalled=p.melds.map(g=>g[0]);p.meldSources??=[]}
 function dxSupplement(i){const p=S.players[i],k=(S.kanCount||0)+1;if(k>4||!S.deck.length||S.deadWall?.length!==14)return false;S.kanCount=k;const d=S.deadWall[k*2],u=S.deadWall[k*2+1];(S.doraIndicators??=[S.doraIndicator]).push(d);(S.uraIndicators??=[S.uraIndicator]).push(u);(S.doras??=[S.dora]).push(doraNext(d));(S.uraDoras??=[S.uraDora]).push(doraNext(u));const idx=14-k;p.hand.sort(tileOrder);p.drawn=S.deadWall[idx];S.deadWall[idx]=S.deck.shift();p.hand.push(p.drawn);p.rinshan=true;if(!p.reach)p.furitenPassed=false;return true}
 function applyCall(i,option){const {from,t,item}=S.last,p=S.players[i],o=dxCallOptions(i).find(x=>dxOptionKey(x)===dxOptionKey(option));if(!o)return false;
- dxEnsureMeldMeta(p);if(!dxRemoveTiles(p.hand,o.tiles))return false;let group=o.tiles.slice().sort(tileOrder);
+ dxEnsureMeldMeta(p);if(!dxRemoveTiles(p.hand,o.tiles))return false;confirmReach();let group=o.tiles.slice().sort(tileOrder);
  if(o.kind==='chi')group.push(t),group.sort(tileOrder);else group.splice(calledSide(i,from,S.n),0,t);
  p.melds.push(group);p.meldSources.push(from);p.meldKinds.push(o.kind);p.meldCalled.push(t);p.drawn=null;p.rinshan=false;dxClearIppatsu();item.called=true;S.turn=i;S.lastCall={kind:o.kind,seat:i,tile:t};if(o.kind==='minkan'&&!dxSupplement(i))throw Error('invalid kan supplement');S.phase='call';S.pending=null;S.declare=false;return true
 }
@@ -3000,6 +3063,7 @@ function plusPaymentPlan({base,han=null,basic=null,n,winner,dealer,from,honba=0,
  return {points,payments,adjustments,paymentShares}
 }
 function resultData(winners,tsumo){
+ if(!tsumo&&winners.length)cancelReachOnRon();
  const from=S.last?.from,rs=[];
  for(const i of winners){const p=S.players[i],h=tsumo?p.hand.slice():[...p.hand,S.last.t],sc=liveWinScore(p,h,tsumo,true);
   if(!sc)throw Error('invalid win');
@@ -3033,7 +3097,7 @@ function plusRoundRemaining(state=S){const total=state.length===0?1:state.n*stat
 function acceptedWinners(list){return S.multi?list:list.slice(0,1)}
 
 function finishDraw(){if(dialogPaused)closeDialog();S.phase='result';S.results=[];S.winFrom=null;planRound([])}
-function advanceNoCall(){S.turn=next(S.last.from);S.phase='draw';S.pending=null;S.lastCall=null}
+function advanceNoCall(){confirmReach();S.turn=next(S.last.from);S.phase='draw';S.pending=null;S.lastCall=null}
 // Information overlays pause only the offline match, not the intro/result sequence.
 let matchPauseAt=null,scheduledStep=null;
 const pauseViews=new Set(['plus-info','plus-reference','game-settings','plus-audio','exit-confirm','role-detail']);
@@ -3080,7 +3144,7 @@ function chooseLocalCall(i,options){
 const dxCallPriority=o=>o.kind==='chi'?1:0;
 function cpuCallCandidates(entries){return entries.filter(x=>x.i!==0).flatMap(x=>{const option=activeScoreRules>=14?chooseLocalCall(x.i,x.options):cpuWantsPon(x.i)?x.options.find(o=>o.kind==='pon'):null;return option?[{i:x.i,option}]:[]})}
 function resolveReactions(){if(!S||S.phase!=='react')return;const offered=reactions(),pons=offered.pons,calls=offered.calls,rons=offered.rons.filter(i=>{if(i===0||cpuAcceptWin(S.cpuDifficulty,'ron',S.deck.length,S.n,Math.random,activeScoreRules>=10))return true;if(S.furiten)S.players[i].furitenPassed=true;return false});if(rons.length&&!S.multi&&rons[0]!==0){finishWin(rons.slice(0,1),false);return}if(rons.includes(0)&&autoWin){finishWin(acceptedWinners(rons),false);return}if(rons.includes(0)){if(dialogPaused)closeDialog();S.pending={kind:'ron',rons,pons,calls};S.phase='decision';render();return}if(rons.length){finishWin(acceptedWinners(rons),false);return}resolveCalls(calls)}
-function resolveCalls(calls,cpuChoices=null){if(S.pendingKan){const {i,option}=S.pendingKan;if(dxCommitSelfKan(i,option))presentCallAnimation(i,option);return}
+function resolveCalls(calls,cpuChoices=null){confirmReach();if(S.pendingKan){const {i,option}=S.pendingKan;if(dxCommitSelfKan(i,option))presentCallAnimation(i,option);return}
  const cpu=cpuChoices??cpuCallCandidates(calls),human=calls.find(x=>x.i===0);if(human){if(dialogPaused)closeDialog();S.pending={kind:'pon',pons:calls.filter(x=>x.options.some(o=>o.kind==='pon')).map(x=>x.i),calls,options:human.options,cpuChoices:cpu};callPickKind=null;S.phase='decision';render();return}
  finishCallPriority(cpu)
 }
@@ -3363,10 +3427,13 @@ function nearRoleTargets(hand,melds,available,maxMissing=3,ctx=winds(0)){
  rec(0,[],0);return out
 }
 function paintCandidates(){
- const root=$('role-candidates'),header='<div class="candidate-head">役候補<small>タップで詳細</small></div>';
+ const root=$('role-candidates'),p0=S.players[0],ready=!['intro','dealing','sorting','result'].includes(S.phase),shape=ready?dxAssistShanten(p0.hand.filter((_,i)=>i!==selected),p0.melds):null;
+ const warning=ready&&S.pending?.kind!=='ron'&&S.phase==='decision'&&S.pending&&isClosed(p0);
+ const label=warning?'鳴き注意':shape===-1?'和了形':shape===0?'テンパイ':shape===null?'学習':shape+'シャンテン';
+ const header='<div class="candidate-head">役候補'+(ready?'<button type="button" class="dx-assist-launch" data-dx-assist aria-label="学習アシストを開く">'+label+' ›</button>':'<small>タップで詳細</small>')+'</div>';
  if(['intro','dealing','sorting'].includes(S.phase)){patchHTML(root,header+'<span class="candidate-empty">配牌中…</span>');return}
  if(S.phase==='result'){patchHTML(root,header+'<span class="candidate-empty">対局終了</span>');return}
- const p=S.players[0],hand=p.hand.filter((_,i)=>i!==selected),available=visibleCounts(),sig=[hand.join(','),meldKey(p.melds),available.join(','),S.round,S.dealer,selected,selected<0?p.drawn:null].join(';');
+ const p=S.players[0],hand=p.hand.filter((_,i)=>i!==selected),available=visibleCounts(),sig=[hand.join(','),meldKey(p.melds),available.join(','),S.round,S.dealer,selected,selected<0?p.drawn:null,header].join(';');
  const cached=candidateCache.get(sig);if(cached){candidateTargets=cached.targets;patchHTML(root,cached.html);return}
  let best=[Infinity,...bonusDefs.map(()=>Infinity)];candidateTargets=Array(best.length).fill(null);
  for(const t of nearRoleTargets(hand,p.melds,available,3,dxContext(p))){
@@ -3454,7 +3521,7 @@ function openGameSettings(){if(presenting())return;openDialog('<div class="compa
 function openPlusAudio(){if(!audio)return;openDialog(audio.markup(!!S),'plus-audio');audio.update()}
 function closePlusAudio(){audio?.stopPreview();openGameSettings()}
 function confirmExit(){if(!S||presenting())return;openDialog(BodojanDialogs.exitMarkup('cpu'),'exit-confirm');BodojanDialogs.bindExit($('panel'),goHome,closeDialog)}
-function goHome(){if(plusOnlinePage){if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window);else location.replace('../../../online/?game=bodojan-dx&v=188');return}BodojanResultDetail.cancel?.($('panel'));serial++;stopPlusDoraSlot();cancelScheduledStep();audio?.stop();stopClock();clearOfflinePause();if(window.bodojanAudioHost){window.bodojanAudioHost.leavePlusHostedMatch(window);return}location.href='./?v=146'}
+function goHome(){if(plusOnlinePage){if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window);else location.replace('../../../online/?game=bodojan-dx&v=189');return}BodojanResultDetail.cancel?.($('panel'));serial++;stopPlusDoraSlot();cancelScheduledStep();audio?.stop();stopClock();clearOfflinePause();if(window.bodojanAudioHost){window.bodojanAudioHost.leavePlusHostedMatch(window);return}location.href='./?v=147'}
 // The original game's detail sheet: title/points, condition, completion
 // example, and a return button. In Plus the example uses the current
 // candidate search, including existing calls, rather than an unrelated hand.
@@ -3474,7 +3541,18 @@ function showPlusRoleDetail(i){
  if(!S||dialogPaused||presenting()||!Number.isInteger(i)||i<0||i>bonusDefs.length)return;
  openDialog('<div class="role-detail-head"><h2>役詳細</h2><div class="pr-head-actions">'+MahjongDisplay.button()+'<button class="gold" onclick="closeDialog()">対局に戻る</button></div></div>'+plusRoleSheet(i)+'<p class="detail-clock-note">'+(plusOnlinePage?'対局・持ち時間は進行します。':'確認中は対局・持ち時間が停止します。')+'</p>','role-detail');
 }
-$('role-candidates').onclick=e=>{const n=e.target.closest('[data-role]')?.dataset.role;if(n!==undefined)showPlusRoleDetail(Number(n))};
+function showDxAssist(){
+ if(!S||dialogPaused||presenting()||['intro','dealing','sorting','result'].includes(S.phase))return;
+ const p=S.players[0],my=S.turn===0&&S.phase==='turn',plan=dxAssistPlan(p,visibleCounts(),my?selected:-1);
+ if(!plan)return;
+ const threats=dxAssistThreats(S.players),warning=dxAssistCallWarning(p,dxDecisionOptions(getMode())||[]);
+ const chips=ts=>ts.map(({t,n})=>'<span class="dx-assist-chip">'+tile(t)+'<small>'+n+'枚</small></span>').join('');
+ const shape=plan.shanten===-1?'和了の形':plan.shanten===0?'テンパイ':plan.shanten+'シャンテン';
+ const details=plan.discard===null?'現在の手牌':tileNotation(plan.discard)+'を切った場合'+(my&&selected>=0?'（選択中）':'（形が近い一例）');
+ const defense=threats.length?threats.map(q=>'<div class="dx-assist-threat"><b>'+escapePlusName(q.name)+' に対する現物</b><div class="dx-assist-tiles">'+(q.tiles.length?q.tiles.map(t=>'<span class="dx-assist-chip">'+tile(t)+'</span>').join(''):'現在の手牌に現物なし')+'</div></div>').join(''):'リーチ中の相手はいません。';
+ openDialog('<div class="role-detail-head"><h2>学習アシスト</h2><button class="gold" onclick="closeDialog()">対局に戻る</button></div><article class="role-sheet dx-assist-sheet"><div class="role-title"><b>'+shape+'</b><strong>'+escapePlusName(details)+'</strong></div><p>和了の形までの距離です。役やフリテンによる和了可否とは別です。</p><h3>'+(plan.shanten===0?'待ち牌':'受け入れ牌')+'・'+plan.ukeire.reduce((sum,v)=>sum+v.n,0)+'枚</h3><div class="dx-assist-tiles">'+(plan.ukeire.length?chips(plan.ukeire):'見えていない受け入れ牌なし')+'</div><p>枚数は自分の手牌・捨て牌・鳴き牌・ドラ表示牌を除いた未確認枚数。山にあると確定した枚数ではありません。</p><h3>守りのヒント</h3>'+defense+'<p>現物は表示されたリーチ者が捨てた牌。'+(S.furiten?'その相手へのロンを避けられますが、他家には安全とは限りません。':'フリテンなし設定では現物も安全とは限りません。')+'</p>'+(warning?'<h3>鳴く前に確認</h3><p>'+warning+'</p>':'')+'</article><p class="detail-clock-note">'+(plusOnlinePage?'表示は開いた時点。対局・持ち時間は進行します。':'確認中は対局・持ち時間が停止します。')+'</p>','role-detail')
+}
+$('role-candidates').onclick=e=>{if(e.target.closest('[data-dx-assist]')){showDxAssist();return}const n=e.target.closest('[data-role]')?.dataset.role;if(n!==undefined)showPlusRoleDetail(Number(n))};
 function plusFinishText(reason){return ({bust:S?.negativeBust===false?'飛び（0点以下）':'飛び（マイナス）',single:'一局勝負終了','tenpai-stop':'オーラス・親テンパイやめ','win-stop':'オーラス・親和了やめ',scheduled:'予定局数終了'})[reason]||''}
 function plusResultNote(){
  const wins=S.results||[],plan=S.plan||{},lines=[];
@@ -3552,6 +3630,6 @@ if(plusCpuMatchAllowed){
  if(plusLaunchParams.get('cpu')==='1')try{const url=new URL(location.href);url.searchParams.delete('cpu');history.replaceState(history.state,'',url.href)}catch{}
  startRound(0)
 }else if(plusLaunchParams.get('online')!=='1'){
- const room=plusLaunchParams.get('room');location.replace(room?'../../../online/?room='+encodeURIComponent(room)+'&v=188':'./?v=146')
+ const room=plusLaunchParams.get('room');location.replace(room?'../../../online/?room='+encodeURIComponent(room)+'&v=189':'./?v=147')
 }
-</script><script src="../../../online/config.js"></script><link rel="stylesheet" href="../spectator-board.css?v=3"><script src="../spectator-board.js?v=3"></script><script src="./online.js?v=146"></script><script type="module" src="../game-audio.mjs?v=115"></script><script type="module" src="../bgm.mjs?v=98"></script></body></html>
+</script><script src="../../../online/config.js"></script><link rel="stylesheet" href="../spectator-board.css?v=3"><script src="../spectator-board.js?v=3"></script><script src="./online.js?v=147"></script><script type="module" src="../game-audio.mjs?v=115"></script><script type="module" src="../bgm.mjs?v=98"></script></body></html>

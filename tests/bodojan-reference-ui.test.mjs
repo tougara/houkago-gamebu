@@ -41,7 +41,7 @@ test('Plus role readings are display-only and support repeated roles',()=>{
  assert.equal(r.roleReading('混一色'),'ホンイーソー');
  assert.equal(r.roleReading('一盃口'),'イーペーコー');
  for(const name of ['トイトイ','ホンイツ','イーペーコー']){assert.equal(r.roleReading(name),'');assert(r.roles.some(([n,pts])=>n===name&&pts===(name==='ホンイツ'?1500:2000)))}
- assert.equal(r.roleReading('一発'),'イッパツ');
+ assert.equal(r.roleReading('一発'),'');
  assert.equal(r.roleReading('海底'),'ハイテイ');
  assert.equal(r.roleReading('河底'),'ホウテイ');
  assert(r.roles.some(([name,points])=>name==='タンヤオ(中の数字)'&&points===800));

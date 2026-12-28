@@ -344,7 +344,21 @@ function plusPaymentPlan({base,n,winner,dealer,from,honba=0,dealerBonus=false,ho
  const paymentShares=weighted?{dealer:payments.find(p=>p.i===dealer).amount,child:payments.find(p=>p.i!==dealer)?.amount??null}:null;
  return {points,payments,adjustments,paymentShares}
 }
+// A declaration is announced on discard, but the deposit is due only
+// once every Ron claim on that tile has been resolved.
+function confirmReach(g){
+ if(!g.last?.reachPending)return;
+ g.players[g.last.from].score-=1000;g.pot+=1000;g.last.reachPending=false
+}
+function cancelReachOnRon(g,from){
+ if(from===null||g.last?.from!==from||g.last.chankan)return;
+ const p=g.players[from],item=p.river[g.last.index];if(!item?.reach)return;
+ // Rooms saved by older workers already paid on discard.
+ if(g.last.reachPending===undefined){p.score+=1000;g.pot-=1000}
+ p.reach=false;p.ippatsu=false;item.reach=false;g.last.reachPending=false
+}
 function settle(g,winners,from,now){
+ if(winners.length)cancelReachOnRon(g,from);
  const n=g.players.length;g.winFrom=from;g.results=[];
  for(const i of winners){const p=g.players[i],score=roleScore(p,from===null?p.hand:[...p.hand,g.last.t],from===null,g.dora,g.settings.requireYaku===true,{lastWall:g.wall.length===0&&(from!==null||p.drawn!==null),uraDora:g.uraDora,scoreRules:g.scoreRules??5});if(!score)throw Error('invalid win');
  const payment=plusPaymentPlan({base:score.total,n,winner:i,dealer:g.dealer,from,honba:g.honba,dealerBonus:g.settings.dealerBonus,honbaBonus:g.settings.honbaBonus});
@@ -366,6 +380,7 @@ function finishOffers(g,now){const accepted=g.offers.filter(o=>o.answer===true).
  if(accepted.length&&pon(g,accepted[0],now))return;drawNext(g,now)
 }
 function startOffers(g,kind,now){
+ if(kind==='pon')confirmReach(g);
  const eligible=ordered(g,g.last.from).filter(i=>(kind==='ron'?canRon:canPon)(g,i));
  if(!eligible.length){if(kind==='ron')startOffers(g,'pon',now);else drawNext(g,now);return}
  stage(g,kind,now);g.offers=eligible.map(i=>{const p=g.players[i];const answer=p.cpu?(kind==='ron'?cpuAcceptWin(g.settings.cpuDifficulty,'ron',g.wall.length,g.players.length,()=>randomIndex(100)/100,gameRules(g)>=10):wantsPon(g,i)):null;if(kind==='ron'&&p.cpu&&answer===false&&g.settings.furiten)p.furitenPassed=true;return {i,answer,deadline:p.cpu?null:now+g.settings.limit*1000+p.reserve}});
@@ -374,8 +389,8 @@ function startOffers(g,kind,now){
 function drop(g,i,reach,now){
  const p=g.players[g.turn];if(!Number.isInteger(i)||i<0||i>=p.hand.length||p.hand.length+p.melds.length*3!==WIN_SIZE||typeof reach!=='boolean'||p.reach&&i!==p.hand.length-1)return false;
  if(reach&&(g.wall.length<4||!reachOptions(p,gameTileTypes(g),gameRules(g)).includes(i)))return false;
- if(!autoDrop(p,g))charge(g,p,now);const t=p.hand.splice(i,1)[0];p.hand.sort(tileOrder);p.drawn=null;p.ippatsu=reach;if(reach){p.reach=true;p.score-=1000;g.pot+=1000}
- const index=p.river.length;p.river.push({t,reach,called:false});g.last={from:g.turn,t,index};stage(g,'resolve',now,reach?1800:450);return true
+ if(!autoDrop(p,g))charge(g,p,now);const t=p.hand.splice(i,1)[0];p.hand.sort(tileOrder);p.drawn=null;p.ippatsu=reach;if(reach){p.reach=true}
+ const index=p.river.length;p.river.push({t,reach,called:false});g.last={from:g.turn,t,index,...(reach?{reachPending:true}:{})};stage(g,'resolve',now,reach?1800:450);return true
 }
 export function advanceBodojanPlus(g,now=Date.now()){
  if(!g||g.deadline===null||now<g.deadline)return false;

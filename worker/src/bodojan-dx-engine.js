@@ -134,8 +134,14 @@ function cpuThinkDelay(reached=false,rng=Math.random){
 }
 function cpuAcceptWin(level,kind,remaining,seats,rng=Math.random,lateBoost=false){
  if(level!=='easy')return true;
+ // DX keeps early opportunities for beginners, but takes more wins when
+ // roughly ten, six, and three draws per seat remain. Legal wins only.
+ if(lateBoost){
+  const chance=remaining<=seats*3?(kind==='ron'?0.90:1):remaining<=seats*6?(kind==='ron'?0.70:0.85):remaining<=seats*10?(kind==='ron'?0.50:0.65):0.35;
+  return rng()<chance;
+ }
  const late=remaining<=seats*3;
- return rng()<(kind==='ron'?(late?(lateBoost?0.75:0.55):0.35):(late?(lateBoost?0.80:0.60):0.35));
+ return rng()<(kind==='ron'?(late?0.55:0.35):(late?0.60:0.35));
 }
 // Rules 9: use the actual scoring function on each still-available winning tile.
 function cpuWaitValue(rest,melds,w,available,dora,requireYaku,scoreRules,ctx=winds()){
@@ -191,7 +197,9 @@ function cpuDiscardPlan(h,melds,tileTypes=activeTileTypes,requireYaku=false,leve
   // Beginners' opponents don't play perfectly, but preserve existing
   // tenpai when choosing a plausible alternate shape.
   const alternatives=candidates.slice(1).filter(c=>c.shape>=best.shape-1&&(!best.w.length||c.w.length));
-  const pick=alternatives.length&&rng()<0.65?alternatives[Math.floor(rng()*alternatives.length)]:best;
+  // An 11-tile hand takes longer to complete than an eight-tile hand.
+  // Keep the easy CPU imperfect, but reduce needless loss of shape.
+  const pick=alternatives.length&&rng()<0.40?alternatives[Math.floor(rng()*alternatives.length)]:best;
   return {i:pick.i,q:pick.q,w:pick.w};
  }
  const available=info?.available||counts(h.concat(melds.flat())).map(n=>COPIES-n);
@@ -408,7 +416,21 @@ function chooseCall(g,i,options){
  chosen.sort((a,b)=>b.q-a.q||(a.op.kind==='chi')-(b.op.kind==='chi'));return chosen[0]?.op??false
 }
 
+// A declaration is announced on discard, but the deposit is due only
+// once every Ron claim on that tile has been resolved.
+function confirmReach(g){
+ if(!g.last?.reachPending)return;
+ g.players[g.last.from].score-=1000;g.pot+=1000;g.last.reachPending=false
+}
+function cancelReachOnRon(g,from){
+ if(from===null||g.last?.from!==from||g.last.chankan)return;
+ const p=g.players[from],item=p.river[g.last.index];if(!item?.reach)return;
+ // Rooms saved by older workers already paid on discard.
+ if(g.last.reachPending===undefined){p.score+=1000;g.pot-=1000}
+ p.reach=false;p.ippatsu=false;p.doubleReach=false;item.reach=false;g.last.reachPending=false
+}
 function settle(g,winners,from,now){
+ if(winners.length)cancelReachOnRon(g,from);
  const n=g.players.length;g.winFrom=from;g.results=[];
  for(const i of winners){const p=g.players[i],score=roleScore(p,from===null?p.hand:[...p.hand,g.last.t],from===null,g.dora,g.settings.requireYaku===true,winExtra(g,i,from===null,true));if(!score)throw Error('invalid win');
  const payment=plusPaymentPlan({base:score.total,han:score.han,basic:score.basic,n,winner:i,dealer:g.dealer,from,honba:g.honba,dealerBonus:g.settings.dealerBonus,honbaBonus:g.settings.honbaBonus});
@@ -470,6 +492,7 @@ function finishOffers(g,now){
  drawNext(g,now)
 }
 function startOffers(g,kind,now){
+ if(kind==='pon')confirmReach(g);
  const slots=ordered(g,g.last.from).map(i=>({i,options:kind==='pon'?discardCallOptions(g,i):null})).filter(o=>kind==='ron'?canRon(g,o.i):o.options.length);
  if(!slots.length){if(kind==='ron'){if(g.pendingKan)finishAddedKan(g,now);else startOffers(g,'pon',now)}else drawNext(g,now);return}
  stage(g,kind,now);g.offers=slots.map(({i,options})=>{const p=g.players[i];const answer=p.cpu?(kind==='ron'?cpuAcceptWin(g.settings.cpuDifficulty,'ron',g.wall.length,g.players.length,()=>randomIndex(100)/100,gameRules(g)>=10):enhanced(g)?chooseCall(g,i,options):wantsPon(g,i)):null;if(kind==='ron'&&p.cpu&&answer===false&&g.settings.furiten)p.furitenPassed=true;return {i,answer,options,deadline:p.cpu?null:now+g.settings.limit*1000+p.reserve}});
@@ -478,9 +501,9 @@ function startOffers(g,kind,now){
 function drop(g,i,reach,now){
  const p=g.players[g.turn];if(!Number.isInteger(i)||i<0||i>=p.hand.length||p.hand.length+p.melds.length*3!==WIN_SIZE||typeof reach!=='boolean'||p.reach&&i!==p.hand.length-1)return false;
  if(reach&&(g.wall.length<4||!reachOptions(p,gameTileTypes(g),gameRules(g)).includes(i)))return false;
- if(!autoDrop(p,g))charge(g,p,now);const t=p.hand.splice(i,1)[0];p.hand.sort(tileOrder);p.drawn=null;p.ippatsu=reach;if(reach){p.reach=true;p.score-=1000;g.pot+=1000}
+ if(!autoDrop(p,g))charge(g,p,now);const t=p.hand.splice(i,1)[0];p.hand.sort(tileOrder);p.drawn=null;p.ippatsu=reach;if(reach){p.reach=true}
  if(reach)p.doubleReach=enhanced(g)&&!g.hadCall&&!p.river.length;
- const index=p.river.length;p.river.push({t,reach,called:false});g.last={from:g.turn,t,index,...(p.rinshan?{rinshan:true}: {})};p.rinshan=false;g.lastCall=null;stage(g,'resolve',now,reach?1800:450);return true
+ const index=p.river.length;p.river.push({t,reach,called:false});g.last={from:g.turn,t,index,...(reach?{reachPending:true}:{}),...(p.rinshan?{rinshan:true}: {})};p.rinshan=false;g.lastCall=null;stage(g,'resolve',now,reach?1800:450);return true
 }
 export function advanceBodojanDX(g,now=Date.now()){
  if(!g||g.deadline===null||now<g.deadline)return false;
