@@ -119,7 +119,7 @@ test('first-hand role target warmup yields and resumes without changing any cand
  assert.equal(partial.done,false);assert.ok(partial.length>=32&&partial.length<200);
  const completed=plain(vm.runInContext('roleTargets([])',c));
  assert.ok(completed.length>15000);
- assert.equal(vm.runInContext('completionCache.has("")&&completionJobs.size===0',c),true);
+ assert.equal(vm.runInContext('completionCache.has(completionKey([]))&&completionJobs.size===0',c),true);
  const sig=t=>JSON.stringify(t);
  const unique=new Set(completed.map(sig));
  assert.ok(unique.size>10000);

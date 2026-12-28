@@ -54,7 +54,24 @@ test('11-tile Plus uses authoritative DX room settings, physical tiles, live onl
   await sync();
   // The new renderer must not share any opponent's physical concealed tiles.
   for(const id of ['p0','p1']){const p=pages[id];const info=await p.evaluate(()=>({hand:S.players[0].hand,others:S.players.slice(1).map(q=>q.hand),ind:S.doraIndicator,types:activeTileTypes,picks:picks.length,mode:plusOnlinePage}));assert([10,11].includes(info.hand.length));assert(info.others.every(q=>q.every(t=>t===null)));assert.equal(info.types,34);assert.equal(info.picks,10);assert.equal(info.ind,g.doraIndicator);assert.equal(info.mode,true);}
-  assert(advanceBodojanDX(g,g.deadline));g.turn=g.dealer=0;g.phaseStart=Date.now();g.deadline=g.phaseStart+50000;
+  assert(advanceBodojanDX(g,g.deadline));g.turn=g.dealer=0;g.hadCall=true;g.phaseStart=Date.now();g.deadline=g.phaseStart+50000;
+  // New-client match: actual peer response is sent through the authoritative worker.
+  assert.equal(g.scoreRules,14);assert.equal(g.dxRules,2);
+  g.players[0].hand=[0,2,6,8,9,12,15,18,23,27,4];g.players[0].drawn=4;
+  g.players[1].hand=[1,2,3,5,6,11,14,16,19,31];g.players[1].drawn=null;
+  await sync();await host.evaluate(()=>humanDiscard(10));await flush('p0');
+  assert.equal(g.phase,'resolve');assert(advanceBodojanDX(g,g.deadline));await sync();
+  assert.equal(g.phase,'pon');await guest.locator('#decision [data-act="call-kind:chi"]').click();await guest.locator('#decision [data-act="call-option:0"]').click();await flush('p1');
+  assert.equal(g.phase,'call');assert.equal(g.turn,1);assert.deepEqual(g.players[1].meldKinds,['chi']);await sync();
+  for(const id of ['p0','p1'])assert.equal(await pages[id].evaluate(()=>S.players.some(q=>q.meldKinds.includes('chi'))),true);
+  // Force a fresh legal concealed-kan decision; both browser views must receive 4 physical tiles and 2 indicators.
+  g.turn=0;g.phase='turn';g.stamp++;g.phaseStart=Date.now();g.deadline=g.phaseStart+50000;g.players[0].hand=[0,0,0,4,6,9,11,15,19,31,0];g.players[0].drawn=0;
+  await sync();await host.locator('#decision [data-act="call-option:0"]').click();await flush('p0');
+  assert.equal(g.phase,'call');assert.equal(g.kanCount,1);assert.equal(g.players[0].melds[0].length,4);await sync();
+  for(const id of ['p0','p1']){assert.equal(await pages[id].evaluate(()=>S.doras.length),2);assert.equal(await pages[id].evaluate(()=>S.players.some(q=>q.meldKinds.includes('ankan')&&q.melds[0].length===4)),true);}
+  // Reset fixture to isolated normal red-dora result example.
+  g.turn=0;g.phase='turn';g.stamp++;g.phaseStart=Date.now();g.deadline=g.phaseStart+50000;g.kanCount=0;g.doras=[g.dora];g.doraIndicators=[g.doraIndicator];g.uraDoras=[g.uraDora];g.uraIndicators=[g.uraIndicator];g.lastCall=null;g.last=null;
+  for(const q of g.players){q.melds=[];q.meldKinds=[];q.meldSources=[];q.meldCalled=[];q.rinshan=false;}
   // Deterministic legal 11-tile tsumo, physical red-five and honor pair.
   g.players[0].hand=[0,1,2,3,34,5,9,10,11,27,27];g.players[0].drawn=27;
   await sync();await host.locator('#decision [data-act="tsumo"]').waitFor();

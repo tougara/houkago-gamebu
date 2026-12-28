@@ -1937,7 +1937,7 @@ body.plus-booting #game{visibility:hidden;pointer-events:none}
  #plane[data-river-wide="1"]{width:100%}
  #plane[data-river-wide="1"] #center-anchor{width:clamp(100px,35.1%,170px)}
 }
-</style><link rel="stylesheet" href="./reference.css?v=135"><link rel="stylesheet" href="../settings-ui.css?v=5"><link rel="stylesheet" href="../cv-picker.css?v=2"><script src="../cv-picker.js?v=1"></script><link rel="stylesheet" href="../cutin-layout.css?v=4"><link rel="stylesheet" href="../result-detail.css?v=10"><script src="../result-detail.js?v=7"></script><style>
+</style><link rel="stylesheet" href="./reference.css?v=136"><link rel="stylesheet" href="../settings-ui.css?v=5"><link rel="stylesheet" href="../cv-picker.css?v=2"><script src="../cv-picker.js?v=1"></script><link rel="stylesheet" href="../cutin-layout.css?v=4"><link rel="stylesheet" href="../result-detail.css?v=10"><script src="../result-detail.js?v=7"></script><style>
 /* Result tiles: reserve a definite portrait-shaped box even on tablet Safari.
    Size from the actual hand row, not the surrounding winner card. */
 .rd-hand .rd-tiles{display:flex;align-items:flex-start;gap:4px;container-type:inline-size}
@@ -2019,9 +2019,9 @@ body.plus-booting #game{visibility:hidden;pointer-events:none}
 }
 /* The table can be covered by a CPU information screen for any duration. */
 body.local-play-paused :is(#game,#flash,#ronbeam),body.local-play-paused :is(#game,#flash,#ronbeam) *{animation-play-state:paused!important}
-</style><link rel="stylesheet" href="../mahjong-display.css?v=3"><script src="../mahjong-display.js?v=2"></script></head><body class="plus-booting"><div id="game"><header><div class="header-brand"><b><span data-game-title>ボド雀＋</span> <small style="font-size:10px;color:#aac1b9">v0.135</small></b><span id="round">対局準備</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button type="button" data-mahjong-toggle aria-pressed="false" title="牌表示を切替">牌切替</button> <button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay" class="hide"><div class="panel" id="panel"></div></div>
+</style><link rel="stylesheet" href="../mahjong-display.css?v=3"><script src="../mahjong-display.js?v=2"></script></head><body class="plus-booting"><div id="game"><header><div class="header-brand"><b><span data-game-title>ボド雀＋</span> <small style="font-size:10px;color:#aac1b9">v0.136</small></b><span id="round">対局準備</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button type="button" data-mahjong-toggle aria-pressed="false" title="牌表示を切替">牌切替</button> <button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay" class="hide"><div class="panel" id="panel"></div></div>
 
-<script>window.bodojanAudioProfile="plus";try{if(window.parent!==window&&new URLSearchParams(location.search).get('hosted')==='1'){const host=window.parent.attachPlusAudioHost?.(window);if(host){window.bodojanAudioHost=host;window.BodojanSE=host.BodojanSE;window.BodojanBGM=host.BodojanBGM;window.syncBodojanBGM=()=>host.syncBodojanBGM?.()}}}catch{}</script><script src="./audio.js?v=085"></script><script src="./art.js?v=082"></script><script src="./selection.js?v=094"></script><script src="./reference.js?v=135"></script><script src="../result-flow.js?v=1"></script><script src="../dialog-ui.js?v=3"></script><script>
+<script>window.bodojanAudioProfile="plus";try{if(window.parent!==window&&new URLSearchParams(location.search).get('hosted')==='1'){const host=window.parent.attachPlusAudioHost?.(window);if(host){window.bodojanAudioHost=host;window.BodojanSE=host.BodojanSE;window.BodojanBGM=host.BodojanBGM;window.syncBodojanBGM=()=>host.syncBodojanBGM?.()}}}catch{}</script><script src="./audio.js?v=085"></script><script src="./art.js?v=082"></script><script src="./selection.js?v=094"></script><script src="./reference.js?v=136"></script><script src="../result-flow.js?v=1"></script><script src="../dialog-ui.js?v=3"></script><script>
 'use strict';
 // A play document must never infer a new CPU match from a missing online flag.
 const plusLaunchParams=new URLSearchParams(location.search);
@@ -2599,7 +2599,7 @@ function sizeRivers(){if(!S){sizeCenterPanel();return}let plane=$('plane');plane
 
 const TILE_TYPES=25,COPIES=4,WIN_SIZE=8,REST_SIZE=7;
 // Stored 96-tile online rounds remain playable; new rounds use 100 tiles.
-let activeTileTypes=TILE_TYPES,activeScoreRules=13;
+let activeTileTypes=TILE_TYPES,activeScoreRules=14;
 // Physical red fives occupy IDs 25–27, but all shape and wait checks use 4/11/18.
 const isRed=t=>Number.isInteger(t)&&t>=25&&t<=27;
 const baseTile=t=>isRed(t)?4+7*(t-25):t;
@@ -2819,15 +2819,15 @@ function cpuDiscardPlan(h,melds,tileTypes=activeTileTypes,requireYaku=false,leve
  candidates.sort((a,b)=>b.hardQ-a.hardQ||b.q-a.q||a.i-b.i);
  const c=candidates[0];return {i:c.i,q:c.q,w:c.w,live:c.live,ronBlocked:c.ronBlocked,...(scoreRules>=9?{mean:c.mean||0}:{})};
 }
-const bonusDefs=[['トイトイ',1000,'刻子（同じ牌3枚）が2組'],['一色揃え',1500,'雀頭を含め全8枚が同じ数字色'],['二色同順',1000,'異なる数字色で同じ並びの順子2組'],['二色同刻',1500,'異なる数字色で同じ数字の刻子2組'],['タンヤオ(中の数字)',500,'雀頭を含め全8枚が2〜6の数字'],['キャラ刻子',500,'数字のないキャラ牌の刻子（1組につき）'],['ホンイツ',1000,'同じ数字色とキャラ牌だけで8枚'],['イーペーコー',1500,'同じ色・数字の順子2組（門前）'],['スートイツ',1000,'異なる4種類の対子（同じ牌2枚）を4組。ポンなし。'],["チャンタ",1000,"面子2組と雀頭のすべてに1・7・キャラ牌のどれかを含む。順子とキャラ牌を含む。ポン可。"],["ジュンチャン",1500,"面子2組と雀頭のすべてに1か7を含む。順子が必要で、キャラ牌なし。ポン可。チャンタとは重複しない。"],["ホンロウトウ",2000,"全8枚が1・7・キャラ牌だけで、端数字とキャラ牌の両方を含む。スートイツ・ポンも可。チンロウトウ・ショウサンゲンとは重複しない。"],["ミニイッツー",1500,"同じ数字色の1〜7をすべて揃え、そのうち1・4・7のどれか1枚を重ねて2順子と雀頭を作る。麻雀の一気通貫の8枚版。"],["ピンフ",500,"ポンなし。2組とも順子、雀頭は数字牌。最後は両面待ちで和了（例：2・3の待ちに1または4）。"],["リャンアンコー",1500,"ポンなしで刻子2組。ツモ和了、または刻子が完成済みで雀頭をロンして和了。ロンで最後の刻子を作ると成立しない。"],["ショウサンゲン",3000,"異なるキャラ牌3種類を3枚・3枚・2枚で揃える。ポン可。麻雀の小三元の8枚版。"],["チンロウトウ",4000,"全8枚が数字の1か7だけ。キャラ牌なし。スートイツ・ポンも可。ホンロウトウとは重複しない。"]];
+const bonusDefs=[['トイトイ',1000,'刻子（同じ牌3枚）が2組'],['一色揃え',1500,'雀頭を含め全8枚が同じ数字色'],['二色同順',1000,'異なる数字色で同じ並びの順子2組'],['二色同刻',1500,'異なる数字色で同じ数字の刻子2組'],['タンヤオ(中の数字)',500,'雀頭を含め全8枚が2〜6の数字'],['キャラ刻子',500,'数字のないキャラ牌の刻子（1組につき）'],['ホンイツ',1000,'同じ数字色とキャラ牌だけで8枚'],['イーペーコー',1500,'同じ色・数字の順子2組（門前）'],['スートイツ',1000,'異なる4種類の対子（同じ牌2枚）を4組。ポンなし。'],["チャンタ",1000,"面子2組と雀頭のすべてに1・7・キャラ牌のどれかを含む。順子とキャラ牌を含む。ポン可。"],["ジュンチャン",1500,"面子2組と雀頭のすべてに1か7を含む。順子が必要で、キャラ牌なし。ポン可。チャンタとは重複しない。"],["ホンロウトウ",2000,"全8枚が1・7・キャラ牌だけで、端数字とキャラ牌の両方を含む。スートイツ・ポンも可。チンロウトウ・ショウサンゲンとは重複しない。"],["ミニイッツー",1500,"同じ数字色の1〜7をすべて揃え、そのうち1・4・7のどれか1枚を重ねて2順子と雀頭を作る。麻雀の一気通貫の8枚版。"],["ピンフ",500,"ポンなし。2組とも順子、雀頭は数字牌。最後は両面待ちで和了（例：2・3の待ちに1または4）。"],["リャンアンコー",1500,"ポンなしで刻子2組。ツモ和了、または刻子が完成済みで雀頭をロンして和了。ロンで最後の刻子を作ると成立しない。"],["ショウサンゲン",3000,"異なるキャラ牌3種類を3枚・3枚・2枚で揃える。ポン可。麻雀の小三元の8枚版。"],["チンロウトウ",4000,"全8枚が数字の1か7だけ。キャラ牌なし。スートイツ・ポンも可。ホンロウトウとは重複しない。"],["ツーイーソー",4000,"全8枚が字牌（キャラ牌）。4種類を対子にして揃える字一色の役。スートイツも成立（基本点込み6,000点）。3+3+2の形ではショウサンゲンが優先され、重複しない。"]];
 // In-progress legacy online rounds retain the scoring table they began with.
-const bonusPoints=(i,scoreRules=12)=>i>=9?(scoreRules>=11?bonusDefs[i][1]:0):scoreRules>=8?[2000,2000,1500,2000,scoreRules>=9?800:500,800,1500,2000,1000][i]:scoreRules===5&&(i===3||i===7)?1000:bonusDefs[i][1];
+const bonusPoints=(i,scoreRules=12)=>i>=17?(scoreRules>=14?bonusDefs[i][1]:0):i>=9?(scoreRules>=11?bonusDefs[i][1]:0):scoreRules>=8?[2000,2000,1500,2000,scoreRules>=9?800:500,800,1500,2000,1000][i]:scoreRules===5&&(i===3||i===7)?1000:bonusDefs[i][1];
 function groupRoles(gs,openCount=0,scoreRules=activeScoreRules,winning=null,tsumo=false,preview=false){if(gs.some(g=>g.some(isRed)))gs=gs.map(g=>g.map(baseTile));winning=baseTile(winning);const all=gs.flat(),ms=gs.filter(g=>g.length===3),trip=ms.length===2&&ms.every(triplet),seq=ms.length===2&&ms.every(sequence),same=ms.length===2&&ms.every(g=>!isHonor(g[0]))&&suit(ms[0][0])!==suit(ms[1][0])&&rank(ms[0][0])===rank(ms[1][0]),numeric=all.find(t=>!isHonor(t));
- return [Number(trip),Number(all.every(t=>!isHonor(t)&&suit(t)===suit(all[0]))),Number(seq&&same),Number(trip&&same),Number(all.every(t=>!isHonor(t)&&rank(t)>1&&rank(t)<7)),ms.filter(g=>triplet(g)&&isHonor(g[0])).length,Number(numeric!==undefined&&all.some(isHonor)&&all.every(t=>isHonor(t)||suit(t)===suit(numeric))),Number(!openCount&&seq&&ms[0][0]===ms[1][0]),Number(!openCount&&ms.length===0&&!!fourPairGroups(all)),...(scoreRules>=11?extraGroupRoles(gs,!openCount,winning,tsumo,preview):[])]}
+ return [Number(trip),Number(all.every(t=>!isHonor(t)&&suit(t)===suit(all[0]))),Number(seq&&same),Number(trip&&same),Number(all.every(t=>!isHonor(t)&&rank(t)>1&&rank(t)<7)),ms.filter(g=>triplet(g)&&isHonor(g[0])).length,Number(numeric!==undefined&&all.some(isHonor)&&all.every(t=>isHonor(t)||suit(t)===suit(numeric))),Number(!openCount&&seq&&ms[0][0]===ms[1][0]),Number(!openCount&&ms.length===0&&!!fourPairGroups(all)),...(scoreRules>=11?extraGroupRoles(gs,!openCount,winning,tsumo,preview,scoreRules):[])]}
 // Rules 11: adapted eight-tile roles. Preview evaluates possible winning shapes,
  // but settlement uses the actual winning tile and ron/tsumo, not a guessed wait.
 function pinfuEnds(ms){return ms.flatMap(g=>[...(rank(g[2])<7?[g[0]]:[]),...(rank(g[0])>1?[g[2]]:[])])}
-function extraGroupRoles(gs,closed,winning,tsumo,preview=false){
+function extraGroupRoles(gs,closed,winning,tsumo,preview=false,scoreRules=12){
  const all=gs.flat(),ms=gs.filter(g=>g.length===3),pair=gs.find(g=>g.length===2),normal=ms.length===2,seq=normal&&ms.every(sequence),trip=normal&&ms.every(triplet),edge=t=>!isHonor(t)&&(rank(t)===1||rank(t)===7),end=t=>edge(t)||isHonor(t);
  const anySeq=ms.some(sequence),honor=all.some(isHonor),numeric=all.some(t=>!isHonor(t)),everyGroupEnd=normal&&gs.every(g=>g.some(end));
  const chanta=anySeq&&honor&&everyGroupEnd,jun=anySeq&&!honor&&everyGroupEnd;
@@ -2838,7 +2838,10 @@ function extraGroupRoles(gs,closed,winning,tsumo,preview=false){
  const pinfu=ends.length>0&&(preview||ends.includes(winning));
  const anko=closed&&trip&&(preview||winning!==null&&(tsumo||pair.includes(winning)));
  const shosan=trip&&all.every(isHonor)&&new Set(all).size===3;
- return [chanta,jun,honro,mini,pinfu,anko,shosan,chinro].map(Number)
+ // Specific 小三元 (3+3+2 of honors) retains its existing score;
+ // the distinct four-pair all-honor hand earns the new 字一色 bonus.
+ const tsuuiisou=all.length===8&&all.every(isHonor)&&!shosan&&closed&&ms.length===0&&!!fourPairGroups(all);
+ return [chanta,jun,honro,mini,pinfu,anko,shosan,chinro,...(scoreRules>=14?[tsuuiisou]:[])].map(Number)
 }
 // When just one numeric Pon is open, the role requirement restricts possible
 // completions. Cache compact target counts; two Pons or a character Pon already guarantee a role.
@@ -3015,7 +3018,7 @@ function presentPlusResult(elapsed=0,audible=true){
 }
 
 const plusRoleScenes=[
- ['基本の和了','#38515a','#c5e4d5','prism'],['トイトイ','#854e33','#ffe4a1','seal'],['一色揃え','#5f477f','#f9bde9','prism'],['二色同順','#265971','#91e9ec','wave'],['二色同刻','#6d4c33','#fbe7a1','spark'],['タンヤオ(中の数字)','#365e51','#b0f5bc','grid'],['キャラ刻子','#69416b','#f9c1e4','party'],['リーチ','#655227','#fbe6a4','spark'],['門前ツモ','#315f64','#e8cc90','wave'],['ホンイツ','#296b62','#b9ede0','prism'],['イーペーコー','#794e98','#f4c9ed','seal'],['スートイツ','#5e4e83','#f4c5b8','grid'],['一発','#795823','#ffda79','spark'],['海底','#285d88','#a6d8fa','wave'],['河底','#335e73','#b8dce9','wave'],['チャンタ','#59693b','#d8f4b4','grid'],['ジュンチャン','#944e39','#ffce9d','prism'],['ホンロウトウ','#765439','#f8d89b','seal'],['ミニイッツー','#306a79','#b5f5f4','wave'],['ピンフ','#3e6d66','#c5f5e2','wave'],['リャンアンコー','#66507c','#ead4ff','seal'],['ショウサンゲン','#8e3f60','#ffd5e8','party'],['チンロウトウ','#987230','#ffe4a1','spark']
+ ['基本の和了','#38515a','#c5e4d5','prism'],['トイトイ','#854e33','#ffe4a1','seal'],['一色揃え','#5f477f','#f9bde9','prism'],['二色同順','#265971','#91e9ec','wave'],['二色同刻','#6d4c33','#fbe7a1','spark'],['タンヤオ(中の数字)','#365e51','#b0f5bc','grid'],['キャラ刻子','#69416b','#f9c1e4','party'],['リーチ','#655227','#fbe6a4','spark'],['門前ツモ','#315f64','#e8cc90','wave'],['ホンイツ','#296b62','#b9ede0','prism'],['イーペーコー','#794e98','#f4c9ed','seal'],['スートイツ','#5e4e83','#f4c5b8','grid'],['一発','#795823','#ffda79','spark'],['海底','#285d88','#a6d8fa','wave'],['河底','#335e73','#b8dce9','wave'],['チャンタ','#59693b','#d8f4b4','grid'],['ジュンチャン','#944e39','#ffce9d','prism'],['ホンロウトウ','#765439','#f8d89b','seal'],['ミニイッツー','#306a79','#b5f5f4','wave'],['ピンフ','#3e6d66','#c5f5e2','wave'],['リャンアンコー','#66507c','#ead4ff','seal'],['ショウサンゲン','#8e3f60','#ffd5e8','party'],['チンロウトウ','#987230','#ffe4a1','spark'],['ツーイーソー','#69416b','#ffe4a1','party']
 ];
 function plusRoleCutinMarkup(w,index,count,elapsed){
  const roles=PlusReference.resultRoles(w.roles).filter(([name])=>name!=='基本の和了'&&!name.startsWith('ドラ')&&!name.startsWith('裏ドラ')&&!name.startsWith('赤ドラ')),key=PlusReference.roleKey(roles[0]?.[0]||'基本の和了'),name=PlusReference.roleLabel(key,true);
@@ -3061,7 +3064,7 @@ function startRound(round,scores,pot=0,continuation=null){
  if(!plusCpuMatchAllowed)return false;
  serial++;gameGeometry='';stopPlusDoraSlot();resetPlusPause();audio?.stop();clearFlash();clearRonBeam();
  const rosterScores=scores||Array(matchSettings.count).fill(25000);
- activeScoreRules=13;S=newState(rosterScores,round,pot);Object.assign(S,{length:matchSettings.length,multi:matchSettings.multi,furiten:matchSettings.furiten,requireYaku:matchSettings.requireYaku,cpuDifficulty:matchSettings.cpuDifficulty,dealerBonus:matchSettings.dealerBonus,honbaBonus:matchSettings.honbaBonus,limit:matchSettings.limit,dealer:continuation?.dealer??Math.floor(Math.random()*rosterScores.length),honba:continuation?.honba??0,before:rosterScores.slice()});S.turn=S.dealer;reserveMs=S.limit>=60?0:20000;S.dealStep=0;S.phase=continuation?'dealing':'intro';
+ activeScoreRules=14;S=newState(rosterScores,round,pot);Object.assign(S,{length:matchSettings.length,multi:matchSettings.multi,furiten:matchSettings.furiten,requireYaku:matchSettings.requireYaku,cpuDifficulty:matchSettings.cpuDifficulty,dealerBonus:matchSettings.dealerBonus,honbaBonus:matchSettings.honbaBonus,limit:matchSettings.limit,dealer:continuation?.dealer??Math.floor(Math.random()*rosterScores.length),honba:continuation?.honba??0,before:rosterScores.slice()});S.turn=S.dealer;reserveMs=S.limit>=60?0:20000;S.dealStep=0;S.phase=continuation?'dealing':'intro';
  const dealer=S.players[S.turn];dealer.drawn=S.deck.pop();dealer.hand.push(dealer.drawn);
  selected=-1;inspectedTile=inspectIndex=-1;waitHold=null;tsumoSkipped=false;reachSkipped=false;waitShown=false;winHandsRevealed=false;dialogPaused=false;closeDialog();$('table').classList.remove('revealing','winhold');$('dora-hud').dataset.dora='';
  syncViewportVars();if(!continuation){document.body.classList.add('plus-booting');showPlusIntro();warmOpeningCandidates()}else beginDeal()
@@ -3224,7 +3227,7 @@ function* roleTargetIterator(melds,types=activeTileTypes,scoreRules=activeScoreR
  }
  yield* rec(0,[])
 }
-function completionKey(melds){return (activeScoreRules>=11?'':'r'+activeScoreRules+':')+(activeTileTypes===TILE_TYPES?'':'legacy:')+meldKey(melds)}
+function completionKey(melds){return (activeScoreRules>=14?'r14:':activeScoreRules>=11?'':'r'+activeScoreRules+':')+(activeTileTypes===TILE_TYPES?'':'legacy:')+meldKey(melds)}
 function completionJob(melds){
  const key=completionKey(melds);
  if(!completionJobs.has(key))completionJobs.set(key,{key,iterator:roleTargetIterator(melds.map(g=>g.slice()),activeTileTypes,activeScoreRules),out:[]});
@@ -3249,6 +3252,7 @@ function pairRoleTargets(a,available,types=activeTileTypes){
  const targets=[],add=ts=>{if(ts.length!==4)return;const gs=ts.map(t=>[t,t]);targets.push({need:ts.map(t=>[t,2]),roles:groupRoles(gs,0,activeScoreRules,null,false,true)})};
  add(ready.slice(0,4));add(ready.filter(t=>!isHonor(t)&&rank(t)>1&&rank(t)<7).slice(0,4));
  const honors=ready.filter(isHonor);
+ if(activeScoreRules>=14)add(honors.slice(0,4));
  for(let s=0;s<3;s++){const numeric=ready.filter(t=>!isHonor(t)&&suit(t)===s);add(numeric.slice(0,4));for(let k=1;k<=3;k++)if(numeric.length>=k&&honors.length>=4-k)add([...numeric.slice(0,k),...honors.slice(0,4-k)])}
  if(activeScoreRules>=11){
   const edges=ready.filter(t=>!isHonor(t)&&(rank(t)===1||rank(t)===7));
@@ -3272,7 +3276,7 @@ function paintCandidates(){const root=$('role-candidates'),header='<div class="c
  const p=S.players[0],strict=S.requireYaku===true&&p.melds.length>0,hand=p.hand.filter((_,i)=>i!==selected),a=counts(hand),available=visibleCounts(),sig=[activeTileTypes,S.scoreRules??activeScoreRules,strict,a.join(','),meldKey(p.melds),available.join(','),selected<0?p.drawn:null,selected<0].join(';');
  const cached=candidateCache.get(sig);if(cached){candidateTargets=cached.targets;patchHTML(root,cached.html);return}let best=[Infinity,...bonusDefs.map(()=>Infinity)];candidateTargets=Array(best.length).fill(null);
  for(const targets of [roleTargets(p.melds),!p.melds.length&&activeScoreRules>=7?pairRoleTargets(a,available):[]])for(const t of targets){if(strict&&!t.roles.some(Boolean))continue;let missing=0,ok=true;for(const [i,n] of t.need){let m=Math.max(0,n-a[i]);if(m>available[i]){ok=false;break}missing+=m}if(!ok)continue;if(!strict&&missing<best[0]){best[0]=missing;candidateTargets[0]=t}for(let k=0;k<bonusDefs.length;k++)if(t.roles[k]&&missing<best[k+1]){if(k===13&&((missing===1&&!t.need.some(([i,n])=>n>a[i]&&t.pinfu?.includes(i)))||(missing===0&&p.drawn!==null&&selected<0&&!t.pinfu?.includes(baseTile(p.drawn)))))continue;best[k+1]=missing;candidateTargets[k+1]=t}}
- const list=[['基本の和了',1000],...bonusDefs.map((x,i)=>[x[0],bonusPoints(i,S.scoreRules)+1000])].map(([name,points],i)=>({name,points,i,missing:best[i]})).filter(r=>Number.isFinite(r.missing)).sort((a,b)=>a.missing-b.missing||b.points-a.points).slice(0,3);
+ const list=[['基本の和了',1000],...bonusDefs.map((x,i)=>[x[0],bonusPoints(i,S.scoreRules)+1000+(i===17?bonusPoints(8,S.scoreRules):0)])].map(([name,points],i)=>({name,points,i,missing:best[i]})).filter(r=>Number.isFinite(r.missing)).sort((a,b)=>a.missing-b.missing||b.points-a.points).slice(0,3);
  const candidateHTML=header+'<div class="candidate-list">'+(list.length?list.map(r=>'<button class="candidate '+(r.missing<=1?'ready':'')+'" data-role="'+r.i+'"><span class="candidate-name">'+PlusReference.roleLabel(r.name,true)+'</span><span class="candidate-detail">'+(r.missing?'あと'+r.missing+'枚':'形完成')+'<strong>'+formatPoints(r.points)+'点</strong></span></button>').join(''):'<span class="candidate-empty">まだ候補なし</span>')+'</div>';cacheSet(candidateCache,sig,{html:candidateHTML,targets:candidateTargets},128);patchHTML(root,candidateHTML);
 }
 let clockRun=null,turnTimer=null,reserveMs=20000;
@@ -3330,7 +3334,7 @@ function openDialog(html,view='plus-info'){BodojanResultDetail.cancel?.($('panel
 function closeDialog(){BodojanResultDetail.cancel?.($('panel'));const wasPaused=dialogPaused;dialogPaused=false;$('overlay').classList.remove('intro-overlay','role-cutin-overlay');$('overlay').classList.add('hide');if(wasPaused)refreshPlusHandAvailability();resumePlusMatch()}
 let plusReferenceBack='game',plusRefPage='',plusRefRoleFromRules=false,plusRefInventoryFromRules=false;
 function closePlusReference(){if(plusRefPage==='inventory'&&plusRefInventoryFromRules){plusRefInventoryFromRules=false;openPlusReference('rules','roles');return}if(plusRefPage==='roles'&&plusRefRoleFromRules){plusRefRoleFromRules=false;openPlusReference('rules','roles');return}plusRefPage='';plusRefRoleFromRules=false;plusRefInventoryFromRules=false;if(plusReferenceBack==='settings')openGameSettings();else closeDialog()}
-function openPlusReference(page,tab){if($('panel').dataset.view!=='plus-reference'){plusRefPage='';plusRefRoleFromRules=false;plusRefInventoryFromRules=false}if(page==='inventory'&&plusRefPage==='rules')plusRefInventoryFromRules=true;if(page==='roles'&&plusRefPage==='rules')plusRefRoleFromRules=true;plusRefPage=page;const r=PlusReference,refPicks=window.plusOnlineInventoryPicks?.()||picks,html=page==='roles'?r.roleList(refPicks,tab,S?.scoreRules??window.plusOnlineScoreRules?.()??13):page==='rules'?r.rules(refPicks,tab,S||window.plusOnlineRuleSettings?.()||matchSettings,S?.scoreRules??window.plusOnlineScoreRules?.()??13):page==='inventory'?r.inventory(refPicks,tab,S?.scoreRules??window.plusOnlineScoreRules?.()??13):r.themes(picks,theme);if((dialogPaused&&$('panel').dataset.view==='plus-reference')&&['roles','rules'].includes(page)&&r.updateTab($('panel'),page,html))return;openDialog(html,'plus-reference')}
+function openPlusReference(page,tab){if($('panel').dataset.view!=='plus-reference'){plusRefPage='';plusRefRoleFromRules=false;plusRefInventoryFromRules=false}if(page==='inventory'&&plusRefPage==='rules')plusRefInventoryFromRules=true;if(page==='roles'&&plusRefPage==='rules')plusRefRoleFromRules=true;plusRefPage=page;const r=PlusReference,refPicks=window.plusOnlineInventoryPicks?.()||picks,html=page==='roles'?r.roleList(refPicks,tab,S?.scoreRules??window.plusOnlineScoreRules?.()??14):page==='rules'?r.rules(refPicks,tab,S||window.plusOnlineRuleSettings?.()||matchSettings,S?.scoreRules??window.plusOnlineScoreRules?.()??14):page==='inventory'?r.inventory(refPicks,tab,S?.scoreRules??window.plusOnlineScoreRules?.()??14):r.themes(picks,theme);if((dialogPaused&&$('panel').dataset.view==='plus-reference')&&['roles','rules'].includes(page)&&r.updateTab($('panel'),page,html))return;openDialog(html,'plus-reference')}
 function showRoles(){if(presenting())return;plusReferenceBack='game';openPlusReference('roles','all')}
 function showHelp(){plusReferenceBack='settings';openPlusReference('rules','play')}
 function showInventory(){openPlusReference('inventory')}
@@ -3343,7 +3347,7 @@ function confirmExit(){if(!S||presenting())return;openDialog(BodojanDialogs.exit
 function goHome(){BodojanResultDetail.cancel?.($('panel'));serial++;stopPlusDoraSlot();resetPlusPause();audio?.stop();
  if(plusOnlinePage){if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window);else location.replace('../../../online/?game=bodojan-plus');return}
  if(window.bodojanAudioHost?.leavePlusHostedMatch){window.bodojanAudioHost.leavePlusHostedMatch(window);return}
- location.replace('./?v=135')
+ location.replace('./?v=136')
 }
 // The original game's detail sheet: title/points, condition, completion
 // example, and a return button. In Plus the example uses the current
@@ -3361,7 +3365,7 @@ function roleDetailExample(i,player,target){
 }
 function plusRoleSheet(i){
  const r=i===0?['基本の和了',1000,activeScoreRules>=7?'面子2組＋雀頭1組、または門前の異なる対子4組。':'順子または刻子を2組、同じ牌2枚を雀頭にする。']:[bonusDefs[i-1][0],bonusPoints(i-1,S.scoreRules),bonusDefs[i-1][2]];
- const base=1000+(i===0?0:r[1]),player=S.players[0],example=roleDetailExample(i,player,candidateTargets[i]);
+ const requiredPairs=i===18?bonusPoints(8,S.scoreRules):0,base=1000+(i===0?0:r[1])+requiredPairs,player=S.players[0],example=roleDetailExample(i,player,candidateTargets[i]);
  const groups=example.groups,melds=groups.slice(0,example.called),h=groups.slice(example.called).flat();
  const winning=i===14?pinfuEnds(groups.filter(sequence))[0]:i===15?groups.find(g=>g.length===2)?.[0]:h.at(-1);
  const at=h.indexOf(winning);if(at>=0){h.splice(at,1);h.push(winning)}
@@ -3369,7 +3373,7 @@ function plusRoleSheet(i){
  const plan={base,n:S.n,winner:0,dealer:S.dealer,honba:S.honba,dealerBonus:S.dealerBonus,honbaBonus:S.honbaBonus};
  const ron=plusPaymentPlan({...plan,from:1}),tsumo=plusPaymentPlan({...plan,from:null}),shares=tsumo.paymentShares;
  const tsumoNote=shares?'親 '+formatPoints(shares.dealer)+'点'+(shares.child===null?'':'・子 '+formatPoints(shares.child)+'点'):formatPoints(tsumo.payments[0].amount)+'点オール';
- const pointNote=i===0?'基本点1,000点':'基本点1,000点 ＋ '+PlusReference.roleLabel(r[0])+' '+formatPoints(r[1])+'点'+(i===6?'（1組につき）':'');
+ const pointNote=i===0?'基本点1,000点':'基本点1,000点 ＋ '+PlusReference.roleLabel(r[0])+' '+formatPoints(r[1])+'点'+(i===6?'（1組につき）':'')+(requiredPairs?' ＋ スートイツ '+formatPoints(requiredPairs)+'点':'');
  const tiles=groups.map((g,k)=>'<div class="plus-detail-group'+(g.length===2?' pair':'')+'"><div class="plus-detail-tiles">'+g.map(t=>'<span class="example-cell">'+tile(t)+'</span>').join('')+'</div><small>'+(g.length===2?(groups.length===4?'対子':'雀頭'):k<example.called?'ポン済み':triplet(g)?'刻子':'順子')+'</small></div>').join('');
  const extra=sc&&sc.total!==base?'<p class="role-note">完成例は '+sc.roles.map(([name,pts])=>PlusReference.roleLabel(name,true)+' '+formatPoints(pts)).join(' ＋ ')+' ＝ <strong>'+formatPoints(sc.total)+'点</strong>（リーチ・ツモ・ドラ・裏ドラ・赤ドラを除く）</p>':'';
  return '<article class="role-sheet"><div class="role-title"><b>'+PlusReference.roleNameMarkup(r[0])+'</b><strong>'+formatPoints(base)+'点</strong></div><p>'+r[2]+'</p><p class="role-payout">'+pointNote+'<br>現在の設定で ロン '+formatPoints(ron.points)+'点 ／ ツモ '+tsumoNote+'</p><div class="role-detail-example-label">完成例'+(example.matched?' <small>現在の手牌から狙える形</small>':'')+'</div><div class="role-example plus-detail-example">'+tiles+'</div>'+extra+'<p class="role-note">同時に成立する役・リーチ・メンゼンツモ・ドラ・裏ドラ・赤ドラは別途加点。待ち方や和了時の状況によって成立する役もあります。</p></article>';
@@ -3462,7 +3466,7 @@ if(plusCpuMatchAllowed){
  startRound(0);
 }else if(plusLaunchParams.get('online')!=='1'){
  const room=plusLaunchParams.get('room');
- location.replace(room?'../../../online/?room='+encodeURIComponent(room):'./?v=135');
+ location.replace(room?'../../../online/?room='+encodeURIComponent(room):'./?v=136');
 }
 
-</script><script src="../../../online/config.js"></script><script src="./online.js?v=135"></script><script type="module" src="../game-audio.mjs?v=113"></script><script type="module" src="../bgm.mjs?v=98"></script></body></html>
+</script><script src="../../../online/config.js"></script><script src="./online.js?v=136"></script><script type="module" src="../game-audio.mjs?v=113"></script><script type="module" src="../bgm.mjs?v=98"></script></body></html>

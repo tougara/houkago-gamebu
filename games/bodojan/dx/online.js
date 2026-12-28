@@ -7,7 +7,7 @@ if(params.get('online')!=='1')return;
 const STORE='houkago-online-session-v1',base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
 const requested=params.get('room')||'';
 let session;try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
-const lobbyURL=code=>'../../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan-dx')+'&v=177';
+const lobbyURL=code=>'../../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan-dx')+'&v=178';
 if(!session||!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||(requested&&requested!==session.code)||!/^https?:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(base)){if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,true);else location.replace(lobbyURL(requested));return}
 let room=null,g=null,socket=null,retryTimer=null,retry=0,busy=false,leaving=false,clockTimer=null,openingTimer=null,resultKey='',offset=0,notice='',resync=false,cvSent=false,akaSentResult=false,hostDraft=null,onlineClockCueState=null,returning=false;
 const esc=escapePlusName,connected=()=>socket?.readyState===WebSocket.OPEN,isHost=()=>room?.hostId===session.id,allConnected=()=>room?.members.every(m=>m.connected);
@@ -86,7 +86,7 @@ function lobbyPlayer(p,edit=false){
  return edit?'<button type="button" class="'+cls+'" data-plus-avatar="'+esc(p.id)+'" aria-label="自分のキャラクターを変更">'+content+'</button>':'<article class="'+cls+'">'+content+'</article>';
 }
 function lobbyHeader(title='ボド雀＋ オンライン（11枚）'){return '<div class="plus-lobby-heading"><h2>'+title+'</h2><small>ルーム '+esc(session.code)+' ・ '+(isHost()?'ホスト':'参加者')+'</small></div>'}
-function lobbyNote(s,dirty=false){return esc(notice||(pendingSettings?'設定を反映中…':!connected()?'再接続を待っています':isHost()?dirty?'開始時に設定を全員に反映します':'全員が接続したら対局開始できます':'対局設定はホストが行います')+(g?.akaProtocol&&!g?.akaReady?'　赤ドラは全員の最新版で有効。':''))}
+function lobbyNote(s,dirty=false){return esc(notice||(pendingSettings?'設定を反映中…':!connected()?'再接続を待っています':isHost()?dirty?'開始時に設定を全員に反映します':'全員が接続したら対局開始できます':'対局設定はホストが行います')+(g?.akaProtocol&&!g?.akaReady?'　赤ドラは全員の最新版で有効。':'')+(g?.dxProtocol===2&&g?.dxReady===false?'　全員が最新版で接続すると開始できます。':''))}
 function setup(){
  if(!g||g.phase!=='setup')return;settingsOpen=false;detailSnapshot=null;pickerState=null;S=null;stopPlusDoraSlot();paintDora();clearTimers();
  const host=isHost(),draft=currentDraft(),dirty=host&&!sameSettings(draft,g.settings),own=g.players.find(p=>p.id===session.id),players=[own,...g.players.filter(p=>p!==own)].filter(Boolean);
@@ -97,7 +97,7 @@ function setup(){
  audio?.update();
  document.querySelectorAll('[data-plus-avatar]').forEach(el=>el.onclick=()=>openAvatarPicker(el.dataset.plusAvatar));
  $('plus-setup-settings').onclick=openSettings;
- const begin=$('plus-begin');if(begin){begin.disabled=!connected()||!allConnected()||busy||!!pendingSettings;begin.onclick=()=>{const settings=roomSettings(currentDraft());if(!sameSettings(settings,g.settings)){applySettings(settings,true);return}send('begin',{aka:true});begin.disabled=true}}
+ const begin=$('plus-begin');if(begin){begin.disabled=!connected()||!allConnected()||busy||!!pendingSettings||g.dxProtocol===2&&!g.dxReady;begin.onclick=()=>{const settings=roomSettings(currentDraft());if(!sameSettings(settings,g.settings)){applySettings(settings,true);return}send('begin',{aka:true,dx:true});begin.disabled=true}}
  $('plus-setup-audio').onclick=openPlusAudio;
  $('plus-setup-rules').onclick=()=>{plusReferenceBack='online-setup';openPlusReference('rules','play')};
  $('plus-setup-roles').onclick=()=>{plusReferenceBack='online-setup';openPlusReference('roles','all')};
@@ -123,7 +123,7 @@ function cancelSettings(){
 }
 function applySettings(settings,begin=false){
  if(!isHost()||!validPicks(settings.picks)||pendingSettings){if(!pendingSettings)message('牌キャラクターの背景色は重複できないよ');return false}
- if(sameSettings(settings,g.settings)){if(begin)return send('begin',{aka:true});setup();return true}
+ if(sameSettings(settings,g.settings)){if(begin)return send('begin',{aka:true,dx:true});setup();return true}
  if(!send('settings',{settings}))return false;
  pendingSettings={settings,begin};hostDraft=settings;message('設定を反映中…');
  for(const id of ['plus-apply','plus-detail-back','plus-begin'])if($(id))$(id).disabled=true;
@@ -144,7 +144,7 @@ function finishSettingsAck(v){
   }
  }
  detailSnapshot=null;settingsOpen=false;setup();
- if(begin&&allConnected()&&connected()){send('begin',{aka:true});if($('plus-begin'))$('plus-begin').disabled=true;return true}
+ if(begin&&allConnected()&&connected()&&!(g.dxProtocol===2&&!g.dxReady)){send('begin',{aka:true,dx:true});if($('plus-begin'))$('plus-begin').disabled=true;return true}
  if(begin)message('全員の接続後に開始してね');
  return false
 }
@@ -174,13 +174,13 @@ function renderSettings(){
 }
 window.plusOnlineRuleSettings=()=>g?.phase==='setup'?(isHost()?hostDraft||g.settings:g.settings):g?.settings;
 window.plusOnlineInventoryPicks=()=>g?.phase==='setup'?(isHost()?hostDraft?.picks||g.settings.picks:g.settings.picks):null;
-window.plusOnlineScoreRules=()=>g?.scoreRules??13;
+window.plusOnlineScoreRules=()=>g?.phase==='setup'?14:g?.scoreRules??14;
 let pendingCV=null;
 window.plusOnlineCVChanged=cv=>{
  if(!g||!connected()||g.phase!=='setup'&&g.cvProtocol!==1)return;
- const mine=g.players.find(p=>p.id===session.id),needsAka=g.phase==='setup'&&mine?.akaReady!==true;
+ const mine=g.players.find(p=>p.id===session.id),needsAka=g.phase==='setup'&&mine?.akaReady!==true||g.dxProtocol===2&&mine?.dxReady!==true;
  if(pendingCV===cv||pendingCV===null&&mine?.cv===cv&&!needsAka)return;
- if(send('cv',{cv,aka:true},false))pendingCV=cv;
+ if(send('cv',{cv,aka:true,dx:true},false))pendingCV=cv;
 };
 function syncOnlineVoices(v){
  const me=v.players.findIndex(p=>p.id===session.id),n=v.players.length;
@@ -189,14 +189,14 @@ function syncOnlineVoices(v){
 function mapState(v){
  const n=v.players.length,me=v.players.findIndex(p=>p.id===session.id);if(me<0)return null;
  const local=i=>i===null||i===undefined?null:(i-me+n)%n,order=Array.from({length:n},(_,j)=>(j+me)%n);
- const players=order.map((i,j)=>{const p={...v.players[i],...(v.akaTiles?.players[i]||{})};return {name:p.name,score:p.score,hand:j===0?p.hand.slice():Array(p.count).fill(null),melds:p.melds.map(m=>m.slice()),meldSources:p.meldSources.map(local),river:p.river.map(x=>({...x})),reach:p.reach,ippatsu:!!p.ippatsu,drawn:j===0?p.drawnTile:p.drawn?0:null,furitenPassed:j===0&&!!p.furitenPassed}});
- const rawLast=v.akaTiles?.last||v.last,last=rawLast?{from:local(rawLast.from),t:rawLast.t,item:players[local(rawLast.from)].river[rawLast.index]}:null;
+ const players=order.map((i,j)=>{const p={...v.players[i],...(v.akaTiles?.players[i]||{})};return {name:p.name,score:p.score,hand:j===0?p.hand.slice():Array(p.count).fill(null),melds:p.melds.map(m=>m.slice()),meldSources:p.meldSources.map(local),meldKinds:p.meldKinds||p.melds.map(m=>m.length===4?'minkan':sequence(m)?'chi':'pon'),meldCalled:p.meldCalled||[],rinshan:!!p.rinshan,doubleReach:!!p.doubleReach,firstWin:p.firstWin??null,river:p.river.map(x=>({...x})),reach:p.reach,ippatsu:!!p.ippatsu,drawn:j===0?p.drawnTile:p.drawn?0:null,furitenPassed:j===0&&!!p.furitenPassed}});
+ const rawLast=v.akaTiles?.last||v.last,last=rawLast?{from:local(rawLast.from),t:rawLast.t,rinshan:!!rawLast.rinshan,chankan:!!rawLast.chankan,item:rawLast.chankan?{t:rawLast.t,reach:false,called:false}:players[local(rawLast.from)].river[rawLast.index]}:null;
  const phase=v.phase==='opening'?'dealing':v.phase==='resolve'||v.phase==='ron'||v.phase==='pon'?(v.myOffer?'decision':'react'):v.phase;
  avatarIds=order.map(i=>v.players[i].avatar);window.plusOnlineVoices=order.map(i=>v.players[i].cv);
- activeTileTypes=TILE_TYPES;activeScoreRules=13;
+ activeTileTypes=TILE_TYPES;activeScoreRules=v.scoreRules??13;
  if(JSON.stringify(picks)!==JSON.stringify(v.settings.picks)){picks=v.settings.picks.slice();syncPlusArts();$('dora-hud').dataset.dora=''}
  const plan=v.plan?{...v.plan,dealer:local(v.plan.dealer),finalPot:v.plan.finalPot?{...v.plan.finalPot,i:local(v.plan.finalPot.i)}:null}:null;
- return {players,n,scoreRules:13,negativeBust:v.negativeBust===true,deck:Array(v.wallCount).fill(null),dora:v.akaTiles?.dora??v.dora,doraIndicator:v.doraIndicator,round:v.round,pot:v.pot,dealer:local(v.dealer),turn:local(v.turn),length:v.settings.length,multi:v.settings.multi,furiten:v.settings.furiten,requireYaku:v.settings.requireYaku===true,cpuDifficulty:v.settings.cpuDifficulty||'normal',dealerBonus:v.settings.dealerBonus===true,honbaBonus:v.settings.honbaBonus===true,limit:v.settings.limit,honba:v.honba,phase,last,declare:false,pending:v.myOffer?{kind:v.myOffer}:null,results:v.results.map((r,j)=>({...r,...(v.akaTiles?.results[j]||{}),i:local(r.i)})),before:order.map(i=>v.before[i]),plan,tenpai:v.tenpai.map(local),winFrom:local(v.winFrom),winWord:v.winWord,dealStep:v.phase==='opening'?0:WIN_SIZE}
+ return {players,n,scoreRules:v.scoreRules??13,myKans:v.myKans||[],hadCall:v.hadCall===true,kanCount:v.kanCount||0,lastCall:v.lastCall?{...v.lastCall,seat:local(v.lastCall.seat)}:null,negativeBust:v.negativeBust===true,deck:Array(v.wallCount).fill(null),dora:v.akaTiles?.dora??v.dora,doraIndicator:v.doraIndicator,doras:v.doras||[v.akaTiles?.dora??v.dora],doraIndicators:v.doraIndicators||[v.doraIndicator],round:v.round,pot:v.pot,dealer:local(v.dealer),turn:local(v.turn),length:v.settings.length,multi:v.settings.multi,furiten:v.settings.furiten,requireYaku:v.settings.requireYaku===true,cpuDifficulty:v.settings.cpuDifficulty||'normal',dealerBonus:v.settings.dealerBonus===true,honbaBonus:v.settings.honbaBonus===true,limit:v.settings.limit,honba:v.honba,phase,last,declare:false,pending:v.myOffer?{kind:v.myOffer,options:v.myCalls||[]}:null,results:v.results.map((r,j)=>({...r,...(v.akaTiles?.results[j]||{}),i:local(r.i)})),before:order.map(i=>v.before[i]),plan,tenpai:v.tenpai.map(local),winFrom:local(v.winFrom),winWord:v.winWord,dealStep:v.phase==='opening'?0:WIN_SIZE}
 }
 function onlineClockCue(view,c){
  if(!view?.myClock)return;
@@ -256,7 +256,7 @@ function receive(nextRoom,cvOnly=false){
  if(nextRoom?.code!==session.code)return;room=nextRoom;
  if(room.gameId!=='bodojan-dx'||room.phase!=='bodojan'||!room.bodojan){goLobby();return}
  const v=room.bodojan;
- if(v.dxRules!==1||v.tileTypes!==34||v.scoreRules!==13||!validPicks(v.settings?.picks)){openDialog('<h2>11枚モードに接続できません</h2><p>最新版のルームが必要です。</p><button id="plus-return-lobby">ロビーへ</button>','plus-connect');$('plus-return-lobby').onclick=()=>goLobby();message('対応バージョンを確認してね');return}
+ if(![1,2].includes(v.dxRules)||v.tileTypes!==34||![13,14].includes(v.scoreRules)||!validPicks(v.settings?.picks)){openDialog('<h2>11枚モードに接続できません</h2><p>最新版のルームが必要です。</p><button id="plus-return-lobby">ロビーへ</button>','plus-connect');$('plus-return-lobby').onclick=()=>goLobby();message('対応バージョンを確認してね');return}
  const prev=g,changed=!prev||prev.stamp!==v.stamp||prev.phase!==v.phase||prev.myOffer!==v.myOffer||resync,wasResync=resync;
  g=v;offset=v.serverNow-Date.now();
  if(v.players.find(p=>p.id===session.id)?.cv===pendingCV)pendingCV=null;
@@ -264,14 +264,14 @@ function receive(nextRoom,cvOnly=false){
  if(!changed&&cvOnly&&v.phase!=='setup')return;
  if(!cvOnly||changed){busy=false;message('')}
  if(wasResync||!prev){const own=window.bodojanAudioSettings?.()?.cv;if(own&&v.phase!=='setup')window.plusOnlineCVChanged(own)}
- if(v.phase!=='result')akaSentResult=false;else if(v.akaProtocol&&v.players.find(p=>p.id===session.id)?.akaReady===false&&!akaSentResult){akaSentResult=true;send('aka-ready',{},false)}
+ if(v.phase!=='result')akaSentResult=false;else if((v.akaProtocol&&v.players.find(p=>p.id===session.id)?.akaReady===false||v.dxProtocol===2&&v.players.find(p=>p.id===session.id)?.dxReady!==true)&&!akaSentResult){akaSentResult=true;send('aka-ready',{dx:true},false)}
  if(!wasResync&&prev?.myClock&&prev.stamp!==v.stamp&&v.phaseStart>=prev.myClock.deadline&&v.serverNow-prev.myClock.deadline<=700)onlineClockCue(prev,{expired:true});
  if(v.phase==='setup'){
   if(finishSettingsAck(v)){resync=false;return}
   if(!isHost()&&pendingSettings)pendingSettings=null;
   if(!cvSent||wasResync){cvSent=true;const cv=window.bodojanAudioSettings?.()?.cv;if(cv)window.plusOnlineCVChanged(cv)}if($('panel').dataset.view==='plus-online-picker'&&pickerState){if(pickerState.kind==='avatar')openAvatarPicker(pickerState.id);else openTilePicker(pickerState.slot)}else if($('panel').dataset.view==='plus-online-detail'&&settingsOpen)renderSettings();else if(!prev||prev.phase!=='setup'||wasResync||['plus-online-setup','plus-connect'].includes($('panel').dataset.view))setup();warmOpeningCandidates();window.syncBodojanBGM?.();resync=false;return}
  if(!changed){updateClock();if(v.phase==='result')updateResultButtons();return}
- clearTimers();serial++;const before=S;S=mapState(v);if(!S){goLobby();return}selected=-1;waitHold=null;if(!prev||prev.serial!==v.serial||before?.players[0]?.hand.join(",")!==S.players[0].hand.join(","))inspectIndex=-1;if(!prev||prev.serial!==v.serial||!S.players[0].hand.includes(inspectedTile)&&!S.players[0].melds.flat().includes(inspectedTile))inspectedTile=inspectIndex=-1;tsumoSkipped=false;reachSkipped=false;waitShown=false;
+ clearTimers();serial++;const before=S;S=mapState(v);if(!S){goLobby();return}selected=-1;waitHold=null;if(!prev||prev.serial!==v.serial||before?.players[0]?.hand.join(",")!==S.players[0].hand.join(","))inspectIndex=-1;if(!prev||prev.serial!==v.serial||!S.players[0].hand.includes(inspectedTile)&&!S.players[0].melds.flat().includes(inspectedTile))inspectedTile=inspectIndex=-1;tsumoSkipped=false;reachSkipped=false;waitShown=false;resetCallSelection();
  const ownDecision=!!v.myOffer&&!prev?.myOffer||v.phase==='turn'&&S.turn===0&&(prev?.phase!=='turn'||prev?.turn!==v.turn);
  if(v.phase!=='result'){if(!dialogPaused||!BodojanDialogs.keepOnlineDialog($('panel').dataset.view,{sameRound:prev?.serial===v.serial,ownDecision,resync:wasResync})||v.phase==='opening')closeDialog();clearFlash();clearRonBeam();document.querySelectorAll('#plane .win-tile').forEach(el=>el.classList.remove('win-tile'));winHandsRevealed=false;$('table').classList.remove('revealing','winhold');resultKey=''}
  if(v.phase!=='opening'&&(prev?.phase==='opening'||wasResync||prev?.serial!==v.serial))stopPlusDoraSlot();
@@ -280,9 +280,9 @@ function receive(nextRoom,cvOnly=false){
  if(v.phase==='opening'){
   warmOpeningCandidates();opening(v,!!prev&&!wasResync)
  }else{$('round-banner').classList.add('hide');render();
- if(v.phase==='call'&&prev?.phase!=='call')plusFlash('ポン！',S.turn,!wasResync);
+ if(v.phase==='call'&&prev?.phase!=='call'){const kind=S.lastCall?.kind||'pon';plusFlash(kind==='pon'?'ポン！':kind==='chi'?'チー！':'カン！',S.turn,!wasResync);}
  else if(v.phase==='resolve'&&S.last&&prev?.stamp!==v.stamp){if(!wasResync&&prev?.serial===v.serial&&v.players[v.last.from].river.length===(prev.players[v.last.from]?.river.length??0)+1)playPlusDiscardCue(S.last.t,S.last.from,S.last.item?.reach);if(S.last.item?.reach)plusFlash('リーチ！',S.last.from,!wasResync)}
- else if(v.phase==='turn'&&prev?.phase==='draw'&&prev.serial===v.serial&&!wasResync){audio?.play('draw');pulsePlusDraw()}}
+ else if(v.phase==='turn'&&(prev?.phase==='draw'||prev?.phase==='call'&&S.players[S.turn].rinshan)&&prev.serial===v.serial&&!wasResync){audio?.play('draw');pulsePlusDraw()}}
  updateClock();autoDecision();
 }
 function connect(){
@@ -326,8 +326,8 @@ function updateResultButtons(){
   score.textContent=g.plan.finished?'最終結果':!isHost()?'ホストの進行待ち':!allConnected()?'全員の再接続待ち':'次の局へ'
  }
  if(again){
-  again.disabled=!isHost()||!ready;
-  again.textContent=!isHost()?'ホストの再戦待ち':!connected()?'再接続待ち':!allConnected()?'全員の接続待ち':busy?'再戦準備中…':'もう一度対局';const note=$('plus-final-rematch-note'),offline=(room?.members||[]).filter(m=>!m.connected);if(note)note.textContent=offline.length?'再接続を待っています：'+offline.map(m=>g.players.find(p=>p.id===m.id)?.name||m.name||'参加者').join('、'):''
+  again.disabled=!isHost()||!ready||g.dxProtocol===2&&!g.dxReady;
+  again.textContent=!isHost()?'ホストの再戦待ち':!connected()?'再接続待ち':!allConnected()?'全員の接続待ち':g.dxProtocol===2&&!g.dxReady?'全員の最新版を待機':busy?'再戦準備中…':'もう一度対局';const note=$('plus-final-rematch-note'),offline=(room?.members||[]).filter(m=>!m.connected);if(note)note.textContent=offline.length?'再接続を待っています：'+offline.map(m=>g.players.find(p=>p.id===m.id)?.name||m.name||'参加者').join('、'):''
  }
 }
 plusScoreReady=()=>updateResultButtons();
@@ -338,13 +338,14 @@ nextPlusRound=()=>{
 };
 showPlusFinalResult=()=>{
  if(g?.phase!=='result'||!g.plan.finished)return;
- localFinal({rematch:()=>{const again=$('rematch');if(g?.phase==='result'&&g.plan.finished&&!leaving&&isHost()&&again&&!again.disabled&&send('rematch',{aka:true}))updateResultButtons()},exit:exitMenu});
+ localFinal({rematch:()=>{const again=$('rematch');if(g?.phase==='result'&&g.plan.finished&&!leaving&&isHost()&&again&&!again.disabled&&send('rematch',{aka:true,dx:true}))updateResultButtons()},exit:exitMenu});
  updateResultButtons()
 };
 const localCan=canDiscard,localAct=act;
 canDiscard=(i,mode)=>connected()&&!busy&&localCan(i,mode);
 humanDiscard=i=>send('discard',{index:i,reach:!!S?.declare});
-decision=yes=>{if(g?.myOffer)send(g.myOffer,{accept:!!yes})};
+decision=(yes,option=null)=>{if(!g?.myOffer)return;if(g.myOffer==='pon'&&g.scoreRules>=14){if(yes&&option)send('call',{kind:option.kind,tiles:option.tiles});else if(!yes)send('call',{accept:false});else if(g.myCalls?.some(o=>o.kind==='pon'))send('call',{kind:'pon',tiles:g.myCalls.find(o=>o.kind==='pon').tiles});}else send(g.myOffer,{accept:!!yes})};
+performSelfKan=o=>send('kan',{kind:o.kind,tile:o.tile});
 finishWin=()=>send('tsumo');
 act=a=>{if(connected()&&!busy)localAct(a)};
 toggleAuto=()=>{autoWin=!autoWin;if(S)render();autoDecision()};

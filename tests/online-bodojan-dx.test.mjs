@@ -108,5 +108,5 @@ test('real room dispatcher DX isolated from 8-tile Plus, private socket response
  for(const s of sockets){const v=s.events.at(-1).room.bodojan;assert.equal(v.tileTypes,types);assert.equal(v.players.filter(p=>'hand'in p).length,1);assert.equal(v.wallCount,wall);}
  const restored=await storage.get('room');assert.equal(restored.bodojan.phase,'opening');assert.equal(restored.bodojan.deadWall?.length,gameId==='bodojan-dx'?14:undefined);
  }
- const health=await (await service.fetch(new Request('https://api.test/api/health'),{})).json();assert(health.bodojanDX);assert.equal(health.bodojanDXRules,1);assert(health.bodojanPlus);assert.equal(health.bodojanPlusRules,13);
+ const health=await (await service.fetch(new Request('https://api.test/api/health'),{})).json();assert(health.bodojanDX);assert.equal(health.bodojanDXRules,1);assert.equal(health.bodojanDXCallRules,2);assert(health.bodojanPlus);assert.equal(health.bodojanPlusRules,13);
 });

@@ -70,7 +70,7 @@ test('reference shows latest roles in descending points, old match hides them',(
  const r=c.window.PlusReference,picks=[0,1,2,3,4,5,6],old=r.roleList(picks,'all',10),html=r.roleList(picks,'all',11);
  for(const n of shapeNames){assert(!old.includes(n));assert(html.includes(n));assert(r.roleNameMarkup(n).includes('<small'));assert(r.resultRoles([['リーチ',1000],[n,points[shapeNames.indexOf(n)]]])[0][0]===n)}
  assert(html.includes('22種類'));assert(html.includes('data-pr-count="10"'));assert(html.indexOf('チンロウトウ')<html.indexOf('ショウサンゲン'));
- assert.equal(r.examples.length,18);
+ assert.equal(r.examples.length,19);
  for(let i=0;i<8;i++){const gs=plain(r.examples[10+i]),win= i===4?3:i===5?4:gs.flat().at(-1);assert.equal(role(compare(gs,win),shapeNames[i]),points[i])}
 });
 test('real server settlement: old and new rooms retain rules until rematch',()=>{

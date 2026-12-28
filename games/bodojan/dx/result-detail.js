@@ -1,11 +1,12 @@
 /* Shared result display only. All points come from the authoritative settlement. */
 (function(root){
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- function panel({avatar,name,character,dealer,groups,winningTile,openGroups=0,dora,uraDora,doraIndicator=null,uraIndicator=null,drawLabel,rows,secondaryRoles=[],amount,pot=0,format,tile,high=false}){
+ function panel({avatar,name,character,dealer,groups,winningTile,openGroups=0,meldKinds=[],dora,uraDora,doras,uraDoras,doraIndicator=null,uraIndicator=null,doraIndicators,uraIndicators,drawLabel,rows,secondaryRoles=[],amount,pot=0,format,tile,high=false}){
   let marked=false;
   const tiles=groups.filter(g=>g.length).map((g,i)=>{
    // A tile may occur in multiple groups. Mark one copy, never a previously called tile.
-   return '<div class="rd-group'+(i<openGroups?' rd-open':'')+'"'+(i<openGroups?' title="ポン済み" aria-label="ポン済み"':'')+'>'+g.map(t=>{
+   const kind=meldKinds[i]||'pon',label=({pon:'ポン',chi:'チー',minkan:'明カン',ankan:'暗カン',kakan:'加カン'})[kind]||'鳴き';
+   return '<div class="rd-group'+(i<openGroups?' rd-open':'')+'"'+(i<openGroups?' title="'+label+'済み" aria-label="'+label+'済み"':'')+'>'+g.map(t=>{
     const markedHere=!marked&&i>=openGroups&&winningTile!=null&&t===winningTile;
     if(markedHere)marked=true;
     return '<div class="rd-tile'+(markedHere?' rd-winning':'')+'">'+tile(t,'dora-result')+'</div>';
@@ -18,10 +19,17 @@
   const refsHtml=!refs.length?'':refs.length<=2?
    '<div class="rd-secondary" title="'+refTitle+'"><span class="rd-secondary-label">参考役（加点なし）</span><span class="rd-secondary-names">'+refs.map(esc).join('・')+'</span></div>':
    '<details class="rd-secondary rd-secondary-more" title="'+refTitle+'"><summary><span class="rd-secondary-label">参考役 '+refs.length+'件（加点なし）</span><span class="rd-secondary-preview">'+refs.slice(0,2).map(esc).join('・')+'・…</span></summary><ul>'+refs.map(v=>'<li>'+esc(v)+'</li>').join('')+'</ul></details>';
+  function doraSection(){
+   const ds=Array.isArray(doras)&&doras.length?doras:dora!=null?[dora]:[],us=Array.isArray(uraDoras)&&uraDoras.length?uraDoras:uraDora!=null?[uraDora]:[];
+   // Legacy and ordinary hands retain the compact original single indicator arrangement.
+   if(ds.length<=1&&us.length<=1)return uraDora!=null?'<section class="rd-dora rd-dora-pair" aria-label="ドラ牌・裏ドラ牌">'+(dora!=null?'<div class="rd-dora-item"><span>ドラ牌'+(doraIndicator?'（表示 '+esc(doraIndicator)+'）':'')+'</span>'+tile(dora,'dora-result')+'</div>':'')+'<div class="rd-dora-item rd-ura"><span>裏ドラ牌'+(uraIndicator?'（表示 '+esc(uraIndicator)+'）':'')+'</span>'+tile(uraDora,'dora-result')+'</div></section>':dora!=null?'<section class="rd-dora"><span>ドラ牌'+(doraIndicator?'（表示 '+esc(doraIndicator)+'）':'')+'</span>'+tile(dora,'dora-result')+'</section>':'';
+   const row=(xs,inds,name,cls='')=>xs.length?'<div class="rd-extra-doras">'+xs.map((t,i)=>'<div class="rd-dora-item '+cls+'" title="'+esc(name)+' '+(i+1)+'（表示 '+esc(inds?.[i]??'')+'）"><span>'+esc(name)+(i+1)+'</span>'+tile(t,'dora-result')+'</div>').join('')+'</div>':'';
+   return '<section class="rd-dora rd-dora-pair" aria-label="ドラ牌・裏ドラ牌">'+row(ds,doraIndicators,'ドラ')+row(us,uraIndicators,'裏ドラ','rd-ura')+'</section>'
+  }
   return '<article class="rd-card'+(high?' rd-high':'')+'">'+
    '<header class="rd-person">'+avatar+'<div><strong>'+esc(name)+'</strong><span>'+esc(character)+(dealer?' <b>親</b>':'')+'</span></div></header>'+
-   '<section class="rd-hand"><div class="rd-caption">和了した手牌'+(openGroups?'（下線：ポン）':'')+(marked?'<span class="rd-key">'+esc(drawLabel)+'牌</span>':'')+'</div><div class="rd-tiles">'+tiles+'</div></section>'+
-   (uraDora!=null?'<section class="rd-dora rd-dora-pair" aria-label="ドラ牌・裏ドラ牌">'+(dora!=null?'<div class="rd-dora-item"><span>ドラ牌'+(doraIndicator?'（表示 '+esc(doraIndicator)+'）':'')+'</span>'+tile(dora,'dora-result')+'</div>':'')+'<div class="rd-dora-item rd-ura"><span>裏ドラ牌'+(uraIndicator?'（表示 '+esc(uraIndicator)+'）':'')+'</span>'+tile(uraDora,'dora-result')+'</div></section>':dora!=null?'<section class="rd-dora"><span>ドラ牌'+(doraIndicator?'（表示 '+esc(doraIndicator)+'）':'')+'</span>'+tile(dora,'dora-result')+'</section>':'')+
+   '<section class="rd-hand"><div class="rd-caption">和了した手牌'+(openGroups?'（下線：鳴き・暗カン）':'')+(marked?'<span class="rd-key">'+esc(drawLabel)+'牌</span>':'')+'</div><div class="rd-tiles">'+tiles+'</div></section>'+
+   doraSection()+
    '<section class="rd-breakdown"><div class="rd-caption">得点の内訳</div><dl>'+rows.map(([label,v,reading,unit='点'])=>'<div><dt>'+esc(label)+(reading?' <small class="rd-reading">'+esc(reading)+'</small>':'')+'</dt><dd>'+esc(format(v))+'<small> '+esc(unit)+'</small></dd></div>').join('')+'</dl>'+refsHtml+'</section>'+
    '<footer class="rd-totals">'+(pot?'<div class="rd-subtotal"><span>和了点</span><b>'+score(amount)+'</b><span>供託（リーチ棒）</span><b>＋'+score(pot)+'</b></div>':'')+
    '<div class="rd-amount"><span>'+(pot?'獲得点（供託込み）':'和了点')+'</span><strong>'+score(amount+pot)+'</strong></div></footer></article>';
