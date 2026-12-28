@@ -796,11 +796,18 @@ test('online lobby offers only playable titles and keeps offline gesture unavail
   await page.goto(base+'/online/?game=gesture-battle',{waitUntil:'load'});
   const choices=await page.locator('#game option').evaluateAll(options=>options.map(o=>o.value));
   const changeChoices=await page.locator('#game-in-room option').evaluateAll(options=>options.map(o=>o.value));
-  assert.equal(choices.length,11);
-  assert.deepEqual(new Set(changeChoices),new Set(choices));
+  const expectedChoices=[
+   'minna-wa-docchi','kyokasho-tower','kankaku-meter','pitadome-challenge',
+   'link-burst','nise-transfer-student','word-wolf','sabotage',
+   'bodojan','bodojan-plus','bodojan-dx','shusse-race'
+  ];
+  assert.deepEqual([...choices].sort(),[...expectedChoices].sort());
+  assert.deepEqual([...changeChoices].sort(),[...expectedChoices].sort());
   assert.ok(!choices.includes('gesture-battle'));
   assert.equal(await page.locator('#game').inputValue(),'minna-wa-docchi');
   assert.match(await page.locator('#entry').textContent(),/業務20種類（86枚）・昇進20件/);
+  await page.goto(base+'/online/?game=bodojan-plus&mode=11',{waitUntil:'load'});
+  assert.equal(await page.locator('#game').inputValue(),'bodojan-dx');
   assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });
