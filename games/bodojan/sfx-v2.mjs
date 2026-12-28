@@ -30,6 +30,9 @@ const changed={
 // These are non-musical, original impacts. More layers and longer tails
 // distinguish higher scores without increasing the overall mixer level.
 export const WIN_SE_ITEMS=Object.freeze([
+ ['ron-beam-high','ロン光線・高得点','黄金の落下音と強い着弾',.80],
+ ['ron-beam-grand','ロン光線・大物手','重い着弾と広がる衝撃',.88],
+ ['ron-beam-legend','ロン光線・最高演出','強い落下音、二重の衝撃と煌めき',.96],
  ['ron-high','ロン・高得点','重い衝撃と金属の余韻',1.05],
  ['ron-grand','ロン・大物手','二重の衝撃と広がる風切り音',1.32],
  ['ron-legend','ロン・最高演出','深い一撃、広がる衝撃波と煌めき',1.64],
@@ -122,16 +125,19 @@ export function renderSE(id,variant='standard',rate=44100,version=2) {
  case 'start':rush(0,.44,.18);thud(.13,.77);tone(.15,195,.40,.15,{attack:.01,decay:.13,sweep:95});shine(.18,.38,.37,.8);break;
  case 'reach':rush(0,.63,.13);noise(.08,.17,.55,{low:600,high:7300,attack:.001,decay:.025});thud(.095,.55);shine(.10,.82,.40,1.12);break;
  case 'ron':thud(0,1.15);noise(0,.19,.65,{low:850,high:5800,decay:.035});rush(.035,.52,.24);tone(.01,177,.57,.29,{attack:.004,decay:.15,sweep:-110});tone(.055,330,.4,.13,{attack:.01,decay:.083,sweep:-185});break;
- case 'ron-beam':{
+ case 'ron-beam':case 'ron-beam-high':case 'ron-beam-grand':case 'ron-beam-legend':{
   // A falling flash: focus the energy into a short sweep, then strike the
   // discarded tile at 180ms. No new voice; leave room for the hand reveal.
-  const hit=RON_BEAM_IMPACT;
-  rush(0,.95,hit);
+  const hit=RON_BEAM_IMPACT,level=id.endsWith('legend')?3:id.endsWith('grand')?2:id.endsWith('high')?1:0;
+  rush(0,.95+level*.12,hit);
   layer(0,hit,t=>{const x=t/hit;return .30*Math.sin(Math.PI*x)**.65*Math.sin(TAU*(1530*t-3150*t*t))});
   thud(hit,.92);
   noise(hit,.24,.70,{low:200,high:6500,attack:.0008,decay:.042});
   tone(hit+.007,340,.42,.27,{attack:.002,decay:.09,sweep:-330});
   tone(hit+.015,680,.24,.11,{attack:.002,decay:.044,sweep:-850});
+  if(level){thud(hit+.035,.38*level);rush(hit+.02,.33+.14*level,.26+.08*level);shine(hit+.03,.36+.12*level,.38+.09*level,.82)}
+  if(level>=2){noise(hit+.11,.42,.31,{low:90,high:2300,attack:.012,decay:.14});thud(hit+.17,.44)}
+  if(level===3){shine(hit+.20,.57,.48,1.12);noise(hit+.22,.45,.27,{low:650,high:6800,attack:.016,decay:.12})}
   break;
  }
  case 'tsumo':thud(0,.91);shine(.035,.98,.53,1.06);tone(.045,330,.45,.19,{attack:.005,decay:.12,sweep:110});tone(.14,520,.45,.12,{attack:.009,decay:.13,sweep:140});break;
@@ -153,7 +159,7 @@ export function renderSE(id,variant='standard',rate=44100,version=2) {
  }
  // Relative peak levels are intentional: touch/draw are quiet, discard clear,
  // warnings audible, important cut-ins strong. Keep headroom even in rapid playback.
- const target={select:.24,draw:.36,discard:.61,deal:.39,sort:.36,stick:.39,reveal:.50,start:.62,reach:.67,ron:.82,'ron-beam':.72,tsumo:.78,role:.56,'role-high':.76,clock:.36,score:.39,'dora-slot':.27,'ron-high':.79,'ron-grand':.82,'ron-legend':.84,'tsumo-high':.79,'tsumo-grand':.82,'tsumo-legend':.84}[id];
+ const target={select:.24,draw:.36,discard:.61,deal:.39,sort:.36,stick:.39,reveal:.50,start:.62,reach:.67,ron:.82,'ron-beam':.72,'ron-beam-high':.78,'ron-beam-grand':.82,'ron-beam-legend':.84,tsumo:.78,role:.56,'role-high':.76,clock:.36,score:.39,'dora-slot':.27,'ron-high':.79,'ron-grand':.82,'ron-legend':.84,'tsumo-high':.79,'tsumo-grand':.82,'tsumo-legend':.84}[id];
  let peak=0;for(const x of out)peak=Math.max(peak,Math.abs(x));
  for(let i=0;i<out.length;i++)out[i]=out[i]*target/Math.max(peak,1e-8)*Math.min(1,i/(rate*.0005),(out.length-1-i)/(rate*.008));
  out[0]=out[out.length-1]=0;

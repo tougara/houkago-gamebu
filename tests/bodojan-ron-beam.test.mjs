@@ -1,0 +1,43 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import {renderSE} from '../games/bodojan/sfx-v2.mjs';
+const ctx=vm.createContext({});
+const read=p=>readFileSync(new URL('../games/bodojan/'+p,import.meta.url),'utf8');
+vm.runInContext(read('result-flow.js'),ctx);
+const R=ctx.BodojanResults;
+test('all four score levels preserve the actual discarded tile impact, with progressively stronger beam',()=>{
+ const levels=['standard','high','grand','legend'];
+ for(const [w,h] of [[320,450],[390,720],[640,245],[844,390],[768,1024],[1366,768]]){
+  const x=w*.64,y=h*.58, widths=[];
+  for(const [i,level] of levels.entries()){
+   const el={dataset:{}};R.renderRonBeam(el,{x,y,w,h,level});
+   assert.equal(el.className,'strike');assert.equal(el.dataset.winTier,level);
+   assert(el.innerHTML.includes('M'+x+' -40 L'+x+' '+y));
+   assert(el.innerHTML.includes('cx="'+x+'" cy="'+y+'"'));
+   widths.push(+el.innerHTML.match(/beam-aura"[^>]*stroke-width:([\d.]+)/)[1]);
+   assert.equal((el.innerHTML.match(/class="beam-core"/g)||[]).length,i<2?1:3);
+   assert.equal((el.innerHTML.match(/class="beam-tip"/g)||[]).length,i===3?8:0);
+   const wave=renderSE(R.ronBeamCue(level));
+   assert(wave.length<=44100&&wave.every(Number.isFinite));
+  }
+  assert(widths.every((v,i)=>i===0||v>widths[i-1]));
+ }
+});
+test('actual base, Plus and DX strike handlers use the winning payout and highest multi-Ron tier',()=>{
+ for(const file of ['index.html','plus/play.html','dx/play.html']){
+  const source=read(file),base=file==='index.html';
+  const lines=source.split('\n');
+  const beam=lines.find(l=>l.startsWith('function playRonBeam('));
+  const tier=lines.find(l=>l.startsWith(base?'function baseWinTier(':'function plusCelebrationTier('));
+  const rect={left:50,top:90,width:30,height:40},el={dataset:{}},classes=[],sounds=[];
+  const tile={querySelector:()=>null,getBoundingClientRect:()=>rect,classList:{add:v=>classes.push(v)}};
+  const seat={classList:{add:v=>classes.push(v)}};
+  const c=vm.createContext({BodojanResults:R,document:{querySelector:()=>tile},seatElement:()=>seat,clearRonBeam:()=>{},$:()=>el,innerWidth:390,innerHeight:720,playSE:id=>sounds.push(id),audio:{play:id=>sounds.push(id)}});
+  vm.runInContext(tier+'\n'+beam,c);const win=(i,points)=>base?{i,amount:points}:{i,points};
+  c.playRonBeam(0,[win(1,2000),win(2,file==='plus/play.html'?12000:16000)]);
+  assert.equal(el.dataset.winTier,'legend');assert(el.innerHTML.includes('M65 -40 L65 110'));assert.deepEqual(sounds,['ron-beam-legend']);assert(classes.includes('win-tile'));
+  c.playRonBeam(0,[win(1,4000)],false);assert.equal(el.dataset.winTier,'high');assert.equal(sounds.length,1);
+ }
+});

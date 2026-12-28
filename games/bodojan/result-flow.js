@@ -61,8 +61,34 @@ function winCue(cue,level){
 function setWinTier(el,cue,level='standard'){
  if(['ron','tsumo'].includes(cue))el.dataset.winTier=WIN_TIERS.includes(level)?level:'standard';else delete el.dataset.winTier;
 }
+
+// Shared falling strike: the discarded tile stays the actual impact point.
+// Intensity changes paint only and never modifies the result timeline.
+function ronBeamCue(level){return level==='standard'||!WIN_TIERS.includes(level)?'ron-beam':'ron-beam-'+level}
+function renderRonBeam(el,{x,y,w,h,level='standard'}){
+ const n=Math.max(0,WIN_TIERS.indexOf(level)),colors=[
+ ['#ff802a','#fff4c5','#ffe1a1','#ff9c49'],
+ ['#f8b62e','#fff8cf','#ffe287','#eab240'],
+ ['#9b4df2','#fdf0ff','#cba5ff','#8b6aff'],
+ ['#5fcfff','#fffdf2','#ffe488','#b48aff']
+ ][n],scale=n===0?1:Math.min(1,Math.max(.65,Math.min(w,h)/300));
+ const [a,c,ring,edge]=colors,core=[6,9,12,15][n]*scale,aura=[25,36,49,65][n]*scale,rad=[24,31,39,51][n]*scale;
+ const line='M'+x+' -40 L'+x+' '+y;
+ const path=(cls,d,style='')=>'<path class="'+cls+'" pathLength="1" d="'+d+'" style="'+style+'"/>';
+ const circle=(cls,r,style='')=>'<circle class="'+cls+'" cx="'+x+'" cy="'+y+'" r="'+r+'" style="'+style+'"/>';
+ const extra=n>=2?[-1,1].map(side=>{
+  const dx=side*(n===3?49:30)*scale,sy=Math.max(-40,y-95*scale);
+  return path('beam-core','M'+(x+dx)+' -40 L'+(x+dx*.74)+' '+sy+' L'+x+' '+y,'stroke:'+(n===3?(side<0?'#ffcf64':'#b187ff'):'#c195ff')+';stroke-width:'+Math.max(2,core*.35)+';opacity:.82')
+ }).join(''):'';
+ const shock=n?circle('beam-hit',rad*.58,'stroke:'+edge+';stroke-width:'+([0,2.5,4,5][n])+';animation-delay:240ms'):'';
+ const sparks=n===3?Array.from({length:8},(_,i)=>{const ang=i*Math.PI/4,dx=Math.cos(ang),dy=Math.sin(ang);return '<line class="beam-tip" x1="'+(x+dx*rad*.46)+'" y1="'+(y+dy*rad*.46)+'" x2="'+(x+dx*rad*1.04)+'" y2="'+(y+dy*rad*1.04)+'" style="stroke:'+(i%2?'#98ebff':'#ffe9aa')+';stroke-width:3;stroke-linecap:round"/>'}).join(''):'';
+ el.dataset.winTier=WIN_TIERS[n];
+ el.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" width="100%" height="100%" aria-hidden="true"><defs><filter id="beamglow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="'+[5,7,9,11][n]+'"/></filter></defs><g class="beam-strike" style="--delay:0ms">'+path('beam-aura',line,'stroke:'+a+';stroke-width:'+aura)+extra+path('beam-core',line,'stroke:'+c+';stroke-width:'+core)+circle('beam-hit',rad,'stroke:'+ring+';stroke-width:'+([3,4,5,6][n]))+shock+sparks+circle('beam-source',12+(n*3)*scale,'stroke:'+edge+';fill:'+c+';stroke-width:'+([4,4,5,6][n])+';animation-delay:180ms')+'</g></svg>';
+ el.className='strike';
+}
+
 function roleMarkup({role,name,player,word,cast,accent,accent2,motif,tier:level,index,count,elapsed=0,escape}){
  return '<section class="role-cutin" data-role="'+role+'" data-tier="'+level+'" data-motif="'+motif+'" style="--accent:'+accent+';--accent2:'+accent2+';--shade:'+accent+';--elapsed:'+Math.max(0,elapsed)+'ms;--title-chars:'+Math.max(2,name.length)+'"><div class="cutin-winner">'+escape(player)+'　'+escape(word)+(count>1?'<small>'+(index+1)+' / '+count+'</small>':'')+'</div><div class="cutin-cast" data-count="'+cast.length+'" data-many="'+(cast.length>3)+'" style="--count:'+cast.length+'">'+cast.map((c,j)=>'<div class="cutin-character" style="--char-color:'+c.color+';--arrival:'+Math.min(260,j*90)+'ms;--from-x:'+(j<(cast.length-1)/2?-90:j>(cast.length-1)/2?90:0)+'px"><img src="'+c.src+'" data-character-alt="'+c.id+'" alt="'+escape(c.name)+'"><span class="cutin-char-name">'+(c.label??escape(c.name))+'</span></div>').join('')+'</div><div class="cutin-title"><strong data-role-name="'+role+'">'+escape(name)+'</strong></div></section>'
 }
-global.BodojanResults=Object.freeze({rank,tier,placements,scoreStage,finalMarkup,finalAudio,roleMarkup,winTier,maxWinTier,winCue,setWinTier,roleCutinMs:2400});
+global.BodojanResults=Object.freeze({rank,tier,placements,scoreStage,finalMarkup,finalAudio,roleMarkup,winTier,maxWinTier,winCue,setWinTier,ronBeamCue,renderRonBeam,roleCutinMs:2400});
 })(globalThis);

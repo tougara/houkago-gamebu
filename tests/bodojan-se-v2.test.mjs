@@ -9,7 +9,7 @@ function brightness(a){let dif=0,energy=0;for(let i=1;i<a.length;i++){dif+=(a[i]
 function energyEnd(a,rate,fraction=.95){let total=a.reduce((s,x)=>s+x*x,0)*fraction,sum=0,i=0;while(i<a.length&&sum<total)sum+=a[i++]**2;return i/rate}
 test('review preserves the 20 comparison cues, adds the v2-only cues and retains five exact v1 waveforms',()=>{
  assert.deepEqual(SE_ITEMS.filter(x=>!['ron-beam','dora-slot',...WIN_SE_ITEMS.map(v=>v[0])].includes(x[0])).map(x=>x[0]),V1_ITEMS.map(x=>x[0]));assert.equal(KEPT_IDS.length,5);
- assert.equal(SE_ITEMS.length,28);
+ assert.equal(SE_ITEMS.length,31);
  for(const [id] of V1_ITEMS)for(const material of ['standard','soft']){
   const a=renderSE(id,material,44100,1),b=renderSE(id,material,44100,2);
   assert.deepEqual(a,v1(id,material));if(KEPT_IDS.includes(id))assert.deepEqual(a,b,id);else assert.notDeepEqual(a,b,id);
@@ -87,8 +87,8 @@ test('beam is a separate descending cue with stronger impact at the visual 180ms
   assert.ok(peak(part(.62,.74))<.02);
  }
  const html=readFileSync(new URL('../games/bodojan/index.html',import.meta.url),'utf8');
- assert.match(html,/animation-delay:180ms/);
- assert.match(html,/e.className='strike';if\(audible\)playSE\('ron-beam'\)/);
+ const shared=readFileSync(new URL('../games/bodojan/result-flow.js',import.meta.url),'utf8');assert.match(shared,/animation-delay:180ms/);
+ assert.match(html,/BodojanResults\.renderRonBeam\(e,\{x,y,w,h,level\}\)/);
 });
 
 test('higher payout effects have larger, longer sound envelopes without excessive volume',()=>{
