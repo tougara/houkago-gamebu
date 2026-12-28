@@ -11,7 +11,7 @@ const context=vm.createContext({window:{},picks:[0,1,2,3,4,5,6],
   avatarIds:[0],NAMES:Array.from({length:7},(_,i)=>'P'+i),ART:Array(7).fill(''),COLORS:Array(7).fill('#fff'),C:[0,1,2,3,4,5,6],
   suit:t=>t<21?Math.floor(t/7):t-18,plusWinTier:()=> 'standard',escapePlusName:x=>x,avatar:()=>'',formatPoints:String,tile:()=> '',
   BodojanResults:{roleMarkup:x=>x},BodojanResultDetail:{panel:x=>x}});
-vm.runInContext(readFileSync(new URL('reference.js',dir),'utf8'),context);
+vm.runInContext(readFileSync(new URL('../games/bodojan/reference-ui.js',import.meta.url),'utf8')+readFileSync(new URL('reference.js',dir),'utf8'),context);
 context.PlusReference=context.window.PlusReference;
 const plain=x=>JSON.parse(JSON.stringify(x));
 vm.runInContext(cut('const plusRoleScenes=','function showPlusRoleCutins(')+cut('function plusWinPanel(','function showResult('),context);

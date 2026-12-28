@@ -81,7 +81,7 @@ test('Offline CPU Pon and wait valuation use the caller wind rather than discard
 });
 
 test('The practice-only basic role has a real no-yaku ron example; other role demos remain valid',()=>{
- const ref=vm.createContext({window:{}});vm.runInContext(fs.readFileSync(new URL('../games/bodojan/dx/reference.js',import.meta.url),'utf8'),ref);const r=ref.window.PlusReference;
+ const ref=vm.createContext({window:{}});vm.runInContext(fs.readFileSync(new URL('../games/bodojan/reference-ui.js',import.meta.url),'utf8')+fs.readFileSync(new URL('../games/bodojan/dx/reference.js',import.meta.url),'utf8'),ref);const r=ref.window.PlusReference;
  const example=plain(r.roles[0][3].flat());assert.deepEqual(example,[0,1,2,3,4,5,18,19,20,27,27]);assert.equal(compare(p,example,false),null);
  const practice=compare(p,example,false,false);assert.deepEqual(practice.roles,[['基本の和了',1]]);
  assert.deepEqual(plain(r.roles.find(x=>x[0]==='リーチ')[3]),[[0,1,2],[9,10,11],[18,19,20],[27,27]]);

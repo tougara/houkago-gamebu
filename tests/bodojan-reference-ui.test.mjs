@@ -12,7 +12,7 @@ test('all 23 Donjara reference examples are physically legal and award the adver
  assert.equal(examples.length,23);for(const x of examples){assert(x.valid);assert.equal(x.role,x.i)}
 });
 test('all Plus reference roles, tabs and examples stay aligned with 100-tile rules',()=>{
- const ctx=vm.createContext({window:{}});vm.runInContext(file('plus/art.js')+file('plus/reference.js'),ctx);
+ const ctx=vm.createContext({window:{}});vm.runInContext(file('plus/art.js')+file('reference-ui.js')+file('plus/reference.js'),ctx);
  const r=ctx.window.PlusReference,picks=[0,1,2,3,4,5,6],all=r.roleList(picks,'all');
  assert.equal((all.match(/class="pr-card"/g)||[]).length,26);
  assert.equal(r.examples.length,19);
@@ -32,7 +32,7 @@ test('settings and reference share consistent routes and compact styles',()=>{
  assert.match(file('plus/audio.js'),/data-plus-cv-status/);
 });
 test('Plus role readings are display-only and support repeated roles',()=>{
- const ctx=vm.createContext({window:{}});vm.runInContext(file('plus/art.js')+file('plus/reference.js'),ctx);
+ const ctx=vm.createContext({window:{}});vm.runInContext(file('plus/art.js')+file('reference-ui.js')+file('plus/reference.js'),ctx);
  const r=ctx.window.PlusReference;
  assert.equal(r.roleReading('対々和'),'トイトイホー');
  assert.equal(r.roleReading('キャラ刻子×2'),'キャラコーツ');
@@ -53,7 +53,7 @@ test('Plus role readings are display-only and support repeated roles',()=>{
 });
 
 test('role presentation keeps long list labels, formal kanji and compact table names without changing scoring keys',()=>{
- const ctx=vm.createContext({window:{}});vm.runInContext(file('plus/art.js')+file('plus/reference.js'),ctx);
+ const ctx=vm.createContext({window:{}});vm.runInContext(file('plus/art.js')+file('reference-ui.js')+file('plus/reference.js'),ctx);
  const r=ctx.window.PlusReference;
  for(const [key,full,short,formal] of [
   ['一色揃え','チンイツ(一色揃え)','チンイツ','清一色'],
@@ -70,7 +70,7 @@ test('role presentation keeps long list labels, formal kanji and compact table n
 });
 
 test('Plus explains current optional dealer and honba bonuses independently and reports the new default and selectable beginner options',()=>{
- const ctx=vm.createContext({window:{}});vm.runInContext(file('plus/art.js')+file('plus/reference.js'),ctx);
+ const ctx=vm.createContext({window:{}});vm.runInContext(file('plus/art.js')+file('reference-ui.js')+file('plus/reference.js'),ctx);
  const r=ctx.window.PlusReference,picks=[0,1,2,3,4,5,6];
  assert.match(r.rules(picks,'points'),/親の得点倍率：あり ／ 本場の追加点：あり/);
  assert.match(r.rules(picks,'points',{dealerBonus:false,honbaBonus:false}),/親の得点倍率：なし ／ 本場の追加点：なし/);
@@ -87,7 +87,7 @@ test('Plus explains current optional dealer and honba bonuses independently and 
 });
 
 test('rare Plus yaku appear in +2000 tab and preserve rules 5 and 7',()=>{
- const ctx=vm.createContext({window:{}});vm.runInContext(file('plus/art.js')+file('plus/reference.js'),ctx);
+ const ctx=vm.createContext({window:{}});vm.runInContext(file('plus/art.js')+file('reference-ui.js')+file('plus/reference.js'),ctx);
  const r=ctx.window.PlusReference,picks=[0,1,2,3,4,5,6];
  for(const name of ['二色同刻','イーペーコー']){
   assert(r.roles.some(([n,pts,_d,_g,tab])=>n===name&&pts===2000&&tab==='2000'));

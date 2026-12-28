@@ -45,7 +45,7 @@ test('live online new round 12 and legacy 11 settle separately; rematch updates 
  }
 });
 test('role labels preserve scoring keys, amounts, and dora/ura names; current vs legacy rule text matches scoring',()=>{
- const c=vm.createContext({window:{}});vm.runInContext(fs.readFileSync(new URL('art.js',dir),'utf8')+fs.readFileSync(new URL('reference.js',dir),'utf8'),c);
+ const c=vm.createContext({window:{}});vm.runInContext(fs.readFileSync(new URL('../games/bodojan/reference-ui.js',import.meta.url),'utf8')+fs.readFileSync(new URL('art.js',dir),'utf8')+fs.readFileSync(new URL('reference.js',dir),'utf8'),c);
  const r=c.window.PlusReference,picks=[0,1,2,3,4,5,6];
  for(const [key,label] of [['二色同順','ニショクドウジュン'],['二色同刻','ニショクドウコウ'],['キャラ刻子','キャラコーツ'],['門前ツモ','メンゼンツモ'],['一発','一発']]){
   assert.equal(r.roleLabel(key),label);assert.equal(r.roleLabel(key,true),label);assert.equal(r.roleKey(key),key);assert.equal(r.roleKey(label),key);assert(r.roleNameMarkup(key).includes(key));assert(r.roleNameMarkup(key).startsWith(label));

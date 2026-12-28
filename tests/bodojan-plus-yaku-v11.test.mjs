@@ -66,7 +66,7 @@ test('role-required Pon can now win chanta/junchan but cannot in scoreRules10; c
  assert(vm.runInContext("roleTargets([]).some(t=>t.roles[13]&&t.pinfu.length)",ctx));
 });
 test('reference shows latest roles in descending points, old match hides them',()=>{
- const c=vm.createContext({window:{}});vm.runInContext(fs.readFileSync(new URL('art.js',dir),'utf8')+fs.readFileSync(new URL('reference.js',dir),'utf8'),c);
+ const c=vm.createContext({window:{}});vm.runInContext(fs.readFileSync(new URL('../games/bodojan/reference-ui.js',import.meta.url),'utf8')+fs.readFileSync(new URL('art.js',dir),'utf8')+fs.readFileSync(new URL('reference.js',dir),'utf8'),c);
  const r=c.window.PlusReference,picks=[0,1,2,3,4,5,6],old=r.roleList(picks,'all',10),html=r.roleList(picks,'all',11);
  for(const n of shapeNames){assert(!old.includes(n));assert(html.includes(n));assert(r.roleNameMarkup(n).includes('<small'));assert(r.resultRoles([['リーチ',1000],[n,points[shapeNames.indexOf(n)]]])[0][0]===n)}
  assert(html.includes('22種類'));assert(html.includes('data-pr-count="10"'));assert(html.indexOf('チンロウトウ')<html.indexOf('ショウサンゲン'));

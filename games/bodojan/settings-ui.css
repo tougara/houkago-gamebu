@@ -343,3 +343,19 @@
 @media(orientation:landscape) and (max-width:700px) and (max-height:460px) {
  #panel .bodo-lobby-detail-body .bodo-online-fields,#panel .plus-lobby-detail-body .plus-online-fields {grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
+
+/* One role layout policy: when 11/12 physical tiles will be too small on a
+   phone, wrap by whole melds instead of shrinking symbols. Eight/nine-tile
+   cards and wide displays keep their established one-row examples. */
+@media(orientation:portrait) and (max-width:500px){
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .pr-screen:has(.pr-tabs[aria-label="役の加点"]) .pr-card{
+  padding:clamp(7px,2.2vw,12px)
+ }
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .pr-screen:has(.pr-tabs[aria-label="役の加点"]) .pr-card .pr-groups:is([data-tile-count="11"],[data-tile-count="12"]){
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;max-width:310px;justify-items:center;
+ }
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .pr-screen:has(.pr-tabs[aria-label="役の加点"]) .pr-card .pr-groups:is([data-tile-count="11"],[data-tile-count="12"]) .pr-group{
+  width:min(100%,calc(var(--pr-length)*42px));max-width:none;
+ }
+ :is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .pr-screen:has(.pr-tabs[aria-label="役の加点"]) .pr-card .pr-groups:is([data-tile-count="11"],[data-tile-count="12"]) .pr-tiles{gap:2px;margin:3px auto}
+}

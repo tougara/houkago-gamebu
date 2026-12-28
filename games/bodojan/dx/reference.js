@@ -116,10 +116,10 @@ function tile(t,picks,highlight=false){
  return '<span class="pr-tile'+(honor?' pr-dx-honor':'')+(isPlusHead(n)?' pr-head-art':'')+(highlight||red?' pr-dora':'')+'" data-tile="'+t+'" data-suit="'+i+'" aria-label="'+name+'" title="'+name+'" style="--pr-color:'+COLORS[C[n]]+';--pr-art:url(&quot;'+ART[n]+'&quot;)"><span class="pr-face" data-mahjong-face="'+(window.MahjongDisplay?.face(i,honor?0:base%9+1,honor,red)||'')+'"><i class="pr-art"></i><b class="pr-number'+(red?' pr-aka':'')+'">'+number+'</b></span></span>';
 }
 function flat(ts,picks,dora=-1){return '<div class="pr-tiles" style="--pr-count:'+ts.length+'">'+ts.map(t=>tile(t,picks,refBaseTile(t)===refBaseTile(dora))).join('')+'</div>'}
-function grouped(gs,picks,dora=-1,labels=false){return '<div class="pr-groups" style="--pr-total:'+gs.flat().length+'">'+gs.map((g,i)=>'<div class="pr-group" style="--pr-length:'+g.length+'">'+flat(g,picks,dora)+(labels?'<small>'+(g.length===2?(gs.length===4?'対子':'雀頭'):g.length===4?'槓子':refBaseTile(g[0])===refBaseTile(g[1])?'刻子':'順子')+'</small>':'')+'</div>').join('')+'</div>'}
+function grouped(gs,picks,dora=-1,labels=false){return window.BodojanReferenceUI.grouped(gs,g=>flat(g,picks,dora),g=>g.length===2?(gs.length===4&&gs.every(x=>x.length===2)?'対子':'雀頭'):g.length===4?'槓子':refBaseTile(g[0])===refBaseTile(g[1])?'刻子':'順子',labels)}
 function head(title,back='closePlusReference()',toggle=true){return '<div class="pr-head"><h2 id="dialog-title">'+title+'</h2><div class="pr-head-actions">'+(toggle?(window.MahjongDisplay?.button()||''):'')+'<button type="button" onclick="'+back+'">戻る</button></div></div>'}
 function tabs(page,list,active,level='all'){return '<div class="pr-tabs" data-pr-count="'+list.length+'" role="tablist" aria-label="'+(page==='roles'?'役の加点':'ルールの項目')+'">'+list.map(([id,n])=>'<button type="button" role="tab" data-pr-tab="'+id+'" aria-selected="'+(active===id)+'" onclick="openPlusReference(\''+page+'\',\''+(level==='all'?id:level+'|'+id)+'\')">'+n+'</button>').join('')+'</div>'}
-function card(title,html){return '<section class="pr-card"><h3>'+title+'</h3>'+html+'</section>'}
+function card(title,html){return window.BodojanReferenceUI.referenceCard(title,html)}
 function action(page,label,arg=''){return '<button type="button" class="pr-link" onclick="openPlusReference(\''+page+'\',\''+arg+'\')">'+label+'</button>'}
 // Keep the role catalog ordered by score without a learning category.
 function roleList(picks,tab='all',scoreRules=14){
@@ -131,7 +131,7 @@ function roleList(picks,tab='all',scoreRules=14){
  if(!roleTabs.some(([id])=>id===tab))tab='all';
  const roleNote=name=>name==='ヤクハイ'?'<p class="pr-note">三元牌：白・發・中それぞれ1翻。風牌：東・南・西・北も場風または自風であれば1翻ずつ。</p>':name==='ピンフ'?'<p class="pr-note">この例：萬子2・3の両面待ち → 1または4。完成図は4で和了した場合。</p>':name==='サンアンコー'?'<p class="pr-note">この例：3組が暗刻の状態なら萬子5の単騎待ちでロン可能。</p>':name==='リンシャン'?'<p class="pr-note">この例：白を暗カンした後、補充牌の索子1で雀頭を完成（白4枚は面子1組）。</p>':name==='チャンカン'?'<p class="pr-note">この例：他家が加カンしようとした萬子3で順子を完成。自分には萬子3がない状態で待ちます。</p>':'';
  const items=table.filter(r=>tab==='all'||r[4]===tab).map(([name,n,desc,gs,k])=>card('<span>'+roleNameMarkup(name)+'</span><strong>'+(k==='yakuman'?'役満':(k==='dora'?'1枚 ＋':'')+n+'翻')+'</strong>','<p>'+desc+'</p>'+grouped(name==='リンシャン'?[[...gs[0],gs[0][0]],...gs.slice(1)]:gs,picks,k==='dora'&&name!=='赤ドラ'?27:-1)+roleNote(name)+(name==='赤ドラ'?'<p class="pr-note">この例は赤5が2枚。＋2翻。</p>':k==='dora'?'<p class="pr-note">この例は東が2枚。東がドラなら＋2翻。</p>':''))).join('');
- return '<div class="pr-screen">'+head('役一覧')+'<p class="pr-lead">3面子＋雀頭。役の翻数を合計し、30符固定で点数計算。役満は重複せず1倍。ドラ3種は役ではありません。</p><div class="pr-role-filters">'+tabs('roles',roleTabs,tab)+'</div><div class="pr-scroll" role="region" aria-label="説明・一覧" tabindex="0">'+items+'</div></div>';
+ return window.BodojanReferenceUI.referenceScreen({head:head('役一覧'),lead:'<p class="pr-lead">3面子＋雀頭。役の翻数を合計し、30符固定で点数計算。役満は重複せず1倍。ドラ3種は役ではありません。</p>',controls:'<div class="pr-role-filters">'+tabs('roles',roleTabs,tab)+'</div>',content:items});
 }
 function rules(picks,tab='play',settings={dealerBonus:true,honbaBonus:true},scoreRules=14){
  const advanced=scoreRules>=14;
@@ -167,16 +167,16 @@ function rules(picks,tab='play',settings={dealerBonus:true,honbaBonus:true},scor
 }
 function inventory(picks,mode='types'){
  mode=mode==='all'?'all':'types';const types=34,total=136;
- const count=t=>'<div class="inventory-type-card">'+tile(t,picks)+'<b class="inventory-count"'+(t<27&&t%9===4?' title="通常3枚・赤1枚"':'')+'>4枚'+(t<27&&t%9===4?'<small>赤1</small>':'')+'</b></div>';
- const family=(title,qty,body)=>'<section class="inventory-family"><h3 class="inventory-family-title"><span>'+title+'</span><small>'+qty+'枚</small></h3>'+body+'</section>';
- const controls='<div class="inventory-mode-controls" aria-label="表示方法">'+[['types','種類別'],['all','全'+total+'枚']].map(([id,label])=>'<button type="button" aria-pressed="'+(mode===id)+'" data-inventory-mode="'+id+'" onclick="openPlusReference(\'inventory\',\''+id+'\')">'+label+'</button>').join('')+'</div>';
+ const count=t=>window.BodojanReferenceUI.inventoryCard({tile:tile(t,picks),red:t<27&&t%9===4});
+ const family=window.BodojanReferenceUI.inventoryFamily;
+ const controls=window.BodojanReferenceUI.inventoryControls(total,mode,id=>"openPlusReference('inventory','"+id+"')");
  const numbersGrid=Array.from({length:3},(_,i)=>{
   const ts=Array.from({length:9},(_,j)=>i*9+j);
   return family(window.MahjongDisplay?.labels(NAMES[picks[i]]+'・'+suits[i]+'子',suits[i]+'子')||NAMES[picks[i]]+'・'+suits[i]+'子',36,mode==='types'?'<div class="inventory-type-grid inventory-number-types">'+ts.map(count).join('')+'</div>':'<div class="inventory-physical-grid inventory-physical-numbers">'+Array.from({length:4},(_,j)=>ts.map(t=>j===0&&t%9===4?34+i:t)).flat().map(t=>tile(t,picks)).join('')+'</div>');
  }).join('');
  const hs=Array.from({length:7},(_,i)=>27+i);
  const honorGrid=family('字牌（風牌・三元牌）',28,mode==='types'?'<div class="inventory-type-grid inventory-honor-types">'+hs.map(count).join('')+'</div>':'<div class="inventory-honor-physical">'+hs.map(t=>'<div class="inventory-honor-row"><strong>'+(window.MahjongDisplay?.labels(honors[t-27]+'・'+NAMES[picks[t-24]],honors[t-27])||honors[t-27]+'・'+NAMES[picks[t-24]])+'</strong><div class="inventory-physical-grid inventory-physical-honors">'+Array.from({length:4},()=>tile(t,picks)).join('')+'</div></div>').join('')+'</div>');
- return '<div class="pr-screen inventory-plus">'+head('牌一覧')+controls+'<p class="pr-lead">全34種類・136枚（各4枚・各色5の1枚は赤ドラ）</p><div class="pr-scroll inventory-scroll" role="region" aria-label="牌一覧" tabindex="0"><div class="inventory-families">'+numbersGrid+honorGrid+'</div></div></div>';
+ return window.BodojanReferenceUI.referenceScreen({head:head('牌一覧'),controls,lead:'<p class="pr-lead">全34種類・136枚（各4枚・各色5の1枚は赤ドラ）</p>',content:'<div class="inventory-families">'+numbersGrid+honorGrid+'</div>',inventory:true});
 }
 function themes(picks,theme){
  const sw=(k,v)=>k==='tileColor'?tileColors[v]:k==='boardColor'?boardColors[v]:'#598080';

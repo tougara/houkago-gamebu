@@ -79,7 +79,7 @@ test('Plus reference tiles, roles and inventory match the authoritative rules',a
  const dir=new URL('../games/bodojan/plus/',import.meta.url);
  const {roleScore}=await import('../worker/src/bodojan-plus-engine.js');
  const ctx={window:{}};
- runInNewContext(readFileSync(new URL('art.js',dir),'utf8')+readFileSync(new URL('reference.js',dir),'utf8'),ctx);
+ runInNewContext(readFileSync(new URL('../games/bodojan/reference-ui.js',import.meta.url),'utf8')+readFileSync(new URL('art.js',dir),'utf8')+readFileSync(new URL('reference.js',dir),'utf8'),ctx);
  const r=ctx.window.PlusReference,picks=[0,1,3,2,4,5,6];
  assert.equal(r.roles.length,26);
  for(const [name,points,desc,groups,tab] of r.roles){
@@ -312,7 +312,7 @@ test('Plus-only and shared animal avatars are selectable, distinct colors, and p
  assert(act(g,0,'avatar',{avatar:15}));assert(!act(g,1,'avatar',{avatar:15}));assert(act(g,1,'avatar',{avatar:16}));assert(!act(g,0,'avatar',{avatar:14}));assert(act(g,0,'avatar',{avatar:17}));assert(!act(g,1,'avatar',{avatar:17}));assert(act(g,1,'avatar',{avatar:18}));
  assert(p.validPicks(picks));assert(act(g,0,'settings',{settings:{...g.settings,picks,seats:2}}));assert.deepEqual(view(g,'p1').settings.picks,picks);
  assert(act(g,0,'begin'));assert.equal(view(g,'p1').tileTypes,25);assert.equal(g.wall.concat([g.dora,g.uraDora],...g.players.map(q=>q.hand)).length,100);
- runInNewContext(readFileSync(new URL('reference.js',dir),'utf8'),ctx);
+ runInNewContext(readFileSync(new URL('../games/bodojan/reference-ui.js',import.meta.url),'utf8')+readFileSync(new URL('reference.js',dir),'utf8'),ctx);
  assert.match(ctx.window.PlusReference.tile(0,picks),/pr-head/);assert.match(ctx.window.PlusReference.tile(0,picks),/からっぴぃ/);assert.match(ctx.window.PlusReference.tile(21,picks),/pr-honor pr-head/);assert.match(ctx.window.PlusReference.tile(21,picks),/コア/);assert.match(ctx.window.PlusReference.inventory(picks),/全25種類・100枚/);
 });
 

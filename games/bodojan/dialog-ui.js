@@ -23,6 +23,10 @@ function exitStatus(panel,message,busy=false){
  if(a)a.disabled=busy;if(b)b.disabled=busy;
  if(status){status.textContent=message;status.hidden=!message}
 }
+function localMenu({back='closePop()',rules='showRules()',roles='showRoles()',inventory='showTileInventory()',theme='openThemes()',audio='openAudioSettings("game")',notice='',pauseNote='対局・持ち時間は進行します。'}={}){
+ const links=[[rules,'ルール'],[roles,'役一覧'],[inventory,'牌一覧'],[theme,'牌・卓'],[audio,'音量設定']];
+ return '<div class="compact-sub game-settings"><div class="compact-subhead"><h2>設定</h2><button onclick="'+escape(back)+'">対局に戻る</button></div><div class="settings-reference">'+links.map(([action,label])=>'<button onclick="'+escape(action)+'">'+label+'</button>').join('')+'</div><button class="red" onclick="confirmExit()">対局を終了する</button><small>'+(notice?escape(notice)+'<br>':'')+escape(pauseNote)+'</small></div>';
+}
 function onlineMenu({host=false,setup=false,notice='',statusId='online-message',ruleNote=''}={}){
  return '<div class="compact-sub game-settings series-online-menu"><div class="compact-subhead"><h2>オンライン設定</h2><button id="series-online-back">'+(setup?'ロビーに戻る':'対局に戻る')+'</button></div><div class="settings-reference"><button id="series-online-rules">ルール</button><button id="series-online-roles">役一覧</button><button id="series-online-inventory">牌一覧</button><button id="series-online-theme">牌・卓</button><button id="series-online-audio">音量設定</button></div>'+(host&&!setup?'<button id="series-online-stop" class="gold">対局を中止してロビーへ</button>':'')+'<button id="series-online-leave" class="red">部屋から退室する</button><small>'+(ruleNote?escape(ruleNote)+' ・ ':'')+(setup?'退出するまでルームに参加しています。':'対局中も持ち時間は進みます。')+'</small><p id="'+escape(statusId)+'" class="series-online-notice" role="status">'+escape(notice)+'</p></div>';
 }
@@ -55,5 +59,5 @@ async function requestOnlineExit(base,session,mode){
   return a;
  }finally{clearTimeout(timer)}
 }
-root.BodojanDialogs=Object.freeze({exitMarkup,bindExit,exitStatus,onlineMenu,keepOnlineDialog,safeOnlineCleanup,finishOnlineReturn,requestOnlineExit});
+root.BodojanDialogs=Object.freeze({exitMarkup,bindExit,exitStatus,localMenu,onlineMenu,keepOnlineDialog,safeOnlineCleanup,finishOnlineReturn,requestOnlineExit});
 })(typeof window!=='undefined'?window:globalThis);

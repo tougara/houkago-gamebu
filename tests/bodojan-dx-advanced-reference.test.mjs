@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import fs from 'node:fs';
 const ctx=vm.createContext({window:{},NAMES:Array(20).fill('キャラ'),COLORS:Array(20).fill('#123456'),C:Array.from({length:20},(_,i)=>i),ART:Array(20).fill('example.webp'),isPlusHead:()=>false});
-vm.runInContext(fs.readFileSync(new URL('../games/bodojan/dx/reference.js',import.meta.url),'utf8'),ctx);
+vm.runInContext(fs.readFileSync(new URL('../games/bodojan/reference-ui.js',import.meta.url),'utf8')+fs.readFileSync(new URL('../games/bodojan/dx/reference.js',import.meta.url),'utf8'),ctx);
 const r=ctx.window.PlusReference,picks=Array.from({length:10},(_,i)=>i),plain=x=>JSON.parse(JSON.stringify(x));
 test('DX reference preserves the structural role indices and adds three physically valid 11-tile yakuman',()=>{
  assert.equal(r.roles[0][0],'基本の和了');assert.equal(r.roles[14][0],'ピンフ');assert.equal(r.roles[17][0],'チンロウトウ');

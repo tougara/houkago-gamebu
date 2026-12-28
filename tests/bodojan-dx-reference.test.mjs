@@ -8,9 +8,9 @@ function bootHome(){
  const element=id=>{if(!slots.has(id))slots.set(id,{id,innerHTML:'',textContent:'',hidden:false,disabled:false,addEventListener(){},classList:{add(){},remove(){},toggle(){}},querySelectorAll(){return []}});return slots.get(id)};
  const ctx={document:{getElementById:element,addEventListener(){},documentElement:{dataset:{}},querySelectorAll(){return []},createElement:()=>element('new')},
   localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)},sessionStorage:{removeItem(){}},
-  location:{hash:'',pathname:'/games/bodojan/dx/'},history:{replaceState(){},back(){}},setTimeout(){},addEventListener(){},BodojanSeriesBridge:{prefetch(){},install(){return {}}},
+  location:{hash:'',pathname:'/games/bodojan/dx/'},history:{replaceState(){},back(){}},setTimeout(){},addEventListener(){},BodojanSeriesBridge:{prefetch(){},install(){return {}},installPicker(){},workUrl(){return ""}},
   PlusAudio:{available:()=>true,cvMarkup:()=>'<button data-cv-preview>♪</button>',update(){},gesture(){},reloadPrefs(){}}};ctx.window=ctx;
- vm.createContext(ctx);vm.runInContext(fs.readFileSync(new URL('../games/bodojan/mahjong-display.js',import.meta.url),'utf8'),ctx);for(const f of ['art.js','selection.js','reference.js'])vm.runInContext(src(f),ctx,{filename:f});
+ vm.createContext(ctx);vm.runInContext(fs.readFileSync(new URL('../games/bodojan/mahjong-display.js',import.meta.url),'utf8'),ctx);for(const f of ['art.js','selection.js','../reference-ui.js','reference.js'])vm.runInContext(src(f),ctx,{filename:f});
  for(const m of src('index.html').matchAll(/<script(?:\s+[^>]*)?>([\s\S]*?)<\/script>/g))if(m[1].trim())vm.runInContext(m[1],ctx);
  return {ctx,element};
 }

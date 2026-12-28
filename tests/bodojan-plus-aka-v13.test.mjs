@@ -58,7 +58,7 @@ test('red Ron and Tsumo settlements and canonical/physical result projection are
  const h=start();h.turn=0;h.phase='turn';h.phaseStart=1000;h.deadline=100000;h.wall=[0,7,14,20];h.dora=25;h.players[0].hand=[0,2,5,7,9,14,17,26];h.players[0].drawn=26;h.players[1].hand=[9,10,0,1,2,21,21];assert(act(h,'a','discard',{index:7,reach:false}));assert(advance(h,h.deadline));assert.equal(h.phase,'ron');assert(act(h,'b','ron',{accept:true}));assert.equal(row(h.results[0],'赤ドラ×1'),500);assert.equal(view(h,'a').akaTiles.results[0].winningTile,26);assert.equal(view(h,'a').results[0].winningTile,11)
 });
 test('reference red number and highlight, 3 normal + 1 red, rule list and live renderer',()=>{
- const c=vm.createContext({window:{}});vm.runInContext(fs.readFileSync(new URL('art.js',dir),'utf8')+fs.readFileSync(new URL('reference.js',dir),'utf8'),c);
+ const c=vm.createContext({window:{}});vm.runInContext(fs.readFileSync(new URL('../games/bodojan/reference-ui.js',import.meta.url),'utf8')+fs.readFileSync(new URL('art.js',dir),'utf8')+fs.readFileSync(new URL('reference.js',dir),'utf8'),c);
  const r=c.window.PlusReference,picks=[0,1,3,2,4,5,6];const all=r.inventory(picks,'all',13);
  for(let i=0;i<3;i++){assert.equal((all.match(new RegExp('data-tile="'+(25+i)+'"','g'))||[]).length,1);assert.equal((all.match(new RegExp('data-tile="'+(4+i*7)+'"','g'))||[]).length,3);assert(r.tile(25+i,picks).includes('pr-aka'));assert(r.tile(25+i,picks).includes('pr-dora'))}
  assert.equal((all.match(/data-tile=/g)||[]).length,100);assert(r.inventory(picks,'types',13).includes('通常3・赤1'));

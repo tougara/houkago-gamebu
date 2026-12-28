@@ -172,7 +172,7 @@ test('tile inventory shows every physical tile in its color row, with edition-sp
  const colors=[0,1,2,3,4,5,6,6,6,7,7,7,8,8,9];
  let classic=false;
  const ctx=vm.createContext({copies,TYPES:copies.map((_,i)=>({n:i,c:colors[i]})),COLORS:Array.from({length:10},(_,i)=>'#'+i),tile:(t,cl)=>'<i class="'+cl+'" data-tile="'+t+'">'+(classic?'classic':'public')+t+'</i>'});
- vm.runInContext(code,ctx);
+ ctx.window=ctx;vm.runInContext(readFileSync(new URL('../games/bodojan/reference-ui.js',import.meta.url),'utf8'),ctx);vm.runInContext(code,ctx);
  for(const edition of [false,true]){
   classic=edition;const markup=vm.runInContext('tileInventoryContent()',ctx);
   assert.match(markup,/全 15種類・79枚/);

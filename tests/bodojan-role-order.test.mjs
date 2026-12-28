@@ -21,7 +21,7 @@ test('base names and display order preserve every stable scoring ID',()=>{
 });
 test('Plus full role list keeps base first, bonus points descending and dora last for every scoring version',()=>{
  const p=vm.createContext({window:{}});
- vm.runInContext(fs.readFileSync(new URL('plus/art.js',dir),'utf8')+fs.readFileSync(new URL('plus/reference.js',dir),'utf8'),p);
+ vm.runInContext(fs.readFileSync(new URL('../games/bodojan/reference-ui.js',import.meta.url),'utf8')+fs.readFileSync(new URL('plus/art.js',dir),'utf8')+fs.readFileSync(new URL('plus/reference.js',dir),'utf8'),p);
  const r=p.window.PlusReference,picks=[0,1,2,3,4,5,6];
  for(const rules of [5,6,7,8,9,10]){
   const all=r.roleList(picks,'all',rules),headers=[...all.matchAll(/<section class="pr-card"><h3>(.*?)<\/h3>/g)].map(x=>x[1]);

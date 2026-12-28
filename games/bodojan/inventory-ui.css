@@ -75,3 +75,14 @@
 @media(orientation:portrait) and (max-width:440px){
  .inventory-honor-types .inventory-type-card .pr-tile{max-width:56px}
 }
+
+.pr-screen.inventory-plus .inventory-count{display:grid;justify-items:center;gap:0;line-height:1.1}
+/* The total includes the red five. The compact two-line label is common to
+   the 8- and 11-tile catalogs; character-only names remain where needed. */
+.inventory-count > small.inventory-red-count{display:block;font-size:.85em;line-height:1.1;font-weight:850;color:#b22535;white-space:nowrap}
+#panel[data-view="plus-reference"] .inventory-count > small.inventory-red-count{color:#ff929c}
+#panel .inventory-count .inventory-qualifier{white-space:nowrap}
+@media(orientation:landscape) and (max-height:500px){
+ .inventory-count > small.inventory-red-count{display:block}
+ .inventory-count > small.inventory-red-count::before{content:none!important}
+}

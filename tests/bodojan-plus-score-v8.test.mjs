@@ -35,7 +35,7 @@ test('new role values, legacy rules, stacked character triplets and CPU/server p
 });
 test('role list tabs and descriptions match v8 and preserve v7',()=>{
  const ctx=vm.createContext({window:{}}),dir=new URL('../games/bodojan/plus/',import.meta.url);
- vm.runInContext(fs.readFileSync(new URL('art.js',dir),'utf8')+fs.readFileSync(new URL('reference.js',dir),'utf8'),ctx);
+ vm.runInContext(fs.readFileSync(new URL('../games/bodojan/reference-ui.js',import.meta.url),'utf8')+fs.readFileSync(new URL('art.js',dir),'utf8')+fs.readFileSync(new URL('reference.js',dir),'utf8'),ctx);
  const r=ctx.window.PlusReference,picks=[0,1,2,3,4,5,6];
  for(const [name,hand,old,latest] of cases.filter(x=>!x[0].includes('×'))){
   const row=r.roles.find(x=>x[0]===name);assert.equal(row?.[1],name==='タンヤオ(中の数字)'?800:latest,name);
@@ -48,4 +48,4 @@ test('role list tabs and descriptions match v8 and preserve v7',()=>{
  }
 });
 
-test('Tanyao tab changes only on rules 9 and remains in +500 for rules 8',()=>{const ctx=vm.createContext({window:{}}),dir=new URL('../games/bodojan/plus/',import.meta.url);vm.runInContext(fs.readFileSync(new URL('art.js',dir),'utf8')+fs.readFileSync(new URL('reference.js',dir),'utf8'),ctx);const r=ctx.window.PlusReference,p=[0,1,2,3,4,5,6];assert.match(r.roleList(p,'800',9),/タンヤオ/);assert.doesNotMatch(r.roleList(p,'500',9),/タンヤオ/);assert.match(r.roleList(p,'500',8),/タンヤオ/);assert.doesNotMatch(r.roleList(p,'800',8),/タンヤオ/)});
+test('Tanyao tab changes only on rules 9 and remains in +500 for rules 8',()=>{const ctx=vm.createContext({window:{}}),dir=new URL('../games/bodojan/plus/',import.meta.url);vm.runInContext(fs.readFileSync(new URL('../games/bodojan/reference-ui.js',import.meta.url),'utf8')+fs.readFileSync(new URL('art.js',dir),'utf8')+fs.readFileSync(new URL('reference.js',dir),'utf8'),ctx);const r=ctx.window.PlusReference,p=[0,1,2,3,4,5,6];assert.match(r.roleList(p,'800',9),/タンヤオ/);assert.doesNotMatch(r.roleList(p,'500',9),/タンヤオ/);assert.match(r.roleList(p,'500',8),/タンヤオ/);assert.doesNotMatch(r.roleList(p,'800',8),/タンヤオ/)});

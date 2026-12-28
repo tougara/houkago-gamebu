@@ -68,7 +68,7 @@ test('online v14 requires both human clients, keeps old round scores, supports R
 });
 
 test('catalog, points tab, result display, candidate illustration and rules all explain unique four-honor-pairs precedence',()=>{
- const ref=vm.createContext({window:{}});vm.runInContext(fs.readFileSync(new URL('art.js',dir),'utf8')+fs.readFileSync(new URL('reference.js',dir),'utf8'),ref);
+ const ref=vm.createContext({window:{}});vm.runInContext(fs.readFileSync(new URL('../games/bodojan/reference-ui.js',import.meta.url),'utf8')+fs.readFileSync(new URL('art.js',dir),'utf8')+fs.readFileSync(new URL('reference.js',dir),'utf8'),ref);
  const r=ref.window.PlusReference,picks=[0,1,2,3,4,5,6],full=r.roleList(picks,'all',14);
  assert(full.includes('23種類'));assert(r.roleList(picks,'4000',14).includes('ツーイーソー'));assert(r.roleList(picks,'3000',14).includes('ショウサンゲン'));assert(!r.roleList(picks,'all',13).includes('ツーイーソー'));
  assert(r.rules(picks,'roles',{},14).includes('3+3+2ならショウサンゲンを優先'));
@@ -86,7 +86,7 @@ test('v15 unifies old honor bonus, both shapes qualify at 3000 and all historic 
  assert.equal(row(score(p,[0,0,22,22,23,23,24,24],false,-1,15),'ツーイーソー'),undefined);
  assert(vm.runInContext("activeScoreRules=15;roleTargets([]).every(t=>t.roles.length===17)&&roleTargets([]).some(t=>t.roles[15])",c));
  assert(vm.runInContext("pairRoleTargets(counts([0,21,21,22,22,23,23]),Array(25).fill(4)).some(t=>t.roles[15]&&!t.roles[17])",c));
- const ref=vm.createContext({window:{}});vm.runInContext(fs.readFileSync(new URL('art.js',dir),'utf8')+fs.readFileSync(new URL('reference.js',dir),'utf8'),ref);
+ const ref=vm.createContext({window:{}});vm.runInContext(fs.readFileSync(new URL('../games/bodojan/reference-ui.js',import.meta.url),'utf8')+fs.readFileSync(new URL('art.js',dir),'utf8')+fs.readFileSync(new URL('reference.js',dir),'utf8'),ref);
  const r=ref.window.PlusReference,picks=[0,1,2,3,4,5,6],full=r.roleList(picks,'all',15);
  assert.equal(r.roles.length,26);assert(full.includes('22種類'));assert(!full.includes('ショウサンゲン'));assert(r.roleList(picks,'3000',15).includes('ツーイーソー'));assert(!r.roleList(picks,'4000',15).includes('ツーイーソー'));assert(r.rules(picks,'roles',{},15).includes('異なる4対子'));assert(!r.rules(picks,'roles',{},15).includes('ショウサンゲン'));
 });

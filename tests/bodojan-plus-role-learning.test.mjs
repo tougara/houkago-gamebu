@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const dir=new URL('../games/bodojan/plus/',import.meta.url);
 const ctx=vm.createContext({window:{}});
-vm.runInContext(readFileSync(new URL('art.js',dir),'utf8')+readFileSync(new URL('reference.js',dir),'utf8'),ctx);
+vm.runInContext(readFileSync(new URL('../games/bodojan/reference-ui.js',import.meta.url),'utf8')+readFileSync(new URL('art.js',dir),'utf8')+readFileSync(new URL('reference.js',dir),'utf8'),ctx);
 const ref=ctx.window.PlusReference,picks=[0,1,2,3,4,5,6];
 const cards=html=>[...html.matchAll(/<section class="pr-card"><h3>(.*?)<\/h3>/g)].map(m=>m[1]);
 const ids=html=>[...html.matchAll(/data-pr-tab="([^"]+)"/g)].map(m=>m[1]);

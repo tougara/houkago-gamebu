@@ -87,7 +87,7 @@ test('real Worker ron/tsumo and furiten, legacy version remains operative until 
 });
 test('role list and rule explanation new version only, example score and four separate pairs',()=>{
  const c=vm.createContext({window:{}}),dir=new URL('../games/bodojan/plus/',import.meta.url);
- vm.runInContext(readFileSync(new URL('art.js',dir),'utf8')+readFileSync(new URL('reference.js',dir),'utf8'),c);
+ vm.runInContext(readFileSync(new URL('../games/bodojan/reference-ui.js',import.meta.url),'utf8')+readFileSync(new URL('art.js',dir),'utf8')+readFileSync(new URL('reference.js',dir),'utf8'),c);
  const r=c.window.PlusReference,picks=[0,1,2,3,4,5,6];
  assert(r.roleList(picks,'1000',7).includes('スートイツ'));assert(!r.roleList(picks,'1000',6).includes('スートイツ'));
  assert(r.rules(picks,'play',{},7).includes('スートイツ'));assert(!r.rules(picks,'play',{},6).includes('スートイツ'));
