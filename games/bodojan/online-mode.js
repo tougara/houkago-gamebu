@@ -61,7 +61,7 @@ if(params.get('online')!=='1'){
 const STORE='houkago-online-session-v1',base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
 let session;try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
 const requested=params.get('room')||'';
-const lobbyURL=code=>'../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan&edition='+(classicEdition?'classic':'blacklist'))+'&v=181';
+const lobbyURL=code=>'../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan&edition='+(classicEdition?'classic':'blacklist'))+'&v=182';
 if(!session||!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||(requested&&session.code!==requested)||!/^https?:\/\/(?:[a-z0-9.-]+)(?::\d+)?$/i.test(base)){
  if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,true);else location.replace(lobbyURL(requested));return;
 }
@@ -108,6 +108,7 @@ function setup(){
  }
  if(settingsOpen){renderSettings();return}
  renderOnlineLobby(g,room,session,connected(),notice,busy);
+ if(room?.roleSwap&&connected()&&!busy)mountRoleSwap(document.querySelector('.bodo-lobby-section-label small'));
 }
 function renderSettings(){
  if(!g||g.phase!=='setup')return;
@@ -124,12 +125,28 @@ function renderSettings(){
  pop('<div class="bodo-detail-heading"><h2>'+(host?'対局の詳細設定':'現在の設定')+'</h2><small>'+(host?'ホストのみ変更できます':'ホストが設定します。閲覧のみ')+'</small><button id="bodo-detail-back" onclick="bodoCancelSettings()" '+(pendingSettings?'disabled':'')+'>'+(host?'キャンセル':'戻る')+'</button></div><div class="bodo-lobby-detail-body" id="bodo-detail-body"><section><h3>対局ルール</h3>'+fields+'</section>'+(host?'<section><h3>CPUキャラクター <small>変更はすぐに反映</small></h3>'+(cpuCards?'<div class="bodo-lobby-cpu-grid">'+cpuCards+'</div>':'<p class="bodo-no-cpu">現在CPUはいません。</p>')+'<p class="bodo-no-cpu">人数を変更した場合、追加・削除するCPUは設定保存後に反映されます。</p></section>':'')+'</div><div class="bodo-lobby-detail-footer"><p id="online-message">'+esc(notice||(pendingSettings?'設定を反映中…':host?'保存すると全員に反映されます':'ホストの設定が全員に共有されます'))+'</p>'+(host?'<button id="bodo-apply" class="gold" onclick="bodoSettings()" '+disabled+'>設定を保存</button>':'')+'</div>','online-detail');
  $('bodo-detail-body').scrollTop=prior;
 }
+function updateMatchEditionButton(){
+ const button=$('bodo-match-edition-switch');if(!button)return;
+ button.textContent=(classicEdition?'ブラックリスト雀':'ボド雀')+'に切替';
+ button.setAttribute('aria-label',button.textContent+'（自分の表示のみ）');
+ button.title='自分の画面だけ変更します。対局・得点はそのままです。';
+}
 window.bodoSwitchEdition=()=>{
- if(g?.phase!=='setup'||busy||modal!=='online-setup'||!$('panel').querySelector('.bodo-lobby-home'))return false;
+ const setupView=g?.phase==='setup'&&!busy&&modal==='online-setup'&&$('panel').querySelector('.bodo-lobby-home');
+ const matchView=!!g&&g.phase!=='setup'&&modal==='online-exit'&&!leaving&&!returning;
+ if(!setupView&&!matchView)return false;
+ // No server command: the room, game, seat and authoritative hand stay unchanged.
  togglePresentation();
  // Keep a reload of this same online URL on the selected local edition.
  try{const url=new URL(location.href);url.searchParams.set('edition',classicEdition?'classic':'blacklist');history.replaceState(history.state,'',url.href)}catch{}
- setup();playTitleVoice();return true
+ if(setupView){setup();playTitleVoice()}
+ else{
+  // Repaint through the existing renderer (including the observer projection).
+  // Do not reset selection, clocks, pending actions, epoch or result animations.
+  if(S)render();
+  updateMatchEditionButton();
+ }
+ return true
 };
 window.bodoOpenSettings=()=>{if(g?.phase!=='setup'||busy||pendingSettings)return;settingsOpen=true;settingsDraft=isHost()?roomSettings(g):null;setup()};
 window.bodoCancelSettings=()=>{if(pendingSettings)return;settingsOpen=false;settingsDraft=null;avatarPicker=null;setup()};
@@ -233,10 +250,12 @@ function autoDecision(){
  if(!action||autoSent===g.stamp+':'+action)return;
  if(send(action,action==='ron'?{accept:true}:{}))autoSent=g.stamp+':'+action;
 }
+function mountRoleSwap(anchor,kind='label'){BodojanSpectatorBoard.mountSwap(room,session.id,data=>{if(!connected()||busy)return;socket.send(JSON.stringify(data))},anchor,kind)}
 function receive(nextRoom,cvOnly=false){
  if(leaving||returning)return;
  if(!nextRoom||nextRoom.code!==session.code)return;room=nextRoom;
  if(room.phase!=='bodojan'||!room.bodojan ){goLobby();return}
+ if(g&&(room.bodojan.spectator===true)!==spectating){goLobby();return}
  if(room.bodojan.spectator===true){if(!BodojanSpectatorBoard.allowed(room,session.id)){goLobby();return}spectating=true;viewId=room.bodojan.players[BodojanSpectatorBoard.index(room.bodojan,viewId)].id;document.body.classList.add('spectator-board')}else if(params.get('spectator')==='1'||spectating){goLobby();return}
  // Presence can change without a game stamp; update just the existing status.
  if(!notice||$('online-message'))paintObserverStatus(status,room,statusText,'ルーム '+session.code);
@@ -278,7 +297,7 @@ function receive(nextRoom,cvOnly=false){
   // Preserve the same declaration/impact order even without a resolve stage.
   if(newDiscard&&last.riichi)playSE('reach',null,'reach',eventPlayerCV(mapped.local(last.i)));
   if(newDiscard)playDiscardCue(last.t,mapped.local(last.i),last.riichi);
-  presentResult(g,!restoring);
+  presentResult(g,!restoring&&previous?.phase!=='result');
   if(newDiscard&&last.riichi)later(()=>playSE('stick'),700);
   return
  }
@@ -323,6 +342,12 @@ function exitMenu(){
  $('series-online-back').onclick=window.bodoCancelExit;
  $('series-online-rules').onclick=()=>showRules();$('series-online-roles').onclick=()=>showRoles();$('series-online-inventory').onclick=()=>showTileInventory();
  $('series-online-theme').onclick=()=>openThemes();$('series-online-audio').onclick=()=>openAudioSettings('online-game');
+ // Use the empty sixth settings cell, rather than shrinking the table/header.
+ if(g&&g.phase!=='setup'){
+  const editionButton=document.createElement('button');editionButton.type='button';editionButton.id='bodo-match-edition-switch';
+  $('panel').querySelector('.settings-reference').append(editionButton);
+  editionButton.onclick=window.bodoSwitchEdition;updateMatchEditionButton();
+ }
  if($('series-online-stop'))$('series-online-stop').onclick=()=>confirmOnlineExit('stop');
  $('series-online-leave').onclick=()=>confirmOnlineExit('leave');
 }
@@ -377,7 +402,7 @@ claimTsumo=()=>{if(needsTsumoDecision())send('tsumo')};
 skipTsumo=()=>{if(needsTsumoDecision()&&S.players[0].reach){discard(8,false);return}originalSkipTsumo()};
 toggleReach=()=>{if(!spectating&&!busy&&connected())originalReach()};
 toggleAuto=()=>{if(spectating)return;autoWin=!autoWin;if(S)render();autoDecision()};
-showScoreResult=()=>{originalScore();const b=$('scorenext');if(b&&!isHost()){b.textContent='ホストの進行待ち';b.onclick=()=>{b.disabled=true;b.textContent='ホストの進行待ち'}}};
+showScoreResult=()=>{originalScore();const b=$('scorenext');if(room?.roleSwap&&b&&g?.phase==='result'&&connected())mountRoleSwap(b,'score');if(b&&!isHost()){b.textContent='ホストの進行待ち';b.onclick=()=>{b.disabled=true;b.textContent='ホストの進行待ち'}}};
 nextRound=()=>{if(!g)return;if(g.phase==='end'){exitMenu();return}if(g.phase==='result'&&isHost()){if($('scorenext')?.disabled)return;send('next')}};
 pop('<h2>'+gameTitleSpan()+' オンライン</h2><p>対戦ルームに接続中…</p>'+seButtonMarkup()+'<button onclick="home()">退室</button>','online-connect');
 connect();

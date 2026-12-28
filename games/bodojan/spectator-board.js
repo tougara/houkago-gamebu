@@ -31,5 +31,48 @@ window.BodojanSpectatorBoard=(()=>{
   const hand=document.getElementById('handrow');if(hand){hand.classList.remove('locked');hand.querySelectorAll('.handtile').forEach(el=>{el.classList.remove('dim','can');el.dataset.discardable='false'})}
   document.getElementById('table')?.classList.remove('decision-visible');
  }
- return {allowed,index,paint};
+ // Role changes are host-only and are revalidated by the server.
+ function swapChoices(room){
+  if(!room?.roleSwap)return [];
+  const g=room.bodojan,w=room.spectators?.[0],members=room.members||[];
+  if(g&&(!['setup','result'].includes(g.phase)||g.finished||g.plan?.finished))return [];
+  const seats=g?g.players:members,online=id=>members.some(m=>m.id===id&&m.connected);
+  const options=[];
+  if(w?.connected){
+   for(const p of seats)if(p.cpu||online(p.id))options.push({seatId:p.id,observerId:w.id,label:w.name+' → '+p.name+(p.cpu?'の席（CPU交代）':'と交代')});
+   if(!g&&members.length<4)options.push({seatId:null,observerId:w.id,label:w.name+' → 空いている対局席'});
+  }else if(!w&&(!g||members.length>1)){
+   for(const p of seats)if(!p.cpu&&online(p.id))options.push({seatId:p.id,observerId:null,label:p.name+' → 神視点'+(g?'（CPUが引き継ぐ）':'')});
+  }
+  return options
+ }
+ function mountSwap(room,id,send,anchor,kind='label'){
+  if(!anchor||room?.hostId!==id||!swapChoices(room).length)return;
+  let b=anchor.parentElement?.querySelector(':scope > .role-swap-trigger');
+  if(kind==='lobby')b=anchor.querySelector(':scope > .role-swap-trigger');
+  if(!b){
+   b=document.createElement('button');b.type='button';b.className='role-swap-trigger';b.textContent='神視点交代';
+   if(kind==='score'){
+    const row=document.createElement('div');row.className='role-swap-score-actions';anchor.before(row);row.append(b,anchor);
+   }else if(kind==='lobby')anchor.append(b);
+   else anchor.replaceWith(b);
+  }
+  b.onclick=()=>{
+   const choices=swapChoices(room);if(!choices.length)return;
+   document.querySelector('.role-swap-dialog')?.remove();
+   const d=document.createElement('dialog');d.className='role-swap-dialog';
+   const title=document.createElement('h2');title.textContent='プレイヤーと神視点の交代';
+   const note=document.createElement('p');note.textContent=room.bodojan?'現在の席順・得点は引き継ぎます。次の局から交代後の役割になります。':'対局者と神視点の役割を変更します。';
+   const select=document.createElement('select');select.setAttribute('aria-label','交代する人・席');
+   choices.forEach((c,i)=>{const o=document.createElement('option');o.value=i;o.textContent=c.label;select.append(o)});
+   const row=document.createElement('div');row.className='role-swap-dialog-actions';
+   const cancel=document.createElement('button');cancel.type='button';cancel.textContent='戻る';
+   const ok=document.createElement('button');ok.type='button';ok.textContent='交代する';
+   row.append(cancel,ok);d.append(title,note,select,row);document.body.append(d);
+   cancel.onclick=()=>d.close();d.addEventListener('close',()=>d.remove(),{once:true});
+   ok.onclick=()=>{const c=choices[+select.value];if(!c)return;send({type:'bodojan-role-swap',seatId:c.seatId,observerId:c.observerId,stamp:room.bodojan?.stamp});d.close()};
+   d.showModal();
+  };
+ }
+ return {allowed,index,paint,swapChoices,mountSwap};
 })();

@@ -241,7 +241,7 @@ function resizeCpuSeats(g,seats){
  if(!Number.isInteger(target)||target<people.length||target>BODO_MAX)return false;
  const bots=g.players.filter(p=>p.cpu).slice(0,target-people.length),used=new Set(people.concat(bots).map(p=>p.avatar));
  while(people.length+bots.length<target){
-  const number=bots.length+1,available=baseRandomAvatars(g).filter(i=>i!==W&&!used.has(i));
+  let number=1;while(bots.some(p=>p.id==='cpu:'+number))number++;const available=baseRandomAvatars(g).filter(i=>i!==W&&!used.has(i));
   const avatar=available[randomIndex(available.length)];used.add(avatar);
   bots.push({id:'cpu:'+number,cpu:true,name:'CPU '+number,avatar,score:initialPoints(g),h:[],d:[],reach:false,reserve:RESERVE});
  }

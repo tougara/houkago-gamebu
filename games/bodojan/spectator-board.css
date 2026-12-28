@@ -8,3 +8,19 @@
 .spectator-board #actions #hint{color:#ffe3a3}
 @media (orientation:landscape){.spectator-board #game #bottom #actions .game-controls .spectator-perspective{grid-row:2;min-height:18px;font-size:clamp(8px,2.8dvh,13px)}}
 .spectator-board #game #table>.seat.spectator-seat-select,.spectator-board #game header>#top.spectator-seat-select{pointer-events:auto!important}
+
+/* Small role-exchange control only on lobby/setup and settled score views. */
+#panel .role-swap-trigger{width:auto;min-width:0;padding:5px 8px;font-size:clamp(10px,2.4vmin,14px);white-space:nowrap}
+#panel .role-swap-score-actions{display:flex;gap:6px;align-items:stretch;width:100%;min-width:0}
+#panel .role-swap-score-actions #scorenext{flex:1;min-width:0;width:auto}
+#panel .role-swap-score-actions .role-swap-trigger{flex:0 0 auto}
+.role-swap-dialog{box-sizing:border-box;width:min(420px,94vw);max-height:90dvh;overflow:auto;padding:14px;border:1px solid #d5ba7a;border-radius:14px;background:#192e34;color:#f6edda;text-align:left;box-shadow:0 12px 40px #0009}
+.role-swap-dialog::backdrop{background:#0009}
+.role-swap-dialog h2{font-size:clamp(16px,4.4vmin,22px);margin:0 0 8px}
+.role-swap-dialog p{font-size:clamp(12px,3.2vmin,15px);margin:0 0 10px;line-height:1.4}
+.role-swap-dialog select{display:block;width:100%;max-width:100%;box-sizing:border-box;padding:9px;background:#213e44;color:#fff;border:1px solid #79969b;border-radius:8px;font:inherit}
+.role-swap-dialog-actions{display:flex;gap:8px;margin-top:12px}
+.role-swap-dialog-actions button{flex:1;padding:9px;border:1px solid #9cb1b2;border-radius:8px;color:#fff;background:#36545a;font:inherit;font-weight:bold}
+.role-swap-dialog-actions button:last-child{background:#d4ae58;color:#192e34}
+
+#role-swap-lobby:empty{display:none}

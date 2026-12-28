@@ -237,3 +237,35 @@ test('observer host cannot promote an unready Plus proxy into enhanced rule capa
  await f.send(h,{type:'bodojan-action',action:'begin',stamp:g.stamp,aka:true,tsuuiisou:true,honorUnified:true});
  assert.equal(g.phase,'opening');assert.equal(g.scoreRules,12);assert(!g.players[0].akaReady);
 });
+
+for(const gameId of ['bodojan','bodojan-plus','bodojan-dx']){
+ test(gameId+' host exchanges human, CPU and observer only between hands, preserving seat/score and private views',async()=>{
+  const f=fixture(),o=f.object,host=await (await f.invoke('/create',{code:'4321',name:'Host',gameId,spectator:true})).json(),h=f.socket(host.id);
+  const a=await join(f,'P1'),b=await join(f,'P2'),as=f.socket(a.id),bs=f.socket(b.id);
+  const swap=(s,observerId,seatId,stamp)=>f.send(s,{type:'bodojan-role-swap',observerId,seatId,stamp});
+  await swap(as,host.id,a.id);assertPublicRoom(o.snapshot(),2,1);
+  await swap(h,host.id,a.id);assertPublicRoom(o.snapshot(),2,1);assert(o.room.members.find(m=>m.id===a.id).spectator);assert(!o.snapshot().observerHost);
+  await swap(h,a.id,host.id);assert(o.snapshot().observerHost);
+  for(const s of [as,bs])await f.send(s,{type:'ready',ready:true});
+  await f.send(h,{type:'bodojan-start'});const g=o.room.bodojan;
+  const cpu=g.players.find(p=>p.cpu),i=g.players.indexOf(cpu),avatar=cpu.avatar;
+  await swap(h,host.id,cpu.id,g.stamp);assertPublicRoom(o.snapshot(),3,0);assert.equal(g.players[i].id,host.id);assert.equal(g.players[i].avatar,avatar);assert.equal(g.hostId,host.id);assertActivePrivate(h,g);
+  await swap(h,null,host.id,g.stamp);assertPublicRoom(o.snapshot(),2,1);assert(g.players[i].cpu);assert.equal(g.hostId,a.id);assertSpectatorProjection(h,g,gameId);
+  for(const s of [as,bs])await f.send(s,{type:'bodojan-action',action:'cv',cv:'ichika',aka:true,tsuuiisou:true,honorUnified:true,dx:true});
+  await f.send(h,{type:'bodojan-action',action:'begin',stamp:g.stamp,aka:true,tsuuiisou:true,honorUnified:true,dx:true});assert.equal(g.phase,'opening');
+  const opening=clone(g);await swap(h,host.id,a.id,g.stamp);assert.deepEqual(g,opening);assert.equal(last(h).type,'error');
+  g.deadline=Date.now()-1;await o.alarm();assert.equal(g.phase,'turn');
+  const turn=clone(g);await swap(h,host.id,a.id,g.stamp);assert.deepEqual(g,turn);
+  // Force a settled hand boundary without altering the engine's opening/next transition.
+  g.phase='result';g.deadline=null;g.resultReadyAt=Date.now()-1;g.players.forEach((p,j)=>p.score=21000+j*1000);
+  if(gameId==='bodojan')g.finished=false;else g.plan={finished:false,moves:1,honba:0,dealer:g.dealer};
+  const scores=g.players.map(p=>p.score),dealer=g.dealer,wall=g.wall.slice(),stamp=g.stamp;
+  await swap(h,host.id,a.id,stamp-1);assert.equal(g.stamp,stamp);
+  await swap(h,host.id,a.id,stamp);assert.equal(g.stamp,stamp+1);assert.equal(g.players[0].id,host.id);assert.equal(g.hostId,host.id);assert.equal(g.dealer,dealer);assert.deepEqual(g.players.map(p=>p.score),scores);assert.deepEqual(g.wall,wall);
+  assertActivePrivate(h,g);assertSpectatorProjection(as,g,gameId);assertActivePrivate(bs,g);
+  const baseline=clone(g);await f.send(as,{type:'bodojan-action',action:'discard',index:0,stamp:g.stamp});assert.deepEqual(g,baseline);
+  await f.send(h,{type:'bodojan-action',action:'next',stamp:g.stamp});assert.equal(g.phase,'opening');assert.deepEqual(g.players.map(p=>p.score),scores);assertActivePrivate(h,g);assertSpectatorProjection(as,g,gameId);
+  assert.equal(g.players.filter(p=>!p.cpu).length,2);
+  assert.equal((await f.storage.get('room')).members.find(m=>m.id===a.id).spectator,true);
+ });
+}

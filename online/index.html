@@ -45,7 +45,7 @@
   <div id="room-edition" hidden><label for="room-board-edition">自分の作品表示（対局ルールは共通）</label><select id="room-board-edition"><option value="classic">ボド雀</option><option value="blacklist">ブラックリスト雀</option></select></div><div id="sabotage-settings" class="sab-lobby-settings" hidden></div>
   </div><div class="room-players"><div class="member-head"><h2>参加メンバー</h2><span id="member-count">0 / 10人</span></div>
   <div id="members" class="members"></div><div id="observer-notice" class="observer-notice" hidden></div>
-  <div class="room-bottom">
+  <div id="role-swap-lobby"></div><div class="room-bottom">
    <button id="ready" type="button" class="primary" disabled>準備完了にする</button>
    <button id="start-secret" type="button" class="primary" hidden disabled>みんなはどっち？ の画面へ進む</button>
    <p id="waiting" class="hint">全員準備OKになったらホストがゲーム画面に進めるよ。</p>
@@ -54,5 +54,6 @@
 </main>
 <script src="../player-registry.js?v=20261024-sabtitle1"></script><script src="./config.js"></script>
 <script src="./shared-ui.js?v=20261018-shared2"></script>
-<script type="module" src="./lobby.js?v=181"></script>
+<link rel="stylesheet" href="../games/bodojan/spectator-board.css?v=2"><script src="../games/bodojan/spectator-board.js?v=2"></script>
+<script type="module" src="./lobby.js?v=182"></script>
 </body></html>

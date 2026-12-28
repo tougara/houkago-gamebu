@@ -35,8 +35,16 @@ test('four real board renderers: viewing any seat rotates table and shows its ex
    const snapshot=()=>{const v=view(g,'p0',Date.now());for(const k of Object.keys(v))if(k.startsWith('my'))delete v[k];v.spectator=true;v.observerHost=true;
     v.players.forEach((q,i)=>{q.hand=(g.players[i].hand||g.players[i].h).slice();if(game!=='bodojan'){q.drawnTile=g.players[i].drawn??null;q.hand=q.hand.map(t=>t>=25&&game==='bodojan-plus'?4+(t-25)*7:t>=34&&game==='bodojan-dx'?4+(t-34)*9:t)}});
     if(v.akaTiles)v.akaTiles.players.forEach((q,i)=>{q.hand=g.players[i].hand.slice();q.drawnTile=g.players[i].drawn??null});return v};
-   const feed=()=>p.evaluate(r=>window.testSocket.onmessage({data:JSON.stringify({type:'room',room:r})}),{code:'1234',gameId:game,phase:'bodojan',hostId:'s0',members,spectators,bodojan:snapshot()});
+   const feed=()=>p.evaluate(r=>window.testSocket.onmessage({data:JSON.stringify({type:'room',room:r})}),{code:'1234',gameId:game,phase:'bodojan',hostId:'s0',roleSwap:true,members,spectators,bodojan:snapshot()});
    await feed();await p.locator(game==='bodojan'?'#bodo-begin':'#plus-begin').waitFor();assert.equal(await p.locator('[data-plus-avatar],.bodo-lobby-player.is-editable').count(),0,mode);
+   // The host can request a seat exchange without adding controls to the live table.
+   for(const [width,height] of [[320,450],[390,660],[640,245],[844,390],[1024,768]]){
+    await p.setViewportSize({width,height});await p.locator('.role-swap-trigger').click();
+    const d=await p.locator('.role-swap-dialog').boundingBox();assert(d.x>=0&&d.y>=0&&d.x+d.width<=width+1&&d.y+d.height<=height+1,JSON.stringify({mode,width,height,d}));
+    assert.equal(await p.locator('.role-swap-dialog select option').count(),4);await p.locator('.role-swap-dialog button').first().click();
+   }
+   await p.locator('.role-swap-trigger').click();await p.locator('.role-swap-dialog select').selectOption('1');await p.locator('.role-swap-dialog button').last().click();
+   assert.deepEqual(await p.evaluate(()=>window.sent),[{type:'bodojan-role-swap',seatId:'p1',observerId:'s0',stamp:g.stamp}],mode);await p.evaluate(()=>{window.sent=[]});
    // no playing seat, CV or ready action from viewer.
    assert.deepEqual(await p.evaluate(()=>window.sent),[],mode);
    assert(action(g,'p0',{action:'begin',stamp:g.stamp},Date.now()),mode);await feed();assert(advance(g,g.deadline),mode);await feed();
@@ -53,6 +61,26 @@ test('four real board renderers: viewing any seat rotates table and shows its ex
    await p.locator('#left').click();await check(0); // selected p3 -> relative left p0
    await p.evaluate(()=>{if(typeof humanDiscard==='function')humanDiscard(0);if(typeof discard==='function')discard(0,false);if(typeof toggleAuto==='function')toggleAuto()});
    assert.deepEqual(await p.evaluate(()=>window.sent),[],mode);assert.deepEqual(errors,[],mode);
+   assert.equal(await p.locator('.role-swap-trigger').isVisible(),false,mode);
+   // End a genuine hand, then verify the score screen offers exchange
+   // without obscuring the next-round button even in short landscape.
+   g.wall=[];const who=g.players[g.turn];
+   assert(action(g,who.id,{action:'discard',index:(who.hand||who.h).length-1,stamp:g.stamp,reach:false},Date.now()),mode);
+   for(let i=0;i<20&&g.phase!=='result';i++){assert(g.deadline!==null,mode+' '+g.phase);advance(g,g.deadline)}
+   assert.equal(g.phase,'result',mode);g.phaseStart=Date.now()-20000;g.resultReadyAt=Date.now()-1;await feed();
+   await p.evaluate(()=>{if(typeof showScoreResult==='function')showScoreResult();else showPlusScoreResult()});
+   await p.locator('.role-swap-score-actions .role-swap-trigger').waitFor({timeout:8000});
+   for(const [width,height] of [[320,450],[390,660],[640,245],[844,390],[1024,768]]){
+    await p.setViewportSize({width,height});const a=await p.locator('.role-swap-score-actions .role-swap-trigger').boundingBox(),b=await p.locator('#scorenext').boundingBox();
+    assert(a.x+a.width<=b.x+1&&b.x+b.width<=width+1,JSON.stringify({mode,width,height,a,b}));
+   }
+   // Incoming private view causes a clean return through the authenticated lobby.
+   g.players[0].id='s0';g.players[0].name='神視点から交代';g.stamp++;
+   const after={code:'1234',gameId:game,phase:'bodojan',hostId:'s0',roleSwap:true,members:[{id:'s0',name:'神視点から交代',connected:true},...members.slice(1)],spectators:[{id:'p0',name:'対局者1',connected:true,spectator:true}],bodojan:view(g,'s0',Date.now())};
+   await p.evaluate(r=>testSocket.onmessage({data:JSON.stringify({type:'room',room:r})}),after);
+   await p.waitForURL(u=>u.pathname.endsWith('/online/')&&u.searchParams.get('room')==='1234');
+   assert.deepEqual(errors,[],mode);
+
   }finally{await ctx.close()}
  }
  }finally{await browser.close();await new Promise(r=>server.close(r))}
