@@ -100,7 +100,10 @@ test('HTTP health advertises new worker version; existing URLs and game catalog 
  const list=readFileSync(new URL('../games/index.html',import.meta.url),'utf8');
  assert.doesNotMatch(list,/shusse-race/);
  const html=readFileSync(new URL('../online/index.html',import.meta.url),'utf8');
- assert.match(html,/value="shusse-race"/);
+ assert.doesNotMatch(html,/value="shusse-race"|href="\.\/shusse-race\//);
+ const lobby=readFileSync(new URL('../online/lobby.js',import.meta.url),'utf8');
+ assert.match(lobby,/const draftEntry=preferred==='shusse-race'/);
+ assert.match(lobby,/key==='shusse-race'&&!draftEntry/);
  const game=readFileSync(new URL('../online/shusse-race/game.js',import.meta.url),'utf8');
  assert.match(game,/WebSocket/);
  for(const path of ['../online/shusse-race/game.js','../games/shusse-race/engine.js'])
