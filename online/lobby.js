@@ -73,7 +73,7 @@ window.leaveBodojanHostedMatch=(child,clear=false)=>{
   destination.searchParams.set('room',code);notice('対局が終了しました。ロビーへ戻っています',true);
   $('start-secret').disabled=true;$('ready').disabled=true;
  }
- destination.searchParams.set('v','191');
+ destination.searchParams.set('v','192');
  try{history.replaceState(null,'',destination.href)}catch{}
  try{window.syncBodojanBGM?.()}catch{}
  if(!clear&&code)connect();
@@ -88,7 +88,7 @@ function setBoardEdition(value){
 }
 function enterBoardGame(){
  const viewing=isObserver();
- const url='../games/bodojan/'+(room.gameId==='bodojan-dx'?'dx/play.html?online=1&v=149&room=':room.gameId==='bodojan-plus'?'plus/play.html?online=1&v=149&room=':'?online=1&v=165&edition='+boardEdition()+'&room=')+encodeURIComponent(session.code)+(viewing?'&spectator=1':'');
+ const url='../games/bodojan/'+(room.gameId==='bodojan-dx'?'dx/play.html?online=1&v=150&room=':room.gameId==='bodojan-plus'?'plus/play.html?online=1&v=150&room=':'?online=1&v=166&edition='+boardEdition()+'&room=')+encodeURIComponent(session.code)+(viewing?'&spectator=1':'');
  if(!viewing&&!audioReady()){location.replace(url);return}
  if(boardFrame)return;
  const frame=document.createElement('iframe');frame.title=names[room.gameId]+(viewing?' 神視点':' 対局');frame.id='board-online-frame';frame.allow='autoplay';frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#102834;z-index:1000';
@@ -149,7 +149,7 @@ function backToEntry(message){
  busy(false);syncBoardLobby($('game').value);if(message)notice(message);
 }
 const persist=()=>{if(session)sessionStorage.setItem(STORE,JSON.stringify(session))};
-const invite=()=>{const u=new URL('?room='+encodeURIComponent(room?.code||''),location.href);if(isBodojan(room?.gameId)){u.searchParams.set('game',room.gameId);if(room.gameId==='bodojan')u.searchParams.set('edition',boardEdition());u.searchParams.set('v','191')}return u.href};
+const invite=()=>{const u=new URL('?room='+encodeURIComponent(room?.code||''),location.href);if(isBodojan(room?.gameId)){u.searchParams.set('game',room.gameId);if(room.gameId==='bodojan')u.searchParams.set('edition',boardEdition());u.searchParams.set('v','192')}return u.href};
 async function post(path,body){
  const r=await fetch(base+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),cache:'no-store'});
  const answer=await r.json().catch(()=>({ok:false,error:'通信を確認してね'}));

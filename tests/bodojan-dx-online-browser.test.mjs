@@ -66,6 +66,18 @@ test('11-tile Plus uses authoritative DX room settings, physical tiles, live onl
   assert(advanceBodojanDX(g,g.deadline));g.turn=g.dealer=0;g.hadCall=true;g.phaseStart=Date.now();g.deadline=g.phaseStart+50000;
   // New-client match: actual peer response is sent through the authoritative worker.
   assert.equal(g.scoreRules,14);assert.equal(g.dxRules,2);
+  // Server-provided own river and wind determine the same alert as CPU mode.
+  g.players[1].hand=[0,1,2,9,10,11,18,19,31,31];g.players[1].drawn=null;g.players[1].river=[{t:20,called:false}];
+  await sync();
+  await guest.locator('#tenpai-badge.furiten').waitFor();
+  assert.equal(await guest.locator('#tenpai-badge').innerText(),'フリテン');
+  await guest.locator('#tenpai-badge').click();
+  assert.match(await guest.locator('.dx-assist-furiten').innerText(),/自分が捨てた待ち牌/);
+  assert.match(await guest.locator('.dx-assist-winds').innerText(),/場風：東/);
+  assert.match(await guest.locator('.dx-assist-winds').innerText(),/自風：南/);
+  assert.equal(await guest.evaluate(()=>matchPauseAt),null);
+  await guest.locator('#panel button.gold').click();
+  g.players[1].river=[];
   g.players[0].hand=[0,2,6,8,9,12,15,18,23,27,4];g.players[0].drawn=4;
   g.players[1].hand=[1,2,3,5,6,11,14,16,19,31];g.players[1].drawn=null;
   await sync();await host.evaluate(()=>humanDiscard(10));await flush('p0');

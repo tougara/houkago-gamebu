@@ -38,12 +38,43 @@ test('DX11 learning assistant opens on actual CPU match, preserves sizing and ex
    assert(modal.paused&&modal.width<=modal.screen+1&&modal.scroll<=modal.client+2,JSON.stringify(modal));
    await f.locator('#panel button.gold').click();
   }
+  // All furiten messages are derived from actual shape waits, not assumptions about yaku.
+  await f.evaluate(()=>{dxFixture([0,1,2,9,10,11,18,19,31,31]);S.turn=1;S.phase='react';S.furiten=true;S.players[0].river=[{t:20,called:false}];render()});
+  for(const [width,height] of [[320,450],[390,720],[648,277],[844,390],[1024,768]]){
+   await p.setViewportSize({width,height});await p.waitForTimeout(80);
+   assert.equal(await f.locator('#tenpai-badge').innerText(),'フリテン');
+   assert.equal(await f.locator('#tenpai-badge').evaluate(e=>getComputedStyle(e).color),'rgb(166, 0, 19)');
+   assert.match(await f.locator('#hint').innerText(),/ロン不可・ツモ可/);
+   const g=await f.evaluate(()=>{const b=$('tenpai-badge'),r=b.getBoundingClientRect(),a=$('actions').getBoundingClientRect(),hand=$('handrow').getBoundingClientRect(),table=$('table').getBoundingClientRect();return {visible:r.width>0&&r.left>=a.left-1&&r.right<=a.right+1&&r.top>=a.top-1&&r.bottom<=a.bottom+1,hand:[hand.width,hand.height],table:[table.width,table.height]}});
+   assert(g.visible,JSON.stringify({width,height,g}));
+   await f.locator('#tenpai-badge').click();
+   assert.match(await f.locator('.dx-assist-furiten').innerText(),/自分が捨てた待ち牌/);
+   assert.match(await f.locator('.dx-assist-winds').innerText(),/場風：東/);
+   assert.match(await f.locator('.dx-assist-winds').innerText(),/自風：東・親/);
+   await f.locator('#panel button.gold').click();
+   await f.evaluate(()=>{S.furiten=false;paintWait()});
+   assert.equal(await f.locator('#tenpai-badge').innerText(),'テンパイ');
+   const same=await f.evaluate(()=>{const h=$('handrow').getBoundingClientRect(),t=$('table').getBoundingClientRect();return {hand:[h.width,h.height],table:[t.width,t.height]}});
+   assert.deepEqual(same,{hand:g.hand,table:g.table});
+   await f.evaluate(()=>{S.furiten=true;paintWait()});
+  }
+  await f.evaluate(()=>{S.players[0].river=[];S.players[0].furitenPassed=true;paintWait()});
+  assert.match(await f.locator('#tenpai-badge').getAttribute('title'),/次の自分のツモまで/);
+  await f.evaluate(()=>{S.players[0].reach=true;paintWait()});
+  assert.match(await f.locator('#tenpai-badge').getAttribute('title'),/この局のロン/);
+  await f.evaluate(()=>{S.players[0].furitenPassed=false;S.players[0].reach=false;paintWait()});
+  assert.equal(await f.locator('#tenpai-badge').innerText(),'テンパイ');
+  await f.evaluate(()=>{dxFixture([0,1,2,9,10,11,18,19,31,31,20],20);S.furiten=true;selected=10;paintWait()});
+  assert.equal(await f.locator('#tenpai-badge').innerText(),'フリテン注意');
+  assert.match(await f.locator('#hint').innerText(),/捨てるとロン不可/);
   await f.evaluate(()=>{dxFixture([0,1,3,4,6,7,8,10,11,27]);S.turn=1;S.phase='react';const item={t:2,called:false,reach:false};S.players[1].river.push(item);S.last={from:1,t:2,item};resolveCalls(reactions().calls,[])});
   await f.locator('[data-dx-assist]').click();
   assert.match(await f.locator('.dx-assist-sheet').innerText(),/鳴く前に確認/);
+  assert.match(await f.locator('.dx-assist-sheet').innerText(),/上家（直前の人）/);
   assert.match(await f.locator('.dx-assist-sheet').innerText(),/暗カンは門前を維持/);
   await f.locator('#panel button.gold').click();
   assert.equal(await f.locator('#decision [data-act="call-kind:chi"]').count(),1);
+  assert.match(await f.locator('#decision [data-act="call-kind:chi"]').innerText(),/連番3枚/);
   assert.deepEqual(errors,[]);
  }finally{await browser?.close();await new Promise(r=>server.close(r))}
 });
