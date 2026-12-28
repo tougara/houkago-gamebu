@@ -47,7 +47,7 @@ async function setup(page,edition,online=false){
   await page.evaluate(m=>window.testSocket.onmessage({data:JSON.stringify(m)}),room);
  }else if(!plus&&await page.locator('[data-title-enter]').count()){
   await page.locator('[data-title-enter]').click();
-  if(edition==='classic')await page.locator('#homeScreen [data-game-title]').dblclick();
+  if(edition==='classic'){await page.locator('#series-picker-button').click();await page.locator('[data-series-choice=classic]').click();}
  }
  await page.locator('.bodo-cv-open:visible').first().waitFor();
  assert.equal(await page.locator('[data-game-title]').first().textContent(),edition==='classic'?'ボド雀':edition==='plus'?'ボド雀＋':'ブラックリスト雀');

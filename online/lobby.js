@@ -10,7 +10,7 @@ const names={
  'kankaku-meter':'感覚メーター','pitadome-challenge':'ピタ止めチャレンジ',
  'link-burst':'リンクバースト！','nise-transfer-student':'ニセ転校生を探せ！',
  'gesture-battle':'ジェスチャーバトル','word-wolf':'ことばのオオカミ','sabotage':'サボタージュ',
- 'shusse-race':'副長を目指せ！（試作）','bodojan':'ボド雀／ブラックリスト雀','bodojan-plus':'ボド雀＋（8枚）','bodojan-dx':'ボド雀＋（11枚）'
+ 'shusse-race':'副長を目指せ！（試作）','bodojan':'ボド雀／ブラックリスト雀','bodojan-plus':'ボド雀＋（8枚）','bodojan-dx':'ボド雀DX（11枚）'
 };
 const STORE='houkago-online-session-v1';
 const base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
@@ -65,7 +65,7 @@ window.leaveBodojanHostedMatch=(child,clear=false)=>{
  const destination=new URL('./',location.href);
  if(clear||!code){destination.searchParams.set('game',gameId);if(gameId==='bodojan')destination.searchParams.set('edition',boardEdition())}
  else destination.searchParams.set('room',code);
- destination.searchParams.set('v','183');
+ destination.searchParams.set('v','184');
  location.replace(destination.href)
 };
 const boardEditionKey='bodojan.displayEdition';
@@ -77,7 +77,7 @@ function setBoardEdition(value){
 }
 function enterBoardGame(){
  const viewing=isObserver();
- const url='../games/bodojan/'+(room.gameId==='bodojan-dx'?'dx/play.html?online=1&v=141&room=':room.gameId==='bodojan-plus'?'plus/play.html?online=1&v=141&room=':'?online=1&v=157&edition='+boardEdition()+'&room=')+encodeURIComponent(session.code)+(viewing?'&spectator=1':'');
+ const url='../games/bodojan/'+(room.gameId==='bodojan-dx'?'dx/play.html?online=1&v=142&room=':room.gameId==='bodojan-plus'?'plus/play.html?online=1&v=142&room=':'?online=1&v=158&edition='+boardEdition()+'&room=')+encodeURIComponent(session.code)+(viewing?'&spectator=1':'');
  if(!viewing&&!audioReady()){location.replace(url);return}
  if(boardFrame)return;
  const frame=document.createElement('iframe');frame.title=names[room.gameId]+(viewing?' 神視点':' 対局');frame.id='board-online-frame';frame.allow='autoplay';frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#102834;z-index:1000';
@@ -102,9 +102,9 @@ if(preferred!=='gesture-battle'&&names[preferred])$('game').value=preferred;
 // The shared room protocol and all other games keep their existing presentation.
 function syncObserverEntry(gameId=$('game').value){const board=isBodojan(gameId),show=board||$('code').value.trim().length>0;$('create-spectator').hidden=!board;$('create').textContent=board?'対局ホストで作成':'部屋をつくる';$('join-spectator').hidden=!show;$('observer-entry-note').hidden=!show;$('join').textContent=isBodojan(gameId)?'対局に参加する':'部屋に参加する'}
 function syncBoardLobby(gameId){
- const board=isBodojan(gameId);document.body.classList.toggle('bodojan-lobby',board);syncEditionPicker(gameId);syncObserverEntry(gameId);
+ const board=isBodojan(gameId);document.body.classList.toggle('bodojan-lobby',board);document.body.classList.toggle('dx-lobby',gameId==='bodojan-dx');syncEditionPicker(gameId);syncObserverEntry(gameId);
  const hero=document.querySelector('.hero');
- hero.querySelector('h1').textContent=board?'ボド雀シリーズ オンライン':'友達と同じ部屋に集合！';
+ hero.querySelector('h1').textContent=gameId==='bodojan-dx'?'ボド雀DX オンライン':board?'ボド雀シリーズ オンライン':'友達と同じ部屋に集合！';
  hero.querySelector('p:last-child').textContent=board?'対局2〜4人＋神視点1人。招待コードで参加。':'招待コードで集まるオンラインルーム。会員登録はいらないよ。';
 }
 syncBoardLobby($('game').value);
@@ -138,7 +138,7 @@ function backToEntry(message){
  busy(false);syncBoardLobby($('game').value);if(message)notice(message);
 }
 const persist=()=>{if(session)sessionStorage.setItem(STORE,JSON.stringify(session))};
-const invite=()=>{const u=new URL('?room='+encodeURIComponent(room?.code||''),location.href);if(isBodojan(room?.gameId)){u.searchParams.set('game',room.gameId);if(room.gameId==='bodojan')u.searchParams.set('edition',boardEdition());u.searchParams.set('v','183')}return u.href};
+const invite=()=>{const u=new URL('?room='+encodeURIComponent(room?.code||''),location.href);if(isBodojan(room?.gameId)){u.searchParams.set('game',room.gameId);if(room.gameId==='bodojan')u.searchParams.set('edition',boardEdition());u.searchParams.set('v','184')}return u.href};
 async function post(path,body){
  const r=await fetch(base+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),cache:'no-store'});
  const answer=await r.json().catch(()=>({ok:false,error:'通信を確認してね'}));

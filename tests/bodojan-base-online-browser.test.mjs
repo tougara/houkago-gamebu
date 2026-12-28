@@ -69,6 +69,8 @@ test('both base editions keep character-led online setup and read-only guest set
     assert.equal(new URL(page.url()).searchParams.get('edition'),edition==='classic'?'blacklist':'classic');
     assert.equal(await page.evaluate(()=>classicEdition),edition!=='classic');
     await heading.dblclick();
+    assert.equal(await heading.textContent(),other);
+    await page.locator('#bodo-edition-switch').click();
     assert.equal(await heading.textContent(),original);
     assert.equal(new URL(page.url()).searchParams.get('edition'),edition);
     assert.equal(await page.evaluate(()=>classicEdition),edition==='classic');

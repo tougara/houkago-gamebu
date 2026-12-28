@@ -3,18 +3,73 @@ const {chromium}=createRequire(import.meta.url)('playwright');const root=fileURL
 const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.webp':'image/webp'};
 const server=createServer(async(req,res)=>{let p=decodeURIComponent(new URL(req.url,'http://localhost').pathname);if(p.endsWith('/'))p+='index.html';try{const b=await readFile(path.resolve(root,'.'+p));res.writeHead(200,{'content-type':mime[path.extname(p)]||'application/octet-stream'}).end(b);return}catch{}res.writeHead(404).end()});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port+'/games/bodojan/';
-const browser=await chromium.launch({...(process.env.BODO_CHROMIUM_PATH?{executablePath:process.env.BODO_CHROMIUM_PATH}:{}),headless:true,args:['--no-sandbox','--disable-gpu']});let issues=[];
-const page=await browser.newPage({viewport:{width:648,height:277}});page.on('pageerror',e=>issues.push(e.message));await page.route('**/*',r=> /\.(?:pack|mp3|m4a)(?:\?|$)/.test(r.request().url())?r.abort():r.continue());
+const browser=await chromium.launch({...(process.env.BODO_CHROMIUM_PATH?{executablePath:process.env.BODO_CHROMIUM_PATH}:{}),headless:true,args:['--no-sandbox','--disable-gpu']});
+const page=await browser.newPage({viewport:{width:390,height:660},reducedMotion:'reduce'}),errors=[];
+page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',r=> /\.(?:pack|mp3|m4a)(?:\?|$)/.test(r.request().url())?r.abort():r.continue());
 const sizes=[[648,277],[550,270],[640,245],[690,300],[780,330],[844,390],[390,660],[320,450],[1024,768]];
-async function inspect(f,mode){await f.locator('#hand-mode-switch').waitFor();for(const [width,height] of sizes){await page.setViewportSize({width,height});await page.waitForTimeout(50);let r=await f.evaluate(()=>{const b=document.querySelector('#hand-mode-switch').getBoundingClientRect(),t=document.querySelector('[data-game-title]').getBoundingClientRect(),p=document.querySelector('.plus-home-title p').getBoundingClientRect(),h=document.querySelector('#home').getBoundingClientRect();return {mode:document.querySelector('#hand-mode-switch span').textContent, title:document.querySelector('[data-game-title]').textContent,summary:document.querySelectorAll('#tile-summary>span').length,clip:b.right>innerWidth+1||b.left<0||b.top<0||b.bottom>innerHeight+1||t.right>b.left||h.bottom>innerHeight+2,rects:[b.toJSON(),t.toJSON(),h.toJSON()]}});if(r.clip)issues.push({mode,width,height,r});if(r.summary!==(mode===8?7:10)||r.title!=='ボド雀＋')issues.push(r)}}
-await page.goto(base+'plus/?mode=8');await page.locator('.bodo-cv-open:visible').first().waitFor();await inspect(page.mainFrame(),8);
-await page.locator('#hand-mode-switch').click();await page.waitForTimeout(700);let f=page.frames().find(x=>x.url().includes('/dx/'))||page.mainFrame();console.log('mode11 URL',f.url());await inspect(f,11);await f.locator('#home-inventory').click();console.log('inventory',await f.locator('#dialog').innerText().then(x=>x.slice(0,180)));await f.locator('#dialog button').filter({hasText:'戻る'}).first().click();await f.locator('#tile-settings').click();assert.equal(await f.locator('#slots .slot').count(),10);await f.locator('#setup-back').click();await f.locator('#home-roles').click();console.log('roles',await f.locator('#dialog').innerText().then(x=>x.slice(0,130)));await f.locator('#dialog button').filter({hasText:'戻る'}).first().click();await f.locator('#home-audio').click();console.log('audio',await f.locator('.bodo-cv-open:visible').last().innerText());await f.locator('#dialog button').filter({hasText:'戻る'}).first().click();await f.locator('#hand-mode-switch').click();await page.waitForTimeout(750);f=page.frames().find(x=>x.url().includes('plus/?mode=8'))||page.mainFrame();console.log('mode8 returned',f.url());await f.locator('#hand-mode-switch').waitFor();assert.equal(await f.locator('#hand-mode-switch span').innerText(),'8枚モード');
-// The mode switch must keep the original audio host and not add a fourth series.
-await page.mainFrame().locator('#hand-mode-switch').click();await page.waitForTimeout(600);
-f=page.frames().find(x=>x.url().includes('/dx/'));assert.equal(await f.evaluate(()=>window.BodojanSE===window.parent.BodojanSE),true);
-await f.locator('#home-start').click();await f.locator('#plus-match-frame').waitFor();assert.match(await f.locator('#plus-match-frame').getAttribute('src'),/cpu=1&hosted=1/);
-await page.waitForTimeout(1000);
-const play=page.frames().find(x=>x.url().includes('/dx/play.html'));console.log('DX play',play?.url(),await play?.evaluate(()=>!!window.PlusAudio));
-await page.goto(base+'plus/?mode=8');await page.locator('#home-start').click();await page.locator('#plus-match-frame').waitFor();assert.match(await page.locator('#plus-match-frame').getAttribute('src'),/cpu=1&hosted=1/);await page.waitForTimeout(500);
-await page.goto(base+'plus/?mode=11');await page.waitForURL('**/dx/?mode=11');console.log('direct11',page.url());await page.locator('[data-game-title]').dblclick();await page.waitForTimeout(800);f=page.frames().find(x=>x.url().includes('from=plus'))||page.mainFrame();assert.match(f.url(),/from=plus/);
-console.log('issues',JSON.stringify(issues));await browser.close();await new Promise(r=>server.close(r));assert.deepEqual(issues,[]);
+const names={classic:'ボド雀',blacklist:'ブラックリスト雀',plus:'ボド雀＋',dx:process.env.BODO_DX_BRAND_PENDING?'ボド雀＋':'ボド雀DX'};
+const isBase=k=>k==='blacklist'||k==='classic';
+async function active(key){
+ for(let tries=0;tries<120;tries++){
+  const f=page.frames().find(x=>x.parentFrame()===page.mainFrame()&&!x.url().includes('play.html'))||page.mainFrame();
+  try{if(await f.locator('#series-picker-button').isVisible()&&await f.locator('#series-picker-button').isEnabled()&&await f.locator('.series-picker-row [data-game-title]').textContent()===names[key]&&(isBase(key)?!f.url().includes('/plus/')&&!f.url().includes('/dx/'):f.url().includes('/'+key+'/')))return f}catch{}
+  await page.waitForTimeout(60)
+ }
+ throw Error('No active '+key+' page: '+page.frames().map(x=>x.url()).join(' '))
+}
+async function inspect(key){
+ let f=await active(key);
+ for(const [width,height] of sizes){
+  await page.setViewportSize({width,height});await page.waitForTimeout(40);
+  const rects=await f.evaluate(()=>{const pick=document.querySelector('#series-picker-button'),title=document.querySelector('.series-picker-row [data-game-title]'),home=document.querySelector('#homeScreen,#home'),b=pick.getBoundingClientRect(),t=title.getBoundingClientRect(),h=home.getBoundingClientRect();return {b:b.toJSON(),t:t.toJSON(),h:h.toJSON(),summary:document.querySelectorAll('#tile-summary>span').length}});
+  const {b,t,h,summary}=rects;
+  assert(b.left>=-1&&b.right<=width+1&&b.top>=-1&&b.bottom<=height+1&&t.right<=b.left+1&&h.bottom<=height+2,JSON.stringify({key,width,height,rects}));
+  if(!isBase(key))assert.equal(summary,key==='plus'?7:10);
+  await f.locator('#series-picker-button').click();
+  await f.locator('.series-picker-dialog[open]').waitFor();
+  assert.equal(await f.locator('[data-series-choice]').count(),4);
+  assert.equal(await f.locator('[aria-current=true][data-series-choice]').getAttribute('data-series-choice'),key);
+  const d=await f.locator('.series-picker-dialog').boundingBox();assert(d&&d.x>=-1&&d.y>=-1&&d.x+d.width<=width+1&&d.y+d.height<=height+1,JSON.stringify({key,width,height,d}));
+  await f.locator('[data-series-close]').click();await f.locator('.series-picker-dialog[open]').waitFor({state:'hidden'})
+ }
+ await f.locator('.series-picker-row [data-game-title]').dblclick();
+ assert.equal((await active(key)).url(),f.url(),'double tap must not switch');
+}
+async function select(from,to){
+ const f=await active(from);
+ await f.locator('#series-picker-button').click();
+ await f.locator('[data-series-choice='+to+']').click();
+ const next=await active(to);
+ if(next.parentFrame())assert.equal(await next.evaluate(()=>window.BodojanSE===window.parent.BodojanSE&&window.BodojanBGM===window.parent.BodojanBGM),true,'preserve original audio host');
+ assert.equal(page.frames().filter(x=>x.url().includes('seriesHosted=1')).length,next.parentFrame()?1:0);
+ return next
+}
+try{
+ await page.goto(base);await page.locator('[data-title-enter]').click();
+ await inspect('blacklist');
+ await select('blacklist','classic');await inspect('classic');
+ await select('classic','plus');await inspect('plus');
+ await select('plus','dx');await inspect('dx');
+ await select('dx','blacklist');await select('blacklist','dx');await select('dx','classic');await select('classic','dx');await select('dx','classic');
+ await select('classic','plus');await page.goBack();await active('classic');
+ await page.goto(base+'plus/?mode=8');await page.waitForFunction(()=>window.BodojanSE&&window.BodojanBGM);
+ let f=await select('plus','dx');
+ await f.locator('#home-inventory').click();await f.locator('#dialog button').filter({hasText:'戻る'}).first().click();
+ await f.locator('#tile-settings').click();assert.equal(await f.locator('#slots .slot').count(),10);await f.locator('#setup-back').click();
+ await select('dx','classic');await select('classic','blacklist');await select('blacklist','plus');
+ await select('plus','blacklist');await select('blacklist','dx');await select('dx','plus');
+ await page.goto(base+'dx/?mode=11');await page.waitForFunction(()=>window.BodojanSE&&window.BodojanBGM);
+ await select('dx','plus');await select('plus','classic');await select('classic','dx');
+ await select('dx','blacklist');await select('blacklist','plus');
+ // Reload lands on the edition visible immediately before reloading.
+ await page.reload();await active('plus');
+ assert.match(page.url(),/\/plus\//);
+ // Legacy mode links continue to redirect to DX.
+ await page.goto(base+'plus/?mode=11');await page.waitForURL('**/dx/?mode=11');await active('dx');
+ await select('dx','plus');f=await select('plus','dx');
+ await f.locator('#home-start').click();await f.locator('#plus-match-frame').waitFor();assert.match(await f.locator('#plus-match-frame').getAttribute('src'),/cpu=1&hosted=1/);
+ const play=page.frames().find(x=>x.url().includes('/dx/play.html'))||await new Promise(r=>{const t=setInterval(()=>{const p=page.frames().find(x=>x.url().includes('/dx/play.html'));if(p){clearInterval(t);r(p)}},40)});
+ assert.equal(await play.locator('#series-picker-button').count(),0,'no chooser during match');
+ console.log('4 titles × 9 sizes; direct, iframe, back, reload, legacy links, and CPU start verified');
+ assert.deepEqual(errors,[]);
+}finally{await browser.close();await new Promise(r=>server.close(r))}

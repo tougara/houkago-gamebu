@@ -7,7 +7,7 @@ if(params.get('online')!=='1')return;
 const STORE='houkago-online-session-v1',base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
 const requested=params.get('room')||'';
 let session;try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
-const lobbyURL=code=>'../../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan-dx')+'&v=183';
+const lobbyURL=code=>'../../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan-dx')+'&v=184';
 if(!session||!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||(requested&&requested!==session.code)||!/^https?:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(base)){if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,true);else location.replace(lobbyURL(requested));return}
 let spectating=false,viewId=null;
 let room=null,g=null,socket=null,retryTimer=null,retry=0,busy=false,leaving=false,clockTimer=null,openingTimer=null,resultKey='',offset=0,notice='',resync=false,cvSent=false,akaSentResult=false,hostDraft=null,onlineClockCueState=null,returning=false;
@@ -104,7 +104,7 @@ function lobbyPlayer(p,edit=false){
  const cls='plus-lobby-player'+(mine?' is-mine':'')+(edit?' is-editable':'');
  return edit?'<button type="button" class="'+cls+'" data-plus-avatar="'+esc(p.id)+'" aria-label="自分のキャラクターを変更">'+content+'</button>':'<article class="'+cls+'">'+content+'</article>';
 }
-function lobbyHeader(title='ボド雀＋ オンライン（11枚）'){return '<div class="plus-lobby-heading"><h2>'+title+'</h2><small>ルーム '+esc(session.code)+' ・ '+(isHost()?'ホスト':'参加者')+'</small></div>'}
+function lobbyHeader(title='ボド雀DX オンライン'){return '<div class="plus-lobby-heading"><h2>'+title+'</h2><small>ルーム '+esc(session.code)+' ・ '+(isHost()?'ホスト':'参加者')+'</small></div>'}
 function lobbyNote(s,dirty=false){return esc(notice||(pendingSettings?'設定を反映中…':!connected()?'再接続を待っています':isHost()?dirty?'開始時に設定を全員に反映します':'全員が接続したら対局開始できます':'対局設定はホストが行います')+(g?.akaProtocol&&!g?.akaReady?'　赤ドラは全員の最新版で有効。':'')+(g?.dxProtocol===2&&g?.dxReady===false?'　全員が最新版で接続すると開始できます。':''))}
 function setup(){
  if(!g||g.phase!=='setup')return;settingsOpen=false;detailSnapshot=null;pickerState=null;S=null;stopPlusDoraSlot();paintDora();clearTimers();
@@ -281,7 +281,7 @@ function receive(nextRoom,cvOnly=false){
  // Same-stamp membership broadcasts must not change a selected tile or timer.
  paintConnectionStatus();
  const v=room.bodojan;
- if(![1,2].includes(v.dxRules)||v.tileTypes!==34||![13,14].includes(v.scoreRules)||!validPicks(v.settings?.picks)){openDialog('<h2>11枚モードに接続できません</h2><p>最新版のルームが必要です。</p><button id="plus-return-lobby">ロビーへ</button>','plus-connect');$('plus-return-lobby').onclick=()=>goLobby();message('対応バージョンを確認してね');return}
+ if(![1,2].includes(v.dxRules)||v.tileTypes!==34||![13,14].includes(v.scoreRules)||!validPicks(v.settings?.picks)){openDialog('<h2>ボド雀DXに接続できません</h2><p>最新版のルームが必要です。</p><button id="plus-return-lobby">ロビーへ</button>','plus-connect');$('plus-return-lobby').onclick=()=>goLobby();message('対応バージョンを確認してね');return}
  const prev=g,changed=!prev||prev.stamp!==v.stamp||prev.phase!==v.phase||prev.myOffer!==v.myOffer||resync,wasResync=resync;
  g=v;offset=v.serverNow-Date.now();
  if(v.players.find(p=>p.id===session.id)?.cv===pendingCV)pendingCV=null;
@@ -386,5 +386,5 @@ expireTurn=()=>{}; // deadlines are authoritative on the server
 goHome=exitMenu;openGameSettings=exitMenu;const closeLocalReference=closePlusReference;closePlusReference=()=>{if(plusReferenceBack==='online-setup'&&!(plusRefPage==='roles'&&plusRefRoleFromRules)&&!(plusRefPage==='inventory'&&plusRefInventoryFromRules)){plusRefPage='';plusRefRoleFromRules=false;plusRefInventoryFromRules=false;plusReferenceBack='game';setup()}else closeLocalReference()};confirmExit=exitMenu;closePlusAudio=()=>{audio?.stopPreview();if(g?.phase==='setup')setup();else exitMenu()};
 const localSEEnabled=window.bodojanSEEnabled;window.bodojanSEEnabled=()=>localSEEnabled?.()!==false&&connected()&&!leaving;
 window.bodojanBGMState=()=>({classic:true,plus:true,phase:g?.phase==='setup'?'setup':['react','call'].includes(S?.phase)?'resolve':S?.phase==='decision'?'ron':S?.phase??null,reach:!!S?.players.some(p=>p.reach),connected:connected(),preview:false});
-openDialog('<h2>ボド雀＋ オンライン（11枚）</h2><p>対戦ルームに接続中…</p><button id="plus-return-lobby">ロビーへ</button>','plus-connect');document.body.classList.remove('plus-booting');$('plus-return-lobby').onclick=()=>goLobby();connect();
+openDialog('<h2>ボド雀DX オンライン</h2><p>対戦ルームに接続中…</p><button id="plus-return-lobby">ロビーへ</button>','plus-connect');document.body.classList.remove('plus-booting');$('plus-return-lobby').onclick=()=>goLobby();connect();
 })();

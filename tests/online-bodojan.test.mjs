@@ -276,9 +276,9 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  assert.equal(entry.run('window.bodojanBGMState().entry'),false);
  const titleVoices=()=>entry.audioLog.filter(x=>x[0]==='voice').map(x=>x[1]);
  assert.deepEqual(titleVoices(),['title-blacklist']);
- entry.tapTitle();entry.tapTitle();assert.equal(entry.run('gameTitle()'),'ボド雀');
- entry.tapTitle();entry.tapTitle();assert.match(entry.run('location.href'),/^\.\/plus\/\?v=\d+$/);
- assert.ok(entry.storage.has('bodojan.titleCycleDraft'));
+ entry.tapTitle();entry.tapTitle();assert.equal(entry.run('gameTitle()'),'ブラックリスト雀');
+ assert.deepEqual(titleVoices(),['title-blacklist']); // Series picker is exercised through the real browser.
+ entry.run('togglePresentation();playTitleVoice()');assert.equal(entry.run('gameTitle()'),'ボド雀');
  assert.deepEqual(titleVoices(),['title-blacklist','title-classic']);
  const animals=browser('local',false);
  assert.equal(animals.run('BASE_AVATARS.length'),17);

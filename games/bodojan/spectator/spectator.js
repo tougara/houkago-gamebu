@@ -24,7 +24,7 @@ try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
 const validSession=!!(session&&typeof session.id==='string'&&/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)&&/^[a-f0-9]{64}$/.test(session.token)&&(!requested||session.code===requested)&&baseOK);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>Number.isFinite(v)?Math.round(v).toLocaleString('ja-JP'):'—';
-const gameName=id=>id==='bodojan-dx'?'ボド雀＋（11枚）':id==='bodojan-plus'?'ボド雀＋（8枚）':edition==='classic'?'ボド雀':'ブラックリスト雀';
+const gameName=id=>id==='bodojan-dx'?'ボド雀DX（11枚）':id==='bodojan-plus'?'ボド雀＋（8枚）':edition==='classic'?'ボド雀':'ブラックリスト雀';
 function safeAvatar(n){return Number.isInteger(n)&&n>=0&&n<CLASSIC_NAMES.length?n:0}
 function charName(n){n=safeAvatar(n);return (mode==='base'&&edition!=='classic'?PUBLIC_NAMES:CLASSIC_NAMES)[n]}
 function charArt(n){n=safeAvatar(n);return '../plus/art/'+(n===17?'karage':n===18?'core':String(n).padStart(2,'0'))+'.webp'}

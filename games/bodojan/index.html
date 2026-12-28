@@ -525,7 +525,7 @@ header{position:relative;min-width:0}
 body.online-mode .seattext span,body.online-mode .seattext strong{max-width:100%;overflow:hidden;text-overflow:ellipsis}.online-mode .seattext{min-width:0}.online-mode .seat .info{max-width:100%}
 @media(orientation:portrait){.online-setup .online-players{grid-template-columns:repeat(2,minmax(0,1fr))}.online-setup .avatarpicker{grid-template-columns:repeat(5,minmax(0,1fr))}}
 /* v0.26: longer public title without changing the table or hand geometry. */
-[data-game-title]{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}
+[data-game-title]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 body[data-edition="blacklist"] .header-brand>b{font-size:clamp(10px,min(2.65vw,4.8vh),20px);font-size:clamp(10px,min(2.65vw,4.8dvh),20px)}
 body[data-edition="blacklist"] .panel[data-view="home"] .home-head h1{font-size:clamp(24px,min(8vw,8.1vh),52px);font-size:clamp(24px,min(8vw,8.1dvh),52px);letter-spacing:.01em}
 body[data-edition="blacklist"] .home-character #pickedName{font-size:clamp(14px,min(3.2vw,5vh),27px);font-size:clamp(14px,min(3.2vw,5dvh),27px)}
@@ -1755,7 +1755,7 @@ body.local-play-paused :is(#game,#flash,#ronbeam),body.local-play-paused :is(#ga
  #panel[data-view="tile-inventory"] .inventory-type-card .inventory-tile{max-width:33px}
 }
 </style><link rel="stylesheet" href="./settings-ui.css?v=5"><link rel="stylesheet" href="./cv-picker.css?v=2"><script src="./cv-picker.js?v=1"></script><link rel="stylesheet" href="./cutin-layout.css?v=4"><link rel="stylesheet" href="./result-detail.css?v=10"><script src="./result-detail.js?v=7"></script>
-<link rel="stylesheet" href="./table-viewport.css?v=6"><link rel="stylesheet" href="./inventory-ui.css?v=1"><link rel="stylesheet" href="./online-setup.css?v=3"><link rel="stylesheet" href="./hud-layout.css?v=3"><script src="./cv-juri.js?v=2"></script></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.157</small></b><span id="round">CPU試遊版</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script src="./result-flow.js?v=1"></script><script src="./dialog-ui.js?v=3"></script><script src="./series-bridge.js?v=3"></script><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
+<link rel="stylesheet" href="./table-viewport.css?v=6"><link rel="stylesheet" href="./inventory-ui.css?v=1"><link rel="stylesheet" href="./online-setup.css?v=3"><link rel="stylesheet" href="./hud-layout.css?v=3"><script src="./cv-juri.js?v=2"></script></head><body><div id="game"><header><div class="header-brand"><b><span data-game-title>ブラックリスト雀</span> <small style="font-size:10px;color:#aac1b9">v0.158</small></b><span id="round">CPU試遊版</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay"><div class="panel" id="panel"></div></div><script src="./result-flow.js?v=1"></script><script src="./dialog-ui.js?v=3"></script><link rel="stylesheet" href="./series-picker.css?v=1"><script src="./series-bridge.js?v=4"></script><script>const NAMES=['雄大','松','もも','じゅり','ゆみ','けんすけ','トミー','ぶち','いーだー','もえ','りおな','えりぬ','舞','みおりん','リスト'];
 const COLORS=['#e34444','#36a7c5','#ef87b5','#9861cb','#d9b52c','#38a064','#3064ce','#ed9136','#8c2748','#969696'];
 const C=[0,1,2,3,4,5,6,6,6,7,7,7,8,8,9];
 const TYPES=NAMES.map((_,i)=>({n:i,c:C[i]}));
@@ -2074,19 +2074,19 @@ const PUBLIC_ROLES=['完全支配','禁断の儀式','組織の三巨頭','偽�
 // Online play may be inside the same-origin lobby which owns the unlocked audio players.
 try{if(typeof window!=='undefined'&&window.parent&&window.parent!==window&&new URLSearchParams(location.search).get('hosted')==='1'){const host=window.parent.attachPlusAudioHost?.(window);if(host){window.bodojanAudioHost=host;window.BodojanSE=host.BodojanSE;window.BodojanBGM=host.BodojanBGM;window.syncBodojanBGM=()=>host.syncBodojanBGM?.()}}}catch{}
 const EDITION_KEY='bodojan.displayEdition';
-let classicEdition=false,lastTitleTap=null;
+let classicEdition=false;
 try{
  classicEdition=sessionStorage.getItem(EDITION_KEY)==='classic';
  const entry=new URLSearchParams(typeof location==='undefined'?'':location.search);
  const edition=entry.get('edition');
- if(entry.get('online')==='1'&&['classic','blacklist'].includes(edition)){
+ if(['classic','blacklist'].includes(edition)){
   classicEdition=edition==='classic';if(classicEdition)sessionStorage.setItem(EDITION_KEY,'classic');else sessionStorage.removeItem(EDITION_KEY)
  }
 }catch{}
 function gameTitle(){return classicEdition?'ボド雀':'ブラックリスト雀'}
 function displayName(i){return EXTRA_AVATARS[i]?.name??(classicEdition?NAMES:PUBLIC_NAMES)[i]??''}
 function displayRoleName(i){return (classicEdition?roles[i]?.[0]:PUBLIC_ROLES[i])??''}
-function gameDescription(){return '全79枚 ・ 25,000点開始 ・ v0.157'}
+function gameDescription(){return '全79枚 ・ 25,000点開始 ・ v0.158'}
 function gameTitleSpan(){return '<span data-game-title>'+gameTitle()+'</span>'}
 function characterSpan(i){return '<span data-character="'+i+'">'+displayName(i)+'</span>'}
 let furitenChoice=false;
@@ -2148,22 +2148,6 @@ function togglePresentation(){
  try{if(classicEdition)sessionStorage.setItem(EDITION_KEY,'classic');else sessionStorage.removeItem(EDITION_KEY)}catch{}
  refreshPresentation();
 }
-document.addEventListener('click',e=>{
- const title=e.target.closest?.('[data-game-title]');
- const onlineTitle=modal==='online-setup'&&title?.closest?.('.bodo-lobby-heading')&&typeof window.bodoSwitchEdition==='function';
- if(!title||S||(!onlineTitle&&(modal!=='home'||$('panel').dataset.view!=='home'))){lastTitleTap=null;return}
- const now=Date.now();
- if(lastTitleTap?.title===title&&now-lastTitleTap.time<=450){
-  lastTitleTap=null;e.preventDefault?.();
-  if(onlineTitle){window.bodoSwitchEdition();return}
-  if(classicEdition&&modal==='home'&&!S&&$('panel').dataset.view==='home'){
-   try{sessionStorage.setItem('bodojan.titleCycleDraft',JSON.stringify({match:captureHomeDraft(),cpu:cpuAvatarChoices}));}catch{}
-   if(window.bodojanSeries?.open('./plus/?v=138','title-plus'))return;location.href='./plus/?v=138';return;
-  }
-  togglePresentation();playTitleVoice()
- }
- else lastTitleTap={title,time:now}; // A single tap is silent; only a completed edition switch speaks.
-});
 function avatar(n,extra=''){const special=EXTRA_AVATARS[n];return '<span class="avatar '+extra+(special?' head-only':'')+'" style="--ac:'+(special?.color??COLORS[C[n]])+'"><img src="'+(special?.art??ART[n])+'" data-character-alt="'+n+'" alt="'+displayName(n)+'"></span>'}
 let cpuAvatarChoices=[],avatarTarget=0;
 function randomUnusedAvatar(used){return shuffle(BASE_AVATARS.filter(i=>i!==W&&!used.includes(i)))[0]}
@@ -2198,11 +2182,11 @@ function playTitleVoice(){if(sound){const ok=window.BodojanSE?.playVoice(classic
 function showTitleEntry(){
  // The entry always introduces Blacklist. Actual online links and test views
  // bypass it, preserving the edition and not blocking network recovery.
- classicEdition=false;lastTitleTap=null;try{sessionStorage.removeItem(EDITION_KEY)}catch{}refreshPresentation();
+ refreshPresentation();
  home();
  $('game').inert=true;$('game').setAttribute('aria-hidden','true');
  $('overlay').inert=true;$('overlay').setAttribute('aria-hidden','true');
- const gate=document.createElement('div');gate.id='titleGate';gate.setAttribute('role','dialog');gate.setAttribute('aria-modal','true');gate.setAttribute('aria-label','ブラックリスト雀 開始');
+ const gate=document.createElement('div');gate.id='titleGate';gate.setAttribute('role','dialog');gate.setAttribute('aria-modal','true');gate.setAttribute('aria-label',gameTitle()+' 開始');
  gate.innerHTML='<button type="button" id="titleEnter" data-title-enter onclick="enterTitle()" disabled>読み込み中…</button>';
  document.body.appendChild(gate);
  syncTitleEntryReady();
@@ -2214,7 +2198,7 @@ window.syncBodojanTitleEntryReady=syncTitleEntryReady;
 function enterTitle(){
  if(!$('titleGate'))return;
  const button=$('titleEnter');if(!button||button.disabled)return;
- button.disabled=true;lastTitleTap=null;
+ button.disabled=true;
  $('titleGate').remove();$('overlay').inert=false;$('overlay').removeAttribute('aria-hidden');
  $('game').inert=false;$('game').removeAttribute('aria-hidden');
  // Unlock audio directly in the trusted start gesture.
@@ -2383,10 +2367,10 @@ function riverTile(t,cl=''){return tile(t,cl,'',true)}
 function pop(html,type){BodojanResultDetail.cancel?.($('panel'));const previous=modal;endWaitHold();modal=type;syncLocalPause();$('overlay').dataset.view=type;$('panel').dataset.view=type;$('overlay').classList.toggle('role-cutin-overlay',type==='role-cutin');$('overlay').classList.toggle('intro-overlay',type==='intro');$('overlay').classList.toggle('home-overlay',type==='home');$('panel').innerHTML=html;if(previous!==type&&['home','audio','online-setup'].includes(type)){clearCVPreview();cvPreviewIndex=0;refreshCVPreviewButtons()}$('panel').classList.toggle('online-lobby-panel',type==='online-setup'&&!!$('panel').querySelector('.online-lobby'));$('overlay').classList.remove('hide');window.syncBodojanBGM?.()}function closePop(){BodojanResultDetail.cancel?.($('panel'));helpRoleFromRules=false;modal='';$('overlay').classList.add('hide');syncLocalPause();window.syncBodojanBGM?.()}
 function confirmExit(){if(!S||['end','result'].includes(S.phase))return;pop(BodojanDialogs.exitMarkup('cpu'),'exit-confirm');BodojanDialogs.bindExit($('panel'),()=>home(true),closePop)}
 function openBaseOnline(){
- const url='../../online/?game=bodojan&edition='+ (classicEdition?'classic':'blacklist')+'&v=183';
+ const url='../../online/?game=bodojan&edition='+ (classicEdition?'classic':'blacklist')+'&v=184';
  if(window.BodojanSeriesBridge)BodojanSeriesBridge.navigate(url);else location.href=url
 }
-function home(confirmed=false){if(S&&S.phase!=='end'&&confirmed!==true){confirmExit();return;}epoch++;stopGameSE();hideRoundBanner();stopClock();reserveMs=20000;clearRonBeam();S=null;paintDora();pending=null;selected=-1;inspectedColor=inspectIndex=-1;declare=false;clockText='';$('handrow').classList.remove('dealing');$('decision').classList.add('hide');$('decision').dataset.mode='';$('table').classList.remove('winhold');resetWinHands();showBoardClock();pop('<div id="homeScreen" class="compact-home"><div class="compact-title"><h1>'+gameTitleSpan()+'</h1><p data-game-description>'+gameDescription()+'</p></div><div class="compact-setup"><div class="compact-characters"><div class="compact-player-cv"><button type="button" id="pickedAvatar" class="compact-avatar" aria-label="自分のキャラ変更" onclick="openAvatarPicker()">'+avatar(avatarChoice)+'<span><small>使用キャラクター</small><strong id="pickedName" data-character="'+avatarChoice+'">'+displayName(avatarChoice)+'</strong></span><span id="changeAvatar">変更 ›</span></button><div class="compact-cv"><span>CV</span>'+cvPickerMarkup('homeCV')+'</div></div><div id="cpuAvatars" class="cpu-avatars" aria-label="CPUキャラクター"></div></div><button class="compact-match" onclick="openMatchSettings()" aria-label="対局設定"><span class="compact-match-head"><b>対局設定</b><span>変更 ›</span></span><strong id="matchSummary"></strong><small id="matchDetails"></small></button></div><div class="compact-play"><button class="gold" onclick="start()">CPU対戦スタート</button><button class="online-play" onclick="openBaseOnline()">オンライン対戦</button></div><div class="compact-links"><button onclick="showRoles()">役一覧</button><button onclick="showTileInventory()">牌一覧</button><button onclick="showRules()">ルール</button><button onclick="openThemes()">牌・卓</button><button onclick="openAudioSettings()">音量設定</button></div></div><div id="matchSettingsScreen" class="compact-sub hide"><div class="compact-subhead"><h2>CPU対局設定</h2><button onclick="cancelMatchSettings()">キャンセル</button></div><div class="settings match-fields"><label>人数<select id="count" onchange="renderLocalCpu();refreshHomeSummary()"><option value="4">4人（CPU3人）</option><option value="3">3人（CPU2人）</option><option value="2">2人（CPU1人）</option></select></label><label>対局<select id="length"><option value="0">1局勝負</option><option value="1" selected>東風戦</option><option value="2">半荘戦</option></select></label><label>同時ロン<select id="multi"><option value="1">全員ロン</option><option value="0">頭ハネ</option></select></label><label>持ち時間＋予備<select id="limit" aria-label="持ち時間"><option value="5">5秒＋20秒</option><option value="10">10秒＋20秒</option><option value="15">15秒＋20秒</option><option value="30" selected>30秒＋20秒</option><option value="60">60秒＋0秒</option><option value="300">300秒＋0秒</option></select></label><label class="furiten-setting">フリテン（ロンの制限）<select id="furiten" onchange="furitenChoice=!!+this.value"><option value="0" '+(furitenChoice?'':'selected')+'>なし</option><option value="1" '+(furitenChoice?'selected':'')+'>あり</option></select></label><label>CPU難易度<select id="cpuDifficulty"><option value="easy">やさしい</option><option value="normal" selected>ふつう</option><option value="hard">むずかしい</option></select></label></div><button class="gold compact-done" onclick="closeMatchSettings()">設定を完了</button></div><div id="avatarScreen" class="avatar-screen hide"><div class="picker-head"><h2 id="avatarPickerTitle">使用キャラクターを選択</h2><button onclick="closeAvatarPicker()">戻る</button></div><div class="avatarpicker" id="localAvatarGrid"></div><p class="avatar-picker-note">CPUのキャラを選ぶと、そのCPUは未使用キャラに変わります。</p></div>','home');restoreHomeDraft(matchSaved);$('panel').scrollTop=0}
+function home(confirmed=false){if(S&&S.phase!=='end'&&confirmed!==true){confirmExit();return;}epoch++;stopGameSE();hideRoundBanner();stopClock();reserveMs=20000;clearRonBeam();S=null;paintDora();pending=null;selected=-1;inspectedColor=inspectIndex=-1;declare=false;clockText='';$('handrow').classList.remove('dealing');$('decision').classList.add('hide');$('decision').dataset.mode='';$('table').classList.remove('winhold');resetWinHands();showBoardClock();pop('<div id="homeScreen" class="compact-home"><div class="compact-title"><div class="series-picker-row"><h1>'+gameTitleSpan()+'</h1>'+(window.BodojanSeriesBridge?.pickerMarkup()||'')+'</div><p data-game-description>'+gameDescription()+'</p></div><div class="compact-setup"><div class="compact-characters"><div class="compact-player-cv"><button type="button" id="pickedAvatar" class="compact-avatar" aria-label="自分のキャラ変更" onclick="openAvatarPicker()">'+avatar(avatarChoice)+'<span><small>使用キャラクター</small><strong id="pickedName" data-character="'+avatarChoice+'">'+displayName(avatarChoice)+'</strong></span><span id="changeAvatar">変更 ›</span></button><div class="compact-cv"><span>CV</span>'+cvPickerMarkup('homeCV')+'</div></div><div id="cpuAvatars" class="cpu-avatars" aria-label="CPUキャラクター"></div></div><button class="compact-match" onclick="openMatchSettings()" aria-label="対局設定"><span class="compact-match-head"><b>対局設定</b><span>変更 ›</span></span><strong id="matchSummary"></strong><small id="matchDetails"></small></button></div><div class="compact-play"><button class="gold" onclick="start()">CPU対戦スタート</button><button class="online-play" onclick="openBaseOnline()">オンライン対戦</button></div><div class="compact-links"><button onclick="showRoles()">役一覧</button><button onclick="showTileInventory()">牌一覧</button><button onclick="showRules()">ルール</button><button onclick="openThemes()">牌・卓</button><button onclick="openAudioSettings()">音量設定</button></div></div><div id="matchSettingsScreen" class="compact-sub hide"><div class="compact-subhead"><h2>CPU対局設定</h2><button onclick="cancelMatchSettings()">キャンセル</button></div><div class="settings match-fields"><label>人数<select id="count" onchange="renderLocalCpu();refreshHomeSummary()"><option value="4">4人（CPU3人）</option><option value="3">3人（CPU2人）</option><option value="2">2人（CPU1人）</option></select></label><label>対局<select id="length"><option value="0">1局勝負</option><option value="1" selected>東風戦</option><option value="2">半荘戦</option></select></label><label>同時ロン<select id="multi"><option value="1">全員ロン</option><option value="0">頭ハネ</option></select></label><label>持ち時間＋予備<select id="limit" aria-label="持ち時間"><option value="5">5秒＋20秒</option><option value="10">10秒＋20秒</option><option value="15">15秒＋20秒</option><option value="30" selected>30秒＋20秒</option><option value="60">60秒＋0秒</option><option value="300">300秒＋0秒</option></select></label><label class="furiten-setting">フリテン（ロンの制限）<select id="furiten" onchange="furitenChoice=!!+this.value"><option value="0" '+(furitenChoice?'':'selected')+'>なし</option><option value="1" '+(furitenChoice?'selected':'')+'>あり</option></select></label><label>CPU難易度<select id="cpuDifficulty"><option value="easy">やさしい</option><option value="normal" selected>ふつう</option><option value="hard">むずかしい</option></select></label></div><button class="gold compact-done" onclick="closeMatchSettings()">設定を完了</button></div><div id="avatarScreen" class="avatar-screen hide"><div class="picker-head"><h2 id="avatarPickerTitle">使用キャラクターを選択</h2><button onclick="closeAvatarPicker()">戻る</button></div><div class="avatarpicker" id="localAvatarGrid"></div><p class="avatar-picker-note">CPUのキャラを選ぶと、そのCPUは未使用キャラに変わります。</p></div>','home');restoreHomeDraft(matchSaved);$('panel').scrollTop=0}
 const matchKeys=['count','length','multi','limit','furiten','cpuDifficulty'];
 let matchSettingsDraft=null,matchSaved=null;
 try{matchSaved=JSON.parse(localStorage.getItem('bodojan.cpuMatchSettings')||'null');if(matchSaved&&matchSaved.timerDefaultVersion!==1){if(String(matchSaved.limit)==='15')matchSaved.limit='30';matchSaved.timerDefaultVersion=1;localStorage.setItem('bodojan.cpuMatchSettings',JSON.stringify(matchSaved))}}catch{}
@@ -3176,21 +3160,37 @@ if(layoutMode&&roleTestParams.has('edition')){classicEdition=roleTestParams.get(
 if(roleTestMode){showRoleTestMenu();const requested=roleTestParams.get('role');if(requested!==null&&/^\d+$/.test(requested))playRoleTest(+requested)}else if(roleTestParams.get('online')!=='1'&&['clock','reach','ron','tsumo','flash','score','dense','side-win','river-open','intro','final','round-banner','all-last','double-ron','triple-ron','hand-fixed-8','hand-fixed-9','dora'].includes(layoutMode))showLayoutPreview(layoutMode,+roleTestParams.get('players'));else if(roleTestParams.get('online')==='1'){
  // While the online adapter loads, do not expose the offline start controls.
  pop('<h2>'+gameTitleSpan()+' オンライン</h2><p>対戦ルームに接続中…</p>','online-connect');
-}else if(roleTestParams.has('room'))location.replace('../../online/?room='+encodeURIComponent(roleTestParams.get('room')));else if(layoutMode)home();else if(roleTestParams.get('from')==='plus'){
- classicEdition=false;lastTitleTap=null;let draft=null;
- try{sessionStorage.removeItem(EDITION_KEY);draft=JSON.parse(sessionStorage.getItem('bodojan.titleCycleDraft')||'null');sessionStorage.removeItem('bodojan.titleCycleDraft')}catch{}
+}else if(roleTestParams.has('room'))location.replace('../../online/?room='+encodeURIComponent(roleTestParams.get('room')));else if(layoutMode)home();else if(['plus','series'].includes(roleTestParams.get('from'))){
+ if(roleTestParams.get('from')==='plus')classicEdition=false;let draft=null;
+ try{if(classicEdition)sessionStorage.setItem(EDITION_KEY,'classic');else sessionStorage.removeItem(EDITION_KEY);draft=JSON.parse(sessionStorage.getItem('bodojan.titleCycleDraft')||'null');sessionStorage.removeItem('bodojan.titleCycleDraft')}catch{}
  refreshPresentation();
  if(Array.isArray(draft?.cpu))cpuAvatarChoices=[...new Set(draft.cpu.filter(i=>validBaseAvatar(i)&&i!==avatarChoice))].slice(0,3);
  home();if(draft?.match)restoreHomeDraft(draft.match);
 }else showTitleEntry();
 if(!roleTestMode&&typeof requestIdleCallback==='function')requestIdleCallback(()=>{if(!S)roleTargets()});
 if(roleTestParams.get('online')!=='1'&&!roleTestMode&&!layoutMode&&window.BodojanSeriesBridge){
- window.bodojanSeries=BodojanSeriesBridge.install({ownTitle:'title-blacklist',restore(){
-  let draft=null;try{sessionStorage.removeItem(EDITION_KEY);draft=JSON.parse(sessionStorage.getItem('bodojan.titleCycleDraft')||'null');sessionStorage.removeItem('bodojan.titleCycleDraft');const saved=JSON.parse(localStorage.getItem('bodojan.audio')||'{}');for(const k of Object.keys(AUDIO_DEFAULTS))if(Number.isFinite(saved[k]))audioPrefs[k]=Math.max(0,Math.min(100,Math.round(saved[k])));if(CV_IDS.includes(saved.cv))cv=saved.cv;if(typeof saved.enabled==='boolean')sound=saved.enabled;if(typeof saved.bgmEnabled==='boolean')bgmEnabled=saved.bgmEnabled;const a=Number(localStorage.getItem('bodojan.avatar'));if(validBaseAvatar(a))avatarChoice=a}catch{}
-  classicEdition=false;lastTitleTap=null;refreshPresentation();home();if(draft?.match)restoreHomeDraft(draft.match);
+ const getSeriesKey=()=>classicEdition?'classic':'blacklist';
+ function setSeriesEdition(key){
+  classicEdition=key==='classic';
+  try{if(classicEdition)sessionStorage.setItem(EDITION_KEY,'classic');else sessionStorage.removeItem(EDITION_KEY);
+   const u=new URL(location.href);u.searchParams.set('edition',key);history.replaceState(history.state,'',u)
+  }catch{}
+  refreshPresentation();window.bodojanSeries?.update(key)
+ }
+ window.bodojanSeries=BodojanSeriesBridge.install({getOwnKey:getSeriesKey,restore(key){
+  let draft=null;try{draft=JSON.parse(sessionStorage.getItem('bodojan.titleCycleDraft')||'null');sessionStorage.removeItem('bodojan.titleCycleDraft');const saved=JSON.parse(localStorage.getItem('bodojan.audio')||'{}');for(const k of Object.keys(AUDIO_DEFAULTS))if(Number.isFinite(saved[k]))audioPrefs[k]=Math.max(0,Math.min(100,Math.round(saved[k])));if(CV_IDS.includes(saved.cv))cv=saved.cv;if(typeof saved.enabled==='boolean')sound=saved.enabled;if(typeof saved.bgmEnabled==='boolean')bgmEnabled=saved.bgmEnabled;const a=Number(localStorage.getItem('bodojan.avatar'));if(validBaseAvatar(a))avatarChoice=a}catch{}
+  setSeriesEdition(key);home();if(draft?.match)restoreHomeDraft(draft.match);
   window.BodojanSE?.setCV?.(cv);saveAudioSettings()
  }});
- BodojanSeriesBridge.prefetch(['./plus/?v=138&seriesHosted=1','./plus/art.js?v=082','./plus/audio.js?v=085'])
+ BodojanSeriesBridge.installPicker({getKey:getSeriesKey,canOpen:()=>modal==='home'&&!S&&$('panel').dataset.view==='home'&&!$('titleGate'),choose(key){
+  if(key==='classic'||key==='blacklist'){setSeriesEdition(key);BodojanSeriesBridge.speak(key==='classic'?'title-classic':'title-blacklist');return}
+  try{sessionStorage.setItem('bodojan.titleCycleDraft',JSON.stringify({match:captureHomeDraft(),cpu:cpuAvatarChoices}));}catch{}
+  if(window.bodojanSeries.open(key))return;
+  BodojanSeriesBridge.navigate(BodojanSeriesBridge.workUrl(key))
+ }});
+ // Browser back from a visible title frame restores the selected base edition.
+ window.addEventListener('popstate',()=>{if(!document.getElementById('bodojan-series-frame')&&location.hash!=='#series')setSeriesEdition(getSeriesKey())});
+ BodojanSeriesBridge.prefetch([BodojanSeriesBridge.workUrl('plus'),BodojanSeriesBridge.workUrl('dx')])
 }
 
-</script><script src="../../online/config.js"></script><link rel="stylesheet" href="spectator-board.css?v=3"><script src="spectator-board.js?v=3"></script><script src="online-mode.js?v=158"></script><script type="module" src="game-audio.mjs?v=113"></script><script type="module" src="bgm.mjs?v=98"></script></body></html>
+</script><script src="../../online/config.js"></script><link rel="stylesheet" href="spectator-board.css?v=3"><script src="spectator-board.js?v=3"></script><script src="online-mode.js?v=159"></script><script type="module" src="game-audio.mjs?v=113"></script><script type="module" src="bgm.mjs?v=98"></script></body></html>

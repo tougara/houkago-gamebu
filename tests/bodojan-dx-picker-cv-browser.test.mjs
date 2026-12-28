@@ -32,7 +32,7 @@ test('DX title and audio CV names stay whole, and eighteen character cards fit a
    await p.locator('#home-audio').click();await p.locator('#dialog .bodo-cv-open').waitFor();const audio=await cvNames(p,'#dialog .plus-cv-setting');assert(audio.length===5&&audio.every(x=>x.clear),JSON.stringify({width,height,audio}));
    await p.locator('#dialog .plus-audio-head button').click();
   }
-  await p.locator('#home-notation').click();assert.deepEqual(await p.locator('#home-notation').evaluate(b=>[getComputedStyle(b).color,getComputedStyle(b).backgroundColor]),['rgb(255, 243, 195)','rgb(36, 70, 89)']);
+  await p.locator('#home-notation').click();assert.deepEqual(await p.locator('#home-notation').evaluate(b=>[getComputedStyle(b).color,getComputedStyle(b).backgroundColor]),['rgb(255, 242, 207)','rgb(101, 81, 44)']);
   await p.locator('#tile-settings').click();
   for(const [width,height] of [[320,450],[360,640],[390,660],[390,715],[390,844],[414,896],[640,245],[844,390],[768,1024]]){
    await p.setViewportSize({width,height});await raf(p);

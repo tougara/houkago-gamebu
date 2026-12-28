@@ -18,7 +18,9 @@ function playerCV(i){assign();return i>0?(window.plusOnlineVoices?.[i]||cpu[i-1]
 function play(id,step=null,voice=null,i=0){if(!prefs.enabled)return;const who=playerCV(i);if(who==='juri'&&voice&&voice!=='dora-discard'&&!juriAvailable(voice))voice=null;if(voice&&prefs.voice&&prefs.master)window.BodojanBGM?.duck();window.BodojanSE?.play(id,step,false,voice,who)}
 function preview(id){if(!prefs.enabled)return;gesture();if(id==='reach')sampleVoice(prefs.cv==='juri'&&!juriAvailable('reach')?lines()[0][0]:'reach');else window.BodojanSE?.play(id,null,true)}
 function sampleVoice(id,onComplete=null){if(!prefs.enabled||!prefs.voice||!prefs.master)return false;gesture();const ok=window.BodojanSE?.playVoice(id,true,prefs.cv,onComplete);if(ok)window.BodojanBGM?.duck(1800);return !!ok}
-function titleVoice(onComplete=null){if(!prefs.enabled||!prefs.voice||!prefs.master||!(['ichika','yudai','kiho','momo'].includes(prefs.cv)||prefs.cv==='juri'&&juriAvailable('title-plus')))return false;gesture();const ok=window.BodojanSE?.playVoice('title-plus',false,prefs.cv,onComplete);if(ok)window.BodojanBGM?.duck(2400);return !!ok}
+// DX does not yet have a separately recorded title call. Play the supplied
+// generic Bodojan title, never misannounce this edition as Bodojan Plus.
+function titleVoice(onComplete=null){if(!prefs.enabled||!prefs.voice||!prefs.master||!(['ichika','yudai','kiho','momo'].includes(prefs.cv)||prefs.cv==='juri'&&juriAvailable('title-classic')))return false;gesture();const ok=window.BodojanSE?.playVoice('title-classic',false,prefs.cv,onComplete);if(ok)window.BodojanBGM?.duck(1700);return !!ok}
 function clearSample(){sampleEpoch++;sampleBusy=false;clearTimeout(sampleTimer);sampleTimer=null}
 function nextSample(){
  if(sampleBusy)return;

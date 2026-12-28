@@ -1,8 +1,44 @@
 /* Keep the original document's unlocked audio players alive across the
- * same-origin title cycle. Only the visible game is rendered/activated. */
+ * same-origin title selector. Only the visible game is rendered/activated. */
 (function(root){
 'use strict';
 const params=new URLSearchParams(root.location.search);
+const works={
+ classic:{name:'ボド雀',voice:'title-classic',mode:0,caption:'9枚・基本'},
+ blacklist:{name:'ブラックリスト雀',voice:'title-blacklist',mode:0,caption:'9枚・別デザイン'},
+ plus:{name:'ボド雀＋',voice:'title-plus',mode:8,caption:'8枚・麻雀入門'},
+ dx:{name:'ボド雀DX',voice:'title-classic',mode:11,caption:'11枚・本格麻雀'}
+};
+const valid=key=>Object.hasOwn(works,key);
+const basePath=new URL(/(?:^|\/)(?:dx|plus)\/(?:index\.html)?$/.test(root.location.pathname)?'../':'./',root.location.href);
+function workUrl(key){
+ const u=new URL(key==='dx'?'dx/':key==='plus'?'plus/':'./',basePath);
+ u.searchParams.set('v',key==='classic'||key==='blacklist'?'158':'142');
+ if(works[key]?.mode===0){u.searchParams.set('from','series');u.searchParams.set('edition',key)}
+ else u.searchParams.set('mode',String(works[key].mode));
+ return u.href
+}
+function pickerMarkup(){return '<button type="button" id="series-picker-button" data-series-picker aria-haspopup="dialog" aria-label="作品を切り替える">作品切替 <span aria-hidden="true">▾</span></button>'}
+function installPicker({getKey,canOpen,choose}){
+ let dialog=null;
+ root.document.addEventListener('click',event=>{
+  const button=event.target.closest?.('[data-series-picker]');
+  if(!button||!canOpen()||dialog?.open)return;
+  event.preventDefault();
+  const current=getKey();
+  dialog=root.document.createElement('dialog');dialog.className='series-picker-dialog';
+  dialog.setAttribute('aria-label','作品を選択');
+  dialog.innerHTML='<div class="series-picker-heading"><h2>作品を選択</h2><button type="button" data-series-close aria-label="閉じる">×</button></div><div class="series-picker-grid">'+Object.entries(works).map(([key,work])=>'<button type="button" data-series-choice="'+key+'"'+(key===current?' class="series-current" aria-current="true"':'')+'><strong>'+work.name+'</strong><small>'+work.caption+(key===current?' ・ プレイ中':'')+'</small></button>').join('')+'</div>';
+  const popup=dialog;root.document.body.append(popup);
+  popup.addEventListener('close',()=>{popup.remove();if(dialog===popup)dialog=null;button.focus?.({preventScroll:true})},{once:true});
+  popup.addEventListener('click',ev=>{
+   const choice=ev.target.closest?.('[data-series-choice]');
+   if(choice){const key=choice.dataset.seriesChoice;popup.close();if(valid(key)&&key!==current&&canOpen())choose(key);return}
+   if(ev.target===popup||ev.target.closest?.('[data-series-close]'))popup.close()
+  });
+  popup.showModal();
+ });
+}
 let parentHost=null;
 if(params.get('seriesHosted')==='1'&&root.parent!==root){
  try{
@@ -11,7 +47,7 @@ if(params.get('seriesHosted')==='1'&&root.parent!==root){
  }catch{}
 }
 function speak(title){
- // A native double-tap is the audio activation gesture. Do not try to
+ // A trusted selection is the audio activation gesture. Do not try to
  // circumvent browser autoplay for a fresh, direct (untapped) page.
  const prefs=root.bodojanAudioSettings?.()||{};
  root.BodojanSE?.gesture();root.syncBodojanBGM?.();root.BodojanBGM?.gesture();
@@ -20,12 +56,13 @@ function speak(title){
  if(ok)root.BodojanBGM?.duck(title==='title-plus'?2400:1700);
  return !!ok
 }
-function install({restore,ownTitle}){
+function install({restore,getOwnKey}){
  let frame=null,child=null,target=null,inertBefore=[];
- const ownMode=/(?:^|\/)dx(?:\/|$)/.test(root.location.pathname)?11:/(?:^|\/)plus(?:\/|$)/.test(root.location.pathname)?8:0;
+ const ownKey=()=>getOwnKey();
+ const ownMode=works[ownKey()].mode;
  const own={sound:root.bodojanSEEnabled,unlock:root.bodojanSEUnlockEnabled,prefs:root.bodojanAudioSettings,music:root.bodojanBGMState,audioReady:root.onBodojanAudioReady};
  const childCall=(name)=>{try{return child?.[name]?.()}catch{return undefined}};
- const pendingState=()=>({classic:target==='title-classic',plus:target==='title-plus',phase:'setup',reach:false,connected:true});
+ const pendingState=()=>({classic:target==='classic',plus:works[target]?.mode>0,phase:'setup',reach:false,connected:true});
  root.bodojanSEEnabled=()=>childCall('bodojanSEEnabled')??own.sound?.();
  root.bodojanSEUnlockEnabled=()=>childCall('bodojanSEUnlockEnabled')??own.unlock?.();
  root.bodojanAudioSettings=()=>childCall('bodojanAudioSettings')??own.prefs?.();
@@ -35,63 +72,52 @@ function install({restore,ownTitle}){
   if(!frame||frame.contentWindow!==w)return null;
   child=w;return root
  };
- function close(useHistory=true,announce=true){
+ function close(useHistory=true,announce=true,key=ownKey()){
   if(!frame)return;
   root.BodojanSE?.stop();
   const old=frame;frame=null;child=null;target=null;old.remove();for(const [el,was] of inertBefore)el.inert=was;inertBefore=[];
-  restore?.();root.syncBodojanBGM?.();
-  if(announce)speak(ownTitle);
+  restore?.(key);root.syncBodojanBGM?.();
+  if(announce)speak(works[ownKey()].voice);
   if(useHistory&&root.location.hash==='#series'){try{root.history.back()}catch{}}
  }
- function replaceTitle(url,title){
-  if(!frame)return false;
-  const u=new URL(url,root.location.href);if(u.origin!==root.location.origin)return false;
-  u.searchParams.set('seriesHosted','1');
-  child=null;target=title;const f=frame;f.title=title==='title-plus'?'ボド雀＋':'ブラックリスト雀';
+ function replaceTitle(key){
+  if(!frame||!valid(key))return false;
+  const u=new URL(workUrl(key));u.searchParams.set('seriesHosted','1');
+  child=null;target=key;const f=frame;f.title=works[key].name;root.history.replaceState({bodojanSeries:true,bodojanSeriesKey:key},'','#series');
   root.BodojanSE?.stop();root.BodojanSE?.gesture();root.syncBodojanBGM?.();root.BodojanBGM?.gesture();
-  f.addEventListener('load',()=>{if(frame===f)speak(title)},{once:true});f.src=u.href;return true
+  f.addEventListener('load',()=>{if(frame===f&&target===key)speak(works[key].voice)},{once:true});f.contentWindow.location.replace(u.href);return true
  }
- root.changeSeriesMode=(w,url)=>{
-  if(frame?.contentWindow!==w)return false;
-  const next=new URL(url,root.location.href);
-  const wanted=Number(next.searchParams.get('mode'));
-  if(wanted===ownMode){close();return true}
-  return replaceTitle(next.href,'title-plus');
+ root.changeSeriesTitle=(w,key)=>{
+  if(frame?.contentWindow!==w||!valid(key))return false;
+  if(works[key].mode===ownMode){close(true,true,key);return true}
+  return replaceTitle(key)
  };
- root.changeSeriesTitle=(w,url,title)=>{
-  if(frame?.contentWindow!==w||!ownMode||title==='title-plus')return false;
-  return replaceTitle(url,title)
- };
+ root.updateSeriesTitle=(w,key)=>{if(frame?.contentWindow!==w||!valid(key))return;target=key;frame.title=works[key].name;root.history.replaceState({bodojanSeries:true,bodojanSeriesKey:key},'','#series')};
  root.returnFromSeries=w=>{if(frame?.contentWindow!==w)return false;close();return true};
  root.addEventListener('popstate',()=>{if(frame&&root.location.hash!=='#series')close(false,false)});
- if(!parentHost&&root.location.hash==='#series')root.history.replaceState(null,'',root.location.pathname+root.location.search);
+ if(!parentHost&&root.location.hash==='#series'){
+  const key=root.history.state?.bodojanSeriesKey;
+  if(valid(key)){root.location.replace(workUrl(key))}else root.history.replaceState(null,'',root.location.pathname+root.location.search)
+ }
  return {
   hosted:!!parentHost,
-  changeMode(url){
-   // Pass an absolute URL: the audio-owning parent can be in another directory.
-   const href=new URL(url,root.location.href).href;
-   if(parentHost)return !!parentHost.changeSeriesMode?.(root,href);
-   return this.open(href,'title-plus');
-  },
-  open(url,title){
-   if(parentHost){
-    const href=new URL(url,root.location.href).href;
-    return !!(parentHost.changeSeriesTitle?.(root,href,title)||parentHost.returnFromSeries?.(root));
-   }
+  update(key){parentHost?.updateSeriesTitle?.(root,key)},
+  open(key){
+   if(!valid(key))return false;
+   if(parentHost)return !!parentHost.changeSeriesTitle?.(root,key);
    if(frame||!root.BodojanSE||!root.BodojanBGM)return false;
-   const u=new URL(url,root.location.href);if(u.origin!==root.location.origin)return false;
-   u.searchParams.set('seriesHosted','1');
-   const f=root.document.createElement('iframe');f.title=title==='title-plus'?'ボド雀＋':'ブラックリスト雀';f.id='bodojan-series-frame';f.allow='autoplay';
-   f.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;z-index:8000;background:'+(title==='title-plus'?'#edf8fa':'#10221e');
-   target=title;frame=f;child=null;f.src=u.href;
+   const u=new URL(workUrl(key));u.searchParams.set('seriesHosted','1');
+   const f=root.document.createElement('iframe');f.title=works[key].name;f.id='bodojan-series-frame';f.allow='autoplay';
+   f.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;z-index:8000;background:'+(key==='plus'?'#edf8fa':'#10221e');
+   target=key;frame=f;child=null;f.src=u.href;
    // The source game is not running: only the title screen exists underneath.
    // Preserve user activation before the new document loads.
    root.BodojanSE.stop();root.BodojanSE.gesture();root.syncBodojanBGM?.();root.BodojanBGM.gesture();
    // The child's initial home() may stop gameplay SE. Announce only after
    // that initialization has completed, using the already unlocked parent.
-   f.addEventListener('load',()=>{if(frame!==f)return;const state=childCall('bodojanBGMState');if(state&&(state.phase!==null&&state.phase!=='setup'||title!=='title-plus'&&title!==(state.classic?'title-classic':'title-blacklist')))return;speak(title)},{once:true});
+   f.addEventListener('load',()=>{if(frame!==f||target!==key)return;const state=childCall('bodojanBGMState');if(state&&state.phase!==null&&state.phase!=='setup')return;speak(works[key].voice)},{once:true});
    inertBefore=[...root.document.querySelectorAll('body > #game,body > #overlay,body > #app')].map(el=>[el,!!el.inert]);for(const [el] of inertBefore)el.inert=true;
-   root.history.pushState({bodojanSeries:true},'','#series');root.document.body.append(f);
+   root.history.pushState({bodojanSeries:true,bodojanSeriesKey:key},'','#series');root.document.body.append(f);
    return true
   }
  }
@@ -108,5 +134,5 @@ function prefetch(urls){
  if(root.requestIdleCallback)root.requestIdleCallback(run,{timeout:1800});else root.addEventListener('load',()=>root.setTimeout(run,400),{once:true})
 }
 function navigate(url){const href=new URL(url,root.location.href).href;if(parentHost)root.top.location.href=href;else root.location.href=href}
-root.BodojanSeriesBridge=Object.freeze({install,prefetch,speak,navigate,hosted:!!parentHost});
+root.BodojanSeriesBridge=Object.freeze({install,installPicker,pickerMarkup,workUrl,prefetch,speak,navigate,hosted:!!parentHost});
 })(window);

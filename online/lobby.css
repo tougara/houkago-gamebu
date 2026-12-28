@@ -118,3 +118,12 @@ body.bodojan-lobby{background:radial-gradient(ellipse at 50% 0,#204d58 0,#112f3c
 @media(min-width:780px){.bodojan-lobby .room-players:has(.member:nth-child(5)) .members{grid-template-columns:repeat(2,minmax(0,1fr))}.bodojan-lobby .observer-member{grid-column:1/-1}}
 
 .bodojan-lobby .room-bottom:has(#ready[hidden]) #start-secret{grid-column:1/-1}
+
+/* DX is a premium edition; the shared lobby retains the same geometry. */
+.bodojan-lobby.dx-lobby{--fg:#fff4db;--muted:#d8c8a6;--border:#a58a50;background:radial-gradient(ellipse at 50% 0,#38402b 0,#102722 46%,#0a1514 100%) fixed}
+.bodojan-lobby.dx-lobby .hero h1,.bodojan-lobby.dx-lobby .eyebrow,.bodojan-lobby.dx-lobby #game-name{color:#ffe2a0}
+.bodojan-lobby.dx-lobby .panel{background:linear-gradient(155deg,#293a2d,#142922);border-color:#947540;box-shadow:0 10px 30px #0008,inset 0 1px 0 #e8cd8444}
+.bodojan-lobby.dx-lobby .entry-part,.bodojan-lobby.dx-lobby .room-game,.bodojan-lobby.dx-lobby .game-change{background:#182a23;border-color:#816a3e}
+.bodojan-lobby.dx-lobby .member,.bodojan-lobby.dx-lobby .icon-option{background:#263a2d;border-color:#857044}
+.bodojan-lobby.dx-lobby button.primary,.bodojan-lobby.dx-lobby .entry-part button:not(.observer-join),.bodojan-lobby.dx-lobby .game-change button{color:#231a0c;background:linear-gradient(145deg,#fff0b6,#d9a94a 70%,#ae7935);border-color:#f5dfa1}
+.bodojan-lobby.dx-lobby .icon-option.selected{border-color:#f7dc8d;box-shadow:0 0 0 2px #cfa85d}

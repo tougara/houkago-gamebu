@@ -22,21 +22,21 @@ test('two separate browser clients create, join and play a real 11 tile room', {
   }
   const health=await fetch((prod?'https://houkago-online-api.kenkyo11.workers.dev':api)+'/api/health').then(r=>r.json());
   assert.equal(health.bodojanDX,true);assert.equal(health.bodojanDXRules,1);
-  browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.BODO_CHROMIUM_PATH?{executablePath:process.env.BODO_CHROMIUM_PATH}:{})});
-  host=await browser.newContext({viewport:{width:648,height:277},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
-  guest=await browser.newContext({viewport:{width:390,height:660},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+  browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.BODO_PROXY&&process.env.HTTPS_PROXY?{proxy:{server:process.env.HTTPS_PROXY}}:{}),...(process.env.BODO_CHROMIUM_PATH?{executablePath:process.env.BODO_CHROMIUM_PATH}:{})});
+  host=await browser.newContext({viewport:{width:648,height:277},isMobile:true,hasTouch:true,reducedMotion:'reduce',ignoreHTTPSErrors:!!process.env.BODO_PROXY});
+  guest=await browser.newContext({viewport:{width:390,height:660},isMobile:true,hasTouch:true,reducedMotion:'reduce',ignoreHTTPSErrors:!!process.env.BODO_PROXY});
   // Avoid streaming music while testing communications; no game/audio code is replaced.
   for(const ctx of [host,guest])await ctx.route(/\.(mp3|m4a|wav)(\?|$)/,r=>r.abort());
   const hp=await host.newPage(),gp=await guest.newPage(),errors=[];
   for(const p of [hp,gp])p.on('pageerror',e=>errors.push(e.message));
-  await hp.goto(site+'/online/?game=bodojan-dx&v=174');
+  await hp.goto(site+'/online/?game=bodojan-dx&v=184');
   assert.equal(await hp.locator('#game').inputValue(),'bodojan-dx');
   await hp.locator('#nickname').fill('確認ホスト');await hp.locator('#create').tap();
   await hp.waitForFunction(()=>/^\d{4}$/.test(document.getElementById('room-code').textContent.trim()));
   const code=(await hp.locator('#room-code').textContent()).trim();assert.match(code,/^\d{4}$/);
-  await gp.goto(site+'/online/?game=bodojan-plus&room='+code+'&v=174');
+  await gp.goto(site+'/online/?game=bodojan-plus&room='+code+'&v=184');
   await gp.locator('#nickname').fill('確認ゲスト');await gp.locator('#join').tap();
-  await gp.waitForFunction(()=>document.getElementById('game-name').textContent==='ボド雀＋（11枚）');
+  await gp.waitForFunction(()=>document.getElementById('game-name').textContent==='ボド雀DX（11枚）');
   await Promise.all([hp.waitForFunction(()=>document.querySelectorAll('#members .member').length===2),gp.waitForFunction(()=>document.querySelectorAll('#members .member').length===2)]);
   await Promise.all([hp.locator('#ready').tap(),gp.locator('#ready').tap()]);
   await hp.locator('#start-secret').tap();

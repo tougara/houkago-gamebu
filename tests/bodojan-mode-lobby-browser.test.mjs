@@ -31,7 +31,7 @@ async function fixture(id,game='bodojan-dx',health=newHealth){
  await ctx.route(/\.(mp3|m4a|wav)(\?|$)/,r=>r.abort());
  return {ctx,page,errors,creates,joins};
 }
-test('11 tile rooms use one shared Plus brand, authoritative host mode and correct hosted destination',async()=>{
+test('DX room uses separate branding, authoritative host mode and correct hosted destination',async()=>{
  for(const id of ['p0','p1']){
   const {ctx,page,errors,creates,joins}=await fixture(id);
   try{
@@ -41,8 +41,10 @@ test('11 tile rooms use one shared Plus brand, authoritative host mode and corre
    await page.locator('#nickname').fill(id==='p0'?'ホスト':'ゲスト');
    if(id==='p0'){await page.locator('#create').tap();await page.waitForFunction(()=>!!window.testSocket?.onmessage);assert.equal(creates[0].gameId,'bodojan-dx')}
    else {await page.locator('#code').fill('1234');await page.locator('#join').tap();await page.waitForFunction(()=>!!window.testSocket?.onmessage);assert.equal(joins.length,1)}
-   await page.waitForFunction(()=>document.getElementById('game-name').textContent==='ボド雀＋（11枚）');
+   await page.waitForFunction(()=>document.getElementById('game-name').textContent==='ボド雀DX（11枚）');
    assert.equal(await page.locator('#game').inputValue(),'bodojan-dx');
+   assert(await page.locator('body').evaluate(b=>b.classList.contains('dx-lobby')));
+   assert.equal(await page.locator('.hero h1').innerText(),'ボド雀DX オンライン');
    assert.equal(await page.locator('#change-game').isVisible(),id==='p0');
    if(id==='p0'){
     await page.waitForFunction(()=>!!window.BodojanSE&&!!window.BodojanBGM);
@@ -51,8 +53,8 @@ test('11 tile rooms use one shared Plus brand, authoritative host mode and corre
    await feed(page,{...lobby(),phase:'bodojan'});
    await page.waitForFunction(()=>!!document.querySelector('#board-online-frame')||location.pathname.includes('/dx/play'));
    const frame=await page.locator('#board-online-frame').count();
-   if(frame){const src=await page.locator('#board-online-frame').getAttribute('src');assert.match(src,/\/dx\/play\.html\?online=1&v=138&room=1234&hosted=1/)}
-   else assert.match(page.url(),/\/dx\/play\.html\?online=1&v=138&room=1234/);
+   if(frame){const src=await page.locator('#board-online-frame').getAttribute('src');assert.match(src,/\/dx\/play\.html\?online=1&v=142&room=1234&hosted=1/)}
+   else assert.match(page.url(),/\/dx\/play\.html\?online=1&v=142&room=1234/);
    assert.deepEqual(errors,[]);
   }finally{await ctx.close()}
  }

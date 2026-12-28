@@ -1,0 +1,120 @@
+/* ボド雀DX: premium champagne gold, deep jade & charcoal.
+   This sheet is loaded only by DX. It changes colour/finish, not layout,
+   game state, tile art, the player's felt choice or animation timings. */
+:root{
+ --dx-gold:#f5dfa4;--dx-gold-strong:#ffedbd;--dx-gold-edge:#9d8450;
+ --dx-ink:#fff7dc;--dx-muted:#c5d1c4;--dx-jade:#153a30;--dx-dark:#081b17;
+ --dx-panel:linear-gradient(145deg,#25483a 0%,#142c25 60%,#10241e 100%);
+ --dx-card:linear-gradient(145deg,#274b3e,#1b362e);
+ --dx-button:linear-gradient(145deg,#285044,#1c362e);
+ --dx-metal:linear-gradient(110deg,#b98b3c 0%,#f8e4af 28%,#e7c57a 55%,#c89d4c 100%);
+ --dx-panel-edge:#ac9059;
+}
+:root:has(#app){color-scheme:dark;--gold:var(--dx-gold);--cream:var(--dx-ink);--muted:var(--dx-muted);--panel:#142c25;--line:#8a8057;--bg:var(--dx-dark)}
+body:has(>#app){
+ background:radial-gradient(ellipse at 50% 2%,#5e5333 0%,transparent 42%),
+  radial-gradient(ellipse at 20% 80%,#234637 0%,#102b23 48%,#081b17 100%);
+ color:var(--dx-ink)
+}
+/* DX name gets a metallic finish, with the fallback colour still readable. */
+#app .plus-home-title h1,body.dx-edition #game .header-brand>b{color:var(--dx-gold-strong)}
+#app .plus-home-title [data-game-title],body.dx-edition .header-brand [data-game-title]{
+ color:var(--dx-gold-strong);text-shadow:0 1px 2px #080f0b8f,0 0 12px #d7ba6e27
+}
+#app .plus-home-title [data-game-title]{
+ background:linear-gradient(180deg,#fff9dd 5%,#f8dfa3 48%,#d4aa55 85%);
+ -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+ filter:drop-shadow(0 2px 1px #08161190);text-shadow:none
+}
+#app :is(.screen,.dialog),body.dx-edition[data-edition="classic"] .panel:not([data-view="role-cutin"]){
+ background:var(--dx-panel);border-color:var(--dx-panel-edge);
+ box-shadow:inset 0 0 0 1px #f8df9b22,0 16px 42px #060e0b56;
+ color:var(--dx-ink)
+}
+body:has(>#app) #dialog.dialog{background:var(--dx-panel);color:var(--dx-ink);border-color:var(--dx-panel-edge)}
+#app #home{box-shadow:inset 0 0 0 1px #e9d3974d,inset 0 0 24px #ddc07b0e,0 18px 55px #0008}
+#app h1,#app h2,body:has(>#app) #dialog h2,body.dx-edition[data-edition="classic"] .panel :is(h1,h2){color:var(--dx-gold)}
+#app .round,#app .intro,#app .link,#app small{color:var(--dx-muted)}
+#app :is(.plus-player-button,.plus-roster button,.plus-summary),body:has(>#app) .plus-audio-row,body:has(>#app) .plus-audio-cv,body:has(>#app) .plus-audio-switches>div{
+ background:var(--dx-card);border-color:#887a51;color:var(--dx-ink)
+}
+#app .plus-summary>span{color:var(--dx-gold)}
+#app .plus-home #home-cv .plus-audio-cv{background:var(--dx-card);border-color:#887a51}
+#app #tile-summary>span:nth-child(4){border-color:#a98d5a66}
+#app :is(.slot,.char):not(.active):not(.selected){background:var(--dx-card);color:var(--dx-ink);border-color:#887a51}
+#app .slot:nth-child(n+4) small{color:#d9c992}
+#app :is(.slot.active,.char.selected){background:linear-gradient(145deg,#67532e,#463b25);color:var(--dx-gold-strong);border-color:var(--dx-gold-strong);box-shadow:0 0 0 1px #d9bc73}
+#app .avatar,body.dx-edition .avatar{border-color:#ddc68e}
+body:has(>#app) :is(button,select):not(.series-picker-dialog *):not(.gold):not(.red):not(.online-play),body.dx-edition #game>header button,body.dx-edition #panel button:not(.gold):not(.red){
+ background:var(--dx-button);border-color:#978353;color:var(--dx-ink)
+}
+body:has(>#app) :is(button,select)[aria-pressed="true"]:not(.gold),body.dx-edition #panel button[aria-pressed="true"]:not(.red){
+ background:#65512c;border-color:#d8bd79;color:#fff2cf
+}
+#app :is(.char.selected,.slot.active){background:#65512c;color:#fff2cf;border-color:#f5dfa4}
+body:has(>#app) :is(.gold,.online-play),body.dx-edition #panel .gold{
+ background:var(--dx-metal);color:#2b200e;border-color:#ffe8af;
+ box-shadow:inset 0 1px 0 #fff5ce80,0 2px 6px #050e0a44
+}
+#app .plus-home-play #online-start{
+ background:linear-gradient(145deg,#384e37,#1f382c);color:var(--dx-gold-strong);border-color:#d4b972;
+ box-shadow:inset 0 0 0 1px #d4b97230,0 2px 6px #050e0a44
+}
+body:has(>#app) #overlay{background:#07140ed0}
+#app #home-notation[aria-pressed="true"]{background:#65512c!important;color:#fff2cf!important;border-color:#d8bd79!important}
+body:has(>#app) button:focus-visible,body.dx-edition button:focus-visible{outline-color:var(--dx-gold-strong)}
+body:has(>#app) .plus-audio-row input,body.dx-edition .plus-audio-row input{accent-color:#d7b765}
+body:has(>#app) .plus-audio-row output,body:has(>#app) .plus-audio-footer button{color:var(--dx-gold)}
+body:has(>#app) .plus-audio-footer{border-color:#887a51}
+
+/* Match chrome: keep the configured felt and genuine tile colours intact. */
+body.dx-edition[data-edition="classic"]{
+ background:radial-gradient(ellipse at 50% 12%,#4b4a30 0%,#203e32 35%,#0c201a 75%,#071713 100%);
+ color:var(--dx-ink)
+}
+body.dx-edition[data-edition="classic"] #overlay{background:#07140dc4}
+body.dx-edition #table{background:radial-gradient(ellipse at 50% 45%,#273f2e,#0c201a 86%)}
+body.dx-edition #plane{border-color:#d4b978;box-shadow:0 5px 0 #826535,0 9px 0 #2c2718,0 13px 20px #0009,inset 0 0 22px #0005}
+body.dx-edition #plane::before{border-color:#e1cd954a}
+body.dx-edition #game .seat .info,body.dx-edition #game #handrow .mine .info,body.dx-edition #game #bottom>#self-seat .info{
+ background:linear-gradient(145deg,#36503ceb,#142b22f5);border-color:#a58d59;color:var(--dx-ink)
+}
+body.dx-edition #game .seat .info strong,body.dx-edition #game #handrow .mine .info strong,body.dx-edition #game #bottom>#self-seat .info strong{color:var(--dx-gold-strong)}
+body.dx-edition #game .seat.active .info{border-color:#ffe7a6;box-shadow:0 0 10px #dfc47791}
+body.dx-edition #table #center .center-frame{background:var(--dx-metal)}
+body.dx-edition #table #center .center-frame.inner{background:linear-gradient(145deg,#334d37,#132c22)}
+body.dx-edition .header-brand .dora-hud{background:#19362b;border-color:#d4b779;color:var(--dx-ink)}
+body.dx-edition .dora-caption strong{color:var(--dx-gold-strong)}
+body.dx-edition #role-candidates{background:var(--dx-panel);border-color:#a58d59}
+body.dx-edition #role-candidates :is(.candidate-head,.candidate-detail strong){color:var(--dx-gold)}
+body.dx-edition #role-candidates .candidate:first-child{background:#d9bc7316}
+body.dx-edition #tenpai-badge:not(.no-yaku){color:#332405;background:#f3d98c;border-color:#fff1c5}
+body.dx-edition .dx-wind-mark:not(.is-round-wind){background:#203d31;border-color:#a58d59;color:#eddfb4}
+body.dx-edition .dx-kan-label{background:#203d31;color:#fff2cf}
+body.dx-edition .plus-online-setup>.plus-online-actions:last-child{background:#19362b}
+body.dx-edition :is(.plus-audio-switches>div,.plus-audio-cv,.plus-audio-row){background:#19362b;border-color:#a58d59}
+body.dx-edition :is(.plus-audio-row output,.plus-audio-footer button){color:var(--dx-gold)}
+body.dx-edition :is(.plus-audio-cv select,.plus-online-fields select,.plus-online-picks select){background-color:#244638;border-color:#a58d59;color:var(--dx-ink)}
+body.dx-edition :is(#panel .role-sheet,#panel[data-view="role-detail"] .role-sheet,.rule-card,.rules-section,.inventory-group){background:#19362b!important;border-color:#a58d59!important}
+body.dx-edition .role-tabs{background:#19362b!important}
+body.dx-edition :is(.plus-lobby-player,.plus-lobby-settings-card,.plus-lobby-summary-grid>span,.plus-lobby-detail-body>section,.plus-lobby-readonly>div,.plus-online-tile-card,.plus-picker-slot,.plus-lobby-cpu-edit){
+ background:#19362b;border-color:#a58d59;color:var(--dx-ink)
+}
+body.dx-edition .plus-lobby-player.is-mine{background:linear-gradient(145deg,#534629,#243b2b);border-color:#e8cd87}
+body.dx-edition :is(.plus-lobby-section-label,.plus-lobby-heading,.plus-lobby-settings-title,.plus-lobby-summary-grid)>:is(strong,b){color:var(--dx-gold)}
+body.dx-edition .plus-lobby-detail-footer{background:#19362b}
+/* Preserve date/time/decision/rank/red-five semantic colours. The reference
+   component has its own tokens: give both title and match the same scheme. */
+body:has(>#app) #dialog.plus-ref-dialog,body.dx-edition #panel[data-view="plus-reference"]{
+ --pr-ink:#fff7dc;--pr-soft:#c5d1c4;--pr-card:#1b382e;
+ --pr-edge:#a58d59;--pr-accent:#f2d994;--pr-button:#284638
+}
+body:has(>#app) #dialog.plus-ref-dialog .pr-screen button[aria-selected="true"],
+body:has(>#app) #dialog.plus-ref-dialog .pr-screen button[aria-pressed="true"],
+body.dx-edition #panel[data-view="plus-reference"] .pr-screen button[aria-selected="true"],
+body.dx-edition #panel[data-view="plus-reference"] .pr-screen button[aria-pressed="true"]{
+ background:var(--dx-metal);border-color:#ffe4a5;color:#2b200e
+}
+body:has(>#app) #dialog.plus-ref-dialog .inventory-plus .inventory-count small{color:#ff929c}
+/* Keep the count and red-five annotation on separate, unbroken lines. */
+:is(#dialog.plus-ref-dialog,#panel[data-view="plus-reference"]) .inventory-plus .inventory-honor-types .inventory-count{white-space:nowrap}
