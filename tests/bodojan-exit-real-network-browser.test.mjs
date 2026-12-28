@@ -16,7 +16,7 @@ for(const [game,edition] of modes)test('real exit and restart '+(edition||game),
    await c.route(/\.(mp3|m4a|wav)(\?|$)/,r=>r.abort());
    const p=await c.newPage();pages.push(p);p.on('pageerror',e=>errors.push(String(e)));p.on('dialog',d=>d.accept());
   }
-  const [host,guest,watcher]=pages,entry=site+'/online/?game='+game+'&edition='+edition+'&v=193';
+  const [host,guest,watcher]=pages,entry=site+'/online/?game='+game+'&edition='+edition+'&v=194';
   await host.goto(entry);await host.locator('#nickname').fill('終了確認ホスト');await host.locator('#create').tap();
   await host.waitForFunction(()=>/^\d{4}$/.test(document.getElementById('room-code').textContent.trim()));
   const code=(await host.locator('#room-code').textContent()).trim();

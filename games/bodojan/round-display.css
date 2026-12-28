@@ -1,0 +1,6 @@
+/* Keep the full description except on a phone with very little header width. */
+#round .round-final-short{display:none}
+@media(orientation:portrait) and (max-width:360px){
+ #round .round-final-long{display:none}
+ #round .round-final-short{display:inline}
+}
