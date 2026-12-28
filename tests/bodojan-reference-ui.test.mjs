@@ -28,7 +28,7 @@ test('settings and reference share consistent routes and compact styles',()=>{
  assert.match(baseHTML,/function cancelMatchSettings\(\)/);
  assert.match(baseHTML,/bodojan\.cpuMatchSettings/);
  assert.match(baseHTML,/cvPreviewTimer=setTimeout\(\(\)=>done\(false\),12000\)/);
- assert.match(plus,/キャンセル/);assert.match(online,/plus-setup-audio/);assert.match(online,/plus-setup-roles/);
+ assert.match(file('reference-ui.js'),/キャンセル/);assert.match(online,/plus-setup-audio/);assert.match(online,/plus-setup-roles/);
  assert.match(file('plus/audio.js'),/data-plus-cv-status/);
 });
 test('Plus role readings are display-only and support repeated roles',()=>{
@@ -78,7 +78,9 @@ test('Plus explains current optional dealer and honba bonuses independently and 
  assert.match(r.rules(picks,'points',{dealerBonus:false,honbaBonus:true}),/親の得点倍率：なし ／ 本場の追加点：あり/);
  assert.match(r.rules(picks,'points'),/CPU難易度/);
  const home=file('plus/index.html'),online=file('plus/online.js'),play=file('plus/play.html');
- for(const id of ['match-cpu','match-dealer-bonus','match-honba-bonus'])assert.match(home,new RegExp('id="'+id+'"'));
+ assert.match(home,/BodojanReferenceUI\.plusCpuForm\(/);
+ const markup=ctx.window.BodojanReferenceUI.plusCpuForm({count:4,length:1,multi:true,limit:30,furiten:false,requireYaku:false,cpuDifficulty:'normal',dealerBonus:true,honbaBonus:true},['1局勝負','東風戦','半荘戦'],[5,30,60],[['normal','ふつう']],'ポン後の役',(rows,value)=>rows.map(([v,t])=>'<option value="'+v+'"'+(v===value?' selected':'')+'>'+t+'</option>').join(''));
+ for(const id of ['match-cpu','match-dealer-bonus','match-honba-bonus'])assert.match(markup,new RegExp('id="'+id+'"'));
  for(const id of ['plus-cpu','plus-dealer-bonus','plus-honba-bonus'])assert.ok(online.includes(id));
  for(const field of ['cpuDifficulty','dealerBonus','honbaBonus']){
   assert.ok(play.includes(field+':matchSettings.'+field));
