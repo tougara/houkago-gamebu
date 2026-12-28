@@ -13,14 +13,27 @@ const valid=key=>Object.hasOwn(works,key);
 const basePath=new URL(/(?:^|\/)(?:dx|plus)\/(?:index\.html)?$/.test(root.location.pathname)?'../':'./',root.location.href);
 function workUrl(key){
  const u=new URL(key==='dx'?'dx/':key==='plus'?'plus/':'./',basePath);
- u.searchParams.set('v',key==='classic'||key==='blacklist'?'160':'144');
+ u.searchParams.set('v',key==='classic'||key==='blacklist'?'161':'145');
  if(works[key]?.mode===0){u.searchParams.set('from','series');u.searchParams.set('edition',key)}
  else u.searchParams.set('mode',String(works[key].mode));
  return u.href
 }
 function pickerMarkup(){return '<button type="button" id="series-picker-button" data-series-picker aria-haspopup="dialog" aria-label="作品を切り替える">作品切替 <span aria-hidden="true">▾</span></button>'}
 function installPicker({getKey,canOpen,choose}){
- let dialog=null;
+ // Keep the explicit selector and the original quick title gesture on
+ // the same navigation path. Track real clicks (including touch clicks)
+ // rather than relying on a browser-specific synthesized dblclick.
+ const cycle=['blacklist','classic','plus','dx'];
+ let dialog=null,lastTap=null;
+ root.document.addEventListener('click',event=>{
+  const title=event.target.closest?.('.series-picker-row [data-game-title]');
+  if(!event.isTrusted||!title||!canOpen()||dialog?.open){lastTap=null;return}
+  const now=performance.now(),key=getKey(),prior=lastTap;
+  if(prior&&prior.key===key&&now-prior.at<=480&&Math.hypot(event.clientX-prior.x,event.clientY-prior.y)<=32){
+   lastTap=null;event.preventDefault();
+   const next=cycle[(cycle.indexOf(key)+1)%cycle.length];if(next!==key&&valid(next))choose(next)
+  }else lastTap={at:now,key,x:event.clientX,y:event.clientY}
+ });
  root.document.addEventListener('click',event=>{
   const button=event.target.closest?.('[data-series-picker]');
   if(!button||!canOpen()||dialog?.open)return;

@@ -26,3 +26,6 @@
 body[data-edition="blacklist"] #panel #homeScreen .series-picker-row h1{font-size:clamp(14px,min(6.2vw,9dvh,calc((100cqw - 2 * var(--series-picker-side) - 12px) / 8)),50px)}
 
 @media(orientation:landscape) and (max-height:270px){#app #home .series-picker-row h1{font-size:18px}}
+
+/* A title double tap is a shortcut, not a browser zoom gesture. */
+.series-picker-row [data-game-title]{touch-action:manipulation;cursor:pointer}
