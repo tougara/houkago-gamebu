@@ -7,7 +7,7 @@ if(params.get('online')!=='1')return;
 const STORE='houkago-online-session-v1',base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
 const requested=params.get('room')||'';
 let session;try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
-const lobbyURL=code=>'../../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan-dx')+'&v=190';
+const lobbyURL=code=>'../../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan-dx')+'&v=191';
 if(!session||!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||(requested&&requested!==session.code)||!/^https?:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(base)){if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,true);else location.replace(lobbyURL(requested));return}
 let spectating=false,viewId=null,endedWhileLeaving=false;
 let room=null,g=null,socket=null,retryTimer=null,retry=0,busy=false,leaving=false,clockTimer=null,openingTimer=null,resultKey='',offset=0,notice='',resync=false,cvSent=false,akaSentResult=false,hostDraft=null,onlineClockCueState=null,returning=false;

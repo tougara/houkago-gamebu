@@ -68,7 +68,7 @@ function goLobby(clear=false){
  const url=new URL('../../../online/',location.href);
  if(!clear&&session?.code)url.searchParams.set('room',session.code);
  else{url.searchParams.set('game',mode==='dx'?'bodojan-dx':mode==='plus'?'bodojan-plus':'bodojan');if(mode==='base')url.searchParams.set('edition',edition)}
- url.searchParams.set('v','190');location.replace(url.href)
+ url.searchParams.set('v','191');location.replace(url.href)
 }
 function getSeat(p,i){
  const seat=$('seats'),id='seat-'+i;let el=$(id);

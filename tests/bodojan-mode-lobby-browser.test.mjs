@@ -53,8 +53,8 @@ test('DX room uses separate branding, authoritative host mode and correct hosted
    await feed(page,{...lobby(),phase:'bodojan'});
    await page.waitForFunction(()=>!!document.querySelector('#board-online-frame')||location.pathname.includes('/dx/play'));
    const frame=await page.locator('#board-online-frame').count();
-   if(frame){const src=await page.locator('#board-online-frame').getAttribute('src');assert.match(src,/\/dx\/play\.html\?online=1&v=148&room=1234&hosted=1/)}
-   else assert.match(page.url(),/\/dx\/play\.html\?online=1&v=148&room=1234/);
+   if(frame){const src=await page.locator('#board-online-frame').getAttribute('src');assert.match(src,/\/dx\/play\.html\?online=1&v=149&room=1234&hosted=1/)}
+   else assert.match(page.url(),/\/dx\/play\.html\?online=1&v=149&room=1234/);
    assert.deepEqual(errors,[]);
   }finally{await ctx.close()}
  }
