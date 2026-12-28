@@ -9,6 +9,14 @@ import {createBodojanDX,bodojanDXAction,bodojanDXView,advanceBodojanDX} from '..
 const {chromium}=createRequire(import.meta.url)('playwright'),root=resolve(fileURLToPath(new URL('../',import.meta.url)));
 const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.webp':'image/webp'};
 const members=[{id:'p0',name:'ホスト',connected:true},{id:'p1',name:'ゲスト',connected:true}],token='a'.repeat(64);
+async function assertCallVoice(page,id,cv='ichika',count=1){
+ await page.waitForFunction(({id,cv,count})=>window.dxCallLog?.filter(x=>x.id===id&&x.cv===cv&&x.accepted&&x.dxCall).length>=count,{id,cv,count});
+ await page.waitForFunction(async({id,cv})=>{
+  const se=window.BodojanSE,src=se.voiceSource,bank=se.getCVBank(cv);if(!src)return false;
+  const ids=id==='kan'?['kan','kan2']:[id];const buffers=await Promise.all(ids.filter(x=>bank.urls.has(x)).map(x=>bank.load(x,se.player.context)));
+  return buffers.some(b=>b&&b===src.buffer);
+ },{id,cv},{timeout:5000});
+}
 test('11-tile Plus uses authoritative DX room settings, physical tiles, live online timer, reconnection, result/rematch/exit',async()=>{
  let browser,server;
  const now=Date.now(),g=createBodojanDX(members,'p0',now);
@@ -23,12 +31,13 @@ test('11-tile Plus uses authoritative DX room settings, physical tiles, live onl
   browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.BODO_CHROMIUM_PATH?{executablePath:process.env.BODO_CHROMIUM_PATH}:{})});
   for(const id of ['p0','p1']){
    const ctx=await browser.newContext({viewport:{width:390,height:720},reducedMotion:'reduce'});
-   await ctx.addInitScript(({id,token})=>{if(!sessionStorage.getItem('fixture-installed')){sessionStorage.setItem('fixture-installed','1');sessionStorage.setItem('houkago-online-session-v1',JSON.stringify({code:'1234',id,token}));}
+   await ctx.addInitScript(({id,token})=>{localStorage.setItem('bodojan.audio',JSON.stringify({cv:id==='p0'?'ichika':'kiho',bgmEnabled:false,enabled:true,master:55,voice:100}));if(!sessionStorage.getItem('fixture-installed')){sessionStorage.setItem('fixture-installed','1');sessionStorage.setItem('houkago-online-session-v1',JSON.stringify({code:'1234',id,token}));}
     window.sent=[];class FakeSocket{static OPEN=1;constructor(){this.readyState=1;window.testSocket=this;setTimeout(()=>this.onopen?.(),0)}send(s){window.sent.push(JSON.parse(s))}close(){this.readyState=3}}window.WebSocket=FakeSocket;
    },{id,token});
-   await ctx.route('**/*',r=>/\.(mp3|m4a|wav)(\?|$)/.test(r.request().url())?r.abort():r.continue());
+   await ctx.route('**/*',r=>/\.(mp3|m4a|wav)(\?|$)/.test(r.request().url())&&!/\/voices\/plus\/[^/]+\/(chi|kan2?|pon)\.m4a/.test(r.request().url())?r.abort():r.continue());
    const p=pages[id]=await ctx.newPage();p.on('pageerror',e=>errors.push(id+': '+e.message));
-   await p.goto(base+'/games/bodojan/dx/play.html?online=1&v=132&room=1234');await p.waitForFunction(()=>!!window.testSocket?.onmessage);await feed(id);await p.locator('#plus-setup-settings').waitFor();
+   await p.goto(base+'/games/bodojan/dx/play.html?online=1&v=132&room=1234');await p.waitForFunction(()=>!!window.testSocket?.onmessage);await feed(id);await p.locator('#plus-setup-settings').waitFor();await p.waitForFunction(()=>!!window.BodojanSE?.getCVBank);
+   await p.evaluate(()=>{const a=BodojanSE,old=a.playVoice.bind(a);window.dxCallLog=[];a.playVoice=(id,preview,cv,done,opts)=>{const accepted=old(id,preview,cv,done,opts);if(['chi','kan','pon'].includes(id))window.dxCallLog.push({id,cv,accepted,dxCall:opts?.dxCall===true||id==='pon'});return accepted}});
    assert.equal(await p.locator('[data-plus-avatar]').count(),1);assert.equal(await p.locator('[data-plus-avatar]').getAttribute('data-plus-avatar'),id);
    for(const [width,height] of [[390,720],[568,245],[844,390],[1024,768]]){
     await p.setViewportSize({width,height});await p.waitForTimeout(30);
@@ -62,12 +71,12 @@ test('11-tile Plus uses authoritative DX room settings, physical tiles, live onl
   await sync();await host.evaluate(()=>humanDiscard(10));await flush('p0');
   assert.equal(g.phase,'resolve');assert(advanceBodojanDX(g,g.deadline));await sync();
   assert.equal(g.phase,'pon');await guest.locator('#decision [data-act="call-kind:chi"]').click();await guest.locator('#decision [data-act="call-option:0"]').click();await flush('p1');
-  assert.equal(g.phase,'call');assert.equal(g.turn,1);assert.deepEqual(g.players[1].meldKinds,['chi']);await sync();
+  assert.equal(g.phase,'call');assert.equal(g.turn,1);assert.deepEqual(g.players[1].meldKinds,['chi']);await sync();for(const p of Object.values(pages))await assertCallVoice(p,'chi','kiho');
   for(const id of ['p0','p1'])assert.equal(await pages[id].evaluate(()=>S.players.some(q=>q.meldKinds.includes('chi'))),true);
   // Force a fresh legal concealed-kan decision; both browser views must receive 4 physical tiles and 2 indicators.
   g.turn=0;g.phase='turn';g.stamp++;g.phaseStart=Date.now();g.deadline=g.phaseStart+50000;g.players[0].hand=[0,0,0,4,6,9,11,15,19,31,0];g.players[0].drawn=0;
   await sync();await host.locator('#decision [data-act="call-option:0"]').click();await flush('p0');
-  assert.equal(g.phase,'call');assert.equal(g.kanCount,1);assert.equal(g.players[0].melds[0].length,4);await sync();
+  assert.equal(g.phase,'call');assert.equal(g.kanCount,1);assert.equal(g.players[0].melds[0].length,4);await sync();for(const p of Object.values(pages))await assertCallVoice(p,'kan','ichika');
   for(const id of ['p0','p1']){assert.equal(await pages[id].evaluate(()=>S.doras.length),2);assert.equal(await pages[id].evaluate(()=>S.players.some(q=>q.meldKinds.includes('ankan')&&q.melds[0].length===4)),true);}
   // Reset fixture to isolated normal red-dora result example.
   g.turn=0;g.phase='turn';g.stamp++;g.phaseStart=Date.now();g.deadline=g.phaseStart+50000;g.kanCount=0;g.doras=[g.dora];g.doraIndicators=[g.doraIndicator];g.uraDoras=[g.uraDora];g.uraIndicators=[g.uraIndicator];g.lastCall=null;g.last=null;

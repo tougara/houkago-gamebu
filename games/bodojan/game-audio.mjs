@@ -10,9 +10,12 @@ export const PLUS_VOICE_IDS=Object.freeze(['pon','title-plus']);
 export const DORA_DISCARD_CVS=Object.freeze(['yudai','kiho','ichika','momo']);
 export const DX_TITLE_CVS=Object.freeze(['yudai','kiho','ichika']);
 const EXTRA_GAME_VOICE_IDS=Object.freeze(['dora-discard','title-dx']);
-const PLUS_PREVIEW_ONLY=Object.freeze(['kan','chi','kan2']);
+// Only DX has live Chi/Kan. Other titles retain preview access. Kan2 is
+// an internal alternate recording selected by the logical Kan call.
+const DX_CALL_VOICE_IDS=Object.freeze(['kan','chi']);
+const PLUS_PREVIEW_ONLY=Object.freeze([...DX_CALL_VOICE_IDS,'kan2']);
 const VICTORY_VOICE_IDS=Object.freeze(['first-place','first-place-high']);
-export function victoryVoiceAge(id,preview=false){return preview||VICTORY_VOICE_IDS.includes(id)?5000:id.startsWith('title-')?3000:id==='start'?2500:500}
+export function victoryVoiceAge(id,preview=false){return preview||VICTORY_VOICE_IDS.includes(id)?5000:id.startsWith('title-')?3000:id==='start'?2500:DX_CALL_VOICE_IDS.includes(id)||id==='pon'?1200:500}
 // Fetch small, locally hosted recordings ahead of the first gesture. Decode
 // after the same trusted Web Audio activation used for the original effects.
 function decodeVoice(context,bytes){
@@ -125,13 +128,13 @@ export class GameAudio {
  }
  stopVoice(){this.voiceToken++;const old=this.voiceSource;this.voiceSource=null;this.voiceGain=null;if(old)try{old.stop()}catch{}}
  stop(){this.generation++;const dropped=this.queued;this.queued=[];for(const job of dropped)job.cancel();this.last.clear();this.stopVoice();try{this.player.stop()}catch{}}
- playVoice(id,preview=false,cv=null,onComplete=null){
+ playVoice(id,preview=false,cv=null,onComplete=null,options=null){
   const bank=cv?this.getCVBank?.(cv)||this.voices:this.voices;
   // A delayed title decode must not cross the home-to-match boundary.
   // Explicit user previews remain available even during a match.
   const allowed=()=>this.allowed(preview)&&(preview||!id?.startsWith?.('title-')||this.titleAllowed());
   const asset=bank?.assetId?.(id)||id;
-  if(![...VOICE_IDS,...PLUS_VOICE_IDS,...EXTRA_GAME_VOICE_IDS,...(preview?PLUS_PREVIEW_ONLY:[])].includes(id)||!bank||(bank.urls&&!bank.urls.has(asset))||(bank.failed?.has(asset)&&!bank.canAttempt?.(asset))||!allowed()||!this.levels.master||!this.levels.voice)return false;
+  if(![...VOICE_IDS,...PLUS_VOICE_IDS,...EXTRA_GAME_VOICE_IDS,...(preview?PLUS_PREVIEW_ONLY:options?.dxCall===true?DX_CALL_VOICE_IDS:[])].includes(id)||!bank||(bank.urls&&!bank.urls.has(asset))||(bank.failed?.has(asset)&&!bank.canAttempt?.(asset))||!allowed()||!this.levels.master||!this.levels.voice)return false;
   let completed=false;const finish=ok=>{if(!completed){completed=true;onComplete?.(ok)}};
   const at=this.now(),maxAge=victoryVoiceAge(id,preview);this.stopVoice();const token=this.voiceToken,generation=this.generation;
   const valid=()=>token===this.voiceToken&&generation===this.generation&&allowed()&&this.levels.master&&this.levels.voice&&this.ready()&&this.now()-at<=maxAge;
@@ -151,14 +154,14 @@ export class GameAudio {
   if(this.ready()){void run();return true}
   const queued=this.enqueue(run,()=>finish(false));if(!queued)finish(false);return queued;
  }
- play(id,dealStep=null,preview=false,voice=null,cv=null){
+ play(id,dealStep=null,preview=false,voice=null,cv=null,options=null){
   if(!this.allowed(preview)||!SE_ITEMS.some(x=>x[0]===id))return;
   if(id==='deal'&&(!Number.isInteger(dealStep)||dealStep<0||dealStep>8))return;
   const at=this.now(),generation=this.generation;
   const minGap=id==='select'?55:id==='button'?65:0;
   if(minGap&&at-(this.last.get(id)??-Infinity)<minGap)return;
   this.last.set(id,at);
-  const voiced=voice?this.playVoice(voice,preview,cv):false;
+  const voiced=voice?this.playVoice(voice,preview,cv,null,options):false;
   const run=()=>{
    if(generation!==this.generation||!this.allowed(preview)||this.now()-at>(id==='start'?2000:250)||this.player.context?.state!=='running')return;
    try{

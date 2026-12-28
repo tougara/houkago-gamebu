@@ -352,3 +352,17 @@ test('callback-only WebKit audio decoding caches the actual voice',async()=>{
  assert.deepEqual(await bank.load('start',ctx),{duration:1});
  assert.equal(bank.failed.has('start'),false)
 });
+
+
+test('live DX Chi and logical Kan opt in explicitly; ordinary series remain preview-only and Kan2 stays an internal variant',async()=>{
+ const ctx={state:'running',currentTime:0,createGain(){return {gain:{value:1},connect(){},disconnect(){}}},createBufferSource(){return {connect(){},disconnect(){},start(){heard.push(this.buffer.id)},stop(){this.onended?.()}}}};
+ const heard=[],bank=new VoiceBank(async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(12)}),'momo',true,true);
+ bank.load=async id=>({id,duration:1});let take=0.1;const pick=bank.assetId.bind(bank);bank.assetId=id=>pick(id,()=>take);
+ const engine=new GameAudio({player:{context:ctx,gain:{}},voices:bank});
+ assert.equal(engine.playVoice('chi'),false);assert.equal(engine.playVoice('kan'),false);
+ assert.equal(engine.playVoice('kan2',false,null,null,{dxCall:true}),false);
+ assert(engine.playVoice('chi',false,null,null,{dxCall:true}));await Promise.resolve();
+ assert(engine.playVoice('kan',false,null,null,{dxCall:true}));await Promise.resolve();
+ take=0.9;assert(engine.playVoice('kan',false,null,null,{dxCall:true}));await Promise.resolve();
+ assert.deepEqual(heard,['chi','kan','kan2']);
+});
