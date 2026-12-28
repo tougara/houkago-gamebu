@@ -44,6 +44,12 @@ test('initial page shows exactly 10 real games with clear discovery and a compac
  try{
   assert.equal(await page.locator('#gameCount').textContent(),'10');
   assert.equal(await visibleCards(page).count(),10);
+  const logos=await page.locator('.compact-game-art img').evaluateAll(async images=>Promise.all(images.map(async image=>{
+   await image.decode();
+   return {src:image.getAttribute('src'),width:image.naturalWidth};
+  })));
+  assert.equal(logos.length,10,'each game card has a logo');
+  for(const logo of logos){assert.match(logo.src,/\.webp(?:\?.*)?$/);assert.ok(logo.width>0,'logo decoded: '+logo.src);}
   assert.equal(await page.locator('.games-coming-section').count(),1);
   assert.equal(await page.locator('.coming-card').count(),0);
   const loc=await page.evaluate(()=>{
@@ -98,7 +104,9 @@ test('Sabotage logo also works in featured recommendations',async()=>{
   assert.equal(await card.locator('img').count(),1);
   await card.locator('.favorite-toggle').click();
   assert.equal(await page.locator('.featured-copy strong').textContent(),'サボタージュ');
-  assert.match(await page.locator('.featured-art img').getAttribute('src'),/sabotage_logo[.]png/);
+  const featuredLogo=page.locator('.featured-art img');
+  assert.match(await featuredLogo.getAttribute('src'),/list-logos\/sabotage_logo[.]webp$/);
+  await featuredLogo.evaluate(image=>image.decode());
   assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });
