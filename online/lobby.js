@@ -98,6 +98,11 @@ const supplied=(new URLSearchParams(location.search).get('room')||'').toUpperCas
 if(/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(supplied))$('code').value=supplied;
 const entryParams=new URLSearchParams(location.search);
 const preferred=entryParams.get('game')==='bodojan-plus'&&entryParams.get('mode')==='11'?'bodojan-dx':entryParams.get('game');
+// The unfinished race is accessible only via its explicit developer URL.
+const draftEntry=preferred==='shusse-race';
+if(draftEntry){
+ const option=document.createElement('option');option.value='shusse-race';option.textContent=names['shusse-race'];$('game').append(option);
+}
 if(preferred==='bodojan')setBoardEdition(entryParams.get('edition'));
 function syncEditionPicker(gameId){
  const show=gameId==='bodojan';
@@ -136,7 +141,7 @@ icons.forEach(value=>{
  $('icons').append(b);
 });
 for(const [key,label] of Object.entries(names)){
- if(key==='gesture-battle')continue; // Offline-only; keep its label for old rooms.
+ if(key==='gesture-battle'||(key==='shusse-race'&&!draftEntry))continue; // Keep labels for existing rooms, not public game choices.
  const option=document.createElement('option');option.value=key;option.textContent=label;$('game-in-room').append(option);
 }
 function stopSocket(){
@@ -204,6 +209,14 @@ function draw(){
  }
  $('room-code').textContent=room.code;
  $('game-name').textContent=room.gameId==='bodojan'?boardEditionTitle():(names[room.gameId]||room.gameId);
+ // A guest invited to an existing draft room can still see its current title.
+ // This disabled option cannot be selected to switch a normal room to the draft.
+ if(!draftEntry){
+  const draftOption=$('game-in-room').querySelector('option[value="shusse-race"]');
+  if(room.gameId==='shusse-race'&&!draftOption){
+   const option=document.createElement('option');option.value='shusse-race';option.textContent=names['shusse-race'];option.disabled=true;$('game-in-room').append(option);
+  }else if(room.gameId!=='shusse-race'&&draftOption)draftOption.remove();
+ }
  $('game-in-room').value=room.gameId;
  const board=isBodojan(room.gameId),watchers=observers(),viewing=isObserver();
  $('member-count').textContent=board?'対局 '+room.members.length+'/4人 ・ 神視点 '+watchers.length+'/1人':room.members.length+' / '+(room.maxPlayers||10)+'人';

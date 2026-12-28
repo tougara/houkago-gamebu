@@ -23,10 +23,10 @@ function build(slug,search='?testPlay=1'){
  runInNewContext(simulator,ctx);
  return window;
 }
-test('共通試遊は7作品の選択画面から開けて、各6作品の実際のゲームHTMLに接続',()=>{
+test('共通試遊は公開ロビーに載せず、直リンクから各作品のゲームHTMLに接続',()=>{
  const hub=text('preview/index.html'),lobby=text('index.html');
  const nise=text('nise-transfer-student/index.html');
- assert.match(lobby,/href="\.\/preview\/"/);
+ assert.doesNotMatch(lobby,/href="\.\/preview\/"/);
  for(const slug of [...slugs,'nise-transfer-student']){
   assert.match(hub,new RegExp(slug+'/\\?testPlay=1'));
  }

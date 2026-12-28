@@ -807,13 +807,19 @@ test('online lobby offers only playable titles and keeps offline gesture unavail
   const expectedChoices=[
    'minna-wa-docchi','kyokasho-tower','kankaku-meter','pitadome-challenge',
    'link-burst','nise-transfer-student','word-wolf','sabotage',
-   'bodojan','bodojan-plus','bodojan-dx','shusse-race'
+   'bodojan','bodojan-plus','bodojan-dx'
   ];
   assert.deepEqual([...choices].sort(),[...expectedChoices].sort());
   assert.deepEqual([...changeChoices].sort(),[...expectedChoices].sort());
   assert.ok(!choices.includes('gesture-battle'));
   assert.equal(await page.locator('#game').inputValue(),'minna-wa-docchi');
-  assert.match(await page.locator('#entry').textContent(),/業務20種類（86枚）・昇進20件/);
+  assert.doesNotMatch(await page.locator('#entry').textContent(),/出世競争|副長を目指せ|テストプレイする/);
+  assert.equal(await page.locator('#entry a[href="./preview/"],#entry a[href="./shusse-race/?testPlay=1"]').count(),0);
+  await page.goto(base+'/online/?game=shusse-race',{waitUntil:'load'});
+  assert.equal(await page.locator('#game').inputValue(),'shusse-race','explicit developer URL still opens the draft');
+  assert.equal(await page.locator('#game-in-room option[value="shusse-race"]').count(),1);
+  await page.goto(base+'/online/',{waitUntil:'load'});
+  assert.equal(await page.locator('#game option[value="shusse-race"],#game-in-room option[value="shusse-race"]').count(),0);
   await page.goto(base+'/online/?game=bodojan-plus&mode=11',{waitUntil:'load'});
   assert.equal(await page.locator('#game').inputValue(),'bodojan-dx');
   assert.deepEqual(errors,[]);
