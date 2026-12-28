@@ -68,7 +68,7 @@ function goLobby(clear=false){
  const url=new URL('../../../online/',location.href);
  if(!clear&&session?.code)url.searchParams.set('room',session.code);
  else{url.searchParams.set('game',mode==='dx'?'bodojan-dx':mode==='plus'?'bodojan-plus':'bodojan');if(mode==='base')url.searchParams.set('edition',edition)}
- location.replace(url.href)
+ url.searchParams.set('v','190');location.replace(url.href)
 }
 function getSeat(p,i){
  const seat=$('seats'),id='seat-'+i;let el=$(id);
@@ -192,7 +192,7 @@ function connect(){
  const ws=new WebSocket(base.replace(/^http/,'ws')+'/api/rooms/'+session.code+'/ws?token='+encodeURIComponent(session.token));socket=ws;
  ws.onopen=()=>{if(socket===ws){retry=0;showStatus('接続確認中…')}};
  ws.onmessage=e=>{if(socket!==ws)return;let m;try{m=JSON.parse(e.data)}catch{return}if(m.type==='room'||m.type==='welcome')receive(m.room);else if(m.type==='left')goLobby(true);else if(m.type==='error'){if(isHost()){hostBusy=false;updateHost();plain($('host-status'),String(m.error||'操作できませんでした'));if($('host-dialog').open)plain($('host-form-notice'),String(m.error||'操作できませんでした'));return}waiting('観戦できません',String(m.error||'ルーム情報を確認してください。'),{canBack:true,canRetry:true});showStatus('通信エラー')}};
- ws.onclose=e=>{if(socket!==ws||returning||leaving)return;socket=null;waiting('接続が切れました','再接続後に手牌の表示を再開します。',{canRetry:true,canBack:true});showStatus('再接続中…');if([4000,4002,4003].includes(e.code)){goLobby(true);return}if(e.code===4001){plain($('waiting-detail'),'別の画面で接続中です。この画面を使う場合は再接続してください。');return}reconnectSoon()};
+ ws.onclose=e=>{if(socket!==ws||returning||leaving)return;if(e.code===4004){goLobby();return}socket=null;waiting('接続が切れました','再接続後に手牌の表示を再開します。',{canRetry:true,canBack:true});showStatus('再接続中…');if([4000,4002,4003].includes(e.code)){goLobby(true);return}if(e.code===4001){plain($('waiting-detail'),'別の画面で接続中です。この画面を使う場合は再接続してください。');return}reconnectSoon()};
  ws.onerror=()=>{if(socket===ws)showStatus('接続確認中…')}
 }
 async function exit(){

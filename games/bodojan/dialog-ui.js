@@ -34,5 +34,26 @@ function keepOnlineDialog(view,{sameRound,ownDecision,resync}){
  if(['online-exit','plus-online-exit','online-exit-confirm'].includes(view))return true;
  return !ownDecision&&['plus-reference','plus-audio','role-detail','game-settings','rules','roles','tile-inventory','themes','audio'].includes(view);
 }
-root.BodojanDialogs=Object.freeze({exitMarkup,bindExit,exitStatus,onlineMenu,keepOnlineDialog});
+// A terminated match must never depend on optional sound/animation cleanup.
+function safeOnlineCleanup(steps){for(const step of steps)try{step()}catch(e){console.warn('対局終了処理:',e)}}
+function finishOnlineReturn(url,clear,cleanup=[]){
+ safeOnlineCleanup(cleanup)
+ if(clear)try{sessionStorage.removeItem('houkago-online-session-v1')}catch{}
+ try{
+  const host=window.bodojanAudioHost;
+  if(host&&typeof host.leaveBodojanHostedMatch==='function'&&host.leaveBodojanHostedMatch(window,clear)!==false)return;
+ }catch(e){console.warn('ロビー復帰:',e)}
+ // A stale bridge must not leave a full-screen iframe on a disabled lobby.
+ try{if(window.parent!==window&&new URLSearchParams(location.search).get('hosted')==='1'){window.parent.location.replace(new URL(url,location.href).href);return}}catch{}
+ location.replace(url);
+}
+async function requestOnlineExit(base,session,mode){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+ try{
+  const r=await fetch(base+'/api/rooms/'+session.code+'/exit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:session.token,mode}),cache:'no-store',signal:controller.signal});
+  const a=await r.json();if(!r.ok||!a.ok)throw Object.assign(Error(a.error||'退出できませんでした'),{status:r.status});
+  return a;
+ }finally{clearTimeout(timer)}
+}
+root.BodojanDialogs=Object.freeze({exitMarkup,bindExit,exitStatus,onlineMenu,keepOnlineDialog,safeOnlineCleanup,finishOnlineReturn,requestOnlineExit});
 })(typeof window!=='undefined'?window:globalThis);

@@ -172,7 +172,7 @@ export default {
     const url=new URL(request.url),origin=request.headers.get('Origin');
     const allowed=[env.ALLOWED_ORIGIN,'http://localhost:8788','http://127.0.0.1:8788'].filter(Boolean);
     if(request.method==='GET'&&url.pathname==='/api/health')
-      return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage-rise-bodojan',version:49,bodojanSpectator:true,bodojanRoleSwap:true,bodojanDX:true,bodojanDXRules:1,bodojanDXCallRules:2,bodojanTempo:800,bodojanNegativeBust:true,bodojanRoleRules:3,bodojanPlus:true,bodojanPlusRules:13,bodojanPlusRoleRules:15},200,allowed.includes(origin)?cors(origin):{});
+      return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage-rise-bodojan',version:50,bodojanSpectator:true,bodojanRoleSwap:true,bodojanDX:true,bodojanDXRules:1,bodojanDXCallRules:2,bodojanTempo:800,bodojanNegativeBust:true,bodojanRoleRules:3,bodojanPlus:true,bodojanPlusRules:13,bodojanPlusRoleRules:15},200,allowed.includes(origin)?cors(origin):{});
     if(!allowed.includes(origin))return err('許可されていないアクセスです',403);
     const headers=cors(origin),reply=(data,status=200)=>response(data,status,headers);
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
@@ -336,6 +336,11 @@ export class OnlineRoom{
     const deadline=this.room.bodojan?.deadline;
     await this.ctx.storage.setAlarm(Math.min(this.room.expiresAt,deadline??this.room.expiresAt));
   }
+  // The lobby snapshot is authoritative. An explicit closing handshake
+  // also wakes clients whose previous match socket missed that last frame.
+  closeEndedBoardSockets(sockets){
+    for(const ws of sockets)try{ws.close(4004,'match-ended')}catch{}
+  }
   async saveAndBroadcast(){
     await this.ctx.storage.put('room',this.room);
     await this.scheduleBodojanAlarm();
@@ -397,10 +402,11 @@ export class OnlineRoom{
     if(!me)return err('参加情報が無効です',401);
     if(body.mode==='stop'){
       if(me.id!==this.room.hostId)return err('対戦の終了はホスト専用です',403);
+      const ended=this.room.bodojan?this.sockets().slice():[];
       this.stopLinkLoop();
       for(const phase of ['secret','nise','wolf','pita','meter','tower','link','sabotage','rise','bodojan'])this.room[phase]=null;
       for(const member of this.room.members)member.ready=false;
-      await this.saveAndBroadcast();
+      await this.saveAndBroadcast();this.closeEndedBoardSockets(ended);
       return response({ok:true,mode:'stop'});
     }
     await this.removeMember(me.id);
@@ -764,11 +770,12 @@ export class OnlineRoom{
     // Do not touch memberships: guests can remain in the room and ready up again.
     if(data.type==='room-stop'){
       if(id!==this.room.hostId)return;
+      const ended=this.room.bodojan?this.sockets().slice():[];
       this.stopLinkLoop();
       for(const phase of ['secret','nise','wolf','pita','meter','tower','link','sabotage','rise','bodojan'])
         this.room[phase]=null;
       for(const member of this.room.members)member.ready=false;
-      await this.saveAndBroadcast();return;
+      await this.saveAndBroadcast();this.closeEndedBoardSockets(ended);return;
     }
     if(data.type==='remove'){
       if(id!==this.room.hostId||data.memberId===id||typeof data.memberId!=='string')return;
@@ -796,6 +803,7 @@ export class OnlineRoom{
       }
       await this.ctx.storage.put('room',this.room);this.broadcast(!hostLeft);return;
     }
+    const ended=this.room.bodojan?this.sockets().filter(ws=>ws.deserializeAttachment()?.id!==id):[];
     this.room.sabotageRoleSettings=null;
     if(this.room.hostId===id)this.room.hostId=activeMembers(this.room)[0]?.id||null;
     if(!activeMembers(this.room).length&&!observers(this.room).some(m=>m.id===this.room.hostId)){
@@ -863,7 +871,7 @@ export class OnlineRoom{
       for(const ws of this.sockets())try{ws.close(4000,'empty')}catch{}
       this.room=null;await this.ctx.storage.deleteAll();await this.ctx.storage.deleteAlarm();
     }else{
-      await this.ctx.storage.put('room',this.room);await this.scheduleBodojanAlarm();this.broadcast();
+      await this.ctx.storage.put('room',this.room);await this.scheduleBodojanAlarm();this.broadcast();this.closeEndedBoardSockets(ended);
     }
   }
   webSocketClose(ws){

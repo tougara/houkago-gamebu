@@ -366,3 +366,11 @@ test('live DX Chi and logical Kan opt in explicitly; ordinary series remain prev
  take=0.9;assert(engine.playVoice('kan',false,null,null,{dxCall:true}));await Promise.resolve();
  assert.deepEqual(heard,['chi','kan','kan2']);
 });
+
+test('queued audio cancellation from an unavailable view cannot interrupt match teardown',()=>{
+ const f=fixture();let cancelled=false,stopped=false;
+ f.engine.queued=[{cancel(){throw Error('detached view')}},{cancel(){cancelled=true}}];
+ f.engine.voiceSource={stop(){stopped=true}};
+ assert.doesNotThrow(()=>f.engine.stop());assert(cancelled);assert(stopped);
+ assert.equal(f.engine.queued.length,0);assert.deepEqual(f.played,[['stop']]);
+});

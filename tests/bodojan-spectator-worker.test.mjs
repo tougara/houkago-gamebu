@@ -131,9 +131,12 @@ for(const gameId of ['bodojan','bodojan-plus','bodojan-dx']){
   // Host stop affects only active instructions, leaving observer in lobby;
   // host departure migrates to an active player, never a spectator.
   await send(h,{type:'room-stop'});assert.equal(o.snapshot().phase,'lobby');assertPublicRoom(o.snapshot(),4,1);
-  await send(h,{type:'leave'});assert.equal(o.room.hostId,players[1].id);assertPublicRoom(o.snapshot(),3,1);
-  for(const s of others)await send(s,{type:'leave'});
-  assert.equal(o.room,null);assert.equal(w2.closed,4000);
+  for(const s of [h,...others,w2]){assert.equal(last(s).room.phase,'lobby');assert.equal(s.closed,4004)}
+  // A new lobby connection is independent of the terminated board socket.
+  const next=players.map(p=>f.socket(p.id)),nextObserver=f.socket(replacement.id);
+  await send(next[0],{type:'leave'});assert.equal(o.room.hostId,players[1].id);assertPublicRoom(o.snapshot(),3,1);
+  for(const s of next.slice(1))await send(s,{type:'leave'});
+  assert.equal(o.room,null);assert.equal(nextObserver.closed,4000);
  });
 }
 test('concurrent joins cannot oversubscribe the four active or one observer seats',async()=>{
@@ -269,3 +272,23 @@ for(const gameId of ['bodojan','bodojan-plus','bodojan-dx']){
   assert.equal((await f.storage.get('room')).members.find(m=>m.id===a.id).spectator,true);
  });
 }
+
+for(const gameId of ['bodojan','bodojan-plus','bodojan-dx'])test(gameId+' stop/active leave notifies every remaining seat and observer, keeps membership and supports restarting',async()=>{
+ for(const mode of ['stop','leave']){
+  const f=fixture(),o=f.object,host=await(await f.invoke('/create',{code:'1234',name:'Host',gameId})).json(),players=[host];
+  for(let i=0;i<3;i++)players.push(await join(f,'P'+i));
+  const watcher=await join(f,'W',true),sockets=players.map(p=>f.socket(p.id)),observer=f.socket(watcher.id);
+  for(const sk of sockets)await f.send(sk,{type:'ready',ready:true});
+  await f.send(sockets[0],{type:'bodojan-start'});assert.equal(o.snapshot().phase,'bodojan');
+  const leaving=mode==='leave'?3:0;
+  assert.equal((await f.invoke('/exit',{token:players[leaving].token,mode})).status,200);
+  assert.equal(o.snapshot().phase,'lobby');assert.equal(o.room.members.length,mode==='leave'?4:5);
+  const remaining=mode==='leave'?sockets.slice(0,3):sockets;
+  for(const sk of [...remaining,observer]){assert.equal(last(sk).room.phase,'lobby');assert.equal(last(sk).room.bodojan,null);assert.equal(sk.closed,4004)}
+  if(mode==='leave')assert.equal(sockets[3].closed,4002);
+  assert(o.room.members.every(m=>!m.ready));assert.equal(f.storage.alarm,o.room.expiresAt);
+  const fresh=players.slice(0,mode==='leave'?3:4).map(p=>f.socket(p.id));const newObserver=f.socket(watcher.id);
+  for(const sk of fresh)await f.send(sk,{type:'ready',ready:true});
+  await f.send(fresh[0],{type:'bodojan-start'});assert.equal(o.snapshot().phase,'bodojan');assert(!newObserver.closed);
+ }
+});

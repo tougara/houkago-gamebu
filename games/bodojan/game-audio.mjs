@@ -127,7 +127,7 @@ export class GameAudio {
   this.queued.push({run,cancel});return true
  }
  stopVoice(){this.voiceToken++;const old=this.voiceSource;this.voiceSource=null;this.voiceGain=null;if(old)try{old.stop()}catch{}}
- stop(){this.generation++;const dropped=this.queued;this.queued=[];for(const job of dropped)job.cancel();this.last.clear();this.stopVoice();try{this.player.stop()}catch{}}
+ stop(){this.generation++;const dropped=this.queued;this.queued=[];for(const job of dropped)try{job.cancel()}catch{}this.last.clear();this.stopVoice();try{this.player.stop()}catch{}}
  playVoice(id,preview=false,cv=null,onComplete=null,options=null){
   const bank=cv?this.getCVBank?.(cv)||this.voices:this.voices;
   // A delayed title decode must not cross the home-to-match boundary.

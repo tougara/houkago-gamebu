@@ -43,7 +43,7 @@ function prepareBoardAudio(){
  window.bodojanSEUnlockEnabled=()=>boardWindow?.bodojanSEUnlockEnabled?.()??(isBodojan(room?.gameId)&&boardPrefs().enabled);
  window.bodojanBGMState=()=>boardFrame?(boardWindow?.bodojanBGMState?.()||{phase:'intro',connected:true}):{plus:isPlus(room?.gameId),classic:room?.gameId==='bodojan'&&boardEdition()==='classic',phase:'setup',connected:true,preview:!isBodojan(room?.gameId)};
  window.onBodojanAudioReady=()=>boardWindow?.onBodojanAudioReady?.();
- boardAudioLoading=Promise.all([import('../games/bodojan/game-audio.mjs?v=115'),import('../games/bodojan/bgm.mjs?v=98')])
+ boardAudioLoading=Promise.all([import('../games/bodojan/game-audio.mjs?v=116'),import('../games/bodojan/bgm.mjs?v=98')])
   .catch(()=>{boardAudioFailed=true}).finally(()=>{if(room?.phase==='lobby')draw()});
  // A broken asset must never lock a room. Normal ready taps wait for the bridge.
  setTimeout(()=>{if(!audioReady()){boardAudioFailed=true;if(room?.phase==='lobby')draw()}},6000)
@@ -55,18 +55,29 @@ function unlockBoardAudio(){
 }
 window.attachPlusAudioHost=child=>{if(!boardFrame||boardFrame.contentWindow!==child)return null;boardWindow=child;return window};
 window.leaveBodojanHostedMatch=(child,clear=false)=>{
- if(!boardFrame||boardFrame.contentWindow!==child)return;
- // Detach the old game immediately; repeated exit responses cannot re-enter it.
- const old=boardFrame;boardFrame=null;boardWindow=null;
- window.BodojanSE?.stop();
- const gameId=room?.gameId||'bodojan',code=session?.code||'';
- if(clear)sessionStorage.removeItem(STORE);
- old.remove();
+ if(!boardFrame||boardFrame.contentWindow!==child)return false;
+ const old=boardFrame,gameId=room?.gameId||'bodojan',code=session?.code||'';
+ // Restore the existing lobby immediately rather than rely on navigation
+ // from a disappearing iframe. Keep the unlocked shared audio context.
+ boardFrame=null;boardWindow=null;stopSocket();room=null;leaving=false;
+ document.querySelector('main').inert=false;
+ // Schedule removal in the parent, outside the departing child's callback.
+ setTimeout(()=>{old.remove()},0);
+ try{window.BodojanSE?.stop()}catch(e){console.warn('終了時の音声:',e)}
  const destination=new URL('./',location.href);
- if(clear||!code){destination.searchParams.set('game',gameId);if(gameId==='bodojan')destination.searchParams.set('edition',boardEdition())}
- else destination.searchParams.set('room',code);
- destination.searchParams.set('v','189');
- location.replace(destination.href)
+ if(clear||!code){
+  backToEntry('部屋から退出したよ');$('game').value=gameId;syncBoardLobby(gameId);
+  destination.searchParams.set('game',gameId);if(gameId==='bodojan')destination.searchParams.set('edition',boardEdition());
+ }else{
+  $('entry').hidden=true;$('room-panel').hidden=false;
+  destination.searchParams.set('room',code);notice('対局が終了しました。ロビーへ戻っています',true);
+  $('start-secret').disabled=true;$('ready').disabled=true;
+ }
+ destination.searchParams.set('v','190');
+ try{history.replaceState(null,'',destination.href)}catch{}
+ try{window.syncBodojanBGM?.()}catch{}
+ if(!clear&&code)connect();
+ return true
 };
 const boardEditionKey='bodojan.displayEdition';
 function boardEdition(){try{return sessionStorage.getItem(boardEditionKey)==='classic'?'classic':'blacklist'}catch{return 'blacklist'}}
@@ -77,7 +88,7 @@ function setBoardEdition(value){
 }
 function enterBoardGame(){
  const viewing=isObserver();
- const url='../games/bodojan/'+(room.gameId==='bodojan-dx'?'dx/play.html?online=1&v=147&room=':room.gameId==='bodojan-plus'?'plus/play.html?online=1&v=147&room=':'?online=1&v=163&edition='+boardEdition()+'&room=')+encodeURIComponent(session.code)+(viewing?'&spectator=1':'');
+ const url='../games/bodojan/'+(room.gameId==='bodojan-dx'?'dx/play.html?online=1&v=148&room=':room.gameId==='bodojan-plus'?'plus/play.html?online=1&v=148&room=':'?online=1&v=164&edition='+boardEdition()+'&room=')+encodeURIComponent(session.code)+(viewing?'&spectator=1':'');
  if(!viewing&&!audioReady()){location.replace(url);return}
  if(boardFrame)return;
  const frame=document.createElement('iframe');frame.title=names[room.gameId]+(viewing?' 神視点':' 対局');frame.id='board-online-frame';frame.allow='autoplay';frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#102834;z-index:1000';
@@ -113,7 +124,7 @@ const onlineUI=window.HoukagoOnlineUI;
 function notice(text,good=false){onlineUI.notice('notice',text==='ボド雀は4人までだよ'?'ボド雀シリーズは4人までだよ':text,good)}
 function connected(value,phase='reconnecting'){
  onlineUI.connection('connection',value?'connected':phase);
- $('ready').disabled=!value||isObserver();
+ $('ready').disabled=!value||!room||isObserver();
 }
 function busy(value){$('create').disabled=value||!configured;$('join').disabled=value||!configured;$('join-spectator').disabled=value||!configured;$('create-spectator').disabled=value||!configured}
 icons.forEach(value=>{
@@ -138,7 +149,7 @@ function backToEntry(message){
  busy(false);syncBoardLobby($('game').value);if(message)notice(message);
 }
 const persist=()=>{if(session)sessionStorage.setItem(STORE,JSON.stringify(session))};
-const invite=()=>{const u=new URL('?room='+encodeURIComponent(room?.code||''),location.href);if(isBodojan(room?.gameId)){u.searchParams.set('game',room.gameId);if(room.gameId==='bodojan')u.searchParams.set('edition',boardEdition());u.searchParams.set('v','189')}return u.href};
+const invite=()=>{const u=new URL('?room='+encodeURIComponent(room?.code||''),location.href);if(isBodojan(room?.gameId)){u.searchParams.set('game',room.gameId);if(room.gameId==='bodojan')u.searchParams.set('edition',boardEdition());u.searchParams.set('v','190')}return u.href};
 async function post(path,body){
  const r=await fetch(base+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),cache:'no-store'});
  const answer=await r.json().catch(()=>({ok:false,error:'通信を確認してね'}));

@@ -6,6 +6,7 @@ import {resolve,sep,extname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {createBodojan,bodojanAction,bodojanView,advanceBodojan} from '../worker/src/bodojan-engine.js';
+import {createBodojanDX,bodojanDXAction,bodojanDXView,advanceBodojanDX} from '../worker/src/bodojan-dx-engine.js';
 import {createBodojanPlus,bodojanPlusAction,bodojanPlusView,advanceBodojanPlus} from '../worker/src/bodojan-plus-engine.js';
 const {chromium}=createRequire(import.meta.url)('playwright'),root=resolve(fileURLToPath(new URL('../',import.meta.url)));
 const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.webp':'image/webp'};
@@ -17,16 +18,16 @@ before(async()=>{
 });
 after(async()=>{await browser?.close();if(server)await new Promise(r=>server.close(r))});
 const members=[{id:'p0',name:'ホスト',connected:true},{id:'p1',name:'ゲスト',connected:true}];
-function finalRoom(plus,id){
- const now=Date.now(),[create,act,advance,view]=plus?[createBodojanPlus,bodojanPlusAction,advanceBodojanPlus,bodojanPlusView]:[createBodojan,bodojanAction,advanceBodojan,bodojanView];
+function finalRoom(plus,id,dx=false){
+ const now=Date.now(),[create,act,advance,view]=dx?[createBodojanDX,bodojanDXAction,advanceBodojanDX,bodojanDXView]:plus?[createBodojanPlus,bodojanPlusAction,advanceBodojanPlus,bodojanPlusView]:[createBodojan,bodojanAction,advanceBodojan,bodojanView];
  const g=create(members,'p0',now),a=(action,extra={},at=g.phaseStart+1)=>assert(act(g,'p0',{stamp:g.stamp,action,...extra},at));
  a('settings',{settings:{...g.settings,seats:2,length:0}});a('begin');assert(advance(g,g.deadline));
  g.turn=g.dealer=0;
- if(plus){g.players[0].hand=[0,1,2,7,8,9,21,21];g.players[0].drawn=21;}
+ if(dx){g.players[0].hand=[0,1,2,3,4,5,9,10,11,27,27];g.players[0].drawn=27;}else if(plus){g.players[0].hand=[0,1,2,7,8,9,21,21];g.players[0].drawn=21;}
  else{g.players[0].h=Array(9).fill(0);g.players[0].drawn=true;g.initialDealer=true;}
  a('tsumo');
- if(!plus)a('next',{},g.resultReadyAt+1);
- const gameId=plus?'bodojan-plus':'bodojan';
+ if(!plus&&!dx)a('next',{},g.resultReadyAt+1);
+ const gameId=dx?'bodojan-dx':plus?'bodojan-plus':'bodojan';
  return {room:{code:'1234',gameId,phase:'bodojan',hostId:'p0',members,bodojan:view(g,id,Date.now()+100000)},gameId};
 }
 async function install(ctx,id){
@@ -124,10 +125,59 @@ test('hosted online match detaches its iframe and returns to the correct online 
    await frame.locator(plus?'#exit-match':'#final-home').click();await frame.locator('#series-online-stop').click();
    await page.route('**/api/rooms/1234/exit',async r=>{await child.evaluate(room=>window.testSocket.onmessage({data:JSON.stringify({type:'room',room})}),lobby);await r.fulfill({json:{ok:true,mode:'stop'},headers:{'access-control-allow-origin':'*'}})});
    await frame.locator('#series-exit-yes').click();
-   await page.waitForURL(u=>u.pathname.endsWith('/online/')&&u.searchParams.get('v')==='189');
+   await page.waitForURL(u=>u.pathname.endsWith('/online/')&&u.searchParams.get('v')==='190');
    assert.equal(new URL(page.url()).searchParams.get('room'),'1234');
    assert.equal(await page.locator('#board-online-frame').count(),0);
    assert.equal(await page.locator('#handrow').count(),0);
+  }finally{await ctx.close()}
+ }
+});
+
+test('peer stop always releases a hosted lobby even if an audio/result cleanup throws; missed snapshot closes the old connection',async()=>{
+ for(const edition of ['classic','blacklist','plus','dx']){
+  const plus=edition==='plus'||edition==='dx',dx=edition==='dx',ctx=await browser.newContext({viewport:{width:648,height:277},reducedMotion:'reduce'}),page=await ctx.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));await install(ctx,'p1');
+  await ctx.route('**/*',r=>/\.(mp3|m4a|wav)(\?|$)/.test(r.request().url())?r.abort():r.continue());
+  try{
+   const {room}=finalRoom(plus,'p1',dx),lobby={...room,phase:'lobby',bodojan:null,allReady:false,maxPlayers:4,members:members.map(m=>({...m,ready:false}))};
+   await page.goto(new URL('../../online/?room=1234&edition='+edition,base).href);
+   await page.waitForFunction(()=>!!window.testSocket?.onmessage);await feed(page,lobby);
+   await page.waitForFunction(()=>!!window.BodojanSE&&!!window.BodojanBGM);
+   await feed(page,room);await page.locator('#board-online-frame').waitFor({state:'visible'});
+   const child=page.frames().find(f=>f.url().includes('/games/bodojan/'));assert(child);
+   await child.waitForFunction(()=>!!window.testSocket?.onmessage);
+   await child.evaluate(room=>window.testSocket.onmessage({data:JSON.stringify({type:'room',room})}),room);
+   if(plus){await child.waitForFunction(()=>S?.phase==='result');await child.evaluate(()=>showPlusFinalResult())}
+   const frame=page.frameLocator('#board-online-frame');
+   await frame.locator(plus?'#exit-match':'#final-home').waitFor();
+   // A suspended mobile sound context / a cancelled result animation may
+   // throw during teardown. Neither can veto an authoritative room stop.
+   await child.evaluate(()=>{BodojanResultDetail.cancel=()=>{throw Error('result teardown unavailable')}});
+   await page.evaluate(()=>{BodojanSE.stop=()=>{throw Error('audio teardown unavailable')}});
+   if(edition==='classic'||edition==='plus')await child.evaluate(r=>window.testSocket.onmessage({data:JSON.stringify({type:'room',room:r})}),lobby);
+   else await child.evaluate(()=>window.testSocket.onclose({code:4004,reason:'match-ended'}));
+   await page.locator('#board-online-frame').waitFor({state:'detached',timeout:5000});
+   assert.equal(await page.evaluate(()=>document.querySelector('main').inert),false);
+   assert.equal(new URL(page.url()).searchParams.get('room'),'1234');
+   await page.waitForFunction(()=>!!window.testSocket?.onmessage&&window.testSocket.readyState===1);
+   await feed(page,lobby);
+   assert.equal(await page.locator('#ready').isEnabled(),true);
+   await page.locator('#ready').click();assert((await page.evaluate(()=>window.sent)).some(m=>m.type==='ready'));
+   assert.deepEqual(errors,[]);
+  }finally{await ctx.close()}
+ }
+});
+test('direct online peer handles terminal close without a final room frame',async()=>{
+ for(const edition of ['classic','blacklist','plus','dx']){
+  const plus=edition==='plus'||edition==='dx',dx=edition==='dx',ctx=await browser.newContext(),page=await ctx.newPage();
+  await install(ctx,'p1');await ctx.route('**/*',r=>/\.(mp3|m4a|wav)(\?|$)/.test(r.request().url())?r.abort():r.continue());
+  try{
+   const {room}=finalRoom(plus,'p1',dx);
+   await page.goto(base+(dx?'dx/play.html':plus?'plus/play.html':'')+'?online=1&room=1234&edition='+edition);
+   await page.waitForFunction(()=>!!window.testSocket?.onmessage);await feed(page,room);
+   if(plus)await page.waitForFunction(()=>S?.phase==='result');
+   await page.evaluate(()=>window.testSocket.onclose({code:4004,reason:'match-ended'}));
+   await page.waitForURL(u=>u.pathname.endsWith('/online/'),{timeout:5000});assert.equal(new URL(page.url()).searchParams.get('room'),'1234');
   }finally{await ctx.close()}
  }
 });
