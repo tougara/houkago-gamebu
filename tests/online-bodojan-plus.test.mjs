@@ -299,7 +299,7 @@ test('Plus-only and shared animal avatars are selectable, distinct colors, and p
  assert.equal(p.avatars.length,18);assert(!p.validAvatar(14));assert(p.validAvatar(15));assert(p.validAvatar(16));
  assert.equal(NAMES[15],'きほ');assert.equal(NAMES[16],'いちか');assert(isPlusHead(15)&&isPlusHead(16));assert.notEqual(C[15],C[16]);
  assert.equal(p.readOwnAvatar(),3);p.saveOwnAvatar(15);assert.equal(p.readOwnAvatar(),15);assert.equal(ls.get('bodojan.avatar'),'3');p.saveOwnAvatar(16);assert.equal(p.readOwnAvatar(),16);p.saveOwnAvatar(1);assert.equal(ls.get('bodojan.avatar'),'1');assert(!ls.has('bodojan.plus.avatar'));
- assert.equal(NAMES[17],'からあげチャン');assert.equal(NAMES[18],'コア');
+ assert.equal(NAMES[17],'からっぴぃ');assert.equal(NAMES[18],'コア');
  assert(p.validAvatar(17)&&p.validAvatar(18)&&isPlusHead(17)&&isPlusHead(18));assert.notEqual(C[17],C[18]);
  assert.match(ART[17],/karage.webp$/);assert.match(ART[18],/core.webp$/);
  p.saveOwnAvatar(18);assert.equal(p.readOwnAvatar(),18);assert.equal(ls.get('bodojan.avatar'),'18');assert(!ls.has('bodojan.plus.avatar'));
@@ -313,7 +313,7 @@ test('Plus-only and shared animal avatars are selectable, distinct colors, and p
  assert(p.validPicks(picks));assert(act(g,0,'settings',{settings:{...g.settings,picks,seats:2}}));assert.deepEqual(view(g,'p1').settings.picks,picks);
  assert(act(g,0,'begin'));assert.equal(view(g,'p1').tileTypes,25);assert.equal(g.wall.concat([g.dora,g.uraDora],...g.players.map(q=>q.hand)).length,100);
  runInNewContext(readFileSync(new URL('reference.js',dir),'utf8'),ctx);
- assert.match(ctx.window.PlusReference.tile(0,picks),/pr-head/);assert.match(ctx.window.PlusReference.tile(0,picks),/からあげチャン/);assert.match(ctx.window.PlusReference.tile(21,picks),/pr-honor pr-head/);assert.match(ctx.window.PlusReference.tile(21,picks),/コア/);assert.match(ctx.window.PlusReference.inventory(picks),/全25種類・100枚/);
+ assert.match(ctx.window.PlusReference.tile(0,picks),/pr-head/);assert.match(ctx.window.PlusReference.tile(0,picks),/からっぴぃ/);assert.match(ctx.window.PlusReference.tile(21,picks),/pr-honor pr-head/);assert.match(ctx.window.PlusReference.tile(21,picks),/コア/);assert.match(ctx.window.PlusReference.inventory(picks),/全25種類・100枚/);
 });
 
 test('Plus new matches continue at zero and stop below zero, legacy matches keep zero bust',()=>{

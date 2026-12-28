@@ -282,12 +282,12 @@ test('shared browser renderer rotates each real seat to own hand, sends only act
  assert.deepEqual(titleVoices(),['title-blacklist','title-classic']);
  const animals=browser('local',false);
  assert.equal(animals.run('BASE_AVATARS.length'),17);
- assert.equal(animals.run('displayName(17)'),'からあげチャン');assert.equal(animals.run('displayName(18)'),'コア');
+ assert.equal(animals.run('displayName(17)'),'からっぴぃ');assert.equal(animals.run('displayName(18)'),'コア');
  assert.match(animals.run('avatar(17)'),/karage.webp/);assert.match(animals.run('avatar(17)'),/#a87343/);assert.match(animals.run('avatar(18)'),/#7e858d/);
  animals.run('openAvatarPicker(0)');assert.match(animals.get('localAvatarGrid').innerHTML,/pickAvatar\(17\)/);assert.match(animals.get('localAvatarGrid').innerHTML,/pickAvatar\(18\)/);
  animals.run('pickAvatar(17);openAvatarPicker(1);pickAvatar(18)');
  assert.equal(animals.run('avatarChoice'),17);assert.equal(animals.run('cpuAvatarChoices[0]'),18);
- animals.run('togglePresentation()');assert.equal(animals.run('displayName(17)'),'からあげチャン');assert.equal(animals.run('displayName(18)'),'コア');
+ animals.run('togglePresentation()');assert.equal(animals.run('displayName(17)'),'からっぴぃ');assert.equal(animals.run('displayName(18)'),'コア');
  assert.equal(animals.run('deck().length'),79);assert.equal(animals.run('TYPES.length'),15);
  const returned=browser('local',false,'?from=plus&v=095');
  assert.equal(returned.run('gameTitle()'),'ブラックリスト雀');
