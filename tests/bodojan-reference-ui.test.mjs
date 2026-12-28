@@ -14,7 +14,7 @@ test('all 23 Donjara reference examples are physically legal and award the adver
 test('all Plus reference roles, tabs and examples stay aligned with 100-tile rules',()=>{
  const ctx=vm.createContext({window:{}});vm.runInContext(file('plus/art.js')+file('plus/reference.js'),ctx);
  const r=ctx.window.PlusReference,picks=[0,1,2,3,4,5,6],all=r.roleList(picks,'all');
- assert.equal((all.match(/class="pr-card"/g)||[]).length,27);
+ assert.equal((all.match(/class="pr-card"/g)||[]).length,26);
  assert.equal(r.examples.length,19);
  for(const [name,points,desc,groups] of r.roles){const tiles=groups.flat();assert(complete(tiles));if(name==='ピンフ'){const win=groups[0][2];tiles.splice(tiles.indexOf(win),1);tiles.push(win)}const got=roleScore({melds:[],reach:['リーチ','一発','裏ドラ'].includes(name),ippatsu:name==='一発'},tiles,['門前ツモ','海底'].includes(name),name==='ドラ'?21:-1,false,{lastWall:['海底','河底'].includes(name),uraDora:name==='裏ドラ'?21:null});assert(got.roles.some(([n,p])=>name==='ドラ'||name==='裏ドラ'||name==='赤ドラ'?n===name+'×2'&&p===1000:n===name&&p===points),name)}
  assert.match(r.rules(picks,'play'),/ポンしていても形がそろえば和了/);

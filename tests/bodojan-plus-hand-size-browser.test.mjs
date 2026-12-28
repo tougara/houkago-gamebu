@@ -84,9 +84,9 @@ test('traditional dots and bamboo remain distinct; role categories are gone and 
   await p.locator('header [data-mahjong-toggle]').click();await p.evaluate(()=>{S.players[0].hand=[7,8,9,10,11,14,15,16];S.players[0].drawn=16;render()});await p.evaluate(frames);
   if(process.env.BODO_SCREENSHOTS)await p.screenshot({path:'/tmp/plus-new-motifs.png'});
   await p.locator('header button').filter({hasText:'役一覧'}).click();
-  assert(!await p.locator('.pr-level-picker,.pr-role-level').count());assert.equal(await p.locator('.pr-card').count(),27);
+  assert(!await p.locator('.pr-level-picker,.pr-role-level').count());assert.equal(await p.locator('.pr-card').count(),26);
   await p.locator('[data-pr-tab="dora"]').click();assert.equal(await p.locator('.pr-card').count(),3);
-  await p.locator('[data-pr-tab="all"]').click();assert.equal(await p.locator('.pr-card').count(),27);
+  await p.locator('[data-pr-tab="all"]').click();assert.equal(await p.locator('.pr-card').count(),26);
   if(process.env.BODO_SCREENSHOTS)await p.screenshot({path:'/tmp/plus-simple-roles.png'});
  }finally{await ctx.close()}
 });

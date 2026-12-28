@@ -70,7 +70,7 @@ test('real room dispatcher selects isolated Plus engine; socket views and alarm 
  await object.webSocketMessage(host,JSON.stringify({type:'bodojan-start'}));assert.equal(object.room.bodojan.phase,'setup');
  const g=object.room.bodojan;await object.webSocketMessage(host,JSON.stringify({type:'bodojan-action',action:'begin',stamp:g.stamp}));assert.equal(g.phase,'opening');assert.equal(storage.alarm,g.deadline);
  for(const s of sockets){const v=s.events.at(-1).room.bodojan;assert.equal(v.players.filter(p=>'hand'in p).length,1);assert.equal(v.wallCount,100-2-7*4-1)}
- const health=await (await service.fetch(new Request('https://api.test/api/health'),{})).json();assert(health.bodojanPlus);assert.equal(health.bodojanPlusRules,13);assert.equal(health.version,45);assert.equal(health.bodojanPlusRoleRules,14);assert.equal(health.bodojanTempo,800);assert.equal(health.bodojanNegativeBust,true);
+ const health=await (await service.fetch(new Request('https://api.test/api/health'),{})).json();assert(health.bodojanPlus);assert.equal(health.bodojanPlusRules,13);assert.equal(health.version,46);assert.equal(health.bodojanPlusRoleRules,15);assert.equal(health.bodojanTempo,800);assert.equal(health.bodojanNegativeBust,true);
 });
 
 // Reference examples use the same tile IDs and winning-hand rules as the engine.
@@ -81,11 +81,11 @@ test('Plus reference tiles, roles and inventory match the authoritative rules',a
  const ctx={window:{}};
  runInNewContext(readFileSync(new URL('art.js',dir),'utf8')+readFileSync(new URL('reference.js',dir),'utf8'),ctx);
  const r=ctx.window.PlusReference,picks=[0,1,3,2,4,5,6];
- assert.equal(r.roles.length,27);
+ assert.equal(r.roles.length,26);
  for(const [name,points,desc,groups,tab] of r.roles){
   const tiles=groups.flat();assert.equal(tiles.length,8,name);assert(complete(tiles),name);
   if(name==='ピンフ'){const win=groups[0][2];tiles.splice(tiles.indexOf(win),1);tiles.push(win)}
-  const scored=roleScore({melds:[],reach:['リーチ','一発','裏ドラ'].includes(name),ippatsu:name==='一発'},tiles,['門前ツモ','海底'].includes(name),name==='ドラ'?21:-1,false,{lastWall:['海底','河底'].includes(name),uraDora:name==='裏ドラ'?groups.at(-1)[0]:null,scoreRules:14});
+  const scored=roleScore({melds:[],reach:['リーチ','一発','裏ドラ'].includes(name),ippatsu:name==='一発'},tiles,['門前ツモ','海底'].includes(name),name==='ドラ'?21:-1,false,{lastWall:['海底','河底'].includes(name),uraDora:name==='裏ドラ'?groups.at(-1)[0]:null,scoreRules:15});
   assert(scored.roles.some(([n,p])=>name==='赤ドラ'?n==='赤ドラ×2'&&p===1000:name==='ドラ'?n==='ドラ×2'&&p===1000:name==='裏ドラ'?n.startsWith('裏ドラ×')&&p>=500:n===name&&p===points),name);
   assert(r.roleList(picks,tab).includes(name));
  }

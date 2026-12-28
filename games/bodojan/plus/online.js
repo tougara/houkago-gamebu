@@ -7,7 +7,7 @@ if(params.get('online')!=='1')return;
 const STORE='houkago-online-session-v1',base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
 const requested=params.get('room')||'';
 let session;try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
-const lobbyURL=code=>'../../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan-plus')+'&v=178';
+const lobbyURL=code=>'../../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan-plus')+'&v=179';
 if(!session||!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||(requested&&requested!==session.code)||!/^https?:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(base)){if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,true);else location.replace(lobbyURL(requested));return}
 let room=null,g=null,socket=null,retryTimer=null,retry=0,busy=false,leaving=false,clockTimer=null,openingTimer=null,resultKey='',offset=0,notice='',resync=false,cvSent=false,akaSentResult=false,hostDraft=null,onlineClockCueState=null,returning=false;
 const esc=escapePlusName,connected=()=>socket?.readyState===WebSocket.OPEN,isHost=()=>room?.hostId===session.id,allConnected=()=>room?.members.every(m=>m.connected);
@@ -97,7 +97,7 @@ function setup(){
  audio?.update();
  document.querySelectorAll('[data-plus-avatar]').forEach(el=>el.onclick=()=>openAvatarPicker(el.dataset.plusAvatar));
  $('plus-setup-settings').onclick=openSettings;
- const begin=$('plus-begin');if(begin){begin.disabled=!connected()||!allConnected()||busy||!!pendingSettings;begin.onclick=()=>{const settings=roomSettings(currentDraft());if(!sameSettings(settings,g.settings)){applySettings(settings,true);return}send('begin',{aka:true,tsuuiisou:true});begin.disabled=true}}
+ const begin=$('plus-begin');if(begin){begin.disabled=!connected()||!allConnected()||busy||!!pendingSettings;begin.onclick=()=>{const settings=roomSettings(currentDraft());if(!sameSettings(settings,g.settings)){applySettings(settings,true);return}send('begin',{aka:true,tsuuiisou:true,honorUnified:true});begin.disabled=true}}
  $('plus-setup-audio').onclick=openPlusAudio;
  $('plus-setup-rules').onclick=()=>{plusReferenceBack='online-setup';openPlusReference('rules','play')};
  $('plus-setup-roles').onclick=()=>{plusReferenceBack='online-setup';openPlusReference('roles','all')};
@@ -123,7 +123,7 @@ function cancelSettings(){
 }
 function applySettings(settings,begin=false){
  if(!isHost()||!validPicks(settings.picks)||pendingSettings){if(!pendingSettings)message('牌キャラクターの背景色は重複できないよ');return false}
- if(sameSettings(settings,g.settings)){if(begin)return send('begin',{aka:true,tsuuiisou:true});setup();return true}
+ if(sameSettings(settings,g.settings)){if(begin)return send('begin',{aka:true,tsuuiisou:true,honorUnified:true});setup();return true}
  if(!send('settings',{settings}))return false;
  pendingSettings={settings,begin};hostDraft=settings;message('設定を反映中…');
  for(const id of ['plus-apply','plus-detail-back','plus-begin'])if($(id))$(id).disabled=true;
@@ -144,7 +144,7 @@ function finishSettingsAck(v){
   }
  }
  detailSnapshot=null;settingsOpen=false;setup();
- if(begin&&allConnected()&&connected()){send('begin',{aka:true,tsuuiisou:true});if($('plus-begin'))$('plus-begin').disabled=true;return true}
+ if(begin&&allConnected()&&connected()){send('begin',{aka:true,tsuuiisou:true,honorUnified:true});if($('plus-begin'))$('plus-begin').disabled=true;return true}
  if(begin)message('全員の接続後に開始してね');
  return false
 }
@@ -174,13 +174,13 @@ function renderSettings(){
 }
 window.plusOnlineRuleSettings=()=>g?.phase==='setup'?(isHost()?hostDraft||g.settings:g.settings):g?.settings;
 window.plusOnlineInventoryPicks=()=>g?.phase==='setup'?(isHost()?hostDraft?.picks||g.settings.picks:g.settings.picks):null;
-window.plusOnlineScoreRules=()=>g?.scoreRules??14;
+window.plusOnlineScoreRules=()=>g?.scoreRules??15;
 let pendingCV=null;
 window.plusOnlineCVChanged=cv=>{
  if(!g||!connected()||g.phase!=='setup'&&g.cvProtocol!==1)return;
- const mine=g.players.find(p=>p.id===session.id),needsAka=g.phase==='setup'&&(mine?.akaReady!==true||g.tsuuiisouProtocol&&mine?.tsuuiisouReady!==true);
+ const mine=g.players.find(p=>p.id===session.id),needsAka=g.phase==='setup'&&(mine?.akaReady!==true||g.tsuuiisouProtocol&&mine?.tsuuiisouReady!==true)||g.honorUnifiedProtocol&&mine?.honorUnifiedReady!==true;
  if(pendingCV===cv||pendingCV===null&&mine?.cv===cv&&!needsAka)return;
- if(send('cv',{cv,aka:true,tsuuiisou:true},false))pendingCV=cv;
+ if(send('cv',{cv,aka:true,tsuuiisou:true,honorUnified:true},false))pendingCV=cv;
 };
 function syncOnlineVoices(v){
  const me=v.players.findIndex(p=>p.id===session.id),n=v.players.length;
@@ -262,7 +262,7 @@ function receive(nextRoom,cvOnly=false){
  if(!changed&&cvOnly&&v.phase!=='setup')return;
  if(!cvOnly||changed){busy=false;message('')}
  if(wasResync||!prev){const own=window.bodojanAudioSettings?.()?.cv;if(own&&v.phase!=='setup')window.plusOnlineCVChanged(own)}
- if(v.phase!=='result')akaSentResult=false;else if(v.akaProtocol&&(v.players.find(p=>p.id===session.id)?.akaReady===false||v.tsuuiisouProtocol&&v.players.find(p=>p.id===session.id)?.tsuuiisouReady!==true)&&!akaSentResult){akaSentResult=true;send('aka-ready',{tsuuiisou:true},false)}
+ if(v.phase!=='result')akaSentResult=false;else if(v.akaProtocol&&(v.players.find(p=>p.id===session.id)?.akaReady===false||v.tsuuiisouProtocol&&v.players.find(p=>p.id===session.id)?.tsuuiisouReady!==true||v.honorUnifiedProtocol&&v.players.find(p=>p.id===session.id)?.honorUnifiedReady!==true)&&!akaSentResult){akaSentResult=true;send('aka-ready',{tsuuiisou:true,honorUnified:true},false)}
  if(!wasResync&&prev?.myClock&&prev.stamp!==v.stamp&&v.phaseStart>=prev.myClock.deadline&&v.serverNow-prev.myClock.deadline<=700)onlineClockCue(prev,{expired:true});
  if(v.phase==='setup'){
   if(finishSettingsAck(v)){resync=false;return}
@@ -336,7 +336,7 @@ nextPlusRound=()=>{
 };
 showPlusFinalResult=()=>{
  if(g?.phase!=='result'||!g.plan.finished)return;
- localFinal({rematch:()=>{const again=$('rematch');if(g?.phase==='result'&&g.plan.finished&&!leaving&&isHost()&&again&&!again.disabled&&send('rematch',{aka:true,tsuuiisou:true}))updateResultButtons()},exit:exitMenu});
+ localFinal({rematch:()=>{const again=$('rematch');if(g?.phase==='result'&&g.plan.finished&&!leaving&&isHost()&&again&&!again.disabled&&send('rematch',{aka:true,tsuuiisou:true,honorUnified:true}))updateResultButtons()},exit:exitMenu});
  updateResultButtons()
 };
 const localCan=canDiscard,localAct=act;

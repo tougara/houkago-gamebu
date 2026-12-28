@@ -78,3 +78,23 @@ test('catalog, points tab, result display, candidate illustration and rules all 
  assert.equal(ordered[0][0],'ツーイーソー');assert(r.roleNameMarkup('ツーイーソー').includes('字一色'));
  assert(r.rules(picks,'play',{},14).includes('チー・カンはありません'));
 });
+
+test('v15 unifies old honor bonus, both shapes qualify at 3000 and all historic scores remain',()=>{
+ const p={melds:[],reach:false,ippatsu:false};
+ const pairs=score(p,fourPairs,false,-1,15);assert.equal(pairs.total,5000);assert.equal(row(pairs,'ツーイーソー'),3000);assert.equal(row(pairs,'スートイツ'),1000);
+ for(let m=0;m<=2;m++){const melds=[[21,21,21],[22,22,22]].slice(0,m),r=score({...p,melds},shosan.slice(m*3),false,-1,15);assert.equal(r.total,score({...p,melds},shosan.slice(m*3),false,-1,14).total);assert.equal(row(r,'ツーイーソー'),3000);assert.equal(row(r,'ショウサンゲン'),undefined);}
+ assert.equal(row(score(p,[0,0,22,22,23,23,24,24],false,-1,15),'ツーイーソー'),undefined);
+ assert(vm.runInContext("activeScoreRules=15;roleTargets([]).every(t=>t.roles.length===17)&&roleTargets([]).some(t=>t.roles[15])",c));
+ assert(vm.runInContext("pairRoleTargets(counts([0,21,21,22,22,23,23]),Array(25).fill(4)).some(t=>t.roles[15]&&!t.roles[17])",c));
+ const ref=vm.createContext({window:{}});vm.runInContext(fs.readFileSync(new URL('art.js',dir),'utf8')+fs.readFileSync(new URL('reference.js',dir),'utf8'),ref);
+ const r=ref.window.PlusReference,picks=[0,1,2,3,4,5,6],full=r.roleList(picks,'all',15);
+ assert.equal(r.roles.length,26);assert(full.includes('22種類'));assert(!full.includes('ショウサンゲン'));assert(r.roleList(picks,'3000',15).includes('ツーイーソー'));assert(!r.roleList(picks,'4000',15).includes('ツーイーソー'));assert(r.rules(picks,'roles',{},15).includes('異なる4対子'));assert(!r.rules(picks,'roles',{},15).includes('ショウサンゲン'));
+});
+test('v15 new host and guest opt in; mixed clients preserve version14 until rematch',()=>{
+ const g=create([{id:'a',name:'A'},{id:'b',name:'B'}],'a',1),cap={aka:true,tsuuiisou:true,honorUnified:true};
+ assert(act(g,'a','settings',{settings:{...g.settings,seats:2,length:0,dealerBonus:false,honbaBonus:false}}));
+ assert(act(g,'a','cv',{cv:'ichika',...cap}));assert(act(g,'b','cv',{cv:'kiho',aka:true,tsuuiisou:true}));
+ assert(act(g,'a','begin',cap));assert.equal(g.scoreRules,14);settle(g);assert.equal(row(g.results[0],'ツーイーソー'),4000);
+ for(const id of ['a','b'])assert(act(g,id,'aka-ready',cap,g.resultReadyAt+1));
+ assert(act(g,'a','rematch',cap,g.resultReadyAt+2));assert.equal(g.scoreRules,15);settle(g);assert.equal(row(g.results[0],'ツーイーソー'),3000);assert.equal(view(g,'b').scoreRules,15);
+});

@@ -548,7 +548,7 @@ document.addEventListener('click',e=>{
 $('hand-mode-switch').onclick=()=>{
  if(matchFrame)return;
  savePicks();saveMatch();PlusAudio.stopPreview();
- const url='../plus/?mode=8&v=136';
+ const url='../plus/?mode=8&v=137';
  if(window.bodojanSeries?.changeMode(url))return;
  if(window.BodojanSeriesBridge)BodojanSeriesBridge.navigate(url);else location.href=url;
 };
