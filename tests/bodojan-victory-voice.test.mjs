@@ -47,3 +47,19 @@ test('Plus final leaderboard calls victory exactly once across a reconnect for t
  assert.deepEqual(simulate([WIN,'cue',WIN,'cue',LOSE,'cue']),{heard:[28100,null],count:2});
  assert.deepEqual(simulate([WIN,WIN,'cue']),{heard:[28100],count:2});
 });
+
+test('new Yudai start, reach and victory recordings replace the shared assets in every edition',()=>{
+ const bank=new VoiceBank(async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(8)}),'yudai',true,true);
+ const replacements={'start':'対局開始！ゆ.m4a','reach':'リーチゆ.m4a','first-place':'当然の結果だ…ゆ.m4a'};
+ for(const [id,filename] of Object.entries(replacements)){
+  const url=bank.urls.get(id);
+  assert.equal(decodeURIComponent(url.pathname.split('/').at(-1)),filename);
+  assert.equal(url.searchParams.get('v'),'119');
+  const bytes=readFileSync(new URL('../'+encodeURIComponent(filename),import.meta.url));
+  assert.equal(bytes.subarray(4,8).toString(),'ftyp');
+  assert.ok(bytes.length>1000);
+ }
+ for(const id of ['ron','tsumo','title-classic','title-blacklist'])assert.equal(bank.urls.get(id).searchParams.get('v'),'100');
+ for(const file of ['../games/bodojan/index.html','../games/bodojan/plus/index.html','../games/bodojan/plus/play.html','../games/bodojan/dx/index.html','../games/bodojan/dx/play.html','../online/lobby.js'])assert.match(readFileSync(new URL(file,import.meta.url),'utf8'),/game-audio\.mjs\?v=119/);
+ assert.match(readFileSync(new URL('../online/index.html',import.meta.url),'utf8'),/lobby\.js\?v=204-yudai-cv/);
+});

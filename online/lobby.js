@@ -44,7 +44,7 @@ function prepareBoardAudio(){
  window.bodojanSEUnlockEnabled=()=>boardWindow?.bodojanSEUnlockEnabled?.()??(isBodojan(room?.gameId)&&boardPrefs().enabled);
  window.bodojanBGMState=()=>boardFrame?(boardWindow?.bodojanBGMState?.()||{phase:'intro',connected:true}):{plus:isPlus(room?.gameId),classic:room?.gameId==='bodojan'&&boardEdition()==='classic',phase:'setup',connected:true,preview:!isBodojan(room?.gameId)};
  window.onBodojanAudioReady=()=>boardWindow?.onBodojanAudioReady?.();
- boardAudioLoading=Promise.all([import('../games/bodojan/game-audio.mjs?v=118'),import('../games/bodojan/bgm.mjs?v=99')])
+ boardAudioLoading=Promise.all([import('../games/bodojan/game-audio.mjs?v=119'),import('../games/bodojan/bgm.mjs?v=99')])
   .catch(()=>{boardAudioFailed=true}).finally(()=>{if(room?.phase==='lobby')draw()});
  // A broken asset must never lock a room. Normal ready taps wait for the bridge.
  setTimeout(()=>{if(!audioReady()){boardAudioFailed=true;if(room?.phase==='lobby')draw()}},6000)

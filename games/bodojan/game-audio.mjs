@@ -33,7 +33,7 @@ export class VoiceBank {
    if(id==='first-place-high'&&cv!=='momo'&&cv!=='juri')continue;
    const url=new URL(cv==='juri'?'./voices/juri/'+id+'.m4a':cv==='momo'?'./voices/momo/'+id+'.m4a':names[cv]?'../../'+encodeURIComponent(names[cv][VOICE_IDS.indexOf(id)])+'.m4a':'./voices/'+id+'.mp3?v=55',import.meta.url);
    // All supplied CV recordings were checked and their pre-speech silence trimmed.
-   url.searchParams.set('v',cv==='juri'?'1':cv==='yudai'&&id==='reach'?'108':'100');
+   url.searchParams.set('v',cv==='juri'?'1':cv==='yudai'&&['start','reach','first-place'].includes(id)?'119':'100');
    this.urls.set(id,url);if(!lazy)this.prefetch(id);
   }
   if(DX_TITLE_CVS.includes(cv))this.urls.set('title-dx',new URL('./voices/dx/'+cv+'/title-dx.m4a?v=1',import.meta.url));
