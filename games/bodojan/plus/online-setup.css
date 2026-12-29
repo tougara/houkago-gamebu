@@ -223,3 +223,21 @@
  #panel[data-view="plus-online-setup"] .plus-lobby-settings-title{gap:3px;margin-bottom:3px}
  #panel[data-view="plus-online-setup"] .plus-lobby-summary-grid>span{gap:1px;padding:3px}
 }
+
+/* Give the shortest landscape lobby a single shared heading row.
+   Keep all cards in reading order and keep the inner scroll fallback. */
+@media (orientation:landscape) and (max-height:300px) and (min-width:540px){
+ #panel[data-view="plus-online-setup"]>.plus-lobby-home{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);grid-template-rows:auto auto auto auto;align-content:start;gap:3px}
+ #panel[data-view="plus-online-setup"] .plus-lobby-roster{display:contents}
+ #panel[data-view="plus-online-setup"] .plus-lobby-heading{grid-column:1;grid-row:1;gap:3px;flex-wrap:wrap}
+ #panel[data-view="plus-online-setup"] .plus-lobby-heading h2{font-size:clamp(14px,2.5vw,17px)}
+ #panel[data-view="plus-online-setup"] .plus-lobby-section-label{grid-column:2;grid-row:1;gap:3px;align-content:center}
+ #panel[data-view="plus-online-setup"] .plus-lobby-section-label .role-swap-trigger{min-height:28px;padding:3px 6px;margin:0}
+ #panel[data-view="plus-online-setup"] .plus-lobby-players{grid-column:1/-1;grid-row:2;width:100%;margin:0}
+ #panel[data-view="plus-online-setup"] .plus-lobby-bottom{grid-column:1/-1;grid-row:3}
+ #panel[data-view="plus-online-setup"] .plus-online-notice{grid-column:1/-1;grid-row:4}
+}
+@media (orientation:portrait) and (max-width:375px) and (max-height:520px){
+ #overlay[data-view="plus-online-setup"]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);overflow:hidden;padding:4px}
+ #panel[data-view="plus-online-setup"]{width:min(96vw,100%);max-width:100%;min-width:0}
+}
