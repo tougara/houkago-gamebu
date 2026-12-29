@@ -162,10 +162,10 @@ async function finishReveal(page,full=false,priorScores=null){
     await cutin.waitFor({state:'visible'});
     assert.match(await cutin.innerText(),/逆転/,'reversal cut-in must show what changed');
     await checkHeroCutin(page,'support',[0,1],/逆転/);
-    assert.equal(await cutin.locator('[data-hero-seat=0]').getAttribute('data-support-active'),'true');
-    assert.equal(await cutin.locator('[data-hero-seat=1]').getAttribute('data-support-active'),'false');
-    assert.equal(await cutin.locator('[data-hero-seat=0]').getAttribute('data-effect'),'boost');
-    assert.equal(await cutin.locator('[data-hero-seat=1]').getAttribute('data-effect'),'fail');
+    assert.equal(await cutin.locator('[data-hero-seat="0"]').getAttribute('data-support-active'),'true');
+    assert.equal(await cutin.locator('[data-hero-seat="1"]').getAttribute('data-support-active'),'false');
+    assert.equal(await cutin.locator('[data-hero-seat="0"]').getAttribute('data-effect'),'boost');
+    assert.equal(await cutin.locator('[data-hero-seat="1"]').getAttribute('data-effect'),'fail');
    }
    if(phase==='final')assert.deepEqual(await reveal.locator('.duel-number').allTextContents(),['6','5'],'support reverses lead');
    if(['first','second','ability'].includes(phase)){assert.equal(await reveal.getAttribute('data-highlight'),'normal','later reversal must not be leaked');assert.equal(await reveal.locator('.support-result').count(),0)}
