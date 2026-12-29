@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#171b31"><meta name="description" content="カード6枚、5ラウンド。キャラクターの力と読み合いで勝負する2人対戦ゲーム。">
 <title>ボドバト | CORE LAB 試遊版</title>
-<link rel="stylesheet" href="./style.css?v=lab1">
+<link rel="stylesheet" href="./style.css?v=lab2">
 </head>
 <body>
 <div class="shell">
@@ -37,8 +37,12 @@
 <div id="card-detail-body" class="card-detail-body"></div>
 <div class="detail-actions"><button type="button" class="secondary" data-close-detail>戻る</button><button type="button" class="primary" id="detail-confirm" hidden></button></div>
 </dialog>
+<dialog id="support-detail-dialog" class="support-detail-dialog" aria-labelledby="support-detail-title">
+<div class="dialog-head"><div><div class="eyebrow">切り札の効果</div><h2 id="support-detail-title"></h2></div><button type="button" class="mini" data-close-support-detail aria-label="切り札詳細を閉じる">閉じる ×</button></div><p id="support-detail-text"></p><p class="support-detail-note">5戦のうち1回、条件を満たさなくても使用済みになります。</p>
+<button type="button" class="primary wide" data-close-support-detail>戻る</button>
+</dialog>
 <div id="battle-cutin" class="battle-cutin" hidden role="status" aria-live="polite"><div class="cutin-band"><div class="cutin-kicker"></div><div class="cutin-title"></div><div class="cutin-sub"></div></div></div>
 <noscript>このゲームを遊ぶにはJavaScriptを有効にしてください。</noscript>
-<script type="module" src="./app.mjs?v=lab1"></script>
+<script type="module" src="./app.mjs?v=lab2"></script>
 </body>
 </html>

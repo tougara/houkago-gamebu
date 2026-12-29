@@ -23,4 +23,4 @@ jobs:
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
       - name: Verify isolated offline preview
-        run: node --test tests/bodo-battle-lab-engine.test.mjs tests/bodo-battle-lab-browser.test.mjs
+        run: node --test tests/bodo-battle-lab-*.test.mjs
