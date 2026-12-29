@@ -201,7 +201,7 @@ function renderReveal(g,h){
  const title=verdict?(tie?'引き分け！':name(h.winner)+'の勝利！'):(stage===0?'両者のカード確定！':stage===1?name(first)+' カードオープン！':name(second)+' カードオープン！');
  const bonusTie=h.power[0]===h.power[1]&&h.bonus[0]!==h.bonus[1];
  const note=verdict?(tie?'最終強さ・能力ボーナスともに同じ。両者0点。':bonusTie?'最終強さが同じなので、能力ボーナスの高い方に勝利点。':'最終強さの高い方に勝利点。'):(stage<2?'相手のカードはまだ伏せたままです。':'両者のカードを公開。勝利を判定しています…');
- const shown=verdict?g:concealedScoreView(g,h);
+ const shown=verdict?{...g,round:h.round,phase:'battle'}:concealedScoreView(g,h);
  const openCount=stage===0?0:stage===1?1:2;
  setScreen(`${scorebar(shown)}${pointsbar(shown)}<section class="reveal staged-reveal" data-reveal-stage="${stage}" data-reveal-round="${h.round+1}" data-open-count="${openCount}" data-first-seat="${first}">
  <div class="eyebrow reveal-round">第${h.round+1}戦 / 全5戦 · 勝利で ${h.point}点</div><h2 class="reveal-heading">${esc(title)}${verdict&&!tie?'　+'+h.point+'点':''}</h2>

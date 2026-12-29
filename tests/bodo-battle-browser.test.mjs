@@ -48,7 +48,7 @@ async function traceReveals(page){
    const r=document.querySelector('.staged-reveal'),cutin=document.querySelector('#battle-cutin');
    if(r){
     const stage=Number(r.dataset.revealStage),round=Number(r.dataset.revealRound),prev=window.__revealTrace.at(-1);
-    if(!prev||prev.stage!==stage||prev.round!==round)window.__revealTrace.push({round,stage,time:performance.now(),first:Number(r.dataset.firstSeat),visible:[...r.querySelectorAll('.open-card')].map(e=>Number(e.dataset.revealSeat)),scores:[...document.querySelectorAll('.score-number')].map(e=>e.textContent),winnerCount:r.querySelectorAll('.duel-side.win').length,finalPowers:r.querySelectorAll('.duel-number').length,nextDisabled:r.querySelector('[data-act=reveal-next]').disabled});
+    if(!prev||prev.stage!==stage||prev.round!==round)window.__revealTrace.push({round,stage,time:performance.now(),first:Number(r.dataset.firstSeat),visible:[...r.querySelectorAll('.open-card')].map(e=>Number(e.dataset.revealSeat)),scores:[...document.querySelectorAll('.score-number')].map(e=>e.textContent),winnerCount:r.querySelectorAll('.duel-side.win').length,activePoint:document.querySelectorAll('.point.active').length,finalPowers:r.querySelectorAll('.duel-number').length,nextDisabled:r.querySelector('[data-act=reveal-next]').disabled});
    }
    if(cutin&&!cutin.hidden){
     const k=cutin.querySelector('.cutin-kicker').textContent,kind=cutin.dataset.kind;
@@ -66,7 +66,7 @@ async function checkRevealTrace(page,round,first){
  assert.deepEqual(stages[1].visible,[first]);
  assert.ok(stages.slice(0,3).every(x=>x.winnerCount===0&&x.finalPowers===0&&x.nextDisabled));
  assert.deepEqual(stages[0].scores,stages[1].scores);assert.deepEqual(stages[1].scores,stages[2].scores);
- assert.equal(stages[3].finalPowers,2);assert.equal(stages[4].nextDisabled,false);
+ assert.equal(stages[3].finalPowers,2);assert.equal(stages[3].activePoint,0);assert.equal(stages[4].nextDisabled,false);
  assert.ok(stages[2].time-stages[1].time>=800);
  assert.deepEqual(cutins.map(x=>x.kind),['round','verdict']);
 }
