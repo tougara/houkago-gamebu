@@ -15,7 +15,7 @@ before(async()=>{
   try{const bytes=await readFile(file),mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.webp':'image/webp','.png':'image/png'}[extname(file)]||'application/octet-stream';res.writeHead(200,{'Content-Type':mime}).end(bytes)}catch{res.writeHead(404).end()}
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+server.address().port;
- browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ browser=await chromium.launch({...(process.env.BODO_CHROMIUM_PATH?{executablePath:process.env.BODO_CHROMIUM_PATH}:{}),headless:true,args:['--no-sandbox']});
 });
 after(async()=>{await browser?.close();await new Promise(r=>server?.close(r))});
 async function open(width,height){
@@ -61,20 +61,20 @@ async function traceReveals(page){
 async function checkRevealTrace(page,round,first){
  await page.locator('[data-act=reveal-next]:enabled').waitFor();
  const {stages,cutins}=await page.evaluate(r=>({stages:window.__revealTrace.filter(x=>x.round===r),cutins:window.__cutinTrace.filter(x=>x.k.startsWith('第'+r+'戦'))}),round);
- assert.deepEqual(stages.map(x=>x.stage),[0,1,2,3,4]);
- assert.deepEqual(stages.map(x=>x.visible.length),[0,1,2,2,2]);
+ assert.deepEqual(stages.map(x=>x.stage),[0,1,2,3,4,5]);
+ assert.deepEqual(stages.map(x=>x.visible.length),[0,1,2,2,2,2]);
  assert.deepEqual(stages[1].visible,[first]);
  assert.ok(stages.slice(0,3).every(x=>x.winnerCount===0&&x.finalPowers===0&&x.nextDisabled));
  assert.deepEqual(stages[0].scores,stages[1].scores);assert.deepEqual(stages[1].scores,stages[2].scores);
- assert.equal(stages[3].finalPowers,2);assert.equal(stages[3].activePoint,0);assert.equal(stages[4].nextDisabled,false);
- assert.ok(stages[2].time-stages[1].time>=800);
+ assert.equal(stages[3].finalPowers,2);assert.equal(stages[3].winnerCount,0);assert.deepEqual(stages[3].scores,stages[0].scores);assert.equal(stages[4].activePoint,0);assert.equal(stages[5].nextDisabled,false);assert.ok(stages.slice(0,5).every(x=>x.nextDisabled));
+ assert.ok(stages[2].time-stages[1].time>=1500);assert.ok(stages[4].time-stages[3].time>=1450);assert.ok(stages[5].time-stages[0].time>=6500);
  assert.deepEqual(cutins.map(x=>x.kind),['round','verdict']);
 }
 async function checkDraftTurn(page,expectedSeat,index){
  const state=await page.locator('.draft-phase').evaluate(el=>({seat:Number(el.dataset.draftSeat),index:Number(el.dataset.draftIndex),label:el.querySelector('.draft-state').textContent,activeScore:document.querySelector('.score-side.draft-active')?.classList.contains('p'+el.dataset.draftSeat),activeRoster:document.querySelector('.roster.draft-active')?.classList.contains('p'+el.dataset.draftSeat),scoreCount:document.querySelectorAll('.score-side.draft-active').length,rosterCount:document.querySelectorAll('.roster.draft-active').length,progress:el.querySelector('.draft-progress .phase-tag').textContent}));
  assert.equal(state.seat,expectedSeat);assert.equal(state.index,index);
  assert.equal(state.label,index===0?'ドラフト開始':'ドラフト中');assert.equal(state.progress,index+'/12 枚');
- assert.ok(state.activeScore&&state.activeRoster&&state.scoreCount===1&&state.rosterCount===1);
+ assert.ok(state.activeRoster&&state.scoreCount===0&&state.rosterCount===1);
 }
 async function checkDetail(page,id,canPick){
  const detail=page.locator('#card-detail-dialog');
@@ -170,3 +170,4 @@ test('CPU game completes every round with no blocked action',async()=>{
   await page.locator('.end').waitFor();assert.equal(await page.locator('.result-row').count(),5);assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });
+

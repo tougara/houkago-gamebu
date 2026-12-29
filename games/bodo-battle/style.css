@@ -178,3 +178,40 @@ button.chip:hover{border-color:var(--gold)}
 @media(prefers-reduced-motion:reduce){.battle-cutin,.cutin-band,.flip-in .reveal-face{animation:none!important}}
 
 .battle-cutin{overflow:hidden}
+
+
+/* Match screens give the current decision first priority. Keep full card
+   descriptions in the existing inspection dialog. */
+#app[data-phase=draft],#app[data-phase=battle],#app[data-phase=reveal]{gap:7px;justify-content:flex-start}
+#app[data-phase=draft] .draft-phase,#app[data-phase=battle] .battle-phase{padding:10px 12px;min-height:62px}
+.draft-phase h2,.battle-phase h2{font-size:clamp(22px,5.2vw,34px);font-weight:1000;line-height:1.12}
+.draft-plan{display:flex;align-items:center;gap:7px}.draft-plan>span{font-size:11px;font-weight:800;color:#d6c9a6;white-space:nowrap}.draft-plan .pointsbar{flex:1;min-width:0}
+#app[data-phase=draft] .roster,#app[data-phase=battle] .opponent-roster{padding:4px 6px;background:#181e32;border:1px solid #3a4364;border-radius:8px}
+#app[data-phase=draft] .roster.draft-active{border-color:var(--blue);background:#243653}#app[data-phase=draft] .roster.p1.draft-active{border-color:var(--pink);background:#3e2c42}
+#app[data-phase=draft] .roster-head,#app[data-phase=battle] .roster-head{margin-bottom:2px}
+#app[data-phase=draft] .chiplane,#app[data-phase=battle] .chiplane{min-height:0}
+#app[data-phase=draft] .cardgrid,#app[data-phase=battle] .cardgrid{margin:0 auto;width:100%}
+#app[data-phase=draft] .card-skill,#app[data-phase=battle] .card-skill{display:none}
+#app[data-phase=draft] .card-desc,#app[data-phase=battle] .card-desc{font-size:clamp(10px,2.45vw,13px);font-weight:850;color:#ffe0a0;line-height:1.18;padding:2px 0;min-height:1.3em}
+.battle-phase{border:1px solid #5b7eaf;border-radius:12px;background:linear-gradient(110deg,#234367,#20283e);padding:9px 12px;box-shadow:inset 0 0 0 1px #84c6ff22}
+.battle-phase.high-stakes{border-color:#f6ce78;background:linear-gradient(110deg,#63452c,#292638)}
+.battle-kicker{font-size:12px;color:#c0d8ff;font-weight:900;letter-spacing:.065em}.high-stakes .battle-kicker{color:#ffe0a0}
+.stake{display:flex;align-items:baseline;gap:4px;flex:none;color:#ffe2a1;font-size:14px;font-weight:900}.stake small{font-size:11px}.stake b{font-size:clamp(30px,8vw,48px);line-height:1;color:#fff4c7}
+#app[data-phase=battle] .scorebar,#app[data-phase=reveal] .scorebar{padding:3px;border:0;background:transparent}.duel-hud{display:grid;gap:4px}
+#app[data-phase=battle] .point:not(.active),#app[data-phase=reveal] .point:not(.active){opacity:.68}
+#app[data-phase=battle] .point.active,#app[data-phase=reveal] .point.active{background:#504026;border-color:#ffe098;box-shadow:0 0 8px #ffd47750}
+#app[data-phase=reveal] .staged-reveal{flex:1;justify-content:center;max-width:790px;margin:0 auto;gap:8px;background:radial-gradient(ellipse at 50% 45%,#343d5c,#181d32 74%);border-color:#65708d}
+.staged-reveal .reveal-round{display:flex;justify-content:space-between;align-items:center;color:#c0cde6;text-align:left;font-weight:850}.reveal-round span{color:#ffdc91}
+.staged-reveal .reveal-heading{font-size:clamp(23px,6vw,42px);font-weight:1000;color:#fff2c7;text-shadow:0 2px 10px #0007}
+.staged-reveal .duel-side{background:linear-gradient(145deg,#304b75,#1a233a);border-color:#629dd1}.staged-reveal .duel-side.p1{background:linear-gradient(145deg,#62415e,#2b2238);border-color:#cc7b9e}
+.staged-reveal .duel-side.win{border-color:#ffe39a;box-shadow:0 0 23px #ffd47788,inset 0 0 20px #ffc75a26}
+.staged-reveal[data-reveal-stage='4'] .duel-side:not(.win):has(~.win),.staged-reveal[data-reveal-stage='4'] .duel-side.win~.duel-side:not(.win),.staged-reveal[data-reveal-stage='5'] .duel-side:not(.win):has(~.win),.staged-reveal[data-reveal-stage='5'] .duel-side.win~.duel-side:not(.win){opacity:.68}
+.staged-reveal .duel-number{font-size:clamp(36px,8vw,56px);color:#fff5d2}.staged-reveal .activated{color:#ffe39c;text-shadow:0 0 9px #ffc555}.staged-reveal .power-rise{animation:power-rise .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes power-rise{0%{opacity:.25;transform:scale(.65)}55%{opacity:1;transform:scale(1.18)}100%{transform:scale(1)}}
+.flip-in .reveal-face{animation-duration:.55s}
+.battle-cutin,.battle-cutin .cutin-band{animation-duration:var(--cutin-duration,1450ms)!important}.battle-cutin{background:#080c1cc4}.battle-cutin.draft .cutin-band{background:linear-gradient(90deg,transparent,#214a70 15%,#263353 50%,#214a70 85%,transparent);border-color:#9adfff}
+.battle-cutin.high-stakes .cutin-band{background:linear-gradient(90deg,transparent,#7b4924 15%,#4e2850 50%,#7b4924 85%,transparent);border-color:#ffe5a1;box-shadow:0 0 30px #ffca65a0}.battle-cutin.high-stakes .cutin-title{color:#fff1be;text-shadow:0 0 22px #efb453,0 4px #471d28}
+.battle-cutin.draft,.battle-cutin.round{pointer-events:auto}
+@media(max-width:380px){.draft-plan{display:block}.draft-plan>span{display:block;font-size:10px;margin-bottom:2px}.draft-phase h2,.battle-phase h2{font-size:20px}.cardgrid .card-desc{font-size:10px}}
+@media(orientation:landscape) and (max-height:500px){#app[data-phase=draft],#app[data-phase=battle],#app[data-phase=reveal]{gap:4px}#app[data-phase=draft] .draft-phase,#app[data-phase=battle] .battle-phase{padding:4px 8px;min-height:37px}.draft-phase h2,.battle-phase h2{font-size:18px}.battle-kicker{font-size:9px}.stake b{font-size:28px}.draft-plan>span{font-size:10px}#app[data-phase=draft] .roster,#app[data-phase=battle] .opponent-roster{padding:2px 5px}#app[data-phase=draft] .card-desc,#app[data-phase=battle] .card-desc{font-size:10px;padding:0}.staged-reveal .reveal-heading{font-size:20px}.staged-reveal .duel-number{font-size:27px}#app[data-phase=reveal] .staged-reveal{gap:3px}.staged-reveal .reveal-face{height:82px}.staged-reveal .reveal-calculation{min-height:48px}}
+@media(prefers-reduced-motion:reduce){.staged-reveal .power-rise{animation:none}}
