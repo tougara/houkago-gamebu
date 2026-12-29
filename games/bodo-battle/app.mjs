@@ -2,7 +2,7 @@ import {CARDS,TYPES,MATCH_PATTERNS,createGame,applyAction,viewFor,chooseCpu} fro
 import {connectOnline} from './online.mjs';
 function bootstrap(){
 'use strict';
-const $=id=>document.getElementById(id), app=$('app'), dialog=$('rules-dialog'), catalogDialog=$('catalog-dialog');
+const $=id=>document.getElementById(id), app=$('app'), dialog=$('rules-dialog'), catalogDialog=$('catalog-dialog'), detailDialog=$('card-detail-dialog');
 const params=new URLSearchParams(location.search);
 const esc=x=>String(x??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const byId=new Map(CARDS.map(c=>[c.id,c]));
@@ -14,11 +14,13 @@ const available=(g,i)=>g.hands[i].filter(id=>!g.used[i].includes(id));
 const name=i=>names[i]||('プレイヤー'+(i+1));
 let mode=null, difficulty='normal', local=null, game=null, seat=0, names=['プレイヤー1','プレイヤー2'];
 let selected=null,handover=false,reveal=null,cpuTimer=null,notice='',client=null,networkBusy=false,sendToken=0,matchId=null,rematchReady=[false,false],networkReady=true;
+let detailState=null;
 let homeDifficulty='normal';try{const v=localStorage.getItem('bodo-battle.difficulty');if(['easy','normal','hard'].includes(v))homeDifficulty=v}catch{}
 function setScreen(html){app.innerHTML=html}
 function badge(text){$('mode-badge').textContent=text}
 function resetCpu(){if(cpuTimer!==null)clearTimeout(cpuTimer);cpuTimer=null}
 function home(){
+ closeDetail();
  resetCpu();local=null;game=null;mode=null;selected=null;handover=false;reveal=null;notice='';networkBusy=false;badge('2人対戦');
  setScreen(`<section class="home">
  <div class="hero"><div class="eyebrow">BODO CARD DUEL</div><h1>ボド<span>バト</span></h1><p class="hero-tag">選ぶ。読む。切り札を出す。<br>仲間たちの5番勝負！</p><div class="hero-art" aria-hidden="true">${[2,0,16].map(id=>`<img src="${esc(cc(id)?.art)}" alt="">`).join('')}</div></div>
@@ -40,7 +42,7 @@ function scorebar(g){
 function pointsbar(g){
  return `<div class="pointsbar" aria-label="各ラウンドの勝利点">${g.roundPoints.map((p,i)=>{const h=g.history[i],cls=h?('done '+(h.winner===null?'':'win'+h.winner)):g.phase==='battle'&&g.round===i?'active':'';return `<div class="point ${cls}" title="${h?(h.winner===null?'引き分け':esc(name(h.winner))+'勝利'):'第'+(i+1)+'戦'}"><span>${i+1}戦</span><strong>${p}</strong><span>点</span></div>`}).join('')}</div>`
 }
-function chip(id,used=false){const c=cc(id);if(!c)return '';return `<span class="chip${used?' used':''}" style="--accent:${hex(c.color)}" title="${esc(c.name+'（'+typeInfo(c).name+'）：'+c.power+'・'+c.description)}"><img src="${esc(c.art)}" alt="" loading="lazy"><span title="${esc(typeInfo(c).name)}">${esc(typeInfo(c).icon)} ${esc(c.name)}</span><b>${c.power}</b></span>`}
+function chip(id,used=false){const c=cc(id);if(!c)return '';return `<button type="button" class="chip${used?' used':''}" data-view-card="${id}" aria-label="${esc(c.name+'のカード詳細')}" style="--accent:${hex(c.color)}" title="${esc(c.name+'（'+typeInfo(c).name+'）：'+c.power+'・'+c.description)}"><img src="${esc(c.art)}" alt="" loading="lazy"><span title="${esc(typeInfo(c).name)}">${esc(typeInfo(c).icon)} ${esc(c.name)}</span><b>${c.power}</b></button>`}
 function rosters(g,active){
  return `<div class="rosters">${[0,1].map(i=>`<section class="roster"><div class="roster-head"><b>${esc(name(i))}${g.phase==='draft'&&i===g.draftTurn?' ・ 選択中':''}</b><span>${g.phase==='draft'?(g.hands[i].length+'/6枚'):(available(g,i).length+'枚残り'+(g.committed[i]?' ・確定済':''))}</span></div><div class="chiplane">${g.hands[i].length?g.hands[i].map(id=>chip(id,g.used[i].includes(id))).join(''):'<span class="roster-note">まだカードはありません</span>'}</div></section>`).join('')}</div>`
 }
@@ -77,12 +79,34 @@ function cardContent(c){return `<span class="card-meta"><span class="card-power"
 function cardMarkup(id,enabled=true){
  const c=cc(id);if(!c)return '';
  const active=selected===id;
- return `<button type="button" class="card${active?' selected':''}" style="--accent:${hex(c.color)}" data-card="${id}" aria-label="${esc(c.name+'、'+typeInfo(c).name+'タイプ、強さ'+c.power+'、'+c.skill+'：'+c.description)}" aria-pressed="${active}" ${enabled?'':'disabled'}>${cardContent(c)}</button>`
+ return `<button type="button" class="card tcard ${esc(c.type)}${active?' selected':''}" style="--accent:${hex(c.color)}" data-card="${id}" aria-label="${esc(c.name+'、'+typeInfo(c).name+'タイプ、強さ'+c.power+'、'+c.skill+'：'+c.description)}" aria-pressed="${active}" ${enabled?'':'disabled'}>${cardContent(c)}</button>`
 }
 function showCatalog(){
- $('catalog-list').innerHTML=Object.entries(TYPES).map(([type,info])=>`<section class="catalog-group"><h3>${esc(info.icon)} ${esc(info.name)} <small>${CARDS.filter(c=>c.type===type).length}キャラ</small></h3><div class="cardgrid catalog-grid">${CARDS.filter(c=>c.type===type).map(c=>`<article class="card catalog-card" style="--accent:${hex(c.color)}" data-catalog-card="${c.id}">${cardContent(c)}</article>`).join('')}</div></section>`).join('');
+ $('catalog-list').innerHTML=Object.entries(TYPES).map(([type,info])=>`<section class="catalog-group"><h3>${esc(info.icon)} ${esc(info.name)} <small>${CARDS.filter(c=>c.type===type).length}キャラ</small></h3><div class="cardgrid catalog-grid">${CARDS.filter(c=>c.type===type).map(c=>`<button type="button" class="card tcard catalog-card ${esc(c.type)}" style="--accent:${hex(c.color)}" data-catalog-card="${c.id}" aria-label="${esc(c.name+'のカード詳細')}">${cardContent(c)}</button>`).join('')}</div></section>`).join('');
  catalogDialog.showModal();
  catalogDialog.querySelector('.catalog-body').scrollTop=0;
+}
+function closeDetail(){
+ detailState=null;if(detailDialog.open)detailDialog.close();
+}
+function canChooseDetail(){
+ const d=detailState;
+ return !!(d?.pick&&game&&isActionable(game)&&selected===d.id&&game.phase===d.phase&&game.round===d.round&&game.draftIndex===d.draftIndex&&seat===d.seat&&(game.phase==='draft'?game.pool:available(game,seat)).includes(d.id));
+}
+function openCardDetail(id,pick=false){
+ const c=cc(id);if(!c)return;
+ if(pick&&(!isActionable(game)||selected!==id))return;
+ detailState={id,pick,phase:game?.phase,round:game?.round,draftIndex:game?.draftIndex,seat};
+ const serial=String(CARDS.indexOf(c)+1).padStart(2,'0');
+ $('card-detail-body').innerHTML=`<article class="detail-card tcard ${esc(c.type)}" style="--accent:${hex(c.color)}" data-detail-card="${c.id}">
+ <div class="detail-card-header"><span class="detail-power"><small>基本</small><b>${c.power}</b></span><div class="detail-title"><div class="detail-series">BODO CARD DUEL</div><h3>${esc(c.name)}</h3></div>${typeBadge(c)}</div>
+ <div class="detail-art"><div class="art-rays" aria-hidden="true"></div><img src="${esc(c.art)}" alt="${esc(c.name)}" draggable="false"><span class="art-serial">No.${serial} / ${CARDS.length}</span></div>
+ <div class="detail-info"><div class="detail-ability-label">固有能力 <span>ABILITY</span></div><h4>${esc(c.skill)}</h4><p>${esc(c.description)}</p>
+ <div class="detail-stats"><div><small>基本の強さ</small><b>${c.power}</b></div><div><small>能力ボーナス</small><b>＋${c.amount}</b></div><div><small>発動時の強さ</small><b>${c.power+c.amount}</b></div></div></div></article>`;
+ const confirm=$('detail-confirm');
+ confirm.hidden=!pick;confirm.disabled=pick&&!canChooseDetail();
+ confirm.textContent=game?.phase==='draft'?'このカードを取る':'このカードを出す';
+ if(!detailDialog.open)detailDialog.showModal();
 }
 function actionbar(label,help,enabled){
  const c=selected!==null?cc(selected):null;
@@ -127,6 +151,7 @@ function renderEnd(g){
  setScreen(`<section class="end"><div class="end-banner"><div class="eyebrow">FINAL RESULT</div><h2>${esc(winner)}</h2><div class="totals">${g.scores[0]} : ${g.scores[1]}</div><p>${esc(name(0))}　 VS　 ${esc(name(1))}</p></div><div class="results"><h3>5戦の結果</h3>${rows}</div><div class="end-actions"><button class="primary" data-act="replay" ${ready||mode==='online'&&!networkReady?'disabled':''}>${esc(replayLabel)}</button><button class="secondary" data-act="go-home">${mode==='online'?'ロビーへ':'タイトルへ'}</button></div>${statusLine()}</section>`)
 }
 function render(){
+ if(detailDialog.open&&((detailState?.pick&&!canChooseDetail())||handover))closeDetail();
  if(!game){if(mode==='online'){badge('オンライン');setScreen(`<section class="waiting"><b>接続中</b><p>${esc(notice||'オンライン対戦に接続しています。')}</p><div class="dots"><i></i><i></i><i></i></div><button data-act="go-home">ロビーへ戻る</button></section>`)}else home();return}
  badge(mode==='cpu'?'CPU対戦':mode==='local'?'スマホ1台':'オンライン');
  if(reveal)renderReveal(game,reveal);else if(game.phase==='draft')renderDraft(game);else if(game.phase==='battle')renderBattle(game);else renderEnd(game)
@@ -184,12 +209,12 @@ function startOnline(){
  try{client=connectOnline({onState:handleOnlineState,onStatus:handleOnlineStatus})}catch(e){notice='接続できませんでした。ロビーへ戻ってやり直してください。';networkReady=false;render()}
 }
 function choose(id){
- if(!isActionable(game)||!Number.isInteger(id))return;
+ if(!isActionable(game)||!Number.isInteger(id))return false;
  const ids=game.phase==='draft'?game.pool:available(game,seat);
- if(!ids.includes(id))return;
+ if(!ids.includes(id))return false;
  selected=id;render();
  // Preserve keyboard navigation after selection without moving screen position.
- app.querySelector(`[data-card="${id}"]`)?.focus({preventScroll:true})
+ app.querySelector(`[data-card="${id}"]`)?.focus({preventScroll:true});return true
 }
 function confirmCard(){
  if(!isActionable(game)||selected===null)return;
@@ -229,13 +254,16 @@ function act(action){
 }
 app.addEventListener('click',e=>{
  const button=e.target.closest('button');if(!button||button.disabled)return;
- if(button.hasAttribute('data-card'))choose(Number(button.dataset.card));else if(button.dataset.act)act(button.dataset.act)
+ if(button.hasAttribute('data-card')){const id=Number(button.dataset.card);if(choose(id))openCardDetail(id,true)}else if(button.hasAttribute('data-view-card'))openCardDetail(Number(button.dataset.viewCard));else if(button.dataset.act)act(button.dataset.act)
 });
 app.addEventListener('change',e=>{if(e.target.id==='difficulty'){homeDifficulty=e.target.value;try{localStorage.setItem('bodo-battle.difficulty',homeDifficulty)}catch{}}});
 $('home').addEventListener('click',leaveHome);
 $('rules').addEventListener('click',()=>dialog.showModal());
 dialog.addEventListener('click',e=>{if(e.target.closest('[data-close-rules]')||e.target===dialog)dialog.close()});
-catalogDialog.addEventListener('click',e=>{if(e.target.closest('[data-close-catalog]')||e.target===catalogDialog)catalogDialog.close()});
+catalogDialog.addEventListener('click',e=>{const card=e.target.closest('[data-catalog-card]');if(card)openCardDetail(Number(card.dataset.catalogCard));else if(e.target.closest('[data-close-catalog]')||e.target===catalogDialog)catalogDialog.close()});
+detailDialog.addEventListener('click',e=>{if(e.target.closest('[data-close-detail]')||e.target===detailDialog)closeDetail();});
+detailDialog.addEventListener('cancel',()=>{detailState=null});
+$('detail-confirm').addEventListener('click',()=>{if(!canChooseDetail()){closeDetail();return}closeDetail();confirmCard()});
 if(params.get('online')==='1')startOnline();else home();
 }
 bootstrap();

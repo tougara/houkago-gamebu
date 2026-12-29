@@ -68,3 +68,51 @@ dialog{border:1px solid #65749a;background:#222941;color:white;border-radius:18p
 .catalog-card .portrait{--portrait-size:clamp(58px,15vw,110px);height:var(--portrait-size)}
 @media(min-width:650px){.portrait{--portrait-size:clamp(60px,9vw,110px);height:var(--portrait-size)}.cardgrid.hand .portrait{--portrait-size:clamp(64px,11vw,108px);height:var(--portrait-size)}}
 @media(orientation:landscape) and (max-height:500px){.portrait,.cardgrid.hand .portrait{--portrait-size:clamp(31px,9vh,45px);height:var(--portrait-size)}.duel-side .portrait{--portrait-size:48px;height:var(--portrait-size)}.catalog-card .portrait{--portrait-size:48px;height:var(--portrait-size)}}
+
+/* Collectible card design: colored armor frame, metallic title plate, and
+   a bordered illustration window. Compact typography remains readable. */
+.tcard{--metal:#9eb0cf;--type-color:#b49bd9;--type-deep:#49345f;--type-light:#ede3fc}
+.tcard.attack{--type-color:#ef8a75;--type-deep:#632f35;--type-light:#ffe4d5}
+.tcard.guard{--type-color:#70b9f1;--type-deep:#224c70;--type-light:#d9efff}
+.tcard.trick{--type-color:#c0a0ed;--type-deep:#563d77;--type-light:#f1e3ff}
+.card.tcard{padding:4px min(1vw,6px) 6px;gap:2px;border:1px solid color-mix(in srgb,var(--type-color) 75%,#d8c8a4);border-radius:9px;background:linear-gradient(156deg,color-mix(in srgb,var(--type-deep) 68%,var(--accent)),#191d30 60%,#111728);box-shadow:inset 0 0 0 2px #0d1025b0,inset 0 0 0 3px #ffffff12,0 3px 5px #0005}
+.card.tcard .card-meta{padding:0 1px 2px;gap:2px}
+.card.tcard .card-power{border-radius:50%;background:radial-gradient(circle at 35% 20%,#4b5267,#121629 70%);border:1px solid #f5d58b;color:#fff4c7;text-shadow:0 1px #000;box-shadow:inset 0 0 0 2px #1e2234,0 1px 2px #0006}
+.card.tcard .card-type{border-color:var(--type-color);background:linear-gradient(135deg,var(--type-deep),#222638);color:var(--type-light);border-radius:4px}
+.card.tcard .portrait{background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--accent) 37%,#3a425e),#151b30 86%);border-radius:4px;outline:1px solid #e8dcab31;outline-offset:-1px;box-shadow:inset 0 0 8px #080c1c8c;isolation:isolate}
+.card.tcard .card-name{width:100%;border-block:1px solid #dbc28c45;background:linear-gradient(90deg,transparent,#cab8772c,transparent);padding:1px 0;color:#fff3cf;text-shadow:0 1px 2px #000}
+.card.tcard .card-skill{color:#ffd783;font-weight:900}
+.card.tcard .card-desc{color:#f3eff8;font-weight:650}
+.card.tcard.selected{border-color:var(--gold);outline:2px solid var(--gold)}
+button.catalog-card{cursor:pointer}
+button.chip{font-size:9px;min-height:0;line-height:1.2;touch-action:manipulation}
+button.chip:hover{border-color:var(--gold)}
+/* Realistic enlarged card inspection, with a full illustration and readable
+   ability panel. The same action is committed only by the explicit button. */
+.card-detail-dialog{width:min(92vw,390px);max-width:none;max-height:94dvh;overflow:hidden;padding:10px;background:#1d243b;border-color:#a39371;border-radius:17px}
+.card-detail-dialog[open]{display:flex;flex-direction:column;gap:8px}
+.card-detail-dialog .dialog-head{flex:none}
+.card-detail-dialog h2{font-size:18px}
+.card-detail-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:1px 2px 3px}
+.detail-card{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;border-radius:13px;padding:8px;border:2px solid var(--type-color);background:linear-gradient(145deg,#cabd8c45,transparent 22%,#fff1 35%,transparent 48%,#c6b48129 100%),linear-gradient(145deg,var(--type-deep),#14192b 68%,#2b2940);box-shadow:inset 0 0 0 2px #111526,inset 0 0 0 3px #f3d38a77,0 5px 9px #0006}
+.detail-card-header{display:flex;align-items:center;gap:8px;min-width:0}
+.detail-power{display:grid;place-items:center;align-content:center;flex:none;width:46px;height:46px;border-radius:50%;border:2px solid #f8d996;background:radial-gradient(circle at 35% 20%,#647087,#141a2f 65%);box-shadow:inset 0 0 0 2px #262d43,0 2px 5px #0009;color:#fff6cb;line-height:1}
+.detail-power small{font-size:9px;color:#e1d9c3}.detail-power b{font-size:26px;font-weight:1000}
+.detail-title{min-width:0;flex:1}.detail-series{font-size:8px;letter-spacing:.12em;color:#f2d99b;font-weight:900}
+.detail-title h3{margin:2px 0 0;color:white;font-size:23px;line-height:1.1;font-weight:1000;overflow-wrap:anywhere;text-shadow:0 2px 3px #0008}
+.detail-card-header .card-type{font-size:12px;color:var(--type-light);border-color:var(--type-color);background:var(--type-deep);padding:4px 5px}
+.detail-art{position:relative;height:clamp(140px,33dvh,245px);overflow:hidden;border:1px solid #cfbf94a8;border-radius:7px;background:radial-gradient(ellipse at 50% 42%,color-mix(in srgb,var(--accent) 54%,#52617c) 0%,color-mix(in srgb,var(--type-deep) 70%,#293348) 45%,#101728 100%);display:grid;place-items:center;isolation:isolate}
+.art-rays{position:absolute;inset:0;opacity:.35;background:repeating-conic-gradient(from 15deg at 50% 65%,#fff2 0deg 9deg,transparent 9deg 32deg);mask-image:radial-gradient(ellipse,#000,transparent 80%)}
+.detail-art img{display:block;position:absolute;inset:6px 0 12px;margin:auto;width:91%;height:calc(100% - 20px);object-fit:contain;filter:drop-shadow(0 5px 8px #0008)}
+.art-serial{position:absolute;right:6px;bottom:4px;font-size:9px;color:#f9eecf;font-variant-numeric:tabular-nums;letter-spacing:.08em;text-shadow:0 1px #111}
+.detail-info{background:linear-gradient(145deg,#f6e9ca,#d5c69f);color:#292432;border:1px solid #fff3c6;border-radius:6px;padding:8px}
+.detail-ability-label{font-size:11px;font-weight:1000;color:#655135}.detail-ability-label span{font-size:9px;letter-spacing:.14em;color:#866f48;margin-left:5px}
+.detail-info h4{font-size:18px;margin:3px 0;color:#25263a;line-height:1.2}
+.detail-info p{font-size:13px;font-weight:700;line-height:1.45;overflow-wrap:anywhere}
+.detail-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:8px}
+.detail-stats div{background:#302b3b0e;border:1px solid #9c895d88;border-radius:5px;padding:4px 2px;text-align:center}
+.detail-stats small{display:block;font-size:9px;line-height:1.2;font-weight:800;color:#514631}.detail-stats b{font-size:20px;color:#25263a;line-height:1.1;font-variant-numeric:tabular-nums}.detail-stats div:last-child{background:#f4db94;border-color:#996f31}
+.detail-actions{display:flex;justify-content:center;gap:8px;flex:none}.detail-actions button{min-height:39px;padding:7px 10px;font-size:13px}.detail-actions .secondary{flex:1}.detail-actions .primary{flex:1.8}.detail-actions [hidden]{display:none!important}
+@media(min-width:650px){button.chip{font-size:11px}}
+@media(orientation:landscape) and (max-height:500px){.card.tcard{padding:2px 3px 3px;gap:1px}.card.tcard .card-meta{padding:0 0 1px}.card.tcard .card-name{padding:0}.card-detail-dialog{width:min(92vw,660px);padding:6px 8px;gap:5px}.card-detail-dialog h2{font-size:15px}.card-detail-dialog .detail-card{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:5px;padding:6px}.detail-card-header{grid-column:1 / -1}.detail-art{height:clamp(105px,42dvh,174px)}.detail-info{align-self:stretch;padding:5px 7px}.detail-info h4{font-size:15px;margin:2px 0}.detail-info p{font-size:12px}.detail-stats{margin-top:5px}.detail-stats b{font-size:18px}.detail-power{height:34px;width:34px}.detail-power small{font-size:7px}.detail-power b{font-size:18px}.detail-title h3{font-size:18px}.detail-actions button{min-height:30px;padding:4px 8px;font-size:12px}button.chip{font-size:9px}}
+@media(max-width:350px){.card.tcard{padding:3px 2px 4px}.card.tcard .card-meta{padding:0}.detail-title h3{font-size:20px}.detail-card-header{gap:5px}.detail-card-header .card-type{font-size:10px}.detail-power{width:36px;height:36px}.detail-power b{font-size:20px}}

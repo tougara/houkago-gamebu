@@ -41,9 +41,24 @@ async function checkCardLayout(page,selector){
  }));
  assert(rows.length>0);assert(rows.every(row=>row.faceInside&&row.square&&row.headerClear&&row.typeClear&&row.portraitClear&&row.descClear&&row.artTop&&!row.overflow),JSON.stringify(rows));
 }
+async function checkDetail(page,id,canPick){
+ const detail=page.locator('#card-detail-dialog');
+ assert.equal(await detail.evaluate(d=>d.open),true);
+ assert.equal(await detail.locator('[data-detail-card]').getAttribute('data-detail-card'),id);
+ assert.equal(await detail.locator('#detail-confirm').isVisible(),canPick);
+ const info=await detail.evaluate(async d=>{
+  const img=d.querySelector('.detail-art img');await img.decode();
+  const box=d.getBoundingClientRect(),b=d.querySelector('.detail-actions').getBoundingClientRect(),body=d.querySelector('.card-detail-body');
+  const stats=[...d.querySelectorAll('.detail-stats b')].map(x=>Number(x.textContent.replace('＋','')));
+  return {img:img.naturalWidth>0,stats,within:box.left>=-1&&box.right<=innerWidth+1&&box.top>=-1&&box.bottom<=innerHeight+1,actions:b.top>=box.top&&b.bottom<=box.bottom+1,bodyWidth:body.scrollWidth<=body.clientWidth+2};
+ });
+ assert.ok(info.img&&info.within&&info.actions&&info.bodyWidth,JSON.stringify(info));assert.equal(info.stats[0]+info.stats[1],info.stats[2]);
+}
 async function pick(page){
  const card=page.locator('[data-card]:not([disabled])').first();
- await card.waitFor();await card.click();await page.locator('[data-act=confirm]').click();
+ await card.waitFor();const id=await card.getAttribute('data-card');await card.click();
+ await checkDetail(page,id,true);await page.locator('#detail-confirm').click();
+ assert.equal(await page.locator('#card-detail-dialog').evaluate(d=>d.open),false);
 }
 for(const [width,height] of [[320,568],[390,844],[640,360],[844,390],[768,1024],[1280,800]])test('local secret play / '+width+'x'+height,async()=>{
  const {context,page,errors}=await open(width,height);
@@ -57,6 +72,10 @@ for(const [width,height] of [[320,568],[390,844],[640,360],[844,390],[768,1024],
   await page.locator('#catalog-dialog .card-art').evaluateAll(a=>Promise.all(a.map(x=>x.decode())));
   await checkCardLayout(page,'[data-catalog-card]');
   assert.ok(await page.locator('.catalog-body').evaluate(e=>e.scrollWidth<=e.clientWidth+2));
+  const catalogCard=page.locator('[data-catalog-card="17"]');await catalogCard.click();
+  await checkDetail(page,'17',false);
+  await page.locator('#card-detail-dialog [aria-label="カード詳細を閉じる"]').click();
+  assert.equal(await page.locator('#catalog-dialog').evaluate(d=>d.open),true);
   await page.locator('[data-close-catalog]').click();
   assert.equal(await page.locator('#catalog-dialog').evaluate(d=>d.open),false);
   await page.locator('[data-act=start-local]').click();
@@ -64,7 +83,15 @@ for(const [width,height] of [[320,568],[390,844],[640,360],[844,390],[768,1024],
   await noHorizontal(page);
   const imgs=await page.locator('.card-art').evaluateAll(async arr=>Promise.all(arr.map(async x=>{await x.decode();return x.naturalWidth})));assert(imgs.every(w=>w>0));
   await checkCardLayout(page,'[data-card]');
-  for(let i=0;i<12;i++)await pick(page);
+  const first=page.locator('[data-card]').first(),firstId=await first.getAttribute('data-card');
+  await first.click();await checkDetail(page,firstId,true);
+  await page.locator('#card-detail-dialog [aria-label="カード詳細を閉じる"]').click();
+  assert.equal(await page.locator('[data-card]').count(),12,'detail inspection did not draft the card');
+  await pick(page);
+  assert.equal(await page.locator('[data-card]').count(),11);
+  const chip=page.locator('[data-view-card]').first(),chipId=await chip.getAttribute('data-view-card');await chip.click();
+  await checkDetail(page,chipId,false);await page.locator('#card-detail-dialog [aria-label="カード詳細を閉じる"]').click();
+  for(let i=1;i<12;i++)await pick(page);
   for(let round=0;round<5;round++){
    await page.locator('[data-act=handover]').click();await noHorizontal(page);await checkCardLayout(page,'[data-card]');await pick(page);
    assert.equal(await page.locator('[data-card]').count(),0,'previous secret pick not rendered on handover');
