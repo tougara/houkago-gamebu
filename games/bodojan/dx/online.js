@@ -7,7 +7,7 @@ if(params.get('online')!=='1')return;
 const STORE='houkago-online-session-v1',base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
 const requested=params.get('room')||'';
 let session;try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
-const lobbyURL=code=>'../../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan-dx')+'&v=196';
+const lobbyURL=code=>'../../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan-dx')+'&v=199';
 if(!session||!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||(requested&&requested!==session.code)||!/^https?:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(base)){if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,true);else location.replace(lobbyURL(requested));return}
 let spectating=false,viewId=null,endedWhileLeaving=false;
 let room=null,g=null,socket=null,retryTimer=null,retry=0,busy=false,leaving=false,clockTimer=null,openingTimer=null,resultKey='',offset=0,notice='',resync=false,cvSent=false,akaSentResult=false,hostDraft=null,onlineClockCueState=null,returning=false;
@@ -46,7 +46,7 @@ function message(s){notice=s||'';paintConnectionStatus();const el=$('plus-online
 function send(action,extra={},wait=true){if(spectating&&(!isHost()||!['settings','cpu-avatar','begin','next','rematch'].includes(action)))return false;if(leaving||returning)return false;if(!connected()||!g){message('再接続を待ってね');return false}if(wait&&busy)return false;try{socket.send(JSON.stringify({type:'bodojan-action',stamp:g.stamp,action,...extra}));if(wait)busy=true;return true}catch{message('通信に失敗したよ');return false}}
 function clearTimers(){clearInterval(clockTimer);clockTimer=null;clearInterval(openingTimer);openingTimer=null;cancelScheduledStep();clearOfflinePause();clockRun=null;showBoardClock();$('round-banner').classList.add('hide')}
 function stopSocket(){clearTimeout(retryTimer);retryTimer=null;if(socket){const old=socket;socket=null;old.onclose=null;try{old.close()}catch{}}}
-function goLobby(clear=false){if(returning)return;returning=true;leaving=true;serial++;BodojanDialogs.finishOnlineReturn(lobbyURL(clear?'':session.code),clear,[()=>stopSocket(),()=>stopPlusDoraSlot(),()=>BodojanResultDetail.cancel?.($('panel')),()=>clearTimers(),()=>audio?.stop()])}
+function goLobby(clear=false,transition='end'){if(returning)return;returning=true;leaving=true;serial++;BodojanDialogs.finishOnlineReturn(lobbyURL(clear?'':session.code)+(transition==='role-swap'&&!clear?'&transition=role-swap':''),clear,[()=>stopSocket(),()=>stopPlusDoraSlot(),()=>BodojanResultDetail.cancel?.($('panel')),()=>clearTimers(),()=>audio?.stop()],transition)}
 const PICK_LABELS=['一〜九（萬）','①〜⑨（筒）','1〜9（索）','東','南','西','北','白','發','中'];
 let pickerState=null,settingsOpen=false,detailSnapshot=null,pendingSettings=null,hostDraftInitialized=false;
 const canEditAvatar=p=>!!p&&connected()&&(p.id===session.id||isHost()&&p.cpu);
@@ -277,8 +277,8 @@ function receive(nextRoom,cvOnly=false){
  if(leaving){if(nextRoom?.code===session.code&&(nextRoom.phase!=='bodojan'||!nextRoom.bodojan))endedWhileLeaving=true;return}
  if(nextRoom?.code!==session.code)return;room=nextRoom;
  if(room.gameId!=='bodojan-dx'||room.phase!=='bodojan'||!room.bodojan){goLobby();return}
- if(g&&(room.bodojan.spectator===true)!==spectating){goLobby();return}
- if(room.bodojan.spectator===true){if(!BodojanSpectatorBoard.allowed(room,session.id)){goLobby();return}spectating=true;viewId=room.bodojan.players[BodojanSpectatorBoard.index(room.bodojan,viewId)].id;document.body.classList.add('spectator-board')}else if(params.get('spectator')==='1'||spectating){goLobby();return}
+ if(g&&(room.bodojan.spectator===true)!==spectating){goLobby(false,'role-swap');return}
+ if(room.bodojan.spectator===true){if(!BodojanSpectatorBoard.allowed(room,session.id)){goLobby();return}spectating=true;viewId=room.bodojan.players[BodojanSpectatorBoard.index(room.bodojan,viewId)].id;document.body.classList.add('spectator-board')}else if(params.get('spectator')==='1'||spectating){goLobby(false,'role-swap');return}
  // Same-stamp membership broadcasts must not change a selected tile or timer.
  paintConnectionStatus();
  const v=room.bodojan;

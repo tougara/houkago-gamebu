@@ -40,12 +40,12 @@ function keepOnlineDialog(view,{sameRound,ownDecision,resync}){
 }
 // A terminated match must never depend on optional sound/animation cleanup.
 function safeOnlineCleanup(steps){for(const step of steps)try{step()}catch(e){console.warn('対局終了処理:',e)}}
-function finishOnlineReturn(url,clear,cleanup=[]){
+function finishOnlineReturn(url,clear,cleanup=[],transition='end'){
  safeOnlineCleanup(cleanup)
  if(clear)try{sessionStorage.removeItem('houkago-online-session-v1')}catch{}
  try{
   const host=window.bodojanAudioHost;
-  if(host&&typeof host.leaveBodojanHostedMatch==='function'&&host.leaveBodojanHostedMatch(window,clear)!==false)return;
+  if(host&&typeof host.leaveBodojanHostedMatch==='function'&&host.leaveBodojanHostedMatch(window,clear,transition)!==false)return;
  }catch(e){console.warn('ロビー復帰:',e)}
  // A stale bridge must not leave a full-screen iframe on a disabled lobby.
  try{if(window.parent!==window&&new URLSearchParams(location.search).get('hosted')==='1'){window.parent.location.replace(new URL(url,location.href).href);return}}catch{}

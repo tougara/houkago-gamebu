@@ -30,6 +30,7 @@ function supportsBoardServer(health,gameId){
   (gameId!=='bodojan-dx'||health.bodojanDX===true&&health.bodojanDXRules===1));
 }
 let boardAudioLoading=null,boardAudioFailed=false,boardFrame=null,boardWindow=null;
+let roleSwapReturn=new URLSearchParams(location.search).get('transition')==='role-swap';
 const audioReady=()=>!!(window.BodojanSE&&window.BodojanBGM);
 function boardPrefs(){
  const defaults={enabled:true,bgmEnabled:true,master:55,bgm:60,tiles:30,scene:100,voice:100,timer:100,cv:'ichika'};
@@ -54,9 +55,10 @@ function unlockBoardAudio(){
  window.BodojanSE.gesture();window.BodojanSE.prepareStart?.(prefs.cv);window.BodojanBGM.gesture()
 }
 window.attachPlusAudioHost=child=>{if(!boardFrame||boardFrame.contentWindow!==child)return null;boardWindow=child;return window};
-window.leaveBodojanHostedMatch=(child,clear=false)=>{
+window.leaveBodojanHostedMatch=(child,clear=false,transition='end')=>{
  if(!boardFrame||boardFrame.contentWindow!==child)return false;
  const old=boardFrame,gameId=room?.gameId||'bodojan',code=session?.code||'';
+ roleSwapReturn=!clear&&transition==='role-swap';
  // Restore the existing lobby immediately rather than rely on navigation
  // from a disappearing iframe. Keep the unlocked shared audio context.
  boardFrame=null;boardWindow=null;stopSocket();room=null;leaving=false;
@@ -70,10 +72,10 @@ window.leaveBodojanHostedMatch=(child,clear=false)=>{
   destination.searchParams.set('game',gameId);if(gameId==='bodojan')destination.searchParams.set('edition',boardEdition());
  }else{
   $('entry').hidden=true;$('room-panel').hidden=false;
-  destination.searchParams.set('room',code);notice('対局が終了しました。ロビーへ戻っています',true);
+  destination.searchParams.set('room',code);notice(roleSwapReturn?'神視点の交代中です。対局画面を切り替えています':'対局が終了しました。ロビーへ戻っています',true);
   $('start-secret').disabled=true;$('ready').disabled=true;
  }
- destination.searchParams.set('v','196');
+ destination.searchParams.set('v','199');
  try{history.replaceState(null,'',destination.href)}catch{}
  try{window.syncBodojanBGM?.()}catch{}
  if(!clear&&code)connect();
@@ -88,7 +90,7 @@ function setBoardEdition(value){
 }
 function enterBoardGame(){
  const viewing=isObserver();
- const url='../games/bodojan/'+(room.gameId==='bodojan-dx'?'dx/play.html?online=1&v=156&room=':room.gameId==='bodojan-plus'?'plus/play.html?online=1&v=156&room=':'?online=1&v=171&edition='+boardEdition()+'&room=')+encodeURIComponent(session.code)+(viewing?'&spectator=1':'');
+ const url='../games/bodojan/'+(room.gameId==='bodojan-dx'?'dx/play.html?online=1&v=157&room=':room.gameId==='bodojan-plus'?'plus/play.html?online=1&v=157&room=':'?online=1&v=173&edition='+boardEdition()+'&room=')+encodeURIComponent(session.code)+(viewing?'&spectator=1':'');
  if(!viewing&&!audioReady()){location.replace(url);return}
  if(boardFrame)return;
  const frame=document.createElement('iframe');frame.title=names[room.gameId]+(viewing?' 神視点':' 対局');frame.id='board-online-frame';frame.allow='autoplay';frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#102834;z-index:1000';
@@ -283,11 +285,11 @@ function connect(){
  stopSocket();connected(false,'connecting');
  const endpoint=base.replace(/^http/,'ws')+'/api/rooms/'+session.code+'/ws?token='+encodeURIComponent(session.token);
  const current=new WebSocket(endpoint);ws=current;
- current.onopen=()=>{if(ws!==current)return;retry=0;connected(true);notice('オンライン接続できたよ',true);draw()};
+ current.onopen=()=>{if(ws!==current)return;retry=0;connected(true);notice(roleSwapReturn?'神視点の交代中です。対局画面を切り替えています':'オンライン接続できたよ',true);draw()};
  current.onmessage=event=>{
   if(ws!==current)return;
   let msg;try{msg=JSON.parse(event.data)}catch{return}
-  if(msg.type==='welcome'||msg.type==='room'){room=msg.room;draw()}
+  if(msg.type==='welcome'||msg.type==='room'){room=msg.room;if(roleSwapReturn){notice(room?.phase==='bodojan'?'神視点の交代が完了しました':'オンライン接続できたよ',true);roleSwapReturn=false;try{const u=new URL(location.href);u.searchParams.delete('transition');history.replaceState(null,'',u.href)}catch{}}draw()}
   else if(msg.type==='left'){backToEntry('部屋から退出したよ');leaving=false}
   else if(msg.type==='error'){notice(msg.error||'通信エラー');renderLobbyObserver()}
  };

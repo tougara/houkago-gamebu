@@ -423,7 +423,7 @@ h1{color:#125367;letter-spacing:.025em}
  #app .plus-home .plus-home-links button{font-size:clamp(10px,3.1vw,11px);padding-inline:1px}
 }
 </style><link rel="stylesheet" href="./premium.css?v=1"></head>
-<body><main id="app"><header><div><h1>ボド雀DX <small>v0.156</small></h1><div class="round">10キャラ・11枚和了</div></div><nav><button id="audio-settings">音量</button><button id="help">遊び方</button></nav></header><section id="home" class="screen plus-home"><div class="plus-home-title"><div class="series-picker-row"><h1><span data-game-title>ボド雀DX</span></h1><button type="button" id="series-picker-button" data-series-picker aria-haspopup="dialog" aria-label="作品を切り替える">作品切替 <span aria-hidden="true">▾</span></button></div><p>10キャラ・11枚和了 ・ v0.156</p></div>
+<body><main id="app"><header><div><h1>ボド雀DX <small>v0.157</small></h1><div class="round">10キャラ・11枚和了</div></div><nav><button id="audio-settings">音量</button><button id="help">遊び方</button></nav></header><section id="home" class="screen plus-home"><div class="plus-home-title"><div class="series-picker-row"><h1><span data-game-title>ボド雀DX</span></h1><button type="button" id="series-picker-button" data-series-picker aria-haspopup="dialog" aria-label="作品を切り替える">作品切替 <span aria-hidden="true">▾</span></button></div><p>10キャラ・11枚和了 ・ v0.157</p></div>
 <div class="plus-home-player"><button id="own-avatar" class="plus-player-button"></button><div id="home-cv"></div></div>
 <div id="cpu-roster" class="plus-roster"></div>
 <button id="match-settings" class="plus-summary"><span>対局設定 <small>変更 ›</small></span><strong id="match-summary"></strong><small id="match-details"></small></button>
@@ -434,7 +434,7 @@ h1{color:#125367;letter-spacing:.025em}
 <section id="setup" class="screen" hidden><div class="setup-picker-heading"><h2>使う牌キャラクターを選ぼう</h2><button id="setup-back" type="button">戻る</button></div><p class="intro">自動は対戦メンバーとの重複をできるだけ避けます。手動は重複OK。同じ色を選ぶと別の枠を自動変更します。</p>
 <div id="slots" class="slots"></div><div class="choice-label"><strong id="choice-label">キャラクターを選ぶ</strong><button id="random">自動ランダム</button></div><div class="char-grid" id="chars"></div>
 <div class="intro">全136枚・配牌10枚＋ツモ1枚</div><button id="start" class="gold start">設定を完了</button></section>
-</main><div id="overlay" class="overlay" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" id="dialog"></div></div><script src="../series-bridge.js?v=17"></script><script>window.bodojanAudioProfile="plus";</script><script src="./audio.js?v=137"></script><script src="./art.js?v=004"></script><script src="./selection.js?v=003"></script><script src="../reference-ui.js?v=1"></script><script src="./reference.js?v=154"></script><script>
+</main><div id="overlay" class="overlay" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" id="dialog"></div></div><script src="../series-bridge.js?v=18"></script><script>window.bodojanAudioProfile="plus";</script><script src="./audio.js?v=137"></script><script src="./art.js?v=004"></script><script src="./selection.js?v=003"></script><script src="../reference-ui.js?v=1"></script><script src="./reference.js?v=154"></script><script>
 'use strict';
 const $=id=>document.getElementById(id), symbols=['一〜九萬','①〜⑨筒','1〜9索','東','南','西','北','白','發','中'];
 let picks=[0,1,3,2,4,5,6,9,15,18],activeSlot=0,pickMode=PlusSelection.readMode();
@@ -526,13 +526,13 @@ $('match-settings').onclick=openMatch;$('tile-settings').onclick=()=>{$('home').
   // Cancel even an asynchronously decoding title voice before the hosted match starts.
   window.BodojanSE?.stopVoice();
   PlusAudio.gesture();window.BodojanSE?.prepareStart?.(homePrefs().cv);
-  if(!PlusAudio.available()){location.href='play.html?v=156&cpu=1';return}
+  if(!PlusAudio.available()){location.href='play.html?v=157&cpu=1';return}
   const frame=document.createElement('iframe');frame.title='ボド雀DX 11枚対局';frame.id='plus-match-frame';frame.allow='autoplay';
   frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#102834;z-index:1000';
   matchFrame=frame;$('app').hidden=true;$('app').inert=true;$('overlay').hidden=true;
-  history.pushState({plusMatch:true},'','#match');frame.src='play.html?v=156&cpu=1&hosted=1';document.body.append(frame);window.syncBodojanBGM?.()
+  history.pushState({plusMatch:true},'','#match');frame.src='play.html?v=157&cpu=1&hosted=1';document.body.append(frame);window.syncBodojanBGM?.()
  };
-$('online-start').onclick=()=>{savePicks();saveMatch();if(window.BodojanSeriesBridge)BodojanSeriesBridge.navigate('../../../online/?game=bodojan-dx&v=197');else location.href='../../../online/?game=bodojan-dx&v=197'};
+$('online-start').onclick=()=>{savePicks();saveMatch();if(window.BodojanSeriesBridge)BodojanSeriesBridge.navigate('../../../online/?game=bodojan-dx&v=199');else location.href='../../../online/?game=bodojan-dx&v=199'};
 // No extra title gate: speak on the first trusted home gesture, except
 // navigation/start/preview actions. 勝負 plays only its own SE.
 window.plusTitlePlayed=!!window.BodojanSeriesBridge?.hosted;let plusTitlePending=false,plusTitleAttempt=0;
@@ -554,6 +554,6 @@ if(window.BodojanSeriesBridge){
   if(window.bodojanSeries.open(key))return;
   BodojanSeriesBridge.navigate(BodojanSeriesBridge.workUrl(key))
  }});
- BodojanSeriesBridge.prefetch(['play.html?v=156&cpu=1&hosted=1','../result-flow.js?v=3','../dialog-ui.js?v=5',BodojanSeriesBridge.workUrl('blacklist')]);
+ BodojanSeriesBridge.prefetch(['play.html?v=157&cpu=1&hosted=1','../result-flow.js?v=3','../dialog-ui.js?v=6',BodojanSeriesBridge.workUrl('blacklist')]);
 }
 </script><script type="module" src="../game-audio.mjs?v=118"></script><script type="module" src="../bgm.mjs?v=98"></script></body></html>

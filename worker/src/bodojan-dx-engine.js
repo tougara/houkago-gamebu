@@ -135,9 +135,9 @@ function cpuThinkDelay(reached=false,rng=Math.random){
 function cpuAcceptWin(level,kind,remaining,seats,rng=Math.random,lateBoost=false){
  if(level!=='easy')return true;
  // DX keeps early opportunities for beginners, but takes more wins when
- // roughly ten, six, and three draws per seat remain. Legal wins only.
+ // roughly fourteen, ten, six, and three draws per seat remain. Legal wins only.
  if(lateBoost){
-  const chance=remaining<=seats*3?(kind==='ron'?0.90:1):remaining<=seats*6?(kind==='ron'?0.70:0.85):remaining<=seats*10?(kind==='ron'?0.50:0.65):0.35;
+  const chance=remaining<=seats*3?1:remaining<=seats*6?(kind==='ron'?0.90:1):remaining<=seats*10?(kind==='ron'?0.75:0.90):remaining<=seats*14?(kind==='ron'?0.45:0.55):0.35;
   return rng()<chance;
  }
  const late=remaining<=seats*3;

@@ -14,7 +14,7 @@ test('DX easy win acceptance increases by remaining draws and matches online and
    const v=a(level,kind,remaining,seats,()=>r/100,true);
    assert.equal(v,b(level,kind,remaining,seats,()=>r/100,true));hits+=Number(v)
   }
-  const expected=level!=='easy'?100:remaining<=seats*3?(kind==='ron'?90:100):remaining<=seats*6?(kind==='ron'?70:85):remaining<=seats*10?(kind==='ron'?50:65):35;
+  const expected=level!=='easy'?100:remaining<=seats*3?100:remaining<=seats*6?(kind==='ron'?90:100):remaining<=seats*10?(kind==='ron'?75:90):remaining<=seats*14?(kind==='ron'?45:55):35;
   assert.equal(hits,expected)
  }
  assert.equal(a('easy','ron',12,4,()=>.55,false),false);

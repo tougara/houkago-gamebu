@@ -33,3 +33,22 @@ test('production series load shared confirmation, title full-screen and fixed ro
  assert.match(file('settings-ui.css'),/#panel\[data-view="home"\]\{width:100%/);
  assert.match(file('plus/reference.js'),/function updateTab\(root,page,html\)/);
 });
+
+test('observer role changes carry their own transition reason through the hosted return bridge',()=>{
+ const calls=[],warnings=[],child={bodojanAudioHost:{leaveBodojanHostedMatch:(w,clear,reason)=>{calls.push([w,clear,reason]);return true}}};
+ const c=vm.createContext({window:child,console:{warn:(...x)=>warnings.push(x)}});
+ vm.runInContext(file('dialog-ui.js'),c);
+ let cleaned=0;
+ child.BodojanDialogs.finishOnlineReturn('/online/?room=1234',false,[()=>cleaned++],'role-swap');
+ assert.equal(cleaned,1);assert.deepEqual(calls,[[child,false,'role-swap']]);assert.equal(warnings.length,0);
+ child.BodojanDialogs.finishOnlineReturn('/online/?room=1234',false,[]);
+ assert.equal(calls.at(-1)[2],'end');
+ for(const f of ['online-mode.js','plus/online.js','dx/online.js']){
+  const src=file(f);
+  assert.match(src,/if\(g&&\(room\.bodojan\.spectator===true\)!==spectating\)\{goLobby\(false,'role-swap'\);return\}/);
+  assert.match(src,/if\((?:room\.gameId[^\n]+\|\|)?room\.phase!=='bodojan'\|\|!room\.bodojan\s*\)\{goLobby\(\);return\}/);
+ }
+ const lobby=readFileSync(new URL('../../online/lobby.js',root),'utf8');
+ assert.match(lobby,/roleSwapReturn\?'神視点の交代中です。対局画面を切り替えています':'対局が終了しました。ロビーへ戻っています'/);
+ assert.match(lobby,/神視点の交代が完了しました/);
+});
