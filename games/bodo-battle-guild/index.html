@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#171b31"><meta name="description" content="カード6枚、5ラウンド。キャラクターの力と読み合いで勝負する2人対戦ゲーム。">
-<title>ボドバト | オフライン試作版</title>
+<title>ボドバト | CHAPI GUILD 試遊 v3</title>
 <style>
 *,*::before,*::after{box-sizing:border-box}
 :root{color-scheme:dark;font-family:"Noto Sans JP",system-ui,-apple-system,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif;background:#101424;color:#f9f9ff;--base:#171b31;--panel:#202641;--muted:#acb6d2;--line:#3a4364;--pink:#ff567c;--blue:#58c8f6;--gold:#ffd477}
@@ -257,6 +257,173 @@ button.chip:hover{border-color:var(--gold)}
 }
 .staged-reveal[data-reveal-stage='6'] .duel-side:not(.win):has(~.win),.staged-reveal[data-reveal-stage='6'] .duel-side.win~.duel-side:not(.win){opacity:.68}
 
+/* Phase 1: a single decision surface. Keep the art large, while the action
+   area remains accessible in both orientations without a mandatory dialog. */
+#app[data-phase=draft],#app[data-phase=battle],#app[data-phase=trump]{justify-content:flex-start}
+#app[data-phase=trump]>.rosters{width:100%;max-width:680px;margin-inline:auto}
+#app[data-phase=trump] .roster{background:#1c2438}
+#app[data-phase=trump] .roster-head{color:#bdcce7}
+#app[data-phase=draft] .cardgrid:not(.hand) .portrait{
+  --portrait-size:clamp(49px,13.8vw,95px);height:var(--portrait-size)
+}
+#app[data-phase=battle] .cardgrid.hand .portrait{
+  --portrait-size:clamp(70px,19.3vw,114px);height:var(--portrait-size)
+}
+#app[data-phase=draft] .card.tcard.selected,
+#app[data-phase=battle] .card.tcard.selected{
+  border-color:#fff0bc;outline:2px solid #ffde86;outline-offset:0;
+  box-shadow:inset 0 0 0 2px #f8ca6d66,0 0 13px #ffd47760;
+  background:linear-gradient(155deg,color-mix(in srgb,var(--type-deep) 75%,#b38b44),#282738 60%,#161b28)
+}
+#app .card.tcard[aria-pressed=true] .card-name{
+  color:#fff7d6;background:linear-gradient(90deg,#bc8b3440,#d5ae624d,#bc8b3440)
+}
+.actionbar.inline-confirm{
+  grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;
+  width:100%;margin:0 auto;padding:7px 9px;border-color:#696b85;
+  background:linear-gradient(115deg,#222a40f8,#1c263bf8);
+  box-shadow:0 -4px 16px #070b1c55;z-index:5;isolation:isolate
+}
+.inline-confirm .pick-summary{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;
+  align-items:center;column-gap:5px;min-width:0;line-height:1.25
+}
+.inline-confirm .pick-summary strong{color:#fff3d4;font-size:13px;white-space:normal}
+.inline-confirm .pick-summary small{color:#c9d3e9;font-size:11px;line-height:1.2}
+.inline-confirm .pick-summary>strong,.inline-confirm .pick-summary>small{grid-column:1}
+.inline-confirm .pick-summary>div,.inline-confirm .pick-summary>span:not(button){min-width:0}
+.inline-confirm .pick-summary [data-act=selected-detail]{
+  grid-column:2;grid-row:1 / span 2;justify-self:end;
+  padding:4px 8px;min-height:34px;font-size:11px;white-space:nowrap;
+  background:#354466;border-color:#8393b6;color:#f3f5ff
+}
+.inline-confirm .commit-row{display:flex;align-items:stretch;gap:7px;min-width:0}
+.inline-confirm .commit-row .primary{min-width:104px;min-height:42px;font-size:14px;flex:none;padding:6px 12px}
+.inline-confirm .trump-toggle{
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  text-align:center;flex-wrap:wrap;min-width:0;min-height:42px;line-height:1.15;
+  padding:5px 9px;border:1px solid #9e8865;border-radius:9px;
+  font-size:12px;font-weight:850;color:#f2e2bd;background:#333143
+}
+.inline-confirm .trump-toggle strong,.inline-confirm .trump-toggle b{font-size:12px}
+.inline-confirm .trump-toggle small{color:#e8dcc9;font-size:10px}
+.inline-confirm .trump-toggle[aria-pressed=true]{
+  background:linear-gradient(145deg,#6c5029,#48384a);border-color:#ffdf97;
+  box-shadow:inset 0 0 0 1px #ffe0a5,0 0 9px #ffd47755;color:#fff9df
+}
+.inline-confirm .trump-toggle[aria-pressed=true] small{color:#ffe8b6}
+#app .trump-status-side{
+  min-width:0;text-align:left;line-height:1.2;font-weight:850;cursor:pointer
+}
+#app button.trump-status-side:hover,#app button.trump-status-side:focus-visible{border-color:#ffda8d;filter:none}
+#app button.trump-status-side.used{cursor:pointer}
+#app .trump-confirm{min-height:42px}
+
+/* Presentation states: color and wording both identify the event.
+   Ordinary victories retain the quiet color-coded verdict animation. */
+.battle-cutin.ability-reversal .cutin-band{
+  border-color:#8ddfff;background:linear-gradient(90deg,transparent,#145474f8 11%,#1c4777 50%,#145474f8 89%,transparent);
+  box-shadow:0 0 26px #6adfff9e;
+}
+.battle-cutin.ability-reversal .cutin-title{color:#ecfdff;text-shadow:0 2px #142341,0 0 14px #67d8fee0}
+.battle-cutin.trump-reversal .cutin-band{
+  padding-block:16px;border-color:#ffedb3;
+  background:linear-gradient(92deg,transparent,#905628f8 12%,#5a2b54 50%,#905628f8 88%,transparent);
+  box-shadow:0 0 36px #f7bd65d9
+}
+.battle-cutin.trump-reversal .cutin-title{color:#fff1bf;text-shadow:0 3px #341b27,0 0 23px #fac65bd8}
+.battle-cutin.final-reversal .cutin-band{
+  border-block-width:3px;border-color:#fff3bc;padding-block:24px;
+  background:linear-gradient(92deg,transparent,#9a5228 10%,#612959 50%,#9a5228 90%,transparent);
+  box-shadow:0 0 42px #edb94fe0
+}
+.battle-cutin.final-reversal .cutin-title{font-size:clamp(30px,9vw,62px);color:#fff7ce;text-shadow:0 4px #4c222a,0 0 22px #fbd374}
+.battle-cutin.trump-miss .cutin-band{
+  border-color:#a6acb8;background:linear-gradient(90deg,transparent,#363d50ed 12%,#292e42 50%,#363d50ed 88%,transparent);box-shadow:0 0 14px #101526aa
+}
+.battle-cutin.trump-miss .cutin-title{color:#e2e7f2;text-shadow:0 2px #182035}
+.battle-cutin.trump-miss .cutin-kicker,.battle-cutin.trump-miss .cutin-sub{color:#c1cbdc}
+.battle-cutin.defense .cutin-band{
+  border-color:#9bddda;background:linear-gradient(90deg,transparent,#235862f8 12%,#233d54 50%,#235862f8 88%,transparent);box-shadow:0 0 24px #8fddd17a
+}
+.battle-cutin.defense .cutin-title{color:#e5fffb;text-shadow:0 2px #152b36,0 0 16px #7fd7c5}
+.trump-revealed.active{color:#fff0ad;border-color:#e0bc6d;background:#785e3f73}
+.trump-revealed.miss{color:#d1d8e6;border-color:#82899e;background:#30374acc}
+.power-delta{
+  display:inline-block;vertical-align:middle;margin-inline-start:4px;padding:1px 6px;
+  border-radius:6px;border:1px solid #9bc397;background:#294a3e;
+  color:#c8ffba;font-size:clamp(11px,2.8vw,17px);line-height:1.2;font-weight:1000
+}
+.power-delta.negative,.power-delta.minus,.power-delta[data-delta^="-"]{background:#56313a;color:#ffd1ce;border-color:#d98781}
+.reveal-controls{
+  display:flex;width:100%;max-width:520px;align-items:center;justify-content:center;
+  gap:7px;margin:0 auto
+}
+.staged-reveal .reveal-controls>button{
+  margin:0;min-width:0;width:auto;max-width:none;min-height:42px;flex:1;padding:7px 10px;
+  line-height:1.2;font-size:13px
+}
+.staged-reveal .reveal-controls>.primary{flex:1.35}
+.reveal-controls>[hidden]{display:none!important}
+.reveal-controls>.secondary{color:#e5eaf7;background:#36435d;border-color:#8b9ab5}
+
+@media(max-width:600px) and (orientation:portrait){
+  .actionbar.inline-confirm{
+    position:sticky;bottom:max(4px,env(safe-area-inset-bottom));padding:5px 7px;gap:5px;
+    grid-template-columns:minmax(0,1fr)
+  }
+  .inline-confirm .pick-summary strong{font-size:13px}
+  .inline-confirm .pick-summary small{font-size:10px}
+  .inline-confirm .pick-summary [data-act=selected-detail]{min-height:32px}
+  .inline-confirm .commit-row button{flex:1;min-height:42px}
+  #app[data-phase=draft] .inline-confirm{grid-template-columns:minmax(0,1fr) auto}
+  #app[data-phase=draft] .inline-confirm .commit-row{width:auto}
+  #app[data-phase=draft] .inline-confirm .commit-row .primary{padding-inline:8px;min-width:94px}
+}
+@media(max-width:350px) and (orientation:portrait){
+  #app[data-phase=draft] .inline-confirm{grid-template-columns:minmax(0,1fr)}
+  #app[data-phase=draft] .inline-confirm .commit-row{width:100%}
+  #app[data-phase=battle] .cardgrid.hand .portrait{--portrait-size:clamp(58px,19.3vw,75px)}
+}
+@media(min-width:650px) and (min-height:501px){
+  .actionbar.inline-confirm{position:sticky;bottom:6px}
+  .inline-confirm .pick-summary strong{font-size:15px}
+  .inline-confirm .commit-row .primary{min-width:155px}
+}
+@media(orientation:landscape) and (max-height:500px){
+  #app[data-phase=draft],#app[data-phase=battle],#app[data-phase=trump],#app[data-phase=reveal]{gap:4px}
+  #app[data-phase=draft] .cardgrid:not(.hand) .portrait,
+  #app[data-phase=battle] .cardgrid.hand .portrait{
+    --portrait-size:clamp(34px,11vh,50px);height:var(--portrait-size)
+  }
+  #app[data-phase=draft] .draft-plan .pointsbar,
+  #app[data-phase=battle] .pointsbar,
+  #app[data-phase=reveal] .pointsbar{gap:3px}
+  #app[data-phase=battle] .scorebar .score-side{padding:2px 6px}
+  #app[data-phase=battle] .battle-phase{min-height:30px;padding:3px 7px}
+  #app[data-phase=battle] .opponent-roster .chiplane{gap:2px}
+  #app[data-phase=battle] .trump-status-side{padding:2px 5px;min-height:22px;border-radius:6px}
+  #app[data-phase=trump] .rosters{max-width:none}
+  #app[data-phase=trump] .roster{padding:4px}
+  #app[data-phase=trump] .roster-head{margin-bottom:2px}
+  .actionbar.inline-confirm{
+    position:sticky;bottom:max(2px,env(safe-area-inset-bottom));
+    grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:4px 6px
+  }
+  .inline-confirm .pick-summary strong{font-size:12px}
+  .inline-confirm .pick-summary small{font-size:10px}
+  .inline-confirm .pick-summary [data-act=selected-detail]{min-height:29px;padding:3px 8px}
+  .inline-confirm .commit-row{gap:5px}
+  .inline-confirm .commit-row .primary,.inline-confirm .trump-toggle{
+    min-height:34px;font-size:12px;padding:4px 9px
+  }
+  .inline-confirm .trump-toggle small{font-size:9px}
+  .battle-cutin.final-reversal .cutin-band,.battle-cutin.trump-reversal .cutin-band{padding-block:9px}
+  .battle-cutin.final-reversal .cutin-title{font-size:clamp(28px,8vh,45px)}
+  .staged-reveal .reveal-controls>button{font-size:12px;min-height:32px;padding:4px 9px}
+  .power-delta{font-size:10px;padding:1px 4px}
+}
+
 </style>
 </head>
 <body>
@@ -290,6 +457,7 @@ button.chip:hover{border-color:var(--gold)}
 <label class="detail-trump" id="detail-trump" hidden><input type="checkbox" id="detail-use-trump"><span><b id="detail-trump-name"></b><small id="detail-trump-description"></small></span></label>
 <div class="detail-actions"><button type="button" class="secondary" data-close-detail>戻る</button><button type="button" class="primary" id="detail-confirm" hidden></button></div>
 </dialog>
+<dialog id="trump-info-dialog" aria-labelledby="trump-info-name"><div class="dialog-head"><h2 id="trump-info-name">切り札</h2><button class="mini" data-close-trump-info>閉じる ×</button></div><div class="rule-list"><section><b>効果</b><p id="trump-info-text"></p></section></div><div class="rule-tip">各自1回のみ使用できます。不発でも消費します。</div></dialog>
 <div id="battle-cutin" class="battle-cutin" hidden role="status" aria-live="polite"><div class="cutin-band"><div class="cutin-kicker"></div><div class="cutin-title"></div><div class="cutin-sub"></div></div></div>
 <noscript>このゲームを遊ぶにはJavaScriptを有効にしてください。</noscript>
 <script>
@@ -559,6 +727,22 @@ function chooseCpu(g,seat,level='normal',rng=Math.random){
  return own[candidates[values.map(v=>v+rng()*.08).reduce((best,v,i,a)=>v>a[best]?i:best,0)]];
 }
 
+// Presentation-only classification. No mutation of scores or rule state.
+function trumpOutcome(h,i){
+ const id=h.trumps[i];if(!id)return null;const j=1-i;
+ if(id==='boost'||id==='comeback')return {active:h.trumpBonus[i]>0,text:h.trumpBonus[i]>0?'戦力 ＋'+h.trumpBonus[i]:'不発：条件未達'};
+ if(id==='seal'){const n=h.bonus[j]-h.effectiveBonus[j];return {active:n>0,text:n>0?'相手の能力 −'+n:'不発：対象なし'}}
+ const active=h.reason==='wall'&&h.power[i]+1===h.power[j];
+ return {active,text:active?'敗北を引き分けに変更':'不発：条件未達'};
+}
+function duelPresentation(g,h){
+ const cards=h.cards.map(id=>CARDS.find(c=>c.id===id)),basic=cards.map(c=>c.power),ability=basic.map((b,i)=>b+h.bonus[i]);
+ const winner=p=>p[0]!==p[1]?(p[0]>p[1]?0:1):cards[0].type===cards[1].type?null:({attack:'trick',trick:'guard',guard:'attack'}[cards[0].type]===cards[1].type?0:1);
+ const baseWinner=winner(basic),abilityWinner=winner(ability),flip=(a,b)=>a!==null&&b!==null&&a!==b;
+ const outcomes=h.trumps.map((_,i)=>trumpOutcome(h,i));
+ const prev=g.scores.slice();if(h.winner!==null)prev[h.winner]-=h.point;
+ return {basic,ability,baseWinner,abilityWinner,abilityReversal:flip(baseWinner,abilityWinner),trumpReversal:flip(abilityWinner,h.winner),finalReversal:h.round===4&&h.winner!==null&&g.scores[h.winner]>g.scores[1-h.winner]&&prev[h.winner]<prev[1-h.winner],outcomes};
+}
 function bootstrap(){
 'use strict';
 const $=id=>document.getElementById(id), app=$('app'), dialog=$('rules-dialog'), catalogDialog=$('catalog-dialog'), detailDialog=$('card-detail-dialog');
@@ -573,7 +757,7 @@ const hex=x=>/^#[0-9a-f]{3,8}$/i.test(x)?x:'#61729b';
 const available=(g,i)=>g.hands[i].filter(id=>!g.used[i].includes(id));
 const name=i=>names[i]||('プレイヤー'+(i+1));
 let mode=null, difficulty='normal', local=null, game=null, seat=0, names=['プレイヤー1','プレイヤー2'];
-let selected=null,trumpPick=null,handover=false,reveal=null,cpuTimer=null,notice='';
+let selected=null,trumpPick=null,useTrumpPick=false,handover=false,reveal=null,cpuTimer=null,notice='';
 let detailState=null,draftOpeningPlayed=false;
 let roundIntro=-1,revealSeq=null,revealTimer=null,cutinTimer=null;
 let homeDifficulty='normal';try{const v=localStorage.getItem('bodo-battle.prototype.difficulty');if(['easy','normal','hard'].includes(v))homeDifficulty=v}catch{}
@@ -582,7 +766,7 @@ function badge(text){$('mode-badge').textContent=text}
 function resetCpu(){if(cpuTimer!==null)clearTimeout(cpuTimer);cpuTimer=null}
 function home(){
  closeDetail();draftOpeningPlayed=false;resetPresentation();
- resetCpu();local=null;game=null;mode=null;selected=null;trumpPick=null;handover=false;reveal=null;notice='';badge('試作版');
+ resetCpu();local=null;game=null;mode=null;selected=null;trumpPick=null;useTrumpPick=false;handover=false;reveal=null;notice='';badge('試遊 v3');
  setScreen(`<section class="home">
  <div class="hero"><div class="eyebrow">BODO CARD DUEL</div><h1>ボド<span>バト</span></h1><p class="hero-tag">選ぶ。読む。切り札を出す。<br>仲間たちの5番勝負！</p><div class="hero-art" aria-hidden="true">${[2,0,16].map(id=>`<img src="${esc(cc(id)?.art)}" alt="">`).join('')}</div></div>
  <div class="feature-bar"><div><strong>2人</strong>読み合い</div><div><strong>5戦</strong>短期決戦</div><div><strong>6枚</strong>キャラ選択</div></div>
@@ -592,10 +776,10 @@ function home(){
  <button class="catalog-open" data-act="catalog"><span aria-hidden="true">🃏</span> キャラ一覧 <small>全${CARDS.length}キャラ</small><span aria-hidden="true">›</span></button>
  </div>
  <label class="difficulty">CPUの難易度<select id="difficulty"><option value="easy"${homeDifficulty==='easy'?' selected':''}>やさしい</option><option value="normal"${homeDifficulty==='normal'?' selected':''}>ふつう</option><option value="hard"${homeDifficulty==='hard'?' selected':''}>むずかしい</option></select></label>
- <p class="home-foot">検証用・オフラインのみ　／　目安：約5〜8分</p>
+ <p class="home-foot">CHAPI GUILD 試遊 v3 · オフライン</p>
  </section>`);
 }
-function statusLine(){return `<div class="statusline" role="status">${esc(notice==='オンライン接続済み'?'':notice)}</div>`}
+function statusLine(){return notice?`<div class="statusline" role="status">${esc(notice)}</div>`:''}
 function scorebar(g){
  return `<div class="scorebar" aria-label="現在の得点">${[0,1].map(i=>`${i===1?'<span class="vs">VS</span>':''}<div class="score-side p${i}${g.phase==='draft'&&i===g.draftTurn?' draft-active':''}"><div><span class="player-name">${esc(name(i))}</span></div><strong class="score-number">${g.scores[i]}<small>点</small></strong></div>`).join('')}</div>`
 }
@@ -678,27 +862,31 @@ function isActionable(g){
  if(g.phase==='draft')return mode==='local'||g.draftTurn===seat;
  return ['trump','battle'].includes(g.phase)&&!g.committed[seat]
 }
+function selectionBar(g,drafting=false){
+ const c=cc(selected),t=!drafting?tt(g.trumps[seat]):null,canTrump=t&&!g.trumpUsed[seat];
+ return `<section class="actionbar inline-confirm" aria-label="カード選択と確定"><div class="pick-summary"><div><strong>${c?esc(c.name)+'を選択中':'カードをタップ'}</strong><small>${c?esc(c.description):drafting?'獲得する1枚を選ぼう':'出す1枚を選ぼう'}</small></div><button class="mini" data-act="selected-detail" ${c?'':'disabled'}>詳細</button></div><div class="commit-row">${canTrump?`<button type="button" class="trump-toggle" data-act="toggle-trump" aria-pressed="${useTrumpPick}"><span aria-hidden="true">${useTrumpPick?'✓':'○'}</span> ${esc(t.name)}<small>${useTrumpPick?'使用する・不発でも消費':'使わない'}</small></button>`:''}<button class="primary" data-act="confirm-card" ${c?'':'disabled'}>${drafting?'このカードを取る':'このカードを出す'}</button></div></section>`;
+}
 function renderDraft(g){
  const allowed=isActionable(g),actor=g.draftTurn,cpuThinking=mode==='cpu'&&actor===1;
  const heading=cpuThinking?'CPUが考え中…':mode==='local'?name(actor)+'の番':actor===seat?'あなたの番':name(actor)+'の番';
  const start=g.draftIndex===0,animate=start&&!draftOpeningPlayed;
  if(animate)draftOpeningPlayed=true;
- let consecutive=1;while(g.draftIndex+consecutive<DRAFT_PATTERN.length&&(DRAFT_PATTERN[g.draftIndex+consecutive]^g.draftFirst)===actor)consecutive++;
+ 
  setScreen(`<section class="phase-head draft-phase p${actor}${animate?' draft-opening':''}" data-draft-seat="${actor}" data-draft-index="${g.draftIndex}" aria-label="${start?'ドラフト開始':'ドラフト中'}・${esc(heading)}">
  <div class="draft-phase-main"><div class="draft-kicker"><span class="draft-state">${start?'ドラフト開始':'ドラフト中'}</span><span class="draft-order">${actor===g.draftFirst?'先攻':'後攻'}</span></div>
  <h2>${esc(heading)}${cpuThinking?'<span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span>':''}</h2></div>
- <div class="draft-progress"><span class="phase-tag">${g.draftIndex}/12 枚</span><strong>あと${consecutive}枚選択</strong><div class="draft-meter" aria-hidden="true"><i style="width:${g.draftIndex/12*100}%"></i></div></div></section>
- <div class="draft-plan"><span>${esc(condition(g).name)}</span>${pointsbar(g)}</div>${rosters(g,actor)}<div class="cardgrid">${g.pool.map(id=>cardMarkup(id,allowed)).join('')}</div>${statusLine()}`,'draft');
+ <div class="draft-progress"><span class="phase-tag">${g.draftIndex}/12 枚</span><strong>残り ${12-g.draftIndex}枚</strong><div class="draft-meter" aria-hidden="true"><i style="width:${g.draftIndex/12*100}%"></i></div></div></section>
+ <div class="draft-plan"><span>${esc(condition(g).name)}</span>${pointsbar(g)}</div>${rosters(g,actor)}<div class="cardgrid">${g.pool.map(id=>cardMarkup(id,allowed)).join('')}</div>${allowed?selectionBar(g,true):''}${statusLine()}`,'draft');
  if(animate)showCutin('draft','12枚から6枚ずつ','ドラフト開始',esc(condition(g).name),1350);
 }
 function renderTrump(g){
  if(handover){renderHandover(g);return}
  const waiting=g.committed[seat],heading=waiting?'相手の選択待ち':mode==='local'?name(seat)+'の番':'切り札を1枚選ぼう';
- setScreen(`<section class="phase-head trump-phase" data-trump-seat="${seat}"><div><div class="battle-kicker">切り札選択</div><h2>${esc(heading)}</h2><p>全5戦で1回だけ。お互いの確定後に公開します。</p></div><span class="phase-tag">1枚</span></section>${pointsbar(g)}
+ setScreen(`<section class="phase-head trump-phase" data-trump-seat="${seat}"><div><div class="battle-kicker">切り札選択</div><h2>${esc(heading)}</h2><p>1回だけ使用可能。不発でも消費します。</p></div><span class="phase-tag">1枚</span></section>${pointsbar(g)}${rosters(g,seat)}
  ${waiting?`<section class="waiting"><b>切り札確定</b><p>相手が選ぶまで非公開です。</p><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div></section>`:`<section class="trump-grid">${TRUMPS.map(t=>`<button type="button" class="trump-card${trumpPick===t.id?' selected':''}" data-trump="${esc(t.id)}" aria-pressed="${trumpPick===t.id}"><b>${esc(t.name)}</b><span>${esc(t.description)}</span></button>`).join('')}</section><button class="primary trump-confirm" data-act="confirm-trump" ${trumpPick===null||!isActionable(g)?'disabled':''}>この切り札にする</button>`}`,'trump');
 }
 function trumpStatus(g){
- return `<section class="trump-status" aria-label="残りの切り札">${[0,1].map(i=>{const t=tt(g.trumps[i]),used=g.trumpUsed[i];return `<div class="trump-status-side p${i}${used?' used':''}" data-trump-owner="${i}" data-trump-used="${used}"><small>${esc(name(i))}</small><b title="${esc(t?.description??'') }">${esc(t?.name??'ー')}</b><span>${used?'使用済':'未使用'}</span></div>`}).join('')}</section>`;
+ return `<section class="trump-status" aria-label="残りの切り札">${[0,1].map(i=>{const t=tt(g.trumps[i]),used=g.trumpUsed[i];return `<button type="button" class="trump-status-side p${i}${used?' used':''}" data-trump-owner="${i}" data-trump-used="${used}" data-trump-info="${esc(t?.id??'')}" aria-label="${esc(name(i)+'の切り札：'+(t?.name??'なし')+'、詳細')}"><small>${esc(name(i))}</small><b title="${esc(t?.description??'') }">${esc(t?.name??'ー')}</b><span>${used?'使用済':'未使用'} ⓘ</span></button>`}).join('')}</section>`;
 }
 // Presentation only: both cards are already locked before any face is shown.
 // Both players must commit before the engine resolves a duel.
@@ -726,31 +914,43 @@ function maybeRoundIntro(g){
  const final=g.round===4,big=g.roundPoints[g.round]===3;
  showCutin('round',`第${g.round+1}戦 / 全5戦`,final?'最終決戦':big?'大勝負':'勝負開始',`勝利で ${g.roundPoints[g.round]} 点`,final||big?1750:1450,final||big?'high-stakes':'');
 }
-const REVEAL_DELAYS=[650,1600,1350,1550,1750];
-const TRUMP_DELAY=2100;
+const REVEAL_DELAYS=[500,950,950,1150,1000];
+const TRUMP_DELAY=1350;
 function advanceReveal(seq){
  if(revealSeq!==seq||!reveal||seq.result!==reveal)return;
  seq.stage++;
- const h=seq.result;
+ const h=seq.result,p=seq.presentation;
+ let delay=REVEAL_DELAYS[seq.stage]??1000;
+ if(seq.stage===3&&p.abilityReversal){
+  delay=1900;const i=p.abilityWinner;
+  showCutin('ability-reversal','固有能力', '能力逆転！',cc(h.cards[i]).name+'　'+p.basic[i]+' → '+p.ability[i],delay,'p'+i);
+ }
  if(seq.hasTrump&&seq.stage===4){
-  const labels=h.trumps.map((id,i)=>id?name(i)+'：'+tt(id).name:null).filter(Boolean);
-  showCutin('trump',`第${h.round+1}戦`,'切り札発動！',labels.join('　／　'),TRUMP_DELAY);
+  const labels=h.trumps.map((id,i)=>id?tt(id).name+'：'+p.outcomes[i].text:null).filter(Boolean);
+  if(p.trumpReversal){delay=2350;showCutin('trump-reversal','切り札','切り札逆転！',name(h.winner)+'　'+p.ability[h.winner]+' → '+h.power[h.winner],delay,'p'+h.winner)}
+  else if(h.reason==='wall'){delay=1700;showCutin('defense','鉄壁','防御成功！','敗北を引き分けに',delay)}
+  else if(p.outcomes.some(o=>o?.active)){delay=TRUMP_DELAY;showCutin('trump','切り札','切り札発動！',labels.join('　／　'),delay)}
+  else{delay=1050;showCutin('trump-miss','切り札','不発',labels.join('　／　'),delay)}
  }
  if(seq.stage===seq.verdictStage){
   const tie=h.winner===null;
-  showCutin('verdict',`第${h.round+1}戦 勝利判定`,tie?'引き分け！':name(h.winner)+'の勝利！',tie?'両者 0 点':`＋${h.point}点`,REVEAL_DELAYS[4],(tie?'tie':'p'+h.winner)+(h.point===3||h.round===4?' high-stakes':''));
+  if(p.finalReversal){delay=2600;showCutin('final-reversal','最終決戦','大逆転勝利！',name(h.winner)+'　'+game.scores[h.winner]+' 対 '+game.scores[1-h.winner],delay,'high-stakes p'+h.winner)}
+  else{delay=REVEAL_DELAYS[4];showCutin('verdict',`第${h.round+1}戦`,tie?'引き分け！':name(h.winner)+'の勝利！',tie?'両者 0 点':`＋${h.point}点`,delay,tie?'tie':'p'+h.winner)}
  }
  render();
- if(seq.stage<seq.doneStage){
-  const delay=seq.stage===seq.verdictStage?REVEAL_DELAYS[4]:seq.hasTrump&&seq.stage===4?TRUMP_DELAY:REVEAL_DELAYS[seq.stage];
-  revealTimer=setTimeout(()=>advanceReveal(seq),delay);
- }else revealTimer=null;
+ if(seq.stage<seq.doneStage)revealTimer=setTimeout(()=>advanceReveal(seq),delay);
+ else revealTimer=null;
+}
+function skipReveal(){
+ const seq=revealSeq;if(!seq||!reveal||seq.stage>=seq.doneStage)return;
+ if(revealTimer!==null)clearTimeout(revealTimer);
+ revealTimer=null;clearCutin();seq.stage=seq.doneStage;render();
 }
 function revealPresentation(g,h){
  if(revealSeq?.result===h)return revealSeq;
  clearRevealSequence();clearCutin();closeDetail();
  const hasTrump=h.trumps.some(Boolean),verdictStage=hasTrump?5:4;
- const seq={result:h,stage:0,first:(g.draftFirst+h.round)%2,lastRendered:-1,hasTrump,verdictStage,doneStage:verdictStage+1};
+ const seq={result:h,presentation:duelPresentation(g,h),stage:0,first:(g.draftFirst+h.round)%2,lastRendered:-1,hasTrump,verdictStage,doneStage:verdictStage+1};
  revealSeq=seq;revealTimer=setTimeout(()=>advanceReveal(seq),REVEAL_DELAYS[0]);return seq;
 }
 
@@ -770,15 +970,15 @@ function renderBattle(g){
  const waiting=g.committed[seat],prior=g.history.at(-1)?.cards?.[seat],last=prior!=null?cc(prior):null;
  const heading=waiting?'相手の選択待ち':!allowed?'準備中':mode==='local'?name(seat)+'の番':'カードを選ぼう';
  setScreen(`<div class="phase-head battle-phase ${current===3?'high-stakes':''}"><div><div class="battle-kicker">${g.round===4?'最終決戦':'第'+(g.round+1)+'戦'} / 全5戦</div><h2>${esc(heading)}</h2>${!waiting&&last?`<p>前回：${esc(last.name)}（${esc(typeInfo(last).name)}）</p>`:''}</div><span class="stake"><small>勝利で</small><b>${current}</b>点</span></div>${scorebar(g)}${pointsbar(g)}${trumpStatus(g)}${opponentRoster(g)}
- ${waiting?`<section class="waiting"><b>カード確定</b><p>相手が選ぶまで非公開</p><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div></section>`:`<div class="cardgrid hand">${available(g,seat).map(id=>cardMarkup(id,allowed)).join('')}</div>`}${statusLine()}`,'battle');
+ ${waiting?`<section class="waiting"><b>カード確定</b><p>相手が選ぶまで非公開</p><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div></section>`:`<div class="cardgrid hand">${available(g,seat).map(id=>cardMarkup(id,allowed)).join('')}</div>${allowed?selectionBar(g):''}`}${statusLine()}`,'battle');
 }
 function renderReveal(g,h){
  const seq=revealPresentation(g,h),stage=seq.stage,calculated=stage>=3,finalPower=calculated&&(!seq.hasTrump||stage>=4),verdict=stage>=seq.verdictStage,tie=h.winner===null;
- const first=seq.first,second=1-first,fresh=seq.lastRendered!==stage;
+ const p=seq.presentation,first=seq.first,second=1-first,fresh=seq.lastRendered!==stage;
  seq.lastRendered=stage;
  const visible=i=>stage>=2||(stage===1&&i===first);
- const title=verdict?(tie?'引き分け！':name(h.winner)+'の勝利！'):(stage===0?'両者のカード確定！':stage===1?name(first)+' カードオープン！':stage===2?name(second)+' カードオープン！':stage===3?'能力判定！':'切り札発動！');
- const reasons={type:'最終強さが同じため、タイプ相性で決着。',tie:'最終強さとタイプが同じため、両者0点。',wall:'鉄壁により引き分け。両者0点。',power:'最終強さの高い方に勝利点。'};
+ const title=verdict?(p.finalReversal?name(h.winner)+' 大逆転勝利！':tie?'引き分け！':name(h.winner)+'の勝利！'):(stage===0?'両者のカード確定！':stage===1?name(first)+' カードオープン！':stage===2?name(second)+' カードオープン！':stage===3?(p.abilityReversal?'能力逆転！':'固有能力判定'):(p.trumpReversal?'切り札逆転！':h.reason==='wall'?'鉄壁成功！':p.outcomes.some(o=>o?.active)?'切り札発動！':'切り札不発'));
+ const reasons={type:'同戦力：'+(h.winner!==null?typeInfo(cc(h.cards[h.winner])).name+' ＞ '+typeInfo(cc(h.cards[1-h.winner])).name:'')+'（タイプ相性）',tie:'最終強さとタイプが同じため、両者0点。',wall:'鉄壁により引き分け。両者0点。',power:'最終強さの高い方に勝利点。'};
  const note=verdict?(reasons[h.reason]||'両者の勝負が決着しました。'):(stage<2?'相手のカードはまだ伏せたままです。':stage===2?'両者のカードが公開された！':stage===3?'固有能力を加算。勝負の行方は…？':'切り札の効果を反映。勝利するのは…？');
  const shown=verdict?{...g,round:h.round,phase:'battle'}:concealedScoreView(g,h);
  const openCount=stage===0?0:stage===1?1:2;
@@ -790,22 +990,18 @@ function renderReveal(g,h){
   const face=open?`${typeBadge(c)}${portrait(c,true)}<div class="character">${esc(c.name)}</div>`:`<div class="card-cover" aria-label="伏せたカード"><span class="cover-icon">⚔</span><b>ボドバト</b><small>カード待機中</small></div>`;
   const effective=finalPower?h.effectiveBonus[i]:h.bonus[i],power=finalPower?h.power[i]:c.power+h.bonus[i],bonus=finalPower?h.trumpBonus[i]:0;
   const used=finalPower&&seq.hasTrump?tt(h.trumps[i]):null,sealed=finalPower&&effective<h.bonus[i];
-  let trumpText='';
-  if(used){
-   if(used.id==='boost'||used.id==='comeback')trumpText=bonus?'＋'+bonus:'条件未達';
-   if(used.id==='seal')trumpText=h.bonus[1-i]!==h.effectiveBonus[1-i]?'固有能力を−'+(h.bonus[1-i]-h.effectiveBonus[1-i]):'対象なし';
-   if(used.id==='wall')trumpText=verdict?(h.reason==='wall'&&h.power[i]+1===h.power[1-i]?'引き分けに変更':'条件未達'):'判定へ';
-  }
-  const stats=calculated?`<div class="duel-number${fresh&&((stage===3)||(seq.hasTrump&&stage===4))?' power-rise':''}">${power}</div><div class="calc">基本 ${c.power} ＋ 能力 ${effective}${bonus?' ＋ 切り札 '+bonus:''}${sealed?'（封じ）':''}</div><div class="bonus${h.bonus[i]>0?' activated':''}">${h.bonus[i]>0?esc(c.skill)+' 発動！':'能力未発動'}</div>${used?`<div class="trump-revealed" data-reveal-trump="${esc(used.id)}">${esc(used.name)}：${esc(trumpText)}</div>`:''}`:(open?`<div class="pending-power">基本 ${c.power}</div><div class="pending-skill">${esc(c.skill)}</div>`:`<div class="pending-power">？</div><div class="pending-skill">未公開</div>`);
+  const outcome=used?p.outcomes[i]:null;
+  const prevPower=stage===3?c.power:p.ability[i],delta=power-prevPower;
+  const stats=calculated?`<div class="duel-number${fresh&&((stage===3)||(seq.hasTrump&&stage===4))?' power-rise':''}">${power}${!verdict&&delta?`<span class="power-delta ${delta>0?'plus':'minus'}">${delta>0?'+':''}${delta}</span>`:''}</div><div class="calc">基本 ${c.power} ＋ 能力 ${h.bonus[i]}${sealed?' − 封じ '+(h.bonus[i]-effective):''}${bonus?' ＋ 切り札 '+bonus:''}</div><div class="bonus${h.bonus[i]>0?' activated':''}">${h.bonus[i]>0?esc(c.skill)+' 発動！':'能力未発動'}</div>${used?`<div class="trump-revealed ${outcome.active?'active':'miss'}" data-reveal-trump="${esc(used.id)}" data-reveal-trump-status="${outcome.active?'active':'miss'}">${esc(used.name)}：${esc(outcome.text)}</div>`:''}`:(open?`<div class="pending-power">基本 ${c.power}</div><div class="pending-skill">${esc(c.skill)}</div>`:`<div class="pending-power">？</div><div class="pending-skill">未公開</div>`);
   return `${i===1?'<span class="vs">VS</span>':''}<div class="${className}" data-reveal-seat="${i}"><div class="name">${esc(name(i))}</div><div class="reveal-face">${face}</div><div class="reveal-calculation">${stats}</div></div>`;
- }).join('')}</div><p class="reveal-note">${esc(note)}</p><button class="primary" data-act="reveal-next" ${stage<seq.doneStage?'disabled':''}>${stage<seq.doneStage?'勝負演出中…':g.phase==='end'?'最終結果へ':'次の勝負へ'}</button></section>${statusLine()}`,'reveal');
+ }).join('')}</div><p class="reveal-note">${esc(note)}</p><div class="reveal-controls"><button class="primary" data-act="reveal-next" ${stage<seq.doneStage?'disabled':''}>${stage<seq.doneStage?'勝負演出中…':g.phase==='end'?'最終結果へ':'次の勝負へ'}</button>${stage<seq.doneStage?'<button class="secondary skip-reveal" data-act="reveal-skip">演出スキップ ≫</button>':''}</div></section>${statusLine()}`,'reveal');
 }
 
 function renderEnd(g){
  const winner=g.winner===null?'引き分け！':name(g.winner)+' WIN！';
  const rows=g.history.map((h,i)=>`<div class="result-row"><span>${i+1}戦</span><span class="result-card ${h.winner===0?'result-win':''}">${esc(cc(h.cards[0])?.name)} ${h.power[0]}${h.winner===0?' ✓':''}</span><span class="result-point">${h.winner===null?'0点':h.point+'点'}</span><span class="result-card ${h.winner===1?'result-win':''}">${esc(cc(h.cards[1])?.name)} ${h.power[1]}${h.winner===1?' ✓':''}</span></div>`).join('');
  const replayLabel='もう一度遊ぶ';
- setScreen(`<section class="end"><div class="end-banner"><div class="eyebrow">FINAL RESULT</div><h2>${esc(winner)}</h2><div class="totals">${g.scores[0]} : ${g.scores[1]}</div><p>${esc(name(0))}　 VS　 ${esc(name(1))}</p></div><div class="results"><h3>5戦の結果</h3>${rows}</div><div class="end-actions"><button class="primary" data-act="replay">${esc(replayLabel)}</button><button class="secondary" data-act="go-home">タイトルへ</button></div>${statusLine()}</section>`)
+ setScreen(`<section class="end"><div class="end-banner"><div class="eyebrow">FINAL RESULT</div><h2>${esc(winner)}</h2><div class="totals">${g.scores[0]} : ${g.scores[1]}</div><p>${esc(name(0))}　 VS　 ${esc(name(1))}</p></div><div class="results"><h3>5戦の結果</h3>${rows}</div><div class="end-actions"><button class="primary" data-act="replay">${esc(replayLabel)}</button><button class="secondary" data-act="go-home">タイトルへ</button></div>${statusLine()}</section>`,'end')
 }
 function render(){
  if(detailDialog.open&&((detailState?.pick&&!canChooseDetail())||handover))closeDetail();
@@ -825,7 +1021,7 @@ function scheduleCPU(){
  cpuTimer=setTimeout(()=>{cpuTimer=null;if(local!==target||local.phase!==phase||local.round!==round||local.draftIndex!==draftIndex||reveal)return;localAction(1,act)},delay);
 }
 function syncLocal(previousPhase=null,previousRound=null,previousHistory=0,actor=null){
- const previousSelection=selected,previousTrump=trumpPick;
+ const previousSelection=selected,previousTrump=trumpPick,previousUseTrump=useTrumpPick;
  if(mode==='local'){
   if(local.phase==='draft'){seat=local.draftTurn;handover=false}
   else if(local.phase==='trump'){
@@ -842,6 +1038,7 @@ function syncLocal(previousPhase=null,previousRound=null,previousHistory=0,actor
  game=viewFor(local,seat);
  if(game.history.length>previousHistory)reveal=game.history.at(-1);
  selected=mode==='cpu'&&actor===1&&previousPhase==='battle'&&local.phase==='battle'&&local.round===previousRound&&!local.committed[0]&&available(local,0).includes(previousSelection)?previousSelection:null;
+ useTrumpPick=mode==='cpu'&&actor===1&&previousPhase==='battle'&&local.phase==='battle'&&!local.committed[0]&&local.round===previousRound&&!local.trumpUsed[0]?previousUseTrump:false;
  trumpPick=mode==='cpu'&&actor===1&&previousPhase==='trump'&&local.phase==='trump'&&!local.committed[0]?previousTrump:null;
  render();scheduleCPU();
 }
@@ -850,7 +1047,7 @@ function localAction(actor,action){
  if(applyAction(local,actor,action)){notice='';syncLocal(prev,round,len,actor)}
 }
 function startLocal(kind){
- resetCpu();resetPresentation();draftOpeningPlayed=false;mode=kind;difficulty=homeDifficulty;names=kind==='cpu'?['あなた','CPU']:['プレイヤー1','プレイヤー2'];seat=0;selected=null;trumpPick=null;notice='';reveal=null;handover=false;local=createGame();syncLocal();
+ resetCpu();resetPresentation();draftOpeningPlayed=false;mode=kind;difficulty=homeDifficulty;names=kind==='cpu'?['あなた','CPU']:['プレイヤー1','プレイヤー2'];seat=0;selected=null;trumpPick=null;useTrumpPick=false;notice='';reveal=null;handover=false;local=createGame();syncLocal();
 }
 
 function choose(id){
@@ -879,18 +1076,23 @@ function act(action){
  case 'confirm-trump':
   if(game?.phase==='trump'&&isActionable(game)&&tt(trumpPick))localAction(seat,{type:'trump',trump:trumpPick});
   break;
- case 'handover':handover=false;selected=null;trumpPick=null;render();break;
- case 'reveal-next':if(!revealSeq||revealSeq.stage!==revealSeq.doneStage)return;clearRevealSequence();clearCutin();reveal=null;selected=null;render();scheduleCPU();break;
+ case 'handover':handover=false;selected=null;trumpPick=null;useTrumpPick=false;render();break;
+ case 'selected-detail':if(selected!==null&&isActionable(game))openCardDetail(selected,false);break;
+ case 'toggle-trump':if(game?.phase==='battle'&&isActionable(game)&&!game.trumpUsed[seat]&&tt(game.trumps[seat])){useTrumpPick=!useTrumpPick;render();app.querySelector('[data-act="toggle-trump"]')?.focus({preventScroll:true})}break;
+ case 'confirm-card':confirmCard(useTrumpPick);break;
+ case 'reveal-skip':skipReveal();break;
+ case 'reveal-next':if(!revealSeq||revealSeq.stage!==revealSeq.doneStage)return;clearRevealSequence();clearCutin();reveal=null;selected=null;useTrumpPick=false;render();scheduleCPU();break;
  case 'replay':startLocal(mode);break;
  }
 }
 
 app.addEventListener('click',e=>{
  const button=e.target.closest('button');if(!button||button.disabled)return;
- if(button.hasAttribute('data-card')){const id=Number(button.dataset.card);if(choose(id))openCardDetail(id,true)}else if(button.hasAttribute('data-trump')){const id=button.dataset.trump;if(game?.phase==='trump'&&isActionable(game)&&tt(id)){trumpPick=id;render();app.querySelector(`[data-trump="${id}"]`)?.focus({preventScroll:true})}}else if(button.hasAttribute('data-view-card'))openCardDetail(Number(button.dataset.viewCard));else if(button.dataset.act)act(button.dataset.act)
+ if(button.hasAttribute('data-card')){const id=Number(button.dataset.card);choose(id)}else if(button.hasAttribute('data-trump')){const id=button.dataset.trump;if(game?.phase==='trump'&&isActionable(game)&&tt(id)){trumpPick=id;render();app.querySelector(`[data-trump="${id}"]`)?.focus({preventScroll:true})}}else if(button.hasAttribute('data-trump-info')){const t=tt(button.dataset.trumpInfo);if(t){$('trump-info-name').textContent=t.name;$('trump-info-text').textContent=t.description;$('trump-info-dialog').showModal()}}else if(button.hasAttribute('data-view-card'))openCardDetail(Number(button.dataset.viewCard));else if(button.dataset.act)act(button.dataset.act)
 });
 app.addEventListener('change',e=>{if(e.target.id==='difficulty'){homeDifficulty=e.target.value;try{localStorage.setItem('bodo-battle.prototype.difficulty',homeDifficulty)}catch{}}});
 $('home').addEventListener('click',leaveHome);
+$('trump-info-dialog').addEventListener('click',e=>{if(e.target.closest('[data-close-trump-info]')||e.target===$('trump-info-dialog'))$('trump-info-dialog').close()});
 $('rules').addEventListener('click',()=>dialog.showModal());
 dialog.addEventListener('click',e=>{if(e.target.closest('[data-close-rules]')||e.target===dialog)dialog.close()});
 catalogDialog.addEventListener('click',e=>{const card=e.target.closest('[data-catalog-card]');if(card)openCardDetail(Number(card.dataset.catalogCard));else if(e.target.closest('[data-close-catalog]')||e.target===catalogDialog)catalogDialog.close()});
