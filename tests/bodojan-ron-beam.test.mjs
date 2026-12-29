@@ -26,7 +26,7 @@ test('all four score levels preserve the actual discarded tile impact, with prog
    assert.match(el.innerHTML,/stroke-linejoin="miter"/);
    const [,sx,sy]=el.innerHTML.match(/class="ron-crown-size" transform="scale\(([\d.]+) ([\d.]+)\)"/).map(Number);
    assert(sx*3.5*1.17<tileWidth,'crown stays inside tile width at maximum expansion');
-   assert(sy*1.85<=tileHeight*.5,'crown stays within tile upper half');
+   assert.equal(sy,[24,31,39,51][i]*(i===0?1:Math.min(1,Math.max(.65,Math.min(w,h)/300))),'restore full vertical energy height');
    assert.match(el.innerHTML,/clip-path="url\(#ronBeamLandingClip\)"/);
    for(const name of ['back','front','core']){
     const silhouette=el.innerHTML.match(new RegExp('class="ron-crown-'+name+'" d="([^"]+)"'))?.[1];
@@ -54,7 +54,7 @@ test('actual base, Plus and DX strike handlers use the winning payout and highes
   c.playRonBeam(0,[win(1,2000),win(2,file==='plus/play.html'?12000:16000)]);
   assert.equal(el.dataset.winTier,'legend');assert(el.innerHTML.includes('M65 -40 L65 110'));
   const [,sx,sy]=el.innerHTML.match(/class="ron-crown-size" transform="scale\(([\d.]+) ([\d.]+)\)"/).map(Number);
-  assert.equal(sx,rect.width*.79/3.5);assert.equal(sy,rect.height*.47/1.85);assert.deepEqual(sounds,['ron-beam-legend']);assert(classes.includes('win-tile'));
+  assert.equal(sx,rect.width*.79/3.5);assert.equal(sy,51);assert.deepEqual(sounds,['ron-beam-legend']);assert(classes.includes('win-tile'));
   c.playRonBeam(0,[win(1,4000)],false);assert.equal(el.dataset.winTier,'high');assert.equal(sounds.length,1);
  }
 });
@@ -62,6 +62,6 @@ test('impact footprint adapts to narrow, wide and rotated discard rectangles',()
  for(const [tileWidth,tileHeight] of [[12,22],[18,25],[25,18],[42,62],[65,42]]){
   const el={dataset:{}};R.renderRonBeam(el,{x:100,y:100,w:390,h:720,tileWidth,tileHeight,level:'legend'});
   const [,sx,sy]=el.innerHTML.match(/class="ron-crown-size" transform="scale\(([\d.]+) ([\d.]+)\)"/).map(Number);
-  assert(sx*3.5*1.17<tileWidth);assert(sy*1.85<=tileHeight*.5);
+  assert(sx*3.5*1.17<tileWidth);assert.equal(sy,51,'vertical height is independent of the discarded tile height');
  }
 });

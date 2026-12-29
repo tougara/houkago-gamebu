@@ -73,10 +73,10 @@ function renderRonBeam(el,{x,y,w,h,tileWidth,tileHeight,level='standard'}){
  ['#5fcfff','#fffdf2','#ffe488','#b48aff']
  ][n],scale=n===0?1:Math.min(1,Math.max(.65,Math.min(w,h)/300));
  const [a,c,rim,edge]=colors,core=[6,9,12,15][n]*scale,aura=[25,36,49,65][n]*scale;
- // Match the actual tile, including perspective/rotation; keep the crown
- // inside that footprint even at its widest animation frame.
+ // Keep the crown within the tile's horizontal footprint at its widest
+ // frame, but retain the original tall energy spikes for each score tier.
  const tw=Number.isFinite(tileWidth)&&tileWidth>0?tileWidth:Math.max(14,Math.min(36,Math.min(w,h)*.058)),th=Number.isFinite(tileHeight)&&tileHeight>0?tileHeight:tw/.72;
- const crownX=tw*[.58,.65,.72,.79][n]/3.5,crownY=th*[.35,.39,.43,.47][n]/1.85;
+ const crownX=tw*[.58,.65,.72,.79][n]/3.5,crownY=[24,31,39,51][n]*scale;
  // Focus the beam down to the tile width over the final section. Keep
  // the full beam and aura above it, without spilling sideways on landing.
  const tipHalf=tw*.45,upperHalf=Math.max(90,aura*1.55),tileTop=y-th*.5,taperTop=Math.max(-40,tileTop-Math.max(30,Math.min(76,th*1.7))),tipBottom=y+th*.18;
