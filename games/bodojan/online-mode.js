@@ -241,8 +241,8 @@ function presentResult(v,audible=true){
   else later(showRoleCutins,roleAt-elapsed);
   return;
  }
- flash(word,wins[0].i,wins.some(w=>w.r.score===600),audible&&elapsed<=700,BodojanResults.maxWinTier(wins,baseWinTier));$('flash').classList.add('winfx');
- later(()=>{$('flash').classList.remove('show','winfx');if(from===null){revealWinHands();return}playRonBeam(from,wins,audible&&elapsed<=cut+180);later(()=>{clearRonBeam();revealWinHands()},1000)},Math.max(0,cut-elapsed));
+ if(elapsed<cut){flash(word,wins[0].i,wins.some(w=>w.r.score===600),audible&&elapsed<=700,BodojanResults.maxWinTier(wins,baseWinTier));$('flash').classList.add('winfx');}
+ later(()=>{$('flash').classList.remove('show','winfx');if(from===null){revealWinHands();return}playRonBeam(from,wins,audible&&elapsed<=cut+180);later(()=>{clearRonBeam();revealWinHands()},Math.max(0,revealAt-Math.max(elapsed,cut)))},Math.max(0,cut-elapsed));
 }
 function autoDecision(){
  if(spectating||!autoWin||!connected()||!g||busy)return;
