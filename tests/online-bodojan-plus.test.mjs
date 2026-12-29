@@ -259,7 +259,7 @@ test('partial Juri voice is selectable, shared in Plus views, and not randomly a
  assert.equal(view(g,'p1').players[0].cv,'juri');assert(g.players.filter(p=>p.cpu).every(p=>p.cv!=='juri'));
 });
 
-test('Plus host settings validate CPU difficulty and independent bonuses, retain defaults for legacy clients and synchronize guests',()=>{
+test('Plus host settings validate CPU difficulty and parent bonus, fix honba on and synchronize guests',()=>{
  const g=fresh(2),initial=view(g,'p0').settings;
  assert.deepEqual([initial.cpuDifficulty,initial.dealerBonus,initial.honbaBonus],['normal',true,true]);
  for(const field of [{cpuDifficulty:'expert'},{cpuDifficulty:1},{dealerBonus:1},{honbaBonus:'true'}])
@@ -267,7 +267,7 @@ test('Plus host settings validate CPU difficulty and independent bonuses, retain
  assert(!act(g,1,'settings',{settings:{...g.settings,cpuDifficulty:'hard',dealerBonus:true,honbaBonus:true}}));
  for(const [cpuDifficulty,dealerBonus,honbaBonus] of [['easy',false,false],['easy',true,false],['hard',false,true],['normal',true,true]]){
   assert(act(g,0,'settings',{settings:{...g.settings,cpuDifficulty,dealerBonus,honbaBonus}}));
-  const s=view(g,'p1').settings;assert.deepEqual([s.cpuDifficulty,s.dealerBonus,s.honbaBonus],[cpuDifficulty,dealerBonus,honbaBonus]);
+  const s=view(g,'p1').settings;assert.deepEqual([s.cpuDifficulty,s.dealerBonus,s.honbaBonus],[cpuDifficulty,dealerBonus,true]);
  }
  const legacy={...g.settings};for(const k of ['cpuDifficulty','dealerBonus','honbaBonus'])delete legacy[k];
  assert(act(g,0,'settings',{settings:legacy}));assert.deepEqual([g.settings.cpuDifficulty,g.settings.dealerBonus,g.settings.honbaBonus],['normal',true,true]);

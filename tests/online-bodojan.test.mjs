@@ -163,7 +163,7 @@ test('riichi nonwinning draw automatically discards only the new tile in 850 ms,
 });
 test('riichi winning draw preserves the choice and normal clock; manual skip discards only the winning draw',()=>{
  for(const claim of [true,false]){
-  const g=fixture(2);act(g,0,'begin');step(g);
+  const g=fixture(2);act(g,0,'settings',{settings:{...g.settings,limit:30}});act(g,0,'begin');step(g);
   const p=g.players[0];Object.assign(p,{h:waiting.slice(),reach:true,first:false,initial:false,drawn:false,reserve:20000});
   Object.assign(g,{turn:0,phase:'draw',phaseStart:1000,deadline:1350,initialDealer:false,wall:[4,2]});
   g.players[1].reach=false;g.players[1].h=[3,4,5,6,7,8,9,10];

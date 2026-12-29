@@ -7,7 +7,7 @@ if(params.get('online')!=='1')return;
 const STORE='houkago-online-session-v1',base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
 const requested=params.get('room')||'';
 let session;try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
-const lobbyURL=code=>'../../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan-plus')+'&v=200';
+const lobbyURL=code=>'../../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan-plus')+'&v=201';
 if(!session||!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||(requested&&requested!==session.code)||!/^https?:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(base)){if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,true);else location.replace(lobbyURL(requested));return}
 let spectating=false,viewId=null,endedWhileLeaving=false;
 let room=null,g=null,socket=null,retryTimer=null,retry=0,busy=false,leaving=false,clockTimer=null,openingTimer=null,resultKey='',offset=0,notice='',resync=false,cvSent=false,akaSentResult=false,hostDraft=null,onlineClockCueState=null,returning=false;
@@ -74,13 +74,13 @@ function openTilePicker(slot=0){
  $('plus-picker-random').onclick=()=>{onlinePickMode='auto';hostDraft.picks=autoForSeats(hostDraft.seats,true);openTilePicker(0)};
 }
 const lengthLabels=['1局勝負','東風戦','半荘戦'];
-const roomSettings=s=>({seats:s.seats,length:s.length,multi:s.multi,limit:s.limit,furiten:s.furiten,requireYaku:s.requireYaku===true,cpuDifficulty:s.cpuDifficulty||'normal',dealerBonus:s.dealerBonus===true,honbaBonus:s.honbaBonus===true,picks:s.picks.slice()});
+const roomSettings=s=>({seats:s.seats,length:s.length,multi:s.multi,limit:s.limit,furiten:s.furiten,requireYaku:s.requireYaku===true,cpuDifficulty:s.cpuDifficulty||'normal',dealerBonus:s.dealerBonus===true,honbaBonus:true,picks:s.picks.slice()});
 const sameSettings=(a,b)=>JSON.stringify(roomSettings(a))===JSON.stringify(roomSettings(b));
 const seatLabel=s=>s.seats+'人'+(s.seats>g.players.filter(p=>!p.cpu).length?'（CPU'+(s.seats-g.players.filter(p=>!p.cpu).length)+'人）':'');
 const limitLabel=s=>s.limit+'秒＋'+(s.limit<60?20:0)+'秒';
 const onOff=b=>b?'あり':'なし';
 const summaryValues=s=>[['人数',seatLabel(s)],['対局',lengthLabels[s.length]],['持ち時間',limitLabel(s)],['CPU',plusDifficultyName(s.cpuDifficulty)]];
-const ruleValues=s=>[...summaryValues(s),['同時ロン',s.multi?'全員ロン':'頭ハネ（1人）'],['フリテン',onOff(s.furiten)],['ポン後の役',s.requireYaku?'必須（麻雀寄り）':'不要（入門）'],['親倍率',s.dealerBonus?'あり（1.5倍）':'なし'],['本場加点',onOff(s.honbaBonus)]];
+const ruleValues=s=>[...summaryValues(s),['同時ロン',s.multi?'全員ロン':'頭ハネ（1人）'],['フリテン',onOff(s.furiten)],['ポン後の役',s.requireYaku?'必須（麻雀寄り）':'不要（入門）'],['親倍率',s.dealerBonus?'あり（1.5倍）':'なし'],['本場加点','あり（固定）']];
 const summaryMarkup=s=>'<div class="plus-lobby-summary-grid">'+summaryValues(s).map(([k,v])=>'<span><small>'+k+'</small><b>'+esc(v)+'</b></span>').join('')+'</div>';
 function currentDraft(){
  const base=roomSettings(g.settings),humans=g.players.filter(p=>!p.cpu).length;
@@ -174,7 +174,7 @@ function renderSettings(){
  settingsOpen=true;
  const opts=(options,val)=>options.map(([v,t])=>'<option value="'+v+'" '+(String(v)===String(val)?'selected':'')+'>'+esc(t)+'</option>').join('');
  const field=(id,label,values,value)=>'<label>'+label+'<select id="'+id+'" '+disabled+'>'+opts(values,value)+'</select></label>';
- const fields=host?'<div class="plus-online-fields">'+field('plus-seats','対戦人数',Array.from({length:5-humans},(_,k)=>[humans+k,(humans+k)+'人'+(k?'（CPU'+k+'人）':'')]),s.seats)+field('plus-length','対局',lengthLabels.map((n,i)=>[i,n.split("（")[0]]),s.length)+field('plus-multi','同時ロン',[[true,'全員ロン'],[false,'頭ハネ']],s.multi)+field('plus-limit','持ち時間＋予備',[5,10,15,30,60,300].map(v=>[v,v+'秒＋'+(v<60?20:0)+'秒']),s.limit)+field('plus-furiten','フリテン',[[false,'なし'],[true,'あり']],s.furiten)+field('plus-yaku','ポン後の役',[[false,'不要'],[true,'必須']],s.requireYaku)+field('plus-cpu','CPU難易度',plusDifficultyChoices,s.cpuDifficulty)+field('plus-dealer-bonus','親の得点倍率',[[false,'なし'],[true,'あり（1.5倍）']],s.dealerBonus)+field('plus-honba-bonus','本場の追加点',[[false,'なし'],[true,'あり']],s.honbaBonus)+'</div>':'<dl class="plus-lobby-readonly">'+ruleValues(s).map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>';
+ const fields=host?'<div class="plus-online-fields">'+field('plus-seats','対戦人数',Array.from({length:5-humans},(_,k)=>[humans+k,(humans+k)+'人'+(k?'（CPU'+k+'人）':'')]),s.seats)+field('plus-length','対局',lengthLabels.map((n,i)=>[i,n.split("（")[0]]),s.length)+field('plus-multi','同時ロン',[[true,'全員ロン'],[false,'頭ハネ']],s.multi)+field('plus-limit','持ち時間＋予備',[5,10,15,30,60,300].map(v=>[v,v+'秒＋'+(v<60?20:0)+'秒']),s.limit)+field('plus-furiten','フリテン',[[false,'なし'],[true,'あり']],s.furiten)+field('plus-yaku','ポン後の役',[[false,'不要'],[true,'必須']],s.requireYaku)+field('plus-cpu','CPU難易度',plusDifficultyChoices,s.cpuDifficulty)+field('plus-dealer-bonus','親の得点倍率',[[false,'なし'],[true,'あり（1.5倍）']],s.dealerBonus)+'</div>':'<dl class="plus-lobby-readonly">'+ruleValues(s).map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>';
  const tileContents=(a,i)=>avatar(a)+'<span><small>'+PICK_LABELS[i]+'</small><strong>'+esc(NAMES[a])+'</strong></span>';
  const tileCards=s.picks.map((a,i)=>host?'<button type="button" class="plus-online-tile-card" data-plus-pick="'+i+'" data-avatar="'+a+'" aria-label="牌キャラクター '+PICK_LABELS[i]+' '+esc(NAMES[a])+'" '+disabled+'>'+tileContents(a,i)+'</button>':'<article class="plus-online-tile-card">'+tileContents(a,i)+'</article>').join('');
  const cpuCards=host?g.players.filter(p=>p.cpu).map(p=>'<button type="button" class="plus-lobby-cpu-edit" data-setup-cpu="'+esc(p.id)+'" '+disabled+'>'+avatar(p.avatar)+'<span><small>'+esc(p.name)+'</small><strong>'+esc(NAMES[p.avatar])+'</strong></span><small>変更 ›</small></button>').join(''):'';
@@ -182,14 +182,14 @@ function renderSettings(){
  $('plus-detail-body').scrollTop=prior;
  $('plus-detail-back').onclick=cancelSettings;
  if(!host)return;
- const read=()=>({seats:+$('plus-seats').value,length:+$('plus-length').value,multi:$('plus-multi').value==='true',limit:+$('plus-limit').value,furiten:$('plus-furiten').value==='true',requireYaku:$('plus-yaku').value==='true',cpuDifficulty:$('plus-cpu').value,dealerBonus:$('plus-dealer-bonus').value==='true',honbaBonus:$('plus-honba-bonus').value==='true',picks:[...document.querySelectorAll('[data-plus-pick]')].map(el=>+el.dataset.avatar)});
+ const read=()=>({seats:+$('plus-seats').value,length:+$('plus-length').value,multi:$('plus-multi').value==='true',limit:+$('plus-limit').value,furiten:$('plus-furiten').value==='true',requireYaku:$('plus-yaku').value==='true',cpuDifficulty:$('plus-cpu').value,dealerBonus:$('plus-dealer-bonus').value==='true',honbaBonus:true,picks:[...document.querySelectorAll('[data-plus-pick]')].map(el=>+el.dataset.avatar)});
  const save=()=>{hostDraft=read()};
  const syncPickUI=ids=>{document.querySelectorAll('[data-plus-pick]').forEach((el,i)=>{el.dataset.avatar=ids[i];el.innerHTML=tileContents(ids[i],i);el.setAttribute('aria-label','牌キャラクター '+PICK_LABELS[i]+' '+NAMES[ids[i]])});$('plus-pick-mode').textContent=onlinePickMode==='auto'?'自動選出':'手動選出'};
  document.querySelectorAll('[data-plus-pick]').forEach(el=>el.onclick=()=>{save();openTilePicker(+el.dataset.plusPick)});
  document.querySelectorAll('[data-setup-cpu]').forEach(el=>el.onclick=()=>{save();openAvatarPicker(el.dataset.setupCpu)});
  $('plus-seats').onchange=()=>{if(onlinePickMode==='auto')syncPickUI(autoForSeats(+$('plus-seats').value));save()};
  $('plus-pick-random').onclick=()=>{onlinePickMode='auto';syncPickUI(autoForSeats(+$('plus-seats').value,true));save()};
- for(const id of ['plus-length','plus-multi','plus-limit','plus-furiten','plus-yaku','plus-cpu','plus-dealer-bonus','plus-honba-bonus'])$(id).onchange=save;
+ for(const id of ['plus-length','plus-multi','plus-limit','plus-furiten','plus-yaku','plus-cpu','plus-dealer-bonus'])$(id).onchange=save;
  $('plus-reset-settings').onclick=()=>{
   if(g?.phase!=='setup'||!isHost()||!settingsOpen||!connected()||busy||pendingSettings)return;
   onlinePickMode='auto';

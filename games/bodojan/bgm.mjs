@@ -24,7 +24,7 @@ export async function resolvePackedTrack(url){
 export class Music{
  constructor({media,contextFactory,root=new URL('./bgm/',import.meta.url),visible=()=>true,resolveTrack=resolvePackedTrack}){
   this.media=media;this.contextFactory=contextFactory;this.root=root;this.visible=visible;this.resolveTrack=resolveTrack;this.packedCache=new Map();this.ready=true;this.loading=null;
-  this.track=null;this.unlocked=false;this.enabled=true;this.master=55;this.level=60;this.media.loop=true;this.media.preload='none';this.media.playsInline=true;this.media.setAttribute?.('playsinline','');this.pending=null;this.generation=0;this.priming=false;this.primeToken=0;this.primed=false;this.blocked=false;this.retryTimer=null;this.retries=0;this.retryBlocked=false;this.lastResume=-Infinity;this.now=()=>Date.now();
+  this.track=null;this.unlocked=false;this.enabled=true;this.master=55;this.level=80;this.media.loop=true;this.media.preload='none';this.media.playsInline=true;this.media.setAttribute?.('playsinline','');this.pending=null;this.generation=0;this.priming=false;this.primeToken=0;this.primed=false;this.blocked=false;this.retryTimer=null;this.retries=0;this.retryBlocked=false;this.lastResume=-Infinity;this.now=()=>Date.now();
   this.media.addEventListener?.('error',()=>{
    if(!this.priming&&this.ready&&this.wanted&&this.media.error)this.retryLoad(true)
   });

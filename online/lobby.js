@@ -33,8 +33,8 @@ let boardAudioLoading=null,boardAudioFailed=false,boardFrame=null,boardWindow=nu
 let roleSwapReturn=new URLSearchParams(location.search).get('transition')==='role-swap';
 const audioReady=()=>!!(window.BodojanSE&&window.BodojanBGM);
 function boardPrefs(){
- const defaults={enabled:true,bgmEnabled:true,master:55,bgm:60,tiles:30,scene:100,voice:100,timer:100,cv:'ichika'};
- try{return {...defaults,...JSON.parse(localStorage.getItem('bodojan.audio')||'{}')}}catch{return defaults}
+ const defaults={enabled:true,bgmEnabled:true,master:55,bgm:80,tiles:30,scene:100,voice:100,timer:100,cv:'ichika'};
+ try{const saved=JSON.parse(localStorage.getItem('bodojan.audio')||'{}')||{};if(saved.audioDefaultsVersion!==1){if(saved.bgm===60)saved.bgm=80;saved.audioDefaultsVersion=1;try{localStorage.setItem('bodojan.audio',JSON.stringify(saved))}catch{}}return {...defaults,...saved}}catch{return defaults}
 }
 function prepareBoardAudio(){
  if(boardAudioLoading||audioReady()||boardAudioFailed)return;
@@ -44,7 +44,7 @@ function prepareBoardAudio(){
  window.bodojanSEUnlockEnabled=()=>boardWindow?.bodojanSEUnlockEnabled?.()??(isBodojan(room?.gameId)&&boardPrefs().enabled);
  window.bodojanBGMState=()=>boardFrame?(boardWindow?.bodojanBGMState?.()||{phase:'intro',connected:true}):{plus:isPlus(room?.gameId),classic:room?.gameId==='bodojan'&&boardEdition()==='classic',phase:'setup',connected:true,preview:!isBodojan(room?.gameId)};
  window.onBodojanAudioReady=()=>boardWindow?.onBodojanAudioReady?.();
- boardAudioLoading=Promise.all([import('../games/bodojan/game-audio.mjs?v=118'),import('../games/bodojan/bgm.mjs?v=98')])
+ boardAudioLoading=Promise.all([import('../games/bodojan/game-audio.mjs?v=118'),import('../games/bodojan/bgm.mjs?v=99')])
   .catch(()=>{boardAudioFailed=true}).finally(()=>{if(room?.phase==='lobby')draw()});
  // A broken asset must never lock a room. Normal ready taps wait for the bridge.
  setTimeout(()=>{if(!audioReady()){boardAudioFailed=true;if(room?.phase==='lobby')draw()}},6000)
@@ -90,7 +90,7 @@ function setBoardEdition(value){
 }
 function enterBoardGame(){
  const viewing=isObserver();
- const url='../games/bodojan/'+(room.gameId==='bodojan-dx'?'dx/play.html?online=1&v=158&room=':room.gameId==='bodojan-plus'?'plus/play.html?online=1&v=158&room=':'?online=1&v=174&edition='+boardEdition()+'&room=')+encodeURIComponent(session.code)+(viewing?'&spectator=1':'');
+ const url='../games/bodojan/'+(room.gameId==='bodojan-dx'?'dx/play.html?online=1&v=159&room=':room.gameId==='bodojan-plus'?'plus/play.html?online=1&v=159&room=':'?online=1&v=175&edition='+boardEdition()+'&room=')+encodeURIComponent(session.code)+(viewing?'&spectator=1':'');
  if(!viewing&&!audioReady()){location.replace(url);return}
  if(boardFrame)return;
  const frame=document.createElement('iframe');frame.title=names[room.gameId]+(viewing?' 神視点':' 対局');frame.id='board-online-frame';frame.allow='autoplay';frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#102834;z-index:1000';

@@ -2,11 +2,11 @@
 // change the existing game or its audio files.
 (function(){
 'use strict';
-const defaults={master:55,bgm:60,tiles:30,scene:100,voice:100,timer:100};
+const defaults={master:55,bgm:80,tiles:30,scene:100,voice:100,timer:100};
 const choices=[['ichika','いちか'],['kiho','きほ'],['yudai','雄大'],['momo','もも'],['juri','じゅり？']];
 const labels=[['master','全体の音量','discard'],['bgm','BGM音量',null],['tiles','牌・操作音','discard'],['scene','演出・結果音','role'],['voice','ボイス','reach'],['timer','時間警告音','clock']];
-let prefs={...defaults,enabled:true,bgmEnabled:true,cv:'ichika'},sample=0,sampleBusy=false,sampleEpoch=0,sampleTimer=null,matchCV='',cpu=[];
-function readPrefs(){try{const stored=JSON.parse(localStorage.getItem('bodojan.audio')||'{}');for(const k of Object.keys(defaults))if(Number.isFinite(stored[k]))prefs[k]=Math.max(0,Math.min(100,Math.round(stored[k])));for(const k of ['enabled','bgmEnabled'])if(typeof stored[k]==='boolean')prefs[k]=stored[k];if(choices.some(x=>x[0]===stored.cv))prefs.cv=stored.cv}catch{}}
+let prefs={...defaults,enabled:true,bgmEnabled:true,cv:'ichika',audioDefaultsVersion:1},sample=0,sampleBusy=false,sampleEpoch=0,sampleTimer=null,matchCV='',cpu=[];
+function readPrefs(){try{const stored=JSON.parse(localStorage.getItem('bodojan.audio')||'{}')||{};if(stored.audioDefaultsVersion!==1){if(stored.bgm===60)stored.bgm=80;stored.audioDefaultsVersion=1;try{localStorage.setItem('bodojan.audio',JSON.stringify(stored))}catch{}}for(const k of Object.keys(defaults))if(Number.isFinite(stored[k]))prefs[k]=Math.max(0,Math.min(100,Math.round(stored[k])));for(const k of ['enabled','bgmEnabled'])if(typeof stored[k]==='boolean')prefs[k]=stored[k];if(choices.some(x=>x[0]===stored.cv))prefs.cv=stored.cv}catch{}}
 readPrefs();
 const juriAvailable=id=>(window.BodojanJuriVoiceIds||['pon','kan','chi']).includes(id);
 const lines=()=>[['reach','リーチ'],['ron','ロン'],['tsumo','ツモ'],...(['ichika','yudai','kiho','momo','juri'].includes(prefs.cv)?[['pon','ポン'],['kan','カン'],['chi','チー'],['title-plus','ボド雀＋']]:[]),...(['ichika','yudai','kiho'].includes(prefs.cv)?[['title-dx','ボド雀DX']]:[]),['title-classic','ボド雀'],['title-blacklist','ブラックリスト雀'],['first-place','勝利'],...(['momo','juri'].includes(prefs.cv)?[['first-place-high','高得点勝利']]:[]),['start','対局開始']].filter(([id])=>{const bank=window.BodojanSE?.getCVBank?.(prefs.cv);return bank?.urls?bank.urls.has(id):prefs.cv!=='juri'||juriAvailable(id)}).concat(window.BodojanSE?.getCVBank?.(prefs.cv)?.urls?.has('dora-discard')?[['dora-discard','ドラ切り']]:[]);

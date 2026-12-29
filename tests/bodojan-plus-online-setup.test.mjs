@@ -23,7 +23,7 @@ function fixture(id,game){
    }
   }
  };
- const ctx=vm.createContext({g,room:{hostId:'p0',members},session:{id,code:'TEST'},S:null,window:{},NAMES:Array.from({length:20},(_,i)=>'キャラ'+i),connected:()=>true,isHost:()=>id==='p0',allConnected:()=>true,localDefaults:{...g.settings,count:4},hostDraft:null,onlinePickMode:'manual',onlineSelection:g.settings.picks.slice(),onlineRosterKey:'',selectionStore:'test',sessionStorage:{getItem:k=>sessionMap[k]||null,setItem:(k,v)=>sessionMap[k]=v,removeItem:k=>delete sessionMap[k]},busy:false,notice:'',audio:{cvMarkup:()=>'<div>CV</div>',update(){}},esc:s=>String(s),avatar:i=>'<span class="avatar">'+i+'</span>',plusDifficultyName:x=>x,plusDifficultyChoices:[['easy','やさしい'],['normal','ふつう'],['hard','むずかしい']],validPicks:ids=>Array.isArray(ids)&&ids.length===7,rememberOnlinePicks(){},autoForSeats:()=>g.settings.picks.slice(),stopPlusDoraSlot(){},paintDora(){},clearTimers(){},openDialog,$:id=>nodes[id]||null,document:{querySelectorAll:sel=>all.filter(e=>Object.hasOwn(e.dataset,sel.slice(6,-1).replace(/-([a-z])/g,(_,c)=>c.toUpperCase())))},openPlusAudio(){},openPlusReference(){},exitMenu(){},message(s){ctx.notice=s},send(action,extra={}){sent.push({action,...plain(extra)});return true}});
+ const ctx=vm.createContext({g,room:{hostId:'p0',members},session:{id,code:'TEST'},S:null,window:{},NAMES:Array.from({length:20},(_,i)=>'キャラ'+i),connected:()=>true,isHost:()=>id==='p0',allConnected:()=>true,localDefaults:{...g.settings,count:4},matchDefaults:Function('return '+fs.readFileSync(new URL('../games/bodojan/plus/play.html',import.meta.url),'utf8').match(/const matchDefaults=(\{[^}]+\})/)[1])(),hostDraft:null,onlinePickMode:'manual',onlineSelection:g.settings.picks.slice(),onlineRosterKey:'',selectionStore:'test',sessionStorage:{getItem:k=>sessionMap[k]||null,setItem:(k,v)=>sessionMap[k]=v,removeItem:k=>delete sessionMap[k]},busy:false,notice:'',audio:{cvMarkup:()=>'<div>CV</div>',update(){}},esc:s=>String(s),avatar:i=>'<span class="avatar">'+i+'</span>',plusDifficultyName:x=>x,plusDifficultyChoices:[['easy','やさしい'],['normal','ふつう'],['hard','むずかしい']],validPicks:ids=>Array.isArray(ids)&&ids.length===7,rememberOnlinePicks(){},autoForSeats:()=>g.settings.picks.slice(),stopPlusDoraSlot(){},paintDora(){},clearTimers(){},openDialog,$:id=>nodes[id]||null,document:{querySelectorAll:sel=>all.filter(e=>Object.hasOwn(e.dataset,sel.slice(6,-1).replace(/-([a-z])/g,(_,c)=>c.toUpperCase())))},openPlusAudio(){},openPlusReference(){},exitMenu(){},message(s){ctx.notice=s},send(action,extra={}){sent.push({action,...plain(extra)});return true}});
  vm.runInContext(block,ctx);vm.runInContext('setup()',ctx);
  return {ctx,nodes,all,sent,sessionMap,run:s=>vm.runInContext(s,ctx)};
 }
@@ -38,7 +38,7 @@ test('online main has exactly one self character button, no hidden editing field
   f.nodes['plus-setup-settings'].onclick();
   assert.match(f.ctx.html,/対局ルール/);
   if(id==='p0'){
-   assert.equal((f.ctx.html.match(/<select id="plus-/g)||[]).length,9);
+   assert.equal((f.ctx.html.match(/<select id="plus-/g)||[]).length,8);assert.match(f.ctx.html,/id="plus-reset-settings"/);assert.doesNotMatch(f.ctx.html,/plus-honba-bonus/);
    assert.equal((f.ctx.html.match(/data-plus-pick=/g)||[]).length,7);
    assert.equal((f.ctx.html.match(/data-setup-cpu=/g)||[]).length,2);
    f.nodes['plus-length'].value='2';f.nodes['plus-length'].onchange();
@@ -46,7 +46,7 @@ test('online main has exactly one self character button, no hidden editing field
    const req=f.sent.at(-1);assert.equal(req.action,'settings');assert.equal(req.settings.length,2);
    assert(bodojanPlusAction(g,'p0',{stamp:g.stamp,...req},Date.now()));
   }else{
-   assert.doesNotMatch(f.ctx.html,/<select|data-plus-pick|data-setup-cpu|id="plus-apply"|自動ランダム/);
+   assert.doesNotMatch(f.ctx.html,/<select|data-plus-pick|data-setup-cpu|id="plus-apply"|id="plus-reset-settings"|自動ランダム/);
    assert.match(f.ctx.html,/半荘戦/);assert.match(f.ctx.html,/閲覧のみ/);
    f.nodes['plus-detail-back'].onclick();assert.doesNotMatch(f.ctx.html,/id="plus-begin"/);assert.equal(f.sent.length,0);
   }
@@ -119,4 +119,25 @@ test('cancel restores exact room selection storage or removes a record created o
   assert.equal(f.sessionMap.test,existing??undefined);
   assert.equal(f.sent.length,0);
  }
+});
+
+test('host reset updates visible draft, cancel preserves old choice, save sends fixed honba and 300 seconds',()=>{
+ const g=createBodojanPlus(members,'p0',Date.now());
+ g.settings.limit=60;g.settings.length=2;g.settings.dealerBonus=false;
+ const f=fixture('p0',g);
+ f.nodes['plus-setup-settings'].onclick();
+ f.nodes['plus-reset-settings'].onclick();
+ assert.equal(f.nodes['plus-limit'].value,'300');
+ assert.equal(f.nodes['plus-length'].value,'1');
+ assert.equal(f.nodes['plus-dealer-bonus'].value,'true');
+ assert.equal(f.sent.length,0);
+ f.nodes['plus-detail-back'].onclick();
+ f.nodes['plus-setup-settings'].onclick();
+ assert.equal(f.nodes['plus-limit'].value,'60');
+ f.nodes['plus-reset-settings'].onclick();
+ f.nodes['plus-apply'].onclick();
+ const req=f.sent.at(-1);
+ assert.equal(req.action,'settings');assert.equal(req.settings.limit,300);assert.equal(req.settings.honbaBonus,true);
+ assert(bodojanPlusAction(g,'p0',{stamp:g.stamp,...req},Date.now()));
+ assert.equal(bodojanPlusView(g,'p1').settings.limit,300);
 });

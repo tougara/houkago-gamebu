@@ -45,7 +45,7 @@ for(const [name,page,server,waiting,tile] of variants){
   const g=a.create([{id:'p0',name:'human'},{id:'p1',name:'cpu'}],'p0',1000);
   g.players=g.players.slice(0,2);g.players[1].cpu=true;
   Object.assign(g.settings,{seats:2,length:0,furiten:true,cpuDifficulty:level});
-  assert.equal(g.settings.limit,30);
+  assert.equal(g.settings.limit,300);
   assert.ok(a.action(g,'p0',{stamp:g.stamp,action:'begin'},1001,true));
   Object.assign(g,{turn:from,dealer:0,phase:'turn',phaseStart:10000,deadline:11000,initialDealer:false,wall:Array(15).fill(6)});
   g.players.forEach((p,i)=>{
@@ -87,17 +87,18 @@ for(const [name,page,server,waiting,tile] of variants){
   assert.equal(human.g.phase,'result');assert.equal((plus?human.g.results:human.g.result.wins)[0].i,0);
  });
 }
-test('30+20 default migration corrects old 15 only once and preserves later manual settings',()=>{
+test('300-second default migration corrects old 30 only once and preserves later manual settings',()=>{
  const base=read(variants[0][1]);
- assert.match(base,/<option value="30" selected>30秒＋20秒/);
+ assert.match(base,/<option value="300" selected>300秒＋0秒/);
  const start=base.indexOf('let matchSettingsDraft=null,matchSaved=null;'),end=base.indexOf('function captureHomeDraft',start);
- for(const page of ['games/bodojan/index.html','games/bodojan/plus/index.html','games/bodojan/plus/play.html']){
+ for(const page of ['games/bodojan/index.html','games/bodojan/plus/index.html','games/bodojan/plus/play.html','games/bodojan/dx/index.html','games/bodojan/dx/play.html']){
   const src=read(page),isBase=page===variants[0][1];
   const code=isBase?base.slice(start,end):src.slice(src.indexOf('const matchDefaults='),src.indexOf('const matchSettings=readMatch();')+'const matchSettings=readMatch();'.length);
-  for(const [input,expected] of [[{limit:isBase?'15':15},30],[{limit:isBase?'60':60},60],[{limit:isBase?'15':15,timerDefaultVersion:1},15]]){
+  for(const [input,expected] of [[{limit:isBase?'30':30},300],[{limit:isBase?'60':60},60],[{limit:isBase?'15':15},15],[{limit:isBase?'30':30,timerDefaultVersion:2,honbaBonus:true},30]]){
    const context=vm.createContext({localStorage:{getItem:()=>JSON.stringify(input),setItem:(_,v)=>context.saved=JSON.parse(v)}});
    vm.runInContext(code,context);assert.equal(+vm.runInContext(isBase?'matchSaved.limit':'matchSettings.limit',context),expected);
-   if(input.timerDefaultVersion!==1)assert.equal(context.saved.timerDefaultVersion,1);
+   if(input.timerDefaultVersion!==2)assert.equal(context.saved.timerDefaultVersion,2);
+   if(!isBase)assert.equal(vm.runInContext('matchSettings.honbaBonus',context),true);
   }
  }
 });

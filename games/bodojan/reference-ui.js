@@ -39,7 +39,6 @@
    [yakuLabel,'match-yaku',[[false,'不要'],[true,'必須']],settings.requireYaku],
    ['CPU難易度','match-cpu',difficulties,settings.cpuDifficulty],
    ['親の得点倍率','match-dealer-bonus',[[false,'なし'],[true,'あり（1.5倍）']],settings.dealerBonus],
-   ['本場の追加点','match-honba-bonus',[[false,'なし'],[true,'あり']],settings.honbaBonus]
   ];
   return cpuSettingsForm(fields.map(([label,id,choices,value])=>'<label>'+esc(label)+'<select id="'+id+'"'+(id==='match-yaku'?' aria-label="'+esc(label)+'"':'')+'>'+options(choices,value)+'</select></label>').join(''));
  }

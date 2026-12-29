@@ -50,7 +50,7 @@ if(params.get('online')!=='1'){
   const players=Array.from({length:n},(_,i)=>({id:'preview'+i,name:['プレイヤー1','プレイヤー2','プレイヤー3','プレイヤー4'][i],avatar:[0,1,11,3][i],cpu:false}));
   const viewer={id:'preview0',code:'PREVIEW2'};
   window.bodojanOnlineAudio=true;
-  renderOnlineLobby({players,settings:{seats:n,length:1,multi:true,limit:30,furiten:false}},{hostId:viewer.id,members:players.map(p=>({id:p.id,connected:true}))},viewer,true);
+  renderOnlineLobby({players,settings:{seats:n,length:1,multi:true,limit:300,furiten:false}},{hostId:viewer.id,members:players.map(p=>({id:p.id,connected:true}))},viewer,true);
   // This fixture can audition a CV locally, but cannot enter a room or
   // change game state. Use the identical selector and preview handler.
   document.querySelectorAll('#panel button,#panel select').forEach(el=>{if(!el.closest('.cv-picker'))el.disabled=true});
@@ -61,7 +61,7 @@ if(params.get('online')!=='1'){
 const STORE='houkago-online-session-v1',base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
 let session;try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
 const requested=params.get('room')||'';
-const lobbyURL=code=>'../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan&edition='+(classicEdition?'classic':'blacklist'))+'&v=200';
+const lobbyURL=code=>'../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan&edition='+(classicEdition?'classic':'blacklist'))+'&v=201';
 if(!session||!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||(requested&&session.code!==requested)||!/^https?:\/\/(?:[a-z0-9.-]+)(?::\d+)?$/i.test(base)){
  if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,true);else location.replace(lobbyURL(requested));return;
 }
@@ -150,7 +150,7 @@ window.bodoSwitchEdition=()=>{
 };
 window.bodoResetSettings=()=>{
  if(g?.phase!=='setup'||!isHost()||!settingsOpen||modal!=='online-detail'||!connected()||busy||pendingSettings)return false;
- settingsDraft={seats:4,length:1,multi:true,limit:30,furiten:false,cpuDifficulty:'normal'};
+ settingsDraft={seats:4,length:1,multi:true,limit:300,furiten:false,cpuDifficulty:'normal'};
  renderSettings();return true;
 };
 window.bodoOpenSettings=()=>{if(g?.phase!=='setup'||busy||pendingSettings)return;settingsOpen=true;settingsDraft=isHost()?roomSettings(g):null;setup()};

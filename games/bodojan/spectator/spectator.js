@@ -143,8 +143,8 @@ function openSettings(){
  const sel=(id,label,vals,value)=>'<label>'+label+'<select id="'+id+'">'+vals.map(([k,n])=>'<option value="'+k+'"'+(String(k)===String(value)?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>';
  const tog=(id,label,value)=>'<label class="host-check"><input id="'+id+'" type="checkbox"'+(value?' checked':'')+'>'+label+'</label>';
  const opts=Array.from({length:5-min},(_,i)=>[i+min,(i+min)+'人']);
- let mark=sel('hs-seats','対局人数',opts,s.seats??4)+sel('hs-length','局数',[[0,'一局'],[1,'一周'],[2,'二周']],s.length??1)+sel('hs-limit','持ち時間', [5,10,15,30,60,300].map(v=>[v,v+'秒'+(v<60?'＋20秒':'')]),s.limit??30)+sel('hs-cpu','CPU難易度',[['easy','やさしい'],['normal','ふつう'],['hard','むずかしい']],s.cpuDifficulty??'normal')+tog('hs-multi','同時ロンあり',s.multi!==false)+tog('hs-furiten','フリテンあり',!!s.furiten);
- if(mode!=='base'){mark+=tog('hs-yaku','役必須',s.requireYaku!==false)+tog('hs-dealer','親倍率あり',s.dealerBonus!==false)+tog('hs-honba','本場加点あり',s.honbaBonus!==false);
+ let mark=sel('hs-seats','対局人数',opts,s.seats??4)+sel('hs-length','局数',[[0,'一局'],[1,'一周'],[2,'二周']],s.length??1)+sel('hs-limit','持ち時間', [5,10,15,30,60,300].map(v=>[v,v+'秒'+(v<60?'＋20秒':'')]),s.limit??300)+sel('hs-cpu','CPU難易度',[['easy','やさしい'],['normal','ふつう'],['hard','むずかしい']],s.cpuDifficulty??'normal')+tog('hs-multi','同時ロンあり',s.multi!==false)+tog('hs-furiten','フリテンあり',!!s.furiten);
+ if(mode!=='base'){mark+=tog('hs-yaku','役必須',s.requireYaku!==false)+tog('hs-dealer','親倍率あり',s.dealerBonus!==false);
  if(Array.isArray(s.picks)){mark+='<h3>牌キャラクター</h3>'+s.picks.map((v,i)=>sel('hs-pick-'+i,'牌 '+(i+1),CLASSIC_NAMES.map((n,j)=>[j,n]).filter(([j])=>j!==14),v)).join('')}}
  const cpus=g.players.filter(p=>p.cpu);if(cpus.length)mark+='<h3>CPUキャラクター</h3>'+cpus.map((p,i)=>sel('hs-avatar-'+i,p.name,CLASSIC_NAMES.map((n,j)=>[j,charName(j)]).filter(([j])=>(mode==='base'?j!==15&&j!==16:j!==14)&&!g.players.some(q=>q.id!==p.id&&!q.cpu&&q.avatar===j)),p.avatar)).join('');
  form.innerHTML=mark;cpus.forEach((p,i)=>{$('hs-avatar-'+i).onchange=e=>{const avatar=Number(e.target.value);if(sendHost('cpu-avatar',{cpuId:p.id,avatar})){plain($('host-form-notice'),'CPUキャラを反映中…')}else{e.target.value=p.avatar}}});
@@ -154,7 +154,7 @@ function saveSettings(){
  if(!isHost()||g.phase!=='setup'||hostBusy)return;
  let s={...g.settings,seats:Number($('hs-seats').value),length:Number($('hs-length').value),limit:Number($('hs-limit').value),cpuDifficulty:$('hs-cpu').value,multi:$('hs-multi').checked,furiten:$('hs-furiten').checked};
  if(mode!=='base'){
- s.requireYaku=$('hs-yaku').checked;s.dealerBonus=$('hs-dealer').checked;s.honbaBonus=$('hs-honba').checked;
+ s.requireYaku=$('hs-yaku').checked;s.dealerBonus=$('hs-dealer').checked;s.honbaBonus=true;
  if(Array.isArray(s.picks)){s.picks=s.picks.map((v,i)=>Number($('hs-pick-'+i).value));if(new Set(s.picks.map(v=>C[v])).size!==s.picks.length){plain($('host-form-notice'),'牌キャラクターの背景色は重複できません。');return}}
  }
  if(sendHost('settings',{settings:s}))$('host-dialog').close()
