@@ -72,18 +72,37 @@ function renderRonBeam(el,{x,y,w,h,level='standard'}){
  ['#9b4df2','#fdf0ff','#cba5ff','#8b6aff'],
  ['#5fcfff','#fffdf2','#ffe488','#b48aff']
  ][n],scale=n===0?1:Math.min(1,Math.max(.65,Math.min(w,h)/300));
- const [a,c,ring,edge]=colors,core=[6,9,12,15][n]*scale,aura=[25,36,49,65][n]*scale,rad=[24,31,39,51][n]*scale;
+ const [a,c,rim,edge]=colors,core=[6,9,12,15][n]*scale,aura=[25,36,49,65][n]*scale,rad=[24,31,39,51][n]*scale;
  const line='M'+x+' -40 L'+x+' '+y;
  const path=(cls,d,style='')=>'<path class="'+cls+'" pathLength="1" d="'+d+'" style="'+style+'"/>';
- const circle=(cls,r,style='')=>'<circle class="'+cls+'" cx="'+x+'" cy="'+y+'" r="'+r+'" style="'+style+'"/>';
  const extra=n>=2?[-1,1].map(side=>{
   const dx=side*(n===3?49:30)*scale,sy=Math.max(-40,y-95*scale);
   return path('beam-core','M'+(x+dx)+' -40 L'+(x+dx*.74)+' '+sy+' L'+x+' '+y,'stroke:'+(n===3?(side<0?'#ffcf64':'#b187ff'):'#c195ff')+';stroke-width:'+Math.max(2,core*.35)+';opacity:.82')
  }).join(''):'';
- const shock=n?circle('beam-hit',rad*.58,'stroke:'+edge+';stroke-width:'+([0,2.5,4,5][n])+';animation-delay:240ms'):'';
- const sparks=n===3?Array.from({length:8},(_,i)=>{const ang=i*Math.PI/4,dx=Math.cos(ang),dy=Math.sin(ang);return '<line class="beam-tip" x1="'+(x+dx*rad*.46)+'" y1="'+(y+dy*rad*.46)+'" x2="'+(x+dx*rad*1.04)+'" y2="'+(y+dy*rad*1.04)+'" style="stroke:'+(i%2?'#98ebff':'#ffe9aa')+';stroke-width:3;stroke-linecap:round"/>'}).join(''):'';
+ // The splash is drawn in tile-local coordinates. Its base stays on the
+ // discarded tile while the back and front walls rise into a hollow crown.
+ const back='M-1.08 .02 C-1.25 -.18 -1.35 -.48 -1.42 -.83 Q-1.06 -.48 -.82 -.51 Q-.73 -.63 -.72 -1.16 Q-.49 -.85 -.29 -.51 Q-.13 -.65 0 -1.03 Q.13 -.65 .29 -.51 Q.49 -.85 .72 -1.16 Q.73 -.63 .82 -.51 Q1.06 -.48 1.42 -.83 C1.35 -.48 1.25 -.18 1.08 .02 Q0 -.21 -1.08 .02Z';
+ const front='M-1.13 -.07 Q-1.34 -.31 -1.49 -.73 Q-1.09 -.5 -.94 -.31 Q-.79 -.29 -.72 -.42 L-.53 -.82 Q-.43 -.41 -.27 -.28 Q-.12 -.28 0 -.58 Q.12 -.28 .27 -.28 Q.43 -.41 .53 -.82 L.72 -.42 Q.79 -.29 .94 -.31 Q1.09 -.5 1.49 -.73 Q1.34 -.31 1.13 -.07 Q.76 .28 0 .32 Q-.76 .28 -1.13 -.07Z';
+ const lip='M-1.13 -.07 Q-.76 .28 0 .32 Q.76 .28 1.13 -.07';
+ const drops=[[-1.48,-1.08,-28],[1.48,-1.08,28],[-.97,-1.42,-17],[.97,-1.42,17],[-.38,-1.48,-10],[.38,-1.48,10],[-1.76,-.57,-40],[1.76,-.57,40],[-.12,-1.82,-6],[.12,-1.82,6]].slice(0,[4,6,8,10][n]).map(([dx,dy,angle],i)=>
+  '<g class="ron-crown-drop" style="--dx:'+dx+'px;--dy:'+dy+'px;--fall:'+(dy*.48)+'px;--delay-drop:'+(180+(i%3)*14)+'ms"><path d="M0 -.19 Q.105 -.025 .078 .035 Q0 .15 -.078 .035 Q-.105 -.025 0 -.19Z" transform="rotate('+angle+')" fill="'+(i%2?rim:c)+'" stroke="'+edge+'" stroke-width=".022"/></g>'
+ ).join('');
+ const crownStyle='<style>'+
+ '.ron-crown-rise,.ron-crown-drop{transform-box:view-box;transform-origin:0 0;opacity:0}'+
+ '.ron-crown-rise{animation:ronCrownRise .60s calc(var(--delay) + 180ms) ease-out both}'+
+ '.ron-crown-drop{animation:ronCrownDrop .57s calc(var(--delay) + var(--delay-drop)) ease-out both}'+
+ '@keyframes ronCrownRise{0%{opacity:0;transform:scale(.22,.06)}14%{opacity:1;transform:scale(.77,.78)}32%{opacity:1;transform:scale(1,1)}60%{opacity:.92;transform:scale(1.08,.83)}100%{opacity:0;transform:scale(1.18,.15)}}'+
+ '@keyframes ronCrownDrop{0%{opacity:0;transform:translate(calc(var(--dx)*.35),calc(var(--dy)*.2)) scale(.5)}34%{opacity:1;transform:translate(var(--dx),var(--dy)) scale(1)}65%{opacity:.78}100%{opacity:0;transform:translate(calc(var(--dx)*1.32),var(--fall)) scale(.5)}}'+
+ '@media(prefers-reduced-motion:reduce){.ron-crown-rise,.ron-crown-drop{animation:none;opacity:1}.ron-crown-drop{transform:translate(var(--dx),var(--dy))}}'+
+ '</style>';
+ const crown='<g class="ron-impact-anchor" transform="translate('+x+' '+y+')"><g transform="scale('+rad+')">'+
+ '<g class="ron-crown-rise" stroke-linejoin="round" stroke-linecap="round">'+
+ '<path class="ron-crown-back" d="'+back+'" fill="url(#ronCrownBack)" stroke="'+rim+'" stroke-width=".045"/>'+
+ '<path class="ron-crown-front" d="'+front+'" fill="url(#ronCrownFront)" stroke="'+c+'" stroke-width=".052"/>'+
+ '<path class="ron-crown-lip" d="'+lip+'" fill="none" stroke="'+rim+'" stroke-width=".065" opacity=".95"/>'+
+ '</g>'+drops+'</g></g>';
  el.dataset.winTier=WIN_TIERS[n];
- el.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" width="100%" height="100%" aria-hidden="true"><defs><filter id="beamglow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="'+[5,7,9,11][n]+'"/></filter></defs><g class="beam-strike" style="--delay:0ms">'+path('beam-aura',line,'stroke:'+a+';stroke-width:'+aura)+extra+path('beam-core',line,'stroke:'+c+';stroke-width:'+core)+circle('beam-hit',rad,'stroke:'+ring+';stroke-width:'+([3,4,5,6][n]))+shock+sparks+circle('beam-source',12+(n*3)*scale,'stroke:'+edge+';fill:'+c+';stroke-width:'+([4,4,5,6][n])+';animation-delay:180ms')+'</g></svg>';
+ el.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" width="100%" height="100%" aria-hidden="true"><defs><filter id="beamglow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="'+[5,7,9,11][n]+'"/></filter><linearGradient id="ronCrownBack" x2="0" y2="1"><stop offset="0" stop-color="'+c+'" stop-opacity=".95"/><stop offset=".5" stop-color="'+edge+'" stop-opacity=".75"/><stop offset="1" stop-color="'+a+'" stop-opacity=".36"/></linearGradient><linearGradient id="ronCrownFront" x2="0" y2="1"><stop offset="0" stop-color="'+c+'" stop-opacity=".96"/><stop offset=".46" stop-color="'+rim+'" stop-opacity=".86"/><stop offset="1" stop-color="'+a+'" stop-opacity=".5"/></linearGradient></defs>'+crownStyle+'<g class="beam-strike" style="--delay:0ms">'+path('beam-aura',line,'stroke:'+a+';stroke-width:'+aura)+extra+path('beam-core',line,'stroke:'+c+';stroke-width:'+core)+crown+'</g></svg>';
  el.className='strike';
 }
 

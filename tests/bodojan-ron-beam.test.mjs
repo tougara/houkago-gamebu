@@ -15,10 +15,14 @@ test('all four score levels preserve the actual discarded tile impact, with prog
    const el={dataset:{}};R.renderRonBeam(el,{x,y,w,h,level});
    assert.equal(el.className,'strike');assert.equal(el.dataset.winTier,level);
    assert(el.innerHTML.includes('M'+x+' -40 L'+x+' '+y));
-   assert(el.innerHTML.includes('cx="'+x+'" cy="'+y+'"'));
+   assert(el.innerHTML.includes('class="ron-impact-anchor" transform="translate('+x+' '+y+')"'));
+   assert.match(el.innerHTML,/class="ron-crown-back"/);
+   assert.match(el.innerHTML,/class="ron-crown-front"/);
+   assert.doesNotMatch(el.innerHTML,/<circle\b|class="beam-hit"|class="beam-source"/);
+   assert.match(el.innerHTML,/ronCrownRise \.60s calc\(var\(--delay\) \+ 180ms\)/);
    widths.push(+el.innerHTML.match(/beam-aura"[^>]*stroke-width:([\d.]+)/)[1]);
    assert.equal((el.innerHTML.match(/class="beam-core"/g)||[]).length,i<2?1:3);
-   assert.equal((el.innerHTML.match(/class="beam-tip"/g)||[]).length,i===3?8:0);
+   assert.equal((el.innerHTML.match(/class="ron-crown-drop"/g)||[]).length,[4,6,8,10][i]);
    const wave=renderSE(R.ronBeamCue(level));
    assert(wave.length<=44100&&wave.every(Number.isFinite));
   }

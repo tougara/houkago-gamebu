@@ -11,7 +11,7 @@
 @keyframes beamTravel{to{stroke-dashoffset:0}}@keyframes beamAppear{0%{opacity:0}12%,55%{opacity:1}100%{opacity:0}}@keyframes beamImpact{0%{opacity:1;transform:scale(.55)}35%{opacity:1}100%{opacity:0;transform:scale(1.8)}}@keyframes beamFade{0%,80%{opacity:1}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.beam-strike,.beam-core,.beam-hit,.beam-tip,.beam-source{animation:none;opacity:1;stroke-dashoffset:0}#ronbeam.strike{animation:none}}
 .stage #ronbeam{position:absolute;z-index:9}.stage #ronbeam.strike{animation-duration:.94s}.sampletiles i.hit-example{outline:2px solid #f3c975;box-shadow:0 0 8px #f5c863}
-</style><link rel="stylesheet" href="./cutin-layout.css?v=5"><script src="./result-flow.js?v=3"></script></head>
+</style><link rel="stylesheet" href="./cutin-layout.css?v=5"><script src="./result-flow.js?v=4"></script></head>
 <body><main><header><h1>和了演出テスト</h1><p>得点別のロン光線・ツモ演出とSE</p></header>
 <div class="controls"><button id="ron" aria-pressed="true">ロン光線</button><button id="tsumo" aria-pressed="false">ツモ</button><label>作品<select id="profile"><option value="normal">ボド雀・DX</option><option value="plus">ボド雀＋</option></select></label><label><input id="sound" type="checkbox" checked>SE</label></div>
 <div class="tiers" aria-label="得点を選択"><button data-level="0" aria-pressed="true">通常<small>2,000点</small></button><button data-level="1" aria-pressed="false">上級<small>4,000点</small></button><button data-level="2" aria-pressed="false">大物<small>8,000点</small></button><button data-level="3" aria-pressed="false">最高<small id="topscore">16,000点</small></button></div>
