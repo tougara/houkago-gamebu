@@ -394,8 +394,6 @@ button.chip:hover{border-color:var(--gold)}
 /* Resolved clash only: body positions stay stable; artwork moves inward,
    recoil/guard/ability-seal effects remain in their own card cells. */
 .staged-reveal[data-reveal-phase=clash] .duel-side{position:relative;--lunge:22px;--recoil:-9px;isolation:isolate}.staged-reveal[data-reveal-phase=clash] .duel-side.p1{--lunge:-22px;--recoil:9px}
-.staged-reveal[data-reveal-phase=clash] .duel-side[data-impact=attack] .reveal-face,.staged-reveal[data-reveal-phase=clash] .duel-side[data-impact=draw] .reveal-face{animation:duel-lunge .74s cubic-bezier(.2,.8,.2,1) both;z-index:2}
-.staged-reveal[data-reveal-phase=clash] .duel-side[data-impact=hit] .reveal-face{animation:duel-recoil .65s ease-out .17s both}
 .staged-reveal[data-reveal-phase=clash] .duel-side[data-impact=guard]{border-color:#a6ebff;box-shadow:inset 0 0 30px #57bad95f}
 .impact-shield,.impact-seal{position:absolute;z-index:4;pointer-events:none;font-size:12px;font-weight:950;line-height:1.2;border-radius:8px;box-shadow:0 3px 10px #0008;animation:duel-impact-label .62s ease-out both}
 .impact-shield{right:6px;top:30%;color:#c9f6ff;border:2px solid #b7eeff;background:#214d6fe8;padding:7px 10px;font-size:clamp(21px,6vw,42px)}
