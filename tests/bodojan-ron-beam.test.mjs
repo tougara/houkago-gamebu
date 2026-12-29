@@ -12,7 +12,7 @@ test('all four score levels preserve the actual discarded tile impact, with prog
  for(const [w,h] of [[320,450],[390,720],[640,245],[844,390],[768,1024],[1366,768]]){
   const x=w*.64,y=h*.58, widths=[];
   for(const [i,level] of levels.entries()){
-   const el={dataset:{}};R.renderRonBeam(el,{x,y,w,h,level});
+   const el={dataset:{}},tileWidth=28,tileHeight=36;R.renderRonBeam(el,{x,y,w,h,tileWidth,tileHeight,level});
    assert.equal(el.className,'strike');assert.equal(el.dataset.winTier,level);
    assert(el.innerHTML.includes('M'+x+' -40 L'+x+' '+y));
    assert(el.innerHTML.includes('class="ron-impact-anchor" transform="translate('+x+' '+y+')"'));
@@ -24,6 +24,10 @@ test('all four score levels preserve the actual discarded tile impact, with prog
    assert.equal((el.innerHTML.match(/class="beam-core"/g)||[]).length,i<2?1:3);
    assert.doesNotMatch(el.innerHTML,/class="ron-crown-drop"|class="ron-crown-lip"|<ellipse\b/);
    assert.match(el.innerHTML,/stroke-linejoin="miter"/);
+   const [,sx,sy]=el.innerHTML.match(/class="ron-crown-size" transform="scale\(([\d.]+) ([\d.]+)\)"/).map(Number);
+   assert(sx*3.5*1.17<tileWidth,'crown stays inside tile width at maximum expansion');
+   assert(sy*1.85<=tileHeight*.5,'crown stays within tile upper half');
+   assert.match(el.innerHTML,/clip-path="url\(#ronBeamLandingClip\)"/);
    for(const name of ['back','front','core']){
     const silhouette=el.innerHTML.match(new RegExp('class="ron-crown-'+name+'" d="([^"]+)"'))?.[1];
     assert(silhouette, 'every energy layer must remain anchored');
@@ -48,7 +52,16 @@ test('actual base, Plus and DX strike handlers use the winning payout and highes
   const c=vm.createContext({BodojanResults:R,document:{querySelector:()=>tile},seatElement:()=>seat,clearRonBeam:()=>{},$:()=>el,innerWidth:390,innerHeight:720,playSE:id=>sounds.push(id),audio:{play:id=>sounds.push(id)}});
   vm.runInContext(tier+'\n'+beam,c);const win=(i,points)=>base?{i,amount:points}:{i,points};
   c.playRonBeam(0,[win(1,2000),win(2,file==='plus/play.html'?12000:16000)]);
-  assert.equal(el.dataset.winTier,'legend');assert(el.innerHTML.includes('M65 -40 L65 110'));assert.deepEqual(sounds,['ron-beam-legend']);assert(classes.includes('win-tile'));
+  assert.equal(el.dataset.winTier,'legend');assert(el.innerHTML.includes('M65 -40 L65 110'));
+  const [,sx,sy]=el.innerHTML.match(/class="ron-crown-size" transform="scale\(([\d.]+) ([\d.]+)\)"/).map(Number);
+  assert.equal(sx,rect.width*.79/3.5);assert.equal(sy,rect.height*.47/1.85);assert.deepEqual(sounds,['ron-beam-legend']);assert(classes.includes('win-tile'));
   c.playRonBeam(0,[win(1,4000)],false);assert.equal(el.dataset.winTier,'high');assert.equal(sounds.length,1);
+ }
+});
+test('impact footprint adapts to narrow, wide and rotated discard rectangles',()=>{
+ for(const [tileWidth,tileHeight] of [[12,22],[18,25],[25,18],[42,62],[65,42]]){
+  const el={dataset:{}};R.renderRonBeam(el,{x:100,y:100,w:390,h:720,tileWidth,tileHeight,level:'legend'});
+  const [,sx,sy]=el.innerHTML.match(/class="ron-crown-size" transform="scale\(([\d.]+) ([\d.]+)\)"/).map(Number);
+  assert(sx*3.5*1.17<tileWidth);assert(sy*1.85<=tileHeight*.5);
  }
 });

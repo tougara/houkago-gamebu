@@ -65,14 +65,22 @@ function setWinTier(el,cue,level='standard'){
 // Shared falling strike: the discarded tile stays the actual impact point.
 // Intensity changes paint only and never modifies the result timeline.
 function ronBeamCue(level){return level==='standard'||!WIN_TIERS.includes(level)?'ron-beam':'ron-beam-'+level}
-function renderRonBeam(el,{x,y,w,h,level='standard'}){
+function renderRonBeam(el,{x,y,w,h,tileWidth,tileHeight,level='standard'}){
  const n=Math.max(0,WIN_TIERS.indexOf(level)),colors=[
  ['#ff802a','#fff4c5','#ffe1a1','#ff9c49'],
  ['#f8b62e','#fff8cf','#ffe287','#eab240'],
  ['#9b4df2','#fdf0ff','#cba5ff','#8b6aff'],
  ['#5fcfff','#fffdf2','#ffe488','#b48aff']
  ][n],scale=n===0?1:Math.min(1,Math.max(.65,Math.min(w,h)/300));
- const [a,c,rim,edge]=colors,core=[6,9,12,15][n]*scale,aura=[25,36,49,65][n]*scale,rad=[24,31,39,51][n]*scale;
+ const [a,c,rim,edge]=colors,core=[6,9,12,15][n]*scale,aura=[25,36,49,65][n]*scale;
+ // Match the actual tile, including perspective/rotation; keep the crown
+ // inside that footprint even at its widest animation frame.
+ const tw=Number.isFinite(tileWidth)&&tileWidth>0?tileWidth:Math.max(14,Math.min(36,Math.min(w,h)*.058)),th=Number.isFinite(tileHeight)&&tileHeight>0?tileHeight:tw/.72;
+ const crownX=tw*[.58,.65,.72,.79][n]/3.5,crownY=th*[.35,.39,.43,.47][n]/1.85;
+ // Focus the beam down to the tile width over the final section. Keep
+ // the full beam and aura above it, without spilling sideways on landing.
+ const tipHalf=tw*.45,upperHalf=Math.max(90,aura*1.55),tileTop=y-th*.5,taperTop=Math.max(-40,tileTop-Math.max(30,Math.min(76,th*1.7))),tipBottom=y+th*.18;
+ const landingClip='M'+(x-upperHalf)+' -40 H'+(x+upperHalf)+' V'+taperTop+' L'+(x+tipHalf)+' '+tileTop+' V'+tipBottom+' H'+(x-tipHalf)+' V'+tileTop+' L'+(x-upperHalf)+' '+taperTop+' Z';
  const line='M'+x+' -40 L'+x+' '+y;
  const path=(cls,d,style='')=>'<path class="'+cls+'" pathLength="1" d="'+d+'" style="'+style+'"/>';
  const extra=n>=2?[-1,1].map(side=>{
@@ -89,14 +97,14 @@ function renderRonBeam(el,{x,y,w,h,level='standard'}){
  '@keyframes ronCrownRise{0%{opacity:0;transform:scale(.23,.08)}10%{opacity:1;transform:scale(.80,.92)}24%{opacity:1;transform:scale(1,1)}52%{opacity:.94;transform:scale(1.06,.91)}100%{opacity:0;transform:scale(1.17,.18)}}'+
  '@media(prefers-reduced-motion:reduce){.ron-crown-rise{animation:none;opacity:1}}'+
  '</style>';
- const crown='<g class="ron-impact-anchor" transform="translate('+x+' '+y+')"><g transform="scale('+rad+')">'+
+ const crown='<g class="ron-impact-anchor" transform="translate('+x+' '+y+')"><g class="ron-crown-size" transform="scale('+crownX+' '+crownY+')">'+
  '<g class="ron-crown-rise" stroke-linejoin="miter" stroke-miterlimit="5" stroke-linecap="butt">'+
  '<path class="ron-crown-back" d="'+back+'" fill="url(#ronCrownBack)" stroke="'+rim+'" stroke-width=".026"/>'+
  '<path class="ron-crown-front" d="'+front+'" fill="url(#ronCrownFront)" stroke="'+c+'" stroke-width=".031"/>'+
  '<path class="ron-crown-core" d="'+flare+'" fill="'+c+'" opacity=".96"/>'+
  '</g></g></g>';
  el.dataset.winTier=WIN_TIERS[n];
- el.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" width="100%" height="100%" aria-hidden="true"><defs><filter id="beamglow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="'+[5,7,9,11][n]+'"/></filter><linearGradient id="ronCrownBack" x2="0" y2="1"><stop offset="0" stop-color="'+rim+'" stop-opacity=".97"/><stop offset=".58" stop-color="'+edge+'" stop-opacity=".95"/><stop offset="1" stop-color="'+a+'" stop-opacity=".88"/></linearGradient><linearGradient id="ronCrownFront" x2="0" y2="1"><stop offset="0" stop-color="'+c+'" stop-opacity="1"/><stop offset=".58" stop-color="'+rim+'" stop-opacity="1"/><stop offset="1" stop-color="'+a+'" stop-opacity=".95"/></linearGradient></defs>'+crownStyle+'<g class="beam-strike" style="--delay:0ms">'+path('beam-aura',line,'stroke:'+a+';stroke-width:'+aura)+extra+path('beam-core',line,'stroke:'+c+';stroke-width:'+core)+crown+'</g></svg>';
+ el.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" width="100%" height="100%" aria-hidden="true"><defs><filter id="beamglow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="'+[5,7,9,11][n]+'"/></filter><clipPath id="ronBeamLandingClip"><path d="'+landingClip+'"/></clipPath><linearGradient id="ronCrownBack" x2="0" y2="1"><stop offset="0" stop-color="'+rim+'" stop-opacity=".97"/><stop offset=".58" stop-color="'+edge+'" stop-opacity=".95"/><stop offset="1" stop-color="'+a+'" stop-opacity=".88"/></linearGradient><linearGradient id="ronCrownFront" x2="0" y2="1"><stop offset="0" stop-color="'+c+'" stop-opacity="1"/><stop offset=".58" stop-color="'+rim+'" stop-opacity="1"/><stop offset="1" stop-color="'+a+'" stop-opacity=".95"/></linearGradient></defs>'+crownStyle+'<g class="beam-strike" style="--delay:0ms"><g class="ron-falling-light" clip-path="url(#ronBeamLandingClip)">'+path('beam-aura',line,'stroke:'+a+';stroke-width:'+aura)+extra+path('beam-core',line,'stroke:'+c+';stroke-width:'+core)+'</g>'+crown+'</g></svg>';
  el.className='strike';
 }
 
