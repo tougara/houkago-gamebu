@@ -247,3 +247,12 @@
  #overlay[data-view="online-setup"]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);overflow:hidden;padding:4px}
  #panel[data-view="online-setup"]{width:min(96vw,100%);max-width:100%;min-width:0}
 }
+
+/* The longer Blacklist title must not push the settings off a 245px view. */
+@media (orientation:landscape) and (max-height:280px) and (min-width:600px){
+ #panel[data-view="online-setup"] .bodo-lobby-heading{flex-wrap:nowrap;gap:3px}
+ #panel[data-view="online-setup"] .bodo-lobby-heading h2{font-size:14px;white-space:nowrap;overflow-wrap:normal}
+ #panel[data-view="online-setup"] .bodo-lobby-heading h2 small{display:none}
+ #panel[data-view="online-setup"] .bodo-lobby-edition{flex-direction:row;gap:3px}
+ #panel[data-view="online-setup"] .bodo-lobby-edition small{font-size:9px}
+}
