@@ -144,3 +144,37 @@ button.chip:hover{border-color:var(--gold)}
 @media(min-width:650px){.draft-state{font-size:13px}.draft-phase .condition{font-size:12px}.draft-progress{min-width:100px}.draft-progress strong{font-size:11px}}
 @media(orientation:landscape) and (max-height:500px){.draft-phase{padding:3px 7px;gap:6px}.draft-state{font-size:10px}.draft-order{font-size:8px;padding:0 3px}.draft-phase h2{font-size:15px}.draft-phase .condition{display:block;font-size:9px;margin:0}.draft-progress{min-width:75px;gap:1px}.draft-progress .phase-tag{font-size:9px;padding:2px 4px}.draft-progress strong{font-size:9px}.draft-meter{height:3px}.thinking-dots i{width:4px;height:4px}}
 @media(max-width:350px){.draft-phase{padding:5px;gap:4px}.draft-progress{min-width:65px}.draft-state{font-size:11px}.draft-phase h2{font-size:16px}.draft-phase .condition{font-size:10px}.draft-progress .phase-tag{font-size:10px}}
+
+/* Short cinematic bands and a staged, score-masked card reveal. */
+.battle-cutin{position:fixed;inset:0;z-index:60;display:grid;place-items:center;pointer-events:none;padding:8px;background:#080c1c5e;animation:cutin-fade .95s both}
+.battle-cutin[hidden]{display:none}
+.cutin-band{position:relative;isolation:isolate;width:min(94vw,670px);padding:11px 15px 12px;text-align:center;border-block:2px solid #f5d98b;background:linear-gradient(90deg,transparent,#292337f0 12%,#1c2845 50%,#292337f0 88%,transparent);color:#fff5cf;clip-path:polygon(0 10%,100% 0,100% 90%,0 100%);box-shadow:0 2px 12px #080b1f80;animation:cutin-slide .95s both}
+.cutin-band::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(125deg,transparent 0 30px,#ffffff0b 31px 32px);z-index:-1}
+.cutin-kicker{font-size:clamp(12px,2.8vw,18px);letter-spacing:.11em;color:var(--gold);font-weight:900}
+.cutin-title{font-size:clamp(28px,8vw,52px);font-weight:1000;line-height:1.15;overflow-wrap:anywhere;text-shadow:0 3px 0 #17121e,0 0 12px #ffd47788}
+.cutin-sub{font-size:clamp(13px,3vw,18px);font-weight:900;color:#fff0bf;margin-top:3px}
+.battle-cutin.verdict.p0 .cutin-band{background:linear-gradient(90deg,transparent,#174469ef 16%,#22456a 50%,#174469ef 84%,transparent);border-color:#9adeff}
+.battle-cutin.verdict.p1 .cutin-band{background:linear-gradient(90deg,transparent,#6a304fef 16%,#623649 50%,#6a304fef 84%,transparent);border-color:#ffb5cc}
+.battle-cutin.verdict{animation-duration:1.05s}.battle-cutin.verdict .cutin-band{animation-duration:1.05s}
+@keyframes cutin-fade{0%{opacity:0}14%{opacity:1}78%{opacity:1}100%{opacity:0}}
+@keyframes cutin-slide{0%{transform:translateX(-12%) scale(.94);opacity:0}18%{transform:translateX(0) scale(1);opacity:1}82%{transform:translateX(0) scale(1);opacity:1}100%{transform:translateX(9%) scale(.99);opacity:0}}
+.round-total{font-size:.67em;color:var(--muted);font-weight:700}
+.handover-round{border:1px solid var(--line);border-radius:30px;color:var(--gold);font-size:12px;font-weight:900;padding:4px 9px}
+.staged-reveal .reveal-round{color:var(--gold);font-size:12px;letter-spacing:.05em}
+.staged-reveal .reveal-heading{animation:none;font-size:clamp(19px,5vw,30px);min-height:1.2em}
+.staged-reveal .duel-side{display:grid;grid-template-rows:auto 1fr auto;gap:4px;align-self:stretch;min-width:0;border-width:2px;overflow:hidden}
+.staged-reveal .reveal-face{height:clamp(115px,31vw,205px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0}
+.staged-reveal .reveal-face .portrait{--portrait-size:clamp(65px,20vw,155px);height:var(--portrait-size);min-width:0}
+.staged-reveal .reveal-face .character{font-size:clamp(13px,3vw,16px);line-height:1.2}
+.staged-reveal .card-cover{width:min(92%,132px);height:100%;border:2px solid #b8a171;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:repeating-linear-gradient(135deg,#222a42 0 9px,#293650 10px 18px);box-shadow:inset 0 0 0 3px #10182b,inset 0 0 0 4px #9e875b80;color:#f6d994}
+.card-cover .cover-icon{font-size:clamp(25px,7vw,46px);line-height:1.1;text-shadow:0 2px #080f24}
+.card-cover b{font-size:clamp(12px,3vw,17px)}.card-cover small{font-size:9px;color:#d5c6a1}
+.staged-reveal .reveal-calculation{min-height:56px;display:flex;flex-direction:column;justify-content:center}
+.pending-power{font-size:18px;font-weight:1000;color:#f8deaa;line-height:1.1}
+.pending-skill{font-size:11px;color:#d8dff4;font-weight:700;overflow-wrap:anywhere;min-height:1.4em}
+.flip-in .reveal-face{animation:card-open .36s ease-out both;transform-origin:center center;backface-visibility:hidden}
+@keyframes card-open{0%{transform:perspective(400px) rotateY(-82deg);opacity:.25}65%{transform:perspective(400px) rotateY(8deg);opacity:1}100%{transform:none;opacity:1}}
+@media(orientation:landscape) and (max-height:500px){.cutin-band{width:min(88vw,570px);padding:6px 10px}.cutin-title{font-size:clamp(25px,8vh,39px)}.cutin-kicker,.cutin-sub{font-size:12px}.staged-reveal .reveal-round{font-size:10px}.staged-reveal .reveal-heading{font-size:19px}.staged-reveal .reveal-face{height:76px;gap:1px}.staged-reveal .reveal-face .portrait{--portrait-size:45px;height:45px}.staged-reveal .reveal-face .character{font-size:11px}.staged-reveal .reveal-calculation{min-height:40px}.card-cover .cover-icon{font-size:22px}.card-cover b{font-size:10px}.card-cover small{font-size:8px}.staged-reveal .card-cover{gap:2px;width:min(92%,75px)}.pending-power{font-size:15px}.pending-skill{font-size:9px}.handover-round{font-size:10px;padding:2px 6px}}
+@media(prefers-reduced-motion:reduce){.battle-cutin,.cutin-band,.flip-in .reveal-face{animation:none!important}}
+
+.battle-cutin{overflow:hidden}

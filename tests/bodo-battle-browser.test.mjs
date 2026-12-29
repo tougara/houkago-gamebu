@@ -41,6 +41,35 @@ async function checkCardLayout(page,selector){
  }));
  assert(rows.length>0);assert(rows.every(row=>row.faceInside&&row.square&&row.headerClear&&row.typeClear&&row.portraitClear&&row.descClear&&row.artTop&&!row.overflow),JSON.stringify(rows));
 }
+async function traceReveals(page){
+ await page.evaluate(()=>{
+  window.__revealTrace=[];window.__cutinTrace=[];
+  new MutationObserver(()=>{
+   const r=document.querySelector('.staged-reveal'),cutin=document.querySelector('#battle-cutin');
+   if(r){
+    const stage=Number(r.dataset.revealStage),round=Number(r.dataset.revealRound),prev=window.__revealTrace.at(-1);
+    if(!prev||prev.stage!==stage||prev.round!==round)window.__revealTrace.push({round,stage,time:performance.now(),first:Number(r.dataset.firstSeat),visible:[...r.querySelectorAll('.open-card')].map(e=>Number(e.dataset.revealSeat)),scores:[...document.querySelectorAll('.score-number')].map(e=>e.textContent),winnerCount:r.querySelectorAll('.duel-side.win').length,finalPowers:r.querySelectorAll('.duel-number').length,nextDisabled:r.querySelector('[data-act=reveal-next]').disabled});
+   }
+   if(cutin&&!cutin.hidden){
+    const k=cutin.querySelector('.cutin-kicker').textContent,kind=cutin.dataset.kind;
+    const prev=window.__cutinTrace.at(-1);
+    if(!prev||prev.k!==k||prev.kind!==kind)window.__cutinTrace.push({k,kind});
+   }
+  }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','data-kind']});
+ });
+}
+async function checkRevealTrace(page,round,first){
+ await page.locator('[data-act=reveal-next]:enabled').waitFor();
+ const {stages,cutins}=await page.evaluate(r=>({stages:window.__revealTrace.filter(x=>x.round===r),cutins:window.__cutinTrace.filter(x=>x.k.startsWith('第'+r+'戦'))}),round);
+ assert.deepEqual(stages.map(x=>x.stage),[0,1,2,3,4]);
+ assert.deepEqual(stages.map(x=>x.visible.length),[0,1,2,2,2]);
+ assert.deepEqual(stages[1].visible,[first]);
+ assert.ok(stages.slice(0,3).every(x=>x.winnerCount===0&&x.finalPowers===0&&x.nextDisabled));
+ assert.deepEqual(stages[0].scores,stages[1].scores);assert.deepEqual(stages[1].scores,stages[2].scores);
+ assert.equal(stages[3].finalPowers,2);assert.equal(stages[4].nextDisabled,false);
+ assert.ok(stages[2].time-stages[1].time>=800);
+ assert.deepEqual(cutins.map(x=>x.kind),['round','verdict']);
+}
 async function checkDraftTurn(page,expectedSeat,index){
  const state=await page.locator('.draft-phase').evaluate(el=>({seat:Number(el.dataset.draftSeat),index:Number(el.dataset.draftIndex),label:el.querySelector('.draft-state').textContent,activeScore:document.querySelector('.score-side.draft-active')?.classList.contains('p'+el.dataset.draftSeat),activeRoster:document.querySelector('.roster.draft-active')?.classList.contains('p'+el.dataset.draftSeat),scoreCount:document.querySelectorAll('.score-side.draft-active').length,rosterCount:document.querySelectorAll('.roster.draft-active').length,progress:el.querySelector('.draft-progress .phase-tag').textContent}));
  assert.equal(state.seat,expectedSeat);assert.equal(state.index,index);
@@ -84,6 +113,7 @@ for(const [width,height] of [[320,568],[390,844],[640,360],[844,390],[768,1024],
   assert.equal(await page.locator('#catalog-dialog').evaluate(d=>d.open),true);
   await page.locator('[data-close-catalog]').click();
   assert.equal(await page.locator('#catalog-dialog').evaluate(d=>d.open),false);
+  await traceReveals(page);
   await page.locator('[data-act=start-local]').click();
   assert.equal(await page.locator('[data-card]').count(),12);
   const firstSeat=Number(await page.locator('.draft-phase').getAttribute('data-draft-seat')),sequence=[0,1,1,0,0,1,1,0,0,1,1,0];
@@ -106,7 +136,9 @@ for(const [width,height] of [[320,568],[390,844],[640,360],[844,390],[768,1024],
    assert.equal(await page.locator('[data-card]').count(),0,'previous secret pick not rendered on handover');
    await page.locator('[data-act=handover]').click();await pick(page);
    await page.locator('.reveal').waitFor();await noHorizontal(page);
+   await checkRevealTrace(page,round+1,firstSeat^(round%2));
    assert.equal(await page.locator('.duel-side .portrait-crop').count(),2);
+   await noHorizontal(page);
    await page.locator('[data-act=reveal-next]').click();
   }
   await page.locator('.end').waitFor();assert.equal(await page.locator('.result-row').count(),5);await noHorizontal(page);
