@@ -79,7 +79,7 @@ function renderRonBeam(el,{x,y,w,h,tileWidth,tileHeight,level='standard'}){
  const crownX=tw*[1.04,1.12,1.20,1.27][n]/3.5,crownY=[24,31,39,51][n]*scale;
  // Focus the beam down to the tile width over the final section. Keep
  // the full beam and aura above it, without spilling sideways on landing.
- const tipHalf=tw*[.50,.52,.54,.56][n],upperHalf=Math.max(90,aura*1.55),tileTop=y-th*.5,taperTop=Math.max(-40,tileTop-Math.max(30,Math.min(76,th*1.7))),tipBottom=y+th*.18;
+ const tipHalf=tw*[.50,.52,.54,.56][n],upperHalf=Math.max(90,aura*1.55),tileTop=y-th*.5,taperTop=Math.max(-40,tileTop-Math.max(30,Math.min(76,th*1.7))),tipBottom=y+th*.49;
  const landingClip='M'+(x-upperHalf)+' -40 H'+(x+upperHalf)+' V'+taperTop+' L'+(x+tipHalf)+' '+tileTop+' V'+tipBottom+' H'+(x-tipHalf)+' V'+tileTop+' L'+(x-upperHalf)+' '+taperTop+' Z';
  const line='M'+x+' -40 L'+x+' '+y;
  const path=(cls,d,style='')=>'<path class="'+cls+'" pathLength="1" d="'+d+'" style="'+style+'"/>';
@@ -90,8 +90,13 @@ function renderRonBeam(el,{x,y,w,h,tileWidth,tileHeight,level='standard'}){
  // Angular energy impact, anchored on the discarded tile. Every spike
  // connects to the base; no detached droplets, circles or splash particles.
  const back='M-1.15 .02 L-1.72 -1.12 L-.94 -.54 L-1.09 -1.79 L-.51 -.69 L-.51 -1.37 L-.15 -.65 L.07 -1.48 L.31 -.63 L.92 -1.68 L.83 -.49 L1.66 -1.11 L1.15 .02 L.61 .12 L0 -.02 L-.63 .12 Z';
- const front='M-1.22 -.04 L-1.57 -.81 L-.93 -.35 L-.75 -1.23 L-.46 -.38 L-.16 -.84 L-.02 -.28 L.23 -.66 L.43 -.39 L.76 -1.2 L.92 -.36 L1.56 -.84 L1.22 -.04 L.74 .15 L.31 .25 L0 .29 L-.37 .25 L-.76 .15 Z';
- const flare='M-.91 .04 L-1.24 -.54 L-.65 -.15 L-.68 -.86 L-.34 -.14 L-.17 -.49 L.01 -.06 L.28 -.39 L.43 -.13 L.71 -.85 L.68 -.15 L1.2 -.55 L.91 .04 L.44 .16 L0 .21 L-.44 .16 Z';
+ // The root of the strike, not merely the tips, fills the discard face.
+ // Convert its actual tile dimensions into the crown's local coordinates.
+ const baseX=tw*.52/crownX,baseTop=-th*.48/crownY,baseBottom=th*.51/crownY;
+ const coreX=tw*.46/crownX,coreTop=-th*.37/crownY,coreBottom=th*.46/crownY;
+ const xy=(a,b)=>a.toFixed(4)+' '+b.toFixed(4);
+ const front='M'+xy(-baseX,baseTop)+' L-1.57 -.81 L-.93 -.35 L-.75 -1.23 L-.46 -.38 L-.16 -.84 L-.02 -.28 L.23 -.66 L.43 -.39 L.76 -1.2 L.92 -.36 L1.56 -.84 L'+xy(baseX,baseTop)+' L'+xy(baseX,baseBottom*.68)+' L'+xy(baseX*.78,baseBottom)+' L'+xy(-baseX*.78,baseBottom)+' L'+xy(-baseX,baseBottom*.68)+' Z';
+ const flare='M'+xy(-coreX,coreTop)+' L-1.24 -.54 L-.65 -.15 L-.68 -.86 L-.34 -.14 L-.17 -.49 L.01 -.06 L.28 -.39 L.43 -.13 L.71 -.85 L.68 -.15 L1.2 -.55 L'+xy(coreX,coreTop)+' L'+xy(coreX,coreBottom*.68)+' L'+xy(coreX*.72,coreBottom)+' L'+xy(-coreX*.72,coreBottom)+' L'+xy(-coreX,coreBottom*.68)+' Z';
  const crownStyle='<style>'+
  '.ron-crown-rise{transform-box:view-box;transform-origin:0 0;opacity:0;animation:ronCrownRise .60s calc(var(--delay) + 180ms) ease-out both}'+
  '@keyframes ronCrownRise{0%{opacity:0;transform:scale(.23,.08)}10%{opacity:1;transform:scale(.80,.92)}24%{opacity:1;transform:scale(1,1)}52%{opacity:.94;transform:scale(1.06,.91)}100%{opacity:0;transform:scale(1.17,.18)}}'+

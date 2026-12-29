@@ -34,6 +34,14 @@ test('all four score levels preserve the actual discarded tile impact, with prog
     assert(silhouette, 'every energy layer must remain anchored');
     assert.match(silhouette,/^M[\d .LZ-]+Z$/);
     assert((silhouette.match(/L/g)||[]).length>=12);
+    if(name==='front'||name==='core'){
+     const vertices=[...silhouette.matchAll(/[ML]([\d.-]+) ([\d.-]+)/g)].map(m=>[Number(m[1])*sx,Number(m[2])*sy]);
+     const ratio=name==='front'?1.04:.92;
+     const left=vertices[0],right=vertices.find(([vx,vy])=>Math.abs(vx+left[0])<.02&&Math.abs(vy-left[1])<.02);
+     assert(right&&Math.abs(right[0]-left[0]-tileWidth*ratio)<.02,'contact base width follows the actual tile, not just the crown tips');
+     assert(Math.max(...vertices.map(v=>v[1]))>tileHeight*.44,'contact fills the lower half of the tile');
+     assert(left[1]<-tileHeight*.35,'contact starts in the upper half of the tile');
+    }
    }
    const wave=renderSE(R.ronBeamCue(level));
    assert(wave.length<=44100&&wave.every(Number.isFinite));
