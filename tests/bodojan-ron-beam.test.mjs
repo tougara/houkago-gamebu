@@ -22,7 +22,14 @@ test('all four score levels preserve the actual discarded tile impact, with prog
    assert.match(el.innerHTML,/ronCrownRise \.60s calc\(var\(--delay\) \+ 180ms\)/);
    widths.push(+el.innerHTML.match(/beam-aura"[^>]*stroke-width:([\d.]+)/)[1]);
    assert.equal((el.innerHTML.match(/class="beam-core"/g)||[]).length,i<2?1:3);
-   assert.equal((el.innerHTML.match(/class="ron-crown-drop"/g)||[]).length,[4,6,8,10][i]);
+   assert.doesNotMatch(el.innerHTML,/class="ron-crown-drop"|class="ron-crown-lip"|<ellipse\b/);
+   assert.match(el.innerHTML,/stroke-linejoin="miter"/);
+   for(const name of ['back','front','core']){
+    const silhouette=el.innerHTML.match(new RegExp('class="ron-crown-'+name+'" d="([^"]+)"'))?.[1];
+    assert(silhouette, 'every energy layer must remain anchored');
+    assert.match(silhouette,/^M[\d .LZ-]+Z$/);
+    assert((silhouette.match(/L/g)||[]).length>=12);
+   }
    const wave=renderSE(R.ronBeamCue(level));
    assert(wave.length<=44100&&wave.every(Number.isFinite));
   }
