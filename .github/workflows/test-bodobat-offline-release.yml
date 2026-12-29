@@ -1,0 +1,27 @@
+name: BODOBAT - offline release validation
+on:
+  push:
+    branches: [core-lab-bodobat-offline-release, main]
+    paths:
+      - 'games/bodo-battle/**'
+      - 'games/bodo-battle-offline/**'
+      - 'tests/bodo-battle-offline-*.test.mjs'
+      - 'tests/bodo-battle-browser.test.mjs'
+      - '.github/workflows/test-bodobat-offline-release.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: New offline and unchanged online tests
+        run: node --test tests/bodo-battle-offline-{engine,presentation,protection}.test.mjs tests/bodo-battle-engine.test.mjs tests/online-bodo-battle.test.mjs tests/bodo-battle-browser.test.mjs

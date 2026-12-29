@@ -27,10 +27,10 @@ function home(){
  <div class="hero"><div class="eyebrow">BODO CARD DUEL</div><h1>ボド<span>バト</span></h1><p class="hero-tag">選ぶ。読む。切り札を出す。<br>仲間たちの5番勝負！</p><div class="hero-art" aria-hidden="true">${[2,0,16].map(id=>`<img src="${esc(cc(id)?.art)}" alt="">`).join('')}</div></div>
  <div class="feature-bar"><div><strong>2人</strong>読み合い</div><div><strong>5戦</strong>短期決戦</div><div><strong>6枚</strong>キャラ選択</div></div>
  <div class="mode-stack">
- <button class="mode-btn cpu" data-act="start-cpu"><span class="mode-icon" aria-hidden="true">🤖</span><span><b>CPU対戦</b><small>1人で練習・腕試し</small></span></button>
- <button class="mode-btn local" data-act="start-local"><span class="mode-icon" aria-hidden="true">🤝</span><span><b>スマホ1台で対戦</b><small>交代で秘密にカードを選択</small></span></button>
- <button class="mode-btn online" data-act="start-online"><span class="mode-icon" aria-hidden="true">🌐</span><span><b>オンライン対戦</b><small>友達とそれぞれの端末で勝負</small></span></button>
- <button class="catalog-open" data-act="catalog"><span aria-hidden="true">🃏</span> キャラ一覧 <small>全${CARDS.length}キャラ</small><span aria-hidden="true">›</span></button>
+ <button class="mode-btn cpu" data-act="start-cpu"><span class="mode-icon" aria-hidden="true">🤖</span><span><b>CPU対戦</b><small>新ルール・切り札あり</small></span></button>
+ <button class="mode-btn local" data-act="start-local"><span class="mode-icon" aria-hidden="true">🤝</span><span><b>スマホ1台で対戦</b><small>新ルール・切り札あり</small></span></button>
+ <button class="mode-btn online" data-act="start-online"><span class="mode-icon" aria-hidden="true">🌐</span><span><b>オンライン対戦</b><small>現行ルール・切り札なし</small></span></button>
+ <button class="catalog-open" data-act="catalog"><span aria-hidden="true">🃏</span> 新ルールのキャラ一覧 <small>全${CARDS.length}キャラ</small><span aria-hidden="true">›</span></button>
  </div>
  <label class="difficulty">CPUの難易度<select id="difficulty"><option value="easy"${homeDifficulty==='easy'?' selected':''}>やさしい</option><option value="normal"${homeDifficulty==='normal'?' selected':''}>ふつう</option><option value="hard"${homeDifficulty==='hard'?' selected':''}>むずかしい</option></select></label>
  <p class="home-foot">目安：約5〜8分　・　<a href="../../games/">放課後ゲーム部へ戻る</a></p>
@@ -304,11 +304,14 @@ async function leaveHome(){
  if(game&&game.phase!=='end'&&!confirm('現在の対戦を終了してタイトルに戻りますか？'))return;
  home();
 }
+function openNewOffline(kind){
+ location.href='../bodo-battle-offline/?mode='+encodeURIComponent(kind)+'&difficulty='+encodeURIComponent(homeDifficulty)+'&v=9';
+}
 function act(action){
  switch(action){
- case 'catalog':showCatalog();break;
- case 'start-cpu':startLocal('cpu');break;
- case 'start-local':startLocal('local');break;
+ case 'catalog':if(mode==='online')showCatalog();else openNewOffline('catalog');break;
+ case 'start-cpu':openNewOffline('cpu');break;
+ case 'start-local':openNewOffline('local');break;
  case 'start-online':location.href='../../online/?game=bodo-battle&v=202';break;
  case 'go-home':leaveHome();break;
  case 'confirm':confirmCard();break;
@@ -326,7 +329,7 @@ app.addEventListener('click',e=>{
 });
 app.addEventListener('change',e=>{if(e.target.id==='difficulty'){homeDifficulty=e.target.value;try{localStorage.setItem('bodo-battle.difficulty',homeDifficulty)}catch{}}});
 $('home').addEventListener('click',leaveHome);
-$('rules').addEventListener('click',()=>dialog.showModal());
+$('rules').addEventListener('click',()=>{document.getElementById('new-offline-rules').hidden=mode==='online';dialog.showModal()});
 dialog.addEventListener('click',e=>{if(e.target.closest('[data-close-rules]')||e.target===dialog)dialog.close()});
 catalogDialog.addEventListener('click',e=>{const card=e.target.closest('[data-catalog-card]');if(card)openCardDetail(Number(card.dataset.catalogCard));else if(e.target.closest('[data-close-catalog]')||e.target===catalogDialog)catalogDialog.close()});
 detailDialog.addEventListener('click',e=>{if(e.target.closest('[data-close-detail]')||e.target===detailDialog)closeDetail();});

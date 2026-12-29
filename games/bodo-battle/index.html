@@ -19,12 +19,21 @@
 </div>
 <dialog id="rules-dialog" aria-labelledby="rules-heading">
 <div class="dialog-head"><div><div class="eyebrow">HOW TO PLAY</div><h2 id="rules-heading">遊び方</h2></div><button class="mini" data-close-rules aria-label="遊び方を閉じる">閉じる ×</button></div>
+<div id="new-offline-rules">
+<div class="rule-tip"><b>オフライン対戦：新ルール</b><br>CPU／スマホ1台で対戦に対応。オンラインとはルールが異なります。</div>
+<div class="rule-list">
+<section><b>1. 交互に6枚ずつ選ぶ</b><p>12枚から1枚ずつ交互に取り、6枚ずつのチームを作ります。</p></section>
+<section><b>2. 切り札も1枚選ぶ</b><p>4種類から1枚を秘密に選び、両者確定後に公開。1試合に1度だけ使えます。不発でも使用済みです。</p><p>全力投入（＋2）／逆転の一手（劣勢なら＋3）／能力封じ（相手固有能力の加点最大2減）／鉄壁（戦力1差で負けたら引き分け）</p></section>
+<section><b>3. 5戦の駆け引き</b><p>各戦キャラ1枚と切り札の使用を秘密に確定。最終戦力が高い方が勝ち、同戦力は「攻め ＞ 技巧 ＞ 守り ＞ 攻め」。同タイプは引き分け。</p><p>配点は1・2・2・2・3点。カードは使い切り。合計点が高い方の勝ち、同点は引き分けです。</p></section>
+</div>
+</div>
+<div class="rule-tip"><b>オンライン対戦：現行ルール</b><br>切り札と三すくみはまだありません。</div>
 <div class="rule-list">
 <section><b>1. 6枚ずつ選ぶ</b><p>場に並んだ12枚から先攻1枚、後攻2枚、先攻2枚…と取り合い、6枚ずつのチームを作ります。🔥攻め・🛡守り・✨技巧の3タイプがあり、前に出したタイプで発動する連携能力もあります。</p></section>
 <section><b>2. カードを同時に出す</b><p>各ラウンドで使うキャラを1枚ずつ秘密に選びます。強さに固有能力のボーナスを足し、最終的な強さが高い方の勝利！</p></section>
 <section><b>3. 5ラウンドで勝負</b><p>勝利すると、そのラウンドに表示された1〜3点が加算されます。毎回ランダムに標準戦・大勝負・小刻み戦・中得点戦のいずれかになり、配点・順番はドラフト前から公開されます。強さが同じなら能力ボーナスが大きい方の勝ち。両方同じ場合は両者0点です。</p></section>
 <section><b>4. 合計点で決着</b><p>一度出したカードは使えません。5ラウンド終了時に合計点が高い方の勝ち、同点は引き分けです。</p></section>
-</div><div class="rule-tip">💡 高得点のラウンドに切り札を残すか、先に勝って相手を追い込むか。連携能力を持つキャラと、必要なタイプをまとめて集めるのも戦略！</div>
+</div><div class="rule-tip">💡 高得点のラウンドに強いカードを残すか、先に勝って相手を追い込むか。連携能力を持つキャラと、必要なタイプをまとめて集めるのも戦略！</div>
 <button class="primary wide" data-close-rules>わかった！</button>
 </dialog>
 <dialog id="catalog-dialog" class="catalog-dialog" aria-labelledby="catalog-heading">
@@ -38,6 +47,6 @@
 </dialog>
 <div id="battle-cutin" class="battle-cutin" hidden role="status" aria-live="polite"><div class="cutin-band"><div class="cutin-kicker"></div><div class="cutin-title"></div><div class="cutin-sub"></div></div></div>
 <noscript>このゲームを遊ぶにはJavaScriptを有効にしてください。</noscript>
-<script type="module" src="./app.mjs?v=8"></script>
+<script type="module" src="./app.mjs?v=9"></script>
 </body>
 </html>
