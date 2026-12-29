@@ -41,6 +41,12 @@ async function checkCardLayout(page,selector){
  }));
  assert(rows.length>0);assert(rows.every(row=>row.faceInside&&row.square&&row.headerClear&&row.typeClear&&row.portraitClear&&row.descClear&&row.artTop&&!row.overflow),JSON.stringify(rows));
 }
+async function checkDraftTurn(page,expectedSeat,index){
+ const state=await page.locator('.draft-phase').evaluate(el=>({seat:Number(el.dataset.draftSeat),index:Number(el.dataset.draftIndex),label:el.querySelector('.draft-state').textContent,activeScore:document.querySelector('.score-side.draft-active')?.classList.contains('p'+el.dataset.draftSeat),activeRoster:document.querySelector('.roster.draft-active')?.classList.contains('p'+el.dataset.draftSeat),scoreCount:document.querySelectorAll('.score-side.draft-active').length,rosterCount:document.querySelectorAll('.roster.draft-active').length,progress:el.querySelector('.draft-progress .phase-tag').textContent}));
+ assert.equal(state.seat,expectedSeat);assert.equal(state.index,index);
+ assert.equal(state.label,index===0?'ドラフト開始':'ドラフト中');assert.equal(state.progress,index+'/12 枚');
+ assert.ok(state.activeScore&&state.activeRoster&&state.scoreCount===1&&state.rosterCount===1);
+}
 async function checkDetail(page,id,canPick){
  const detail=page.locator('#card-detail-dialog');
  assert.equal(await detail.evaluate(d=>d.open),true);
@@ -80,6 +86,8 @@ for(const [width,height] of [[320,568],[390,844],[640,360],[844,390],[768,1024],
   assert.equal(await page.locator('#catalog-dialog').evaluate(d=>d.open),false);
   await page.locator('[data-act=start-local]').click();
   assert.equal(await page.locator('[data-card]').count(),12);
+  const firstSeat=Number(await page.locator('.draft-phase').getAttribute('data-draft-seat')),sequence=[0,1,1,0,0,1,1,0,0,1,1,0];
+  await checkDraftTurn(page,firstSeat,0);
   await noHorizontal(page);
   const imgs=await page.locator('.card-art').evaluateAll(async arr=>Promise.all(arr.map(async x=>{await x.decode();return x.naturalWidth})));assert(imgs.every(w=>w>0));
   await checkCardLayout(page,'[data-card]');
@@ -89,9 +97,10 @@ for(const [width,height] of [[320,568],[390,844],[640,360],[844,390],[768,1024],
   assert.equal(await page.locator('[data-card]').count(),12,'detail inspection did not draft the card');
   await pick(page);
   assert.equal(await page.locator('[data-card]').count(),11);
+  await checkDraftTurn(page,sequence[1]^firstSeat,1);
   const chip=page.locator('[data-view-card]').first(),chipId=await chip.getAttribute('data-view-card');await chip.click();
   await checkDetail(page,chipId,false);await page.locator('#card-detail-dialog [aria-label="カード詳細を閉じる"]').click();
-  for(let i=1;i<12;i++)await pick(page);
+  for(let i=1;i<12;i++){await checkDraftTurn(page,sequence[i]^firstSeat,i);await pick(page)}
   for(let round=0;round<5;round++){
    await page.locator('[data-act=handover]').click();await noHorizontal(page);await checkCardLayout(page,'[data-card]');await pick(page);
    assert.equal(await page.locator('[data-card]').count(),0,'previous secret pick not rendered on handover');
@@ -108,8 +117,21 @@ test('CPU game completes every round with no blocked action',async()=>{
  const {context,page,errors}=await open(390,844);
  try{
   await page.locator('#difficulty').selectOption('easy');
+  await page.evaluate(()=>{
+   window.__draftTiming=[];
+   new MutationObserver(()=>{
+    const d=document.querySelector('.draft-phase');
+    const index=d?Number(d.dataset.draftIndex):document.querySelector('.cardgrid.hand')?12:null;
+    if(index===null||window.__draftTiming.at(-1)?.index===index)return;
+    window.__draftTiming.push({index,seat:d?Number(d.dataset.draftSeat):null,time:performance.now()});
+   }).observe(document.querySelector('#app'),{childList:true,subtree:true});
+  });
   await page.locator('[data-act=start-cpu]').click();
   for(let i=0;i<6;i++)await pick(page);
+  await page.locator('.cardgrid.hand').waitFor();
+  const timings=await page.evaluate(()=>window.__draftTiming);
+  assert.equal(timings.length,13);const cpuSteps=timings.slice(0,-1).filter(t=>t.seat===1).map(t=>timings[t.index+1].time-t.time);
+  assert.equal(cpuSteps.length,6);assert.ok(cpuSteps.every(ms=>ms>=1000),JSON.stringify(cpuSteps));
   for(let round=0;round<5;round++){
    await pick(page);await page.locator('.reveal').waitFor();await page.locator('[data-act=reveal-next]').click();
   }

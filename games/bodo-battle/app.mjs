@@ -1,4 +1,4 @@
-import {CARDS,TYPES,MATCH_PATTERNS,createGame,applyAction,viewFor,chooseCpu} from './engine.mjs';
+import {CARDS,TYPES,MATCH_PATTERNS,DRAFT_PATTERN,createGame,applyAction,viewFor,chooseCpu} from './engine.mjs';
 import {connectOnline} from './online.mjs';
 function bootstrap(){
 'use strict';
@@ -14,13 +14,13 @@ const available=(g,i)=>g.hands[i].filter(id=>!g.used[i].includes(id));
 const name=i=>names[i]||('プレイヤー'+(i+1));
 let mode=null, difficulty='normal', local=null, game=null, seat=0, names=['プレイヤー1','プレイヤー2'];
 let selected=null,handover=false,reveal=null,cpuTimer=null,notice='',client=null,networkBusy=false,sendToken=0,matchId=null,rematchReady=[false,false],networkReady=true;
-let detailState=null;
+let detailState=null,draftOpeningPlayed=false;
 let homeDifficulty='normal';try{const v=localStorage.getItem('bodo-battle.difficulty');if(['easy','normal','hard'].includes(v))homeDifficulty=v}catch{}
 function setScreen(html){app.innerHTML=html}
 function badge(text){$('mode-badge').textContent=text}
 function resetCpu(){if(cpuTimer!==null)clearTimeout(cpuTimer);cpuTimer=null}
 function home(){
- closeDetail();
+ closeDetail();draftOpeningPlayed=false;
  resetCpu();local=null;game=null;mode=null;selected=null;handover=false;reveal=null;notice='';networkBusy=false;badge('2人対戦');
  setScreen(`<section class="home">
  <div class="hero"><div class="eyebrow">BODO CARD DUEL</div><h1>ボド<span>バト</span></h1><p class="hero-tag">選ぶ。読む。切り札を出す。<br>仲間たちの5番勝負！</p><div class="hero-art" aria-hidden="true">${[2,0,16].map(id=>`<img src="${esc(cc(id)?.art)}" alt="">`).join('')}</div></div>
@@ -37,14 +37,14 @@ function home(){
 }
 function statusLine(){return `<div class="statusline" role="status">${esc(notice)}</div>`}
 function scorebar(g){
- return `<div class="scorebar" aria-label="現在の得点">${[0,1].map(i=>`${i===1?'<span class="vs">VS</span>':''}<div class="score-side p${i}"><div><span class="player-name">${esc(name(i))}</span><small>${esc(g.phase==='draft'?g.hands[i].length+' / 6 枚':g.used[i].length+' / 5 戦')}</small></div><strong class="score-number">${g.scores[i]}<small>点</small></strong></div>`).join('')}</div>`
+ return `<div class="scorebar" aria-label="現在の得点">${[0,1].map(i=>`${i===1?'<span class="vs">VS</span>':''}<div class="score-side p${i}${g.phase==='draft'&&i===g.draftTurn?' draft-active':''}"><div><span class="player-name">${esc(name(i))}</span><small>${esc(g.phase==='draft'?(i===g.draftTurn?'▶ 選択中　':'')+g.hands[i].length+' / 6 枚':g.used[i].length+' / 5 戦')}</small></div><strong class="score-number">${g.scores[i]}<small>点</small></strong></div>`).join('')}</div>`
 }
 function pointsbar(g){
  return `<div class="pointsbar" aria-label="各ラウンドの勝利点">${g.roundPoints.map((p,i)=>{const h=g.history[i],cls=h?('done '+(h.winner===null?'':'win'+h.winner)):g.phase==='battle'&&g.round===i?'active':'';return `<div class="point ${cls}" title="${h?(h.winner===null?'引き分け':esc(name(h.winner))+'勝利'):'第'+(i+1)+'戦'}"><span>${i+1}戦</span><strong>${p}</strong><span>点</span></div>`}).join('')}</div>`
 }
 function chip(id,used=false){const c=cc(id);if(!c)return '';return `<button type="button" class="chip${used?' used':''}" data-view-card="${id}" aria-label="${esc(c.name+'のカード詳細')}" style="--accent:${hex(c.color)}" title="${esc(c.name+'（'+typeInfo(c).name+'）：'+c.power+'・'+c.description)}"><img src="${esc(c.art)}" alt="" loading="lazy"><span title="${esc(typeInfo(c).name)}">${esc(typeInfo(c).icon)} ${esc(c.name)}</span><b>${c.power}</b></button>`}
 function rosters(g,active){
- return `<div class="rosters">${[0,1].map(i=>`<section class="roster"><div class="roster-head"><b>${esc(name(i))}${g.phase==='draft'&&i===g.draftTurn?' ・ 選択中':''}</b><span>${g.phase==='draft'?(g.hands[i].length+'/6枚'):(available(g,i).length+'枚残り'+(g.committed[i]?' ・確定済':''))}</span></div><div class="chiplane">${g.hands[i].length?g.hands[i].map(id=>chip(id,g.used[i].includes(id))).join(''):'<span class="roster-note">まだカードはありません</span>'}</div></section>`).join('')}</div>`
+ return `<div class="rosters">${[0,1].map(i=>`<section class="roster p${i}${g.phase==='draft'&&i===g.draftTurn?' draft-active':''}"><div class="roster-head"><b>${esc(name(i))}${g.phase==='draft'&&i===g.draftTurn?' ・ 選択中':''}</b><span>${g.phase==='draft'?(g.hands[i].length+'/6枚'):(available(g,i).length+'枚残り'+(g.committed[i]?' ・確定済':''))}</span></div><div class="chiplane">${g.hands[i].length?g.hands[i].map(id=>chip(id,g.used[i].includes(id))).join(''):'<span class="roster-note">まだカードはありません</span>'}</div></section>`).join('')}</div>`
 }
 function typeBadge(c){return `<span class="card-type ${esc(c.type)}" title="${esc(typeInfo(c).name)}タイプ">${esc(typeInfo(c).icon)} ${esc(typeInfo(c).name)}</span>`}
 // Each crop is a square in the original illustration's coordinate space.
@@ -78,8 +78,8 @@ function portrait(c,reveal=false){
 function cardContent(c){return `<span class="card-meta"><span class="card-power">${c.power}</span>${typeBadge(c)}</span>${portrait(c)}<b class="card-name">${esc(c.name)}</b><span class="card-skill">${esc(c.skill)}</span><span class="card-desc">${esc(c.description)}</span>`}
 function cardMarkup(id,enabled=true){
  const c=cc(id);if(!c)return '';
- const active=selected===id;
- return `<button type="button" class="card tcard ${esc(c.type)}${active?' selected':''}" style="--accent:${hex(c.color)}" data-card="${id}" aria-label="${esc(c.name+'、'+typeInfo(c).name+'タイプ、強さ'+c.power+'、'+c.skill+'：'+c.description)}" aria-pressed="${active}" ${enabled?'':'disabled'}>${cardContent(c)}</button>`
+ const active=enabled&&selected===id;
+ return `<button type="button" class="card tcard ${esc(c.type)}${active?' selected':''}${enabled?'':' preview-only'}" style="--accent:${hex(c.color)}" ${enabled?'data-card':'data-view-card'}="${id}" aria-label="${esc(c.name+'、'+typeInfo(c).name+'タイプ、強さ'+c.power+'、'+c.skill+'：'+c.description+(enabled?'':'（詳細のみ）'))}" ${enabled?'aria-pressed="'+active+'"':''}>${cardContent(c)}</button>`
 }
 function showCatalog(){
  $('catalog-list').innerHTML=Object.entries(TYPES).map(([type,info])=>`<section class="catalog-group"><h3>${esc(info.icon)} ${esc(info.name)} <small>${CARDS.filter(c=>c.type===type).length}キャラ</small></h3><div class="cardgrid catalog-grid">${CARDS.filter(c=>c.type===type).map(c=>`<button type="button" class="card tcard catalog-card ${esc(c.type)}" style="--accent:${hex(c.color)}" data-catalog-card="${c.id}" aria-label="${esc(c.name+'のカード詳細')}">${cardContent(c)}</button>`).join('')}</div></section>`).join('');
@@ -118,10 +118,19 @@ function isActionable(g){
  return !g.committed[seat]
 }
 function renderDraft(g){
- const allowed=isActionable(g); const heading=mode==='local'?name(g.draftTurn)+'の番':g.draftTurn===seat?'あなたの番':name(g.draftTurn)+(mode==='cpu'?'が選択中':'の番');
- const remaining=g.draftIndex<12?Math.max(0,12-g.draftIndex):0;
- const oneMore=g.draftIndex>0&&g.draftIndex<12&&[0,1,1,0,0,1,1,0,0,1,1,0][g.draftIndex+1]!==undefined&&([0,1,1,0,0,1,1,0,0,1,1,0][g.draftIndex+1]^g.draftFirst)===g.draftTurn;
- setScreen(`${scorebar(g)}${pointsbar(g)}<div class="phase-head"><div><div class="eyebrow">DRAFT</div><h2>${esc(heading)}</h2><p class="condition">今回：<b>${esc(condition(g).name)}</b> ・ ${esc(condition(g).description)}</p></div><span class="phase-tag">${g.draftIndex}/12 枚選択</span></div>${rosters(g,g.draftTurn)}<div class="cardgrid">${g.pool.map(id=>cardMarkup(id,allowed)).join('')}</div>${allowed?actionbar('このカードを取る',oneMore?'この後も同じプレイヤーが選びます':'選んだカードは相手に見えます',true):`<div class="actionbar"><div><strong>${esc(mode==='cpu'?'CPUがカードを選んでいます':'相手の選択を待っています')}</strong><small>ドラフトは公開されています</small></div><button class="primary" disabled>待機中</button></div>`}${statusLine()}`);
+ const allowed=isActionable(g);
+ const actor=g.draftTurn,cpuThinking=mode==='cpu'&&actor===1;
+ const heading=cpuThinking?'CPUが考え中…':mode==='local'?name(actor)+'の番':actor===seat?'あなたの番':name(actor)+'の番';
+ const start=g.draftIndex===0,animate=start&&!draftOpeningPlayed;
+ if(animate)draftOpeningPlayed=true;
+ let consecutive=1;while(g.draftIndex+consecutive<DRAFT_PATTERN.length&&(DRAFT_PATTERN[g.draftIndex+consecutive]^g.draftFirst)===actor)consecutive++;
+ const help=consecutive>1?'この後も同じプレイヤーが選びます':'選んだカードは相手に見えます';
+ setScreen(`${scorebar(g)}${pointsbar(g)}<section class="phase-head draft-phase p${actor}${animate?' draft-opening':''}" data-draft-seat="${actor}" data-draft-index="${g.draftIndex}" aria-label="${start?'ドラフト開始':'ドラフト中'}・${esc(heading)}">
+ <div class="draft-phase-main"><div class="draft-kicker"><span class="draft-state">${start?'ドラフト開始':'ドラフト中'}</span><span class="draft-order">${actor===g.draftFirst?'先攻':'後攻'}</span></div>
+ <h2><span class="turn-pointer" aria-hidden="true">▶</span> ${esc(heading)}${cpuThinking?'<span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span>':''}</h2>
+ <p class="condition">今回：<b>${esc(condition(g).name)}</b> ・ ${esc(condition(g).description)}</p></div>
+ <div class="draft-progress"><span class="phase-tag">${g.draftIndex}/12 枚</span><strong>あと${consecutive}枚選択</strong><div class="draft-meter" aria-hidden="true"><i style="width:${g.draftIndex/12*100}%"></i></div></div></section>
+ ${rosters(g,actor)}<div class="cardgrid">${g.pool.map(id=>cardMarkup(id,allowed)).join('')}</div>${allowed?actionbar('このカードを取る',help,true):`<div class="actionbar"><div><strong>${esc(cpuThinking?'CPUがカードを考えています…':'相手の選択を待っています')}</strong><small>待機中もカードをタップして詳細を確認できます</small></div><button class="primary" disabled>待機中</button></div>`}${statusLine()}`);
 }
 function renderHandover(g){
  setScreen(`${scorebar(g)}${pointsbar(g)}<section class="handover"><span class="lock" aria-hidden="true">🔒</span><b>${esc(name(seat))}に交代</b><p>スマホを渡してください。<br>相手が何を選んだかは見えません。</p><button class="primary" data-act="handover">準備OK・選択する</button></section>`)
@@ -163,8 +172,10 @@ function scheduleCPU(){
  // Compute before the human has a chance to make the next secret selection.
  const act=chooseCpu(local,1,difficulty);
  if(!act)return;
- const target=local,phase=local.phase,round=local.round;
- cpuTimer=setTimeout(()=>{cpuTimer=null;if(local!==target||local.phase!==phase||local.round!==round||reveal)return;localAction(1,act)},430);
+ const target=local,phase=local.phase,round=local.round,draftIndex=local.draftIndex;
+ // Give each draft pick a visible thinking interval; battle pace is unchanged.
+ const delay=phase==='draft'?1150+Math.floor(Math.random()*651):430;
+ cpuTimer=setTimeout(()=>{cpuTimer=null;if(local!==target||local.phase!==phase||local.round!==round||local.draftIndex!==draftIndex||reveal)return;localAction(1,act)},delay);
 }
 function syncLocal(previousPhase=null,previousRound=null,previousHistory=0,actor=null){
  const previousSelection=selected;
@@ -187,12 +198,12 @@ function localAction(actor,action){
  if(applyAction(local,actor,action)){notice='';syncLocal(prev,round,len,actor)}
 }
 function startLocal(kind){
- resetCpu();mode=kind;difficulty=homeDifficulty;names=kind==='cpu'?['あなた','CPU']:['プレイヤー1','プレイヤー2'];seat=0;selected=null;notice='';reveal=null;handover=false;local=createGame();syncLocal();
+ resetCpu();draftOpeningPlayed=false;mode=kind;difficulty=homeDifficulty;names=kind==='cpu'?['あなた','CPU']:['プレイヤー1','プレイヤー2'];seat=0;selected=null;notice='';reveal=null;handover=false;local=createGame();syncLocal();
 }
 function handleOnlineState(state){
  if(!state?.game)return;
  const next=state.game,old=game,changedMatch=matchId!==null&&state.matchId!==undefined&&state.matchId!==matchId;
- if(changedMatch){reveal=null;selected=null}
+ if(changedMatch){reveal=null;selected=null;draftOpeningPlayed=false}
  if(!changedMatch&&old&&next.history.length>old.history.length)reveal=next.history.at(-1);
  seat=state.seat;names=Array.isArray(state.names)?state.names:['プレイヤー1','プレイヤー2'];matchId=state.matchId??matchId;rematchReady=state.rematchReady??[false,false];if(Array.isArray(state.connected))networkReady=state.connected[state.seat]!==false;game=next;handover=false;networkBusy=false;sendToken++;
  if(!old||changedMatch||next.phase!==old.phase||next.draftIndex!==old.draftIndex||next.round!==old.round||next.committed[seat])selected=null;

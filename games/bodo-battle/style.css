@@ -116,3 +116,31 @@ button.chip:hover{border-color:var(--gold)}
 @media(min-width:650px){button.chip{font-size:11px}}
 @media(orientation:landscape) and (max-height:500px){.card.tcard{padding:2px 3px 3px;gap:1px}.card.tcard .card-meta{padding:0 0 1px}.card.tcard .card-name{padding:0}.card-detail-dialog{width:min(92vw,660px);padding:6px 8px;gap:5px}.card-detail-dialog h2{font-size:15px}.card-detail-dialog .detail-card{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:5px;padding:6px}.detail-card-header{grid-column:1 / -1}.detail-art{height:clamp(105px,42dvh,174px)}.detail-info{align-self:stretch;padding:5px 7px}.detail-info h4{font-size:15px;margin:2px 0}.detail-info p{font-size:12px}.detail-stats{margin-top:5px}.detail-stats b{font-size:18px}.detail-power{height:34px;width:34px}.detail-power small{font-size:7px}.detail-power b{font-size:18px}.detail-title h3{font-size:18px}.detail-actions button{min-height:30px;padding:4px 8px;font-size:12px}button.chip{font-size:9px}}
 @media(max-width:350px){.card.tcard{padding:3px 2px 4px}.card.tcard .card-meta{padding:0}.detail-title h3{font-size:20px}.detail-card-header{gap:5px}.detail-card-header .card-type{font-size:10px}.detail-power{width:36px;height:36px}.detail-power b{font-size:20px}}
+
+/* Draft status uses player color + explicit turn text; it never blocks input. */
+.draft-phase{--turn:#72d7ff;--turn-deep:#22456a}
+.draft-phase.p1{--turn:#ff9bb5;--turn-deep:#623649}
+.draft-phase{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;border:1px solid var(--turn);border-left:4px solid var(--turn);border-radius:11px;padding:6px 9px;background:linear-gradient(115deg,var(--turn-deep),#20273f 82%);box-shadow:inset 0 0 12px #ffffff08,0 2px 6px #0003}
+.draft-kicker{display:flex;align-items:center;gap:6px;min-width:0;line-height:1.15}
+.draft-state{color:var(--gold);font-size:12px;letter-spacing:.04em;font-weight:1000}
+.draft-order{border:1px solid #ffffff55;border-radius:4px;background:#14192d55;padding:1px 4px;color:#f1eff7;font-weight:800;font-size:9px;white-space:nowrap}
+.draft-phase h2{color:#fff;font-size:clamp(17px,4.5vw,23px);line-height:1.25;overflow-wrap:anywhere;display:flex;align-items:center;gap:4px}
+.turn-pointer{color:var(--turn);font-size:.85em;flex:none}
+.draft-phase .condition{font-size:11px;margin-top:2px;line-height:1.25}
+.draft-progress{min-width:77px;text-align:center;display:grid;gap:2px;align-items:center}
+.draft-progress .phase-tag{color:#fff4d6;background:#151a2e;border-color:var(--turn);font-variant-numeric:tabular-nums;padding:3px 6px}
+.draft-progress strong{font-size:10px;color:var(--turn);white-space:nowrap;font-weight:900}
+.draft-meter{height:4px;background:#141a2d;border-radius:4px;overflow:hidden}
+.draft-meter i{display:block;background:var(--turn);height:100%;border-radius:4px;transition:width .25s ease}
+.draft-opening{animation:draft-intro .9s ease-out both}
+@keyframes draft-intro{0%{transform:scale(.975);box-shadow:0 0 20px #ffd477aa;border-color:var(--gold)}55%{transform:scale(1);box-shadow:0 0 12px #ffd47755}100%{transform:scale(1);border-color:var(--turn);box-shadow:0 2px 6px #0003}}
+.score-side.draft-active,.roster.draft-active{border-color:#72d7ff;box-shadow:inset 0 0 0 1px #72d7ff66;background:#263d5c}
+.score-side.p1.draft-active,.roster.p1.draft-active{border-color:#ff9bb5;box-shadow:inset 0 0 0 1px #ff9bb566;background:#4d3047}
+.score-side.draft-active .player-name,.roster.draft-active .roster-head b{color:#e5f7ff}
+.score-side.draft-active small{color:#a5e7ff;font-weight:800}
+.score-side.p1.draft-active small,.roster.p1.draft-active .roster-head b{color:#ffd8e5}
+.thinking-dots{display:inline-flex;gap:3px;align-items:center;flex:none;margin-left:2px}.thinking-dots i{width:5px;height:5px;border-radius:50%;background:var(--turn);animation:pulse .75s infinite alternate}.thinking-dots i:nth-child(2){animation-delay:.16s}.thinking-dots i:nth-child(3){animation-delay:.32s}
+.card.preview-only{opacity:.88;cursor:pointer}
+@media(min-width:650px){.draft-state{font-size:13px}.draft-phase .condition{font-size:12px}.draft-progress{min-width:100px}.draft-progress strong{font-size:11px}}
+@media(orientation:landscape) and (max-height:500px){.draft-phase{padding:3px 7px;gap:6px}.draft-state{font-size:10px}.draft-order{font-size:8px;padding:0 3px}.draft-phase h2{font-size:15px}.draft-phase .condition{display:block;font-size:9px;margin:0}.draft-progress{min-width:75px;gap:1px}.draft-progress .phase-tag{font-size:9px;padding:2px 4px}.draft-progress strong{font-size:9px}.draft-meter{height:3px}.thinking-dots i{width:4px;height:4px}}
+@media(max-width:350px){.draft-phase{padding:5px;gap:4px}.draft-progress{min-width:65px}.draft-state{font-size:11px}.draft-phase h2{font-size:16px}.draft-phase .condition{font-size:10px}.draft-progress .phase-tag{font-size:10px}}
