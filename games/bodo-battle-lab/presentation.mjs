@@ -13,3 +13,26 @@ export function classifyHighlight(h,priorScores){
  const tier=finalReverse?'final':supportReverse?'support':wallSave?'wall':abilityReverse?'ability':'normal';
  return {abilityReverse,supportReverse,finalReverse,wallSave,anySupport,allSupportFailed,tier};
 }
+
+// Display categories are separate from engine conditions and do not change scoring.
+export function abilityEffect(effect){
+ if(['big','midPoint'].includes(effect))return 'stake';
+ if(effect==='late')return 'late';
+ if(effect.startsWith('op'))return 'counter';
+ if(effect.startsWith('link'))return 'link';
+ if(['behindTwo','prevLoss'].includes(effect))return 'comeback';
+ if(effect==='even')return 'tie';
+ return 'normal';
+}
+export function supportEffect(h){
+ const effects=h.supportIds.flatMap((id,i)=>id!==null?[h.supportActive[i]?id:'fail']:[]);
+ const active=effects.filter(e=>e!=='fail');
+ return active.length===0?'fail':new Set(active).size===1?active[0]:'mixed';
+}
+export function verdictEffect(h,highlight){
+ if(highlight.finalReverse)return 'final';
+ if(h.winner===null)return 'draw';
+ if(highlight.supportReverse||highlight.abilityReverse)return 'reverse';
+ if(h.tieBreak!==null)return 'matchup';
+ return 'normal';
+}

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {classifyHighlight} from '../games/bodo-battle-lab/presentation.mjs';
+import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from '../games/bodo-battle-lab/presentation.mjs';
 import {createGame,evaluateDuel} from '../games/bodo-battle-lab/engine.mjs';
 
 const standard={round:0,point:1,base:[4,3],preSupportWinner:0,winner:0,ironWall:null,supportIds:[null,null],supportActive:[false,false]};
@@ -59,4 +59,23 @@ test('compatible with the actual engine, without mutating resolved history or in
  const boosted=evaluateDuel(g,[10,5],[null,'boost']); // equal power, attack beats trick
  assert.equal(boosted.winner,1);
  assert.deepEqual(classifyHighlight(boosted,scores),{...defaults,abilityReverse:true,supportReverse:true,anySupport:true,tier:'support'});
+});
+
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+test('v3 presentation does not alter the approved engine bytes',()=>{
+ const bytes=readFileSync(new URL('../games/bodo-battle-lab/engine.mjs',import.meta.url));
+ assert.equal(createHash('sha256').update(bytes).digest('hex'),'3e2e4ef1ca9652e5c2621f1e006a64c1fc302ac9d66e02b77cf3d1d5d1d334ee');
+});
+
+test('presentation categorizes effect types independently of game scoring',()=>{
+ for(const [input,expected] of Object.entries({big:'stake',midPoint:'stake',late:'late',opAttack:'counter',opGuard:'counter',opTrick:'counter',opStrong:'counter',linkAttack:'link',linkGuard:'link',linkTrick:'link',behindTwo:'comeback',prevLoss:'comeback',even:'tie'}))assert.equal(abilityEffect(input),expected);
+ for(const id of ['boost','rally','seal','wall'])assert.equal(supportEffect({supportIds:[id,null],supportActive:[true,false]}),id);
+ assert.equal(supportEffect({supportIds:['boost','wall'],supportActive:[true,true]}),'mixed');
+ assert.equal(supportEffect({supportIds:['boost','rally'],supportActive:[true,false]}),'boost');
+ assert.equal(supportEffect({supportIds:['rally',null],supportActive:[false,false]}),'fail');
+ assert.equal(verdictEffect({winner:null,tieBreak:null},{}),'draw');
+ assert.equal(verdictEffect({winner:0,tieBreak:0},{}),'matchup');
+ assert.equal(verdictEffect({winner:0,tieBreak:null},{abilityReverse:true}),'reverse');
+ assert.equal(verdictEffect({winner:1,tieBreak:null},{finalReverse:true}),'final');
 });

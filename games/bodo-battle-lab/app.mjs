@@ -1,5 +1,5 @@
 import {CARDS,TYPES,SUPPORTS,MATCH_PATTERNS,DRAFT_PATTERN,createGame,applyAction,viewFor,chooseCpu} from './engine.mjs';
-import {classifyHighlight} from './presentation.mjs';
+import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from './presentation.mjs?v=lab3';
 function bootstrap(){
 'use strict';
 const $=id=>document.getElementById(id), app=$('app'), dialog=$('rules-dialog'), catalogDialog=$('catalog-dialog'), detailDialog=$('card-detail-dialog'), supportDetailDialog=$('support-detail-dialog');
@@ -146,9 +146,11 @@ function clearCutin(){
  if(cutinTimer!==null)clearTimeout(cutinTimer);cutinTimer=null;
  $('battle-cutin').hidden=true;app.inert=false;
 }
-function showCutin(kind,kicker,title,sub,ms,side='',highlight='normal'){
+function showCutin(kind,kicker,title,sub,ms,side='',highlight='normal',heroes=[],effect='normal'){
  clearCutin();
- const node=$('battle-cutin');node.className='battle-cutin '+kind+(side?' '+side:'');node.dataset.kind=kind;node.dataset.highlight=highlight;
+ const node=$('battle-cutin');node.className='battle-cutin '+kind+(side?' '+side:'')+(heroes.length?' hero-scene':'');node.dataset.kind=kind;node.dataset.highlight=highlight;node.dataset.effect=effect;
+ const portraits=node.querySelector('.cutin-hero-portraits');portraits.innerHTML=heroes.map(({seat,c,active,effect:heroEffect,label})=>`<div class="cutin-hero-portrait p${seat}" data-hero-seat="${seat}"${active===undefined?'':` data-support-active="${active}"`}${heroEffect?` data-effect="${esc(heroEffect)}"`:''}><img src="${esc(c.art)}" alt="${esc(c.name)}" draggable="false"><span class="cutin-hero-character">${esc(c.name)}${label?`<small class="cutin-hero-effect">${esc(label)}</small>`:''}</span></div>`).join('');
+ portraits.hidden=!heroes.length;node.querySelector('.cutin-hero-backdrop').hidden=!heroes.length;node.querySelector('.cutin-skip').hidden=!heroes.length;
  node.querySelector('.cutin-kicker').textContent=kicker;
  node.querySelector('.cutin-title').textContent=title;
  node.querySelector('.cutin-sub').textContent=sub;
@@ -166,25 +168,34 @@ function maybeRoundIntro(g){
  const final=g.round===4,big=g.roundPoints[g.round]===3;
  showCutin('round',`第${g.round+1}戦 / 全5戦`,final?'最終決戦':big?'大勝負':'勝負開始',`勝利で ${g.roundPoints[g.round]} 点`,final||big?1550:1200,final||big?'high-stakes':'');
 }
-const REVEAL_DELAYS={locked:350,first:1150,second:950,ability:1050,support:1350,final:900,verdict:1250};
-function sequencePhases(h){return ['locked','first','second','ability',...(h.supportIds.some(id=>id!==null)?['support']:[]),'final','verdict','done']}
-function phaseHighlight(seq,phase){const m=seq.highlight;if(phase==='ability'&&m.abilityReverse)return 'ability';if(phase==='support'&&m.supportReverse)return 'support';if(phase==='support'&&m.wallSave)return 'wall';if(phase==='final'&&m.wallSave)return 'wall';if(phase==='verdict'||phase==='done')return m.tier;return 'normal'}
-function phaseDuration(seq,phase){const m=seq.highlight;if(phase==='ability'&&m.abilityReverse)return 1750;if(phase==='support'&&(m.supportReverse||m.wallSave))return 1950;if(phase==='verdict'&&m.finalReverse)return 2250;if(phase==='verdict'&&m.wallSave)return 1750;return REVEAL_DELAYS[phase]}
+// The sequence is presentation-only; score and choices remain concealed until verdict.
+const REVEAL_DELAYS={locked:350,first:950,second:900,ability:750,support:1050,final:750,verdict:1400};
+function abilitySeats(h,first){return [first,1-first].filter(i=>h.bonus[i]>0)}
+function sequencePhases(h,first){return ['locked','first','second',...Array.from({length:Math.max(1,abilitySeats(h,first).length)},()=> 'ability'),...(h.supportIds.some(id=>id!==null)?['support']:[]),'final','verdict','done']}
+function abilitySeat(seq){if(seq.phases[seq.index]!=='ability')return null;return seq.abilitySeats[seq.phases.slice(0,seq.index+1).filter(p=>p==='ability').length-1]??null}
+function phaseHighlight(seq,phase){const m=seq.highlight;if(phase==='ability'&&m.abilityReverse&&abilitySeat(seq)===seq.result.preSupportWinner)return 'ability';if(phase==='support'&&m.supportReverse)return 'support';if(phase==='support'&&m.wallSave)return 'wall';if(phase==='final'&&m.wallSave)return 'wall';if(phase==='verdict'||phase==='done')return m.tier;return 'normal'}
+function phaseDuration(seq,phase){const m=seq.highlight;if(phase==='ability'&&abilitySeat(seq)!==null)return phaseHighlight(seq,phase)==='ability'?1100:950;if(phase==='support'&&(m.supportReverse||m.wallSave))return 1350;if(phase==='verdict'&&m.finalReverse)return 1850;if(phase==='verdict'&&(m.wallSave||m.supportReverse))return 1600;return REVEAL_DELAYS[phase]}
 function advanceReveal(seq,skip=false){
  if(revealSeq!==seq||!reveal||seq.result!==reveal)return;
  clearTimeout(revealTimer);revealTimer=null;clearCutin();
  seq.index=skip?seq.phases.length-1:Math.min(seq.index+1,seq.phases.length-1);
- const phase=seq.phases[seq.index],h=seq.result,m=seq.highlight,tie=h.winner===null;
- if(phase==='ability'&&m.abilityReverse)showCutin('ability',`第${h.round+1}戦`,'能力で形勢逆転！',`${name(h.preSupportWinner)}がリード`,1050,'high-stakes','ability');
+ const phase=seq.phases[seq.index],h=seq.result,m=seq.highlight,tie=h.winner===null,hero=i=>({seat:i,c:cc(h.cards[i])});
+ if(phase==='ability'){
+  const i=abilitySeat(seq);
+  if(i!==null){const c=cc(h.cards[i]),em=phaseHighlight(seq,phase);
+   showCutin('ability',em==='ability'?'能力で形勢逆転！':`第${h.round+1}戦　能力発動！`,c.skill,`戦力 ＋${h.bonus[i]}`,phaseDuration(seq,phase),'p'+i+(em==='ability'?' high-stakes':''),em,[hero(i)],abilityEffect(c.effect));
+  }
+ }
  if(phase==='support'){
-  const users=h.supportIds.map((id,i)=>id===null?null:name(i)+'：'+supportInfo(id)?.name).filter(Boolean);
+  const users=h.supportIds.map((id,i)=>id===null?null:`${cc(h.cards[i]).name}：${supportInfo(id)?.name} ${!h.supportActive[i]?'不発':id==='seal'?'相手の加点 −'+h.supportReduction[1-i]:id==='wall'?'引き分けにする':'戦力 ＋'+h.supportBoost[i]}`).filter(Boolean);
   const title=m.supportReverse?'切り札で逆転！':m.wallSave?'鉄壁発動！':m.allSupportFailed?'切り札 不発':'切り札発動！';
   const emphasis=m.supportReverse?'support':m.wallSave?'wall':'normal';
-  showCutin('support',`第${h.round+1}戦`,title,users.join('　/　'),m.supportReverse||m.wallSave?1300:850,emphasis==='normal'?'':'high-stakes',emphasis);
+  showCutin('support',`第${h.round+1}戦`,title,users.join('　/　'),phaseDuration(seq,phase),emphasis==='normal'?'':'high-stakes',emphasis,h.supportIds.flatMap((id,i)=>id===null?[]:[{...hero(i),active:h.supportActive[i],effect:h.supportActive[i]?id:'fail',label:supportInfo(id)?.name+(h.supportActive[i]?' 発動':' 不発')}]),supportEffect(h));
  }
  if(phase==='verdict'){
-  const title=m.finalReverse?'最終戦 逆転勝利！':m.wallSave?'鉄壁で引き分け！':tie?'引き分け！':name(h.winner)+'の勝利！';
-  showCutin('verdict',`第${h.round+1}戦 勝利判定`,title,tie?'両者 0 点':`${name(h.winner)} ＋${h.point}点`,phaseDuration(seq,phase),(tie?'tie':'p'+h.winner)+(h.point===3||m.finalReverse?' high-stakes':''),m.tier);
+  const title=m.finalReverse?'最終戦 逆転勝利！':m.wallSave?'鉄壁で引き分け！':tie?'引き分け！':cc(h.cards[h.winner]).name+'の勝利！';
+  const relation=h.tieBreak!==null?`・相性 ${typeInfo(cc(h.cards[h.tieBreak])).name} ＞ ${typeInfo(cc(h.cards[1-h.tieBreak])).name}`:'';
+  showCutin('verdict',`第${h.round+1}戦 勝利判定`,title,tie?'両者 0 点':`${name(h.winner)} ＋${h.point}点${relation}`,phaseDuration(seq,phase),(tie?'tie':'p'+h.winner)+(h.point===3||m.finalReverse?' high-stakes':''),m.tier,tie?[hero(0),hero(1)]:[hero(h.winner)],verdictEffect(h,m));
  }
  render();
  if(phase!=='done')revealTimer=setTimeout(()=>advanceReveal(seq),phaseDuration(seq,phase));
@@ -192,7 +203,8 @@ function advanceReveal(seq,skip=false){
 function revealPresentation(g,h){
  if(revealSeq?.result===h)return revealSeq;
  clearRevealSequence();clearCutin();closeDetail();if(supportDetailDialog.open)supportDetailDialog.close();
- const seq={result:h,phases:sequencePhases(h),index:0,first:(g.draftFirst+h.round)%2,lastRendered:null,highlight:classifyHighlight(h,concealedScoreView(g,h).scores)};
+ const first=(g.draftFirst+h.round)%2;
+ const seq={result:h,phases:sequencePhases(h,first),abilitySeats:abilitySeats(h,first),index:0,first,lastRendered:null,highlight:classifyHighlight(h,concealedScoreView(g,h).scores)};
  revealSeq=seq;revealTimer=setTimeout(()=>advanceReveal(seq),REVEAL_DELAYS.locked);return seq;
 }
 function concealedScoreView(g,h){
@@ -214,16 +226,18 @@ function renderBattle(g){
 }
 function renderReveal(g,h){
  const seq=revealPresentation(g,h),phase=seq.phases[seq.index],m=seq.highlight,verdict=phase==='verdict'||phase==='done',final=verdict||phase==='final',ability=final||phase==='ability'||phase==='support',shownSupport=final||phase==='support',tie=h.winner===null;
- const first=seq.first,second=1-first,fresh=seq.lastRendered!==phase;
- seq.lastRendered=phase;
+ const first=seq.first,second=1-first,fresh=seq.lastRendered!==seq.index;
+ seq.lastRendered=seq.index;
+ const abilityIndex=seq.phases.slice(0,seq.index+1).filter(p=>p==='ability').length;
+ const shownBonus=i=>final||shownSupport||phase==='ability'&&seq.abilitySeats.slice(0,abilityIndex).includes(i)?h.bonus[i]:0;
  const visible=i=>!['locked','first'].includes(phase)||(phase==='first'&&i===first);
- const title=verdict?(m.finalReverse?'最終戦 逆転勝利！':m.wallSave?'鉄壁で引き分け！':tie?'引き分け！':name(h.winner)+'の勝利！'):({locked:'両者のカード確定！',first:name(first)+' カードオープン！',second:name(second)+' カードオープン！',ability:m.abilityReverse?'能力で形勢逆転！':'固有能力 判定',support:m.supportReverse?'切り札で逆転！':m.wallSave?'鉄壁発動！':m.allSupportFailed?'切り札 不発':'切り札 判定',final:'最終戦力 比較'})[phase];
+ const title=verdict?(m.finalReverse?'最終戦 逆転勝利！':m.wallSave?'鉄壁で引き分け！':tie?'引き分け！':name(h.winner)+'の勝利！'):({locked:'両者のカード確定！',first:name(first)+' カードオープン！',second:name(second)+' カードオープン！',ability:phaseHighlight(seq,phase)==='ability'?'能力で形勢逆転！':abilitySeat(seq)!==null?cc(h.cards[abilitySeat(seq)]).skill+' 発動！':'固有能力 判定',support:m.supportReverse?'切り札で逆転！':m.wallSave?'鉄壁発動！':m.allSupportFailed?'切り札 不発':'切り札 判定',final:'最終戦力 比較'})[phase];
  const relation=h.tieBreak!==null&&h.tieBreak!==undefined?`${typeInfo(cc(h.cards[h.tieBreak])).name} ＞ ${typeInfo(cc(h.cards[1-h.tieBreak])).name}`:'';
  const finalNote=h.ironWall!==null&&h.ironWall!==undefined?'鉄壁発動！ 戦力差1のため引き分け。':relation?`同戦力：${relation} の相性で判定。`:tie?'同戦力・同タイプ。両者0点。':'最終戦力の高い方が勝利。';
- const note=final?(verdict&&m.finalReverse?`${name(h.winner)}が最終戦で逆転勝利！ ${finalNote}`:finalNote):({locked:'相手のカードはまだ伏せたままです。',first:'もう片方のカードは…？',second:'両者のカードが公開された！',ability:'条件を満たす固有能力が発動！',support:'切り札を加算・減算し、最終戦力を計算。'})[phase];
+ const note=final?(verdict&&m.finalReverse?`${name(h.winner)}が最終戦で逆転勝利！ ${finalNote}`:finalNote):({locked:'相手のカードはまだ伏せたままです。',first:'もう片方のカードは…？',second:'両者のカードが公開された！',ability:abilitySeat(seq)!==null?'条件を満たす固有能力が発動！':'今回は固有能力の発動なし。',support:'切り札を加算・減算し、最終戦力を計算。'})[phase];
  const shown=verdict?{...g,round:h.round,phase:'battle'}:concealedScoreView(g,h);
  const openCount=phase==='locked'?0:phase==='first'?1:2;
- setScreen(`<div class="duel-hud">${scorebar(shown)}${pointsbar(shown)}</div><section class="reveal staged-reveal" data-reveal-stage="${seq.index}" data-reveal-phase="${phase}" data-highlight="${phaseHighlight(seq,phase)}" data-reveal-round="${h.round+1}" data-open-count="${openCount}" data-first-seat="${first}">
+ setScreen(`<div class="duel-hud">${scorebar(shown)}${pointsbar(shown)}</div><section class="reveal staged-reveal" data-reveal-stage="${seq.index}" data-reveal-phase="${phase}" data-ability-seat="${abilitySeat(seq)??'none'}" data-highlight="${phaseHighlight(seq,phase)}" data-reveal-round="${h.round+1}" data-open-count="${openCount}" data-first-seat="${first}">
  <div class="reveal-round">第${h.round+1}戦 <span>勝利で ${h.point}点</span></div><h2 class="reveal-heading">${esc(title)}${verdict&&!tie?'　+'+h.point+'点':''}</h2>
  <div class="duel">${[0,1].map(i=>{
   const c=cc(h.cards[i]),open=visible(i),flip=fresh&&((phase==='first'&&i===first)||(phase==='second'&&i===second));
@@ -234,7 +248,7 @@ function renderReveal(g,h){
   const supportNote=shownSupport&&s?`<div class="bonus support-result${h.supportActive[i]?' activated':' inactive'}">${supportIcon[s.id]} ${esc(s.name)}：${h.supportActive[i]?esc(effect):'不発（使用済み）'}</div>`:'';
   const reduction=shownSupport&&h.supportReduction[i]>0?` − 封じ ${h.supportReduction[i]}`:'';
   const boost=shownSupport&&h.supportBoost[i]>0?` ＋ 切り札 ${h.supportBoost[i]}`:'';
-  const stats=ability?`<div class="duel-number${fresh&&['ability','support','final'].includes(phase)?' power-rise':''}">${shownSupport?h.power[i]:h.preSupportPower[i]}</div><div class="calc">基本 ${c.power} ＋ 能力 ${h.bonus[i]}${reduction}${boost}</div><div class="bonus${h.bonus[i]>0?' activated':''}">${h.bonus[i]>0?esc(c.skill)+' 発動！':'能力未発動'}</div>${supportNote}`:(open?`<div class="pending-power">基本 ${c.power}</div><div class="pending-skill">${esc(c.skill)}</div>`:`<div class="pending-power">？</div><div class="pending-skill">未公開</div>`);
+  const stats=ability?`<div class="duel-number${fresh&&['ability','support','final'].includes(phase)?' power-rise':''}">${shownSupport?h.power[i]:c.power+shownBonus(i)}</div><div class="calc">基本 ${c.power} ＋ 能力 ${shownBonus(i)}${reduction}${boost}</div><div class="bonus${shownBonus(i)>0?' activated':''}">${shownBonus(i)>0?esc(c.skill)+' 発動！':phase==='ability'&&!seq.abilitySeats.slice(0,abilityIndex).includes(i)&&seq.phases[seq.index+1]==='ability'?'能力判定待ち':'能力未発動'}</div>${supportNote}`:(open?`<div class="pending-power">基本 ${c.power}</div><div class="pending-skill">${esc(c.skill)}</div>`:`<div class="pending-power">？</div><div class="pending-skill">未公開</div>`);
   return `${i===1?'<span class="vs">VS</span>':''}<div class="${cls}" data-reveal-seat="${i}"><div class="name">${esc(name(i))}</div><div class="reveal-face">${face}</div><div class="reveal-calculation">${stats}</div></div>`;
  }).join('')}</div><p class="reveal-note">${esc(note)}</p><div class="reveal-actions"><button type="button" class="secondary" data-act="skip-reveal" ${phase==='done'?'hidden':''}>演出を早送り</button><button class="primary" data-act="reveal-next" ${phase!=='done'?'disabled':''}>${phase!=='done'?'勝負演出中…':g.phase==='end'?'最終結果へ':'次の勝負へ'}</button></div></section>${statusLine()}`,'reveal');
 }
@@ -324,6 +338,7 @@ app.addEventListener('click',e=>{
  if(button.hasAttribute('data-support-detail'))openSupportDetail(button.dataset.supportDetail);else if(button.hasAttribute('data-support')){if(game?.phase==='support'&&isActionable(game)&&supportInfo(button.dataset.support)){selectedSupport=button.dataset.support;render()}}else if(button.hasAttribute('data-card')){const id=Number(button.dataset.card);if(choose(id)&&game.phase==='draft')openCardDetail(id,true)}else if(button.hasAttribute('data-view-card'))openCardDetail(Number(button.dataset.viewCard));else if(button.dataset.act)act(button.dataset.act)
 });
 app.addEventListener('change',e=>{if(e.target.id==='difficulty'){homeDifficulty=e.target.value;try{localStorage.setItem('bodo-battle-lab.difficulty',homeDifficulty)}catch{}}});
+$('battle-cutin').querySelector('.cutin-skip').addEventListener('click',()=>act('skip-reveal'));
 $('home').addEventListener('click',leaveHome);
 $('rules').addEventListener('click',()=>dialog.showModal());
 dialog.addEventListener('click',e=>{if(e.target.closest('[data-close-rules]')||e.target===dialog)dialog.close()});

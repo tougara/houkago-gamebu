@@ -23,7 +23,7 @@ async function open(width,height,seed=null){
  const page=await context.newPage(),errors=[],requests=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));
  if(seed!==null)await page.addInitScript(value=>{Math.random=()=>value},(seed+.5)/4294967295);
- await page.goto(base+'/games/bodo-battle-lab/?v=2',{waitUntil:'load'});
+ await page.goto(base+'/games/bodo-battle-lab/?v=3',{waitUntil:'load'});
  await page.locator('[data-act=start-local]').waitFor();
  assert.equal(await page.locator('[data-act=start-online]').count(),0);
  assert.match(await page.title(),/ボドバト/);
@@ -119,6 +119,27 @@ async function assertPortraitSize(page,w,h,phase){
  console.log('portrait minimum',w+'x'+h,phase,min.toFixed(2)+'px', 'target',expected);
 }
 async function displayedScores(page){return page.locator('.score-number').allTextContents()}
+async function checkHeroCutin(page,kind,seats,title){
+ const cutin=page.locator('#battle-cutin.hero-scene[data-kind='+kind+']');
+ await cutin.waitFor({state:'visible',timeout:15000});
+ assert.deepEqual(await cutin.locator('[data-hero-seat]').evaluateAll(xs=>xs.map(x=>Number(x.dataset.heroSeat))),seats);
+ if(title)assert.match(await cutin.locator('.cutin-title').innerText(),title);
+ const size=await cutin.evaluate(async node=>{
+  const imgs=[...node.querySelectorAll('.cutin-hero-portrait img')];
+  await Promise.all(imgs.map(img=>img.decode()));
+  const rect=e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height}};
+  const skip=node.querySelector('.cutin-skip'),sr=skip.getBoundingClientRect();const hit=document.elementFromPoint(sr.x+sr.width/2,sr.y+sr.height/2);
+  return {viewport:[innerWidth,innerHeight],images:imgs.map(img=>({loaded:img.naturalWidth>0,...rect(img)})),portraits:rect(node.querySelector('.cutin-hero-portraits')),band:rect(node.querySelector('.cutin-band')),title:rect(node.querySelector('.cutin-title')),sub:rect(node.querySelector('.cutin-sub')),skip:rect(skip),skipHit:hit===skip||skip.contains(hit)};
+ });
+ const minHeight=seats.length===1?(size.viewport[0]>size.viewport[1]?235:250):160;
+ assert.ok(size.images.every(img=>img.loaded&&img.w>0&&img.h>=minHeight),JSON.stringify(size));
+ const separated=(a,b)=>a.x+a.w<=b.x+2||b.x+b.w<=a.x+2||a.y+a.h<=b.y+2||b.y+b.h<=a.y+2;
+ assert.ok(separated(size.portraits,size.band)&&separated(size.portraits,size.skip)&&separated(size.band,size.skip)&&size.skipHit,JSON.stringify(size));
+ for(const r of [size.title,size.sub,size.skip].filter(Boolean))assert.ok(r.x>=-1&&r.y>=-1&&r.x+r.w<=size.viewport[0]+1&&r.y+r.h<=size.viewport[1]+1,JSON.stringify(size));
+ await widthCheck(page);
+ console.log('hero cutin',kind,size.viewport.join('x'),size.images.map(x=>Math.round(x.w)+'x'+Math.round(x.h)).join(','));
+ return cutin;
+}
 async function finishReveal(page,full=false,priorScores=null){
  const next=page.locator('[data-act=reveal-next]');
  await next.waitFor();
@@ -140,6 +161,11 @@ async function finishReveal(page,full=false,priorScores=null){
     const cutin=page.locator('#battle-cutin[data-kind=support][data-highlight=support]');
     await cutin.waitFor({state:'visible'});
     assert.match(await cutin.innerText(),/逆転/,'reversal cut-in must show what changed');
+    await checkHeroCutin(page,'support',[0,1],/逆転/);
+    assert.equal(await cutin.locator('[data-hero-seat=0]').getAttribute('data-support-active'),'true');
+    assert.equal(await cutin.locator('[data-hero-seat=1]').getAttribute('data-support-active'),'false');
+    assert.equal(await cutin.locator('[data-hero-seat=0]').getAttribute('data-effect'),'boost');
+    assert.equal(await cutin.locator('[data-hero-seat=1]').getAttribute('data-effect'),'fail');
    }
    if(phase==='final')assert.deepEqual(await reveal.locator('.duel-number').allTextContents(),['6','5'],'support reverses lead');
    if(['first','second','ability'].includes(phase)){assert.equal(await reveal.getAttribute('data-highlight'),'normal','later reversal must not be leaked');assert.equal(await reveal.locator('.support-result').count(),0)}
@@ -148,6 +174,7 @@ async function finishReveal(page,full=false,priorScores=null){
     assert.deepEqual(await displayedScores(page),['0点','0点'],'no early score update');
     assert.equal(await next.isDisabled(),true,'cannot advance before verdict/animation');
    }
+   if(phase==='verdict'){const cutin=await checkHeroCutin(page,'verdict',[0],/雄大/);assert.equal(await cutin.getAttribute('data-effect'),'reverse');}
    if(phase==='verdict'||phase==='done'){
     assert.deepEqual(await displayedScores(page),['1点','0点']);
     assert.equal(await reveal.locator('.duel-side.p0.win').count(),1);
@@ -235,5 +262,68 @@ test('CPU draft, support, five rounds, replay, offline isolation',async()=>{
   await widthCheck(page);
   assert.deepEqual(errors,[]);
   assert.ok(requests.every(url=>url.startsWith(base+'/')));
+ }finally{await context.close()}
+});
+
+async function startFixture(page,ids,supports){
+ await page.locator('[data-act=start-local]').click();await page.locator('.draft-phase').waitFor();
+ let first;
+ for(let i=0;i<12;i++){
+  const seat=Number(await page.locator('.draft-phase').getAttribute('data-draft-seat'));
+  if(i===0)first=seat;
+  await pick(page,i<2?ids[seat]:null);
+ }
+ await support(page,supports[first]);await support(page,supports[1-first]);
+ return first;
+}
+async function playFixture(page,ids,uses){
+ for(let seat=0;seat<2;seat++){
+  await handover(page);
+  await page.locator('[data-card="'+ids[seat]+'"]').click();
+  if(uses[seat])await page.locator('[data-act=toggle-support]').click();
+  await page.locator('[data-act=confirm]').click();
+ }
+}
+test('two real abilities each show the character and skill in reveal order',async()=>{
+ const {context,page,errors}=await open(390,844,5);
+ try{
+  const first=await startFixture(page,[1,9],['boost','wall']);
+  await playFixture(page,[1,9],[false,false]);
+  const reveal=page.locator('.staged-reveal');
+  for(const seat of [first,1-first]){
+   await page.locator('.staged-reveal[data-reveal-phase=ability][data-ability-seat="'+seat+'"]').waitFor({timeout:15000});
+   const cutin=await checkHeroCutin(page,'ability',[seat],seat===0?/冷静な判断/:/守備崩し/);
+   assert.match(await cutin.locator('.cutin-sub').innerText(),seat===0?/＋3/:/＋4/);
+   assert.match(await cutin.locator('img').getAttribute('alt'),seat===0?/松/:/もえ/);
+   assert.equal(await cutin.getAttribute('data-effect'),'counter');
+   assert.deepEqual(await displayedScores(page),['0点','0点']);
+   assert.equal(await reveal.locator('.duel-side.win').count(),0);
+  }
+  await page.locator('.staged-reveal[data-reveal-phase=verdict]').waitFor({timeout:15000});
+  const cutin=await checkHeroCutin(page,'verdict',[0],/松/);assert.equal(await cutin.getAttribute('data-effect'),'matchup');
+  assert.deepEqual(await displayedScores(page),['1点','0点']);
+  await page.locator('[data-act=reveal-next]').click({timeout:15000});
+  await handover(page);
+  assert.match(await page.locator('.battle-kicker').innerText(),/第2戦/);
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});
+test('draw shows both art portraits, no winner, and cut-in skip changes presentation only',async()=>{
+ const {context,page,errors}=await open(640,360,2);
+ try{
+  await startFixture(page,[0,7],['wall','boost']);
+  await playFixture(page,[0,7],[false,true]);
+  await page.locator('.staged-reveal[data-reveal-phase=verdict]').waitFor({timeout:15000});
+  const cutin=await checkHeroCutin(page,'verdict',[0,1],/引き分け/);assert.equal(await cutin.getAttribute('data-effect'),'draw');
+  assert.equal(await page.locator('.staged-reveal .duel-side.win').count(),0);
+  assert.deepEqual(await displayedScores(page),['0点','0点']);
+  await cutin.locator('.cutin-skip').click();
+  await page.locator('.staged-reveal[data-reveal-phase=done]').waitFor();
+  assert.deepEqual(await displayedScores(page),['0点','0点']);
+  await page.locator('[data-act=reveal-next]').click();
+  await handover(page);
+  assert.match(await page.locator('.battle-kicker').innerText(),/第2戦/);
+  assert.deepEqual(await displayedScores(page),['0点','0点']);
+  assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });

@@ -261,3 +261,108 @@ button.chip:hover{border-color:var(--gold)}
 #app[data-phase=battle] .high-stakes .battle-kicker{color:#ffe6a8}
 @media(orientation:landscape) and (max-height:500px){#app[data-phase=battle] .battle-kicker{font-size:12px}}
 @media(orientation:portrait) and (max-width:350px){#app[data-phase=battle] .battle-kicker{font-size:13px}}
+
+/* CORE LAB v3: cinematic character cut-ins only. The actual game board and
+   card sizes are untouched. All images are the existing transparent artwork. */
+.cutin-hero-backdrop,.cutin-hero-portraits,.cutin-skip{display:none}
+.battle-cutin.hero-scene{
+ --scene-color:#8ac8fb;--scene-glow:#4589d973;--scene-deep:#1a315b;
+ overflow:hidden;isolation:isolate;display:grid;
+ grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;
+ align-items:stretch;justify-items:stretch;gap:8px;
+ padding:max(12px,env(safe-area-inset-top)) max(13px,env(safe-area-inset-right)) calc(66px + env(safe-area-inset-bottom)) max(13px,env(safe-area-inset-left));
+ background:radial-gradient(ellipse at 50% 38%,#243854 0,#101828 68%,#090e1a 100%);
+ animation-name:hero-scene-fade;animation-timing-function:ease-out;pointer-events:none;
+}
+.battle-cutin.hero-scene[hidden]{display:none}
+.battle-cutin.hero-scene.p1{--scene-color:#ffb6d1;--scene-glow:#d95a9678;--scene-deep:#562844}
+.battle-cutin.hero-scene.support,.battle-cutin.hero-scene[data-highlight='ability'],.battle-cutin.hero-scene[data-highlight='support']{--scene-color:#f6caff;--scene-glow:#c678e67a;--scene-deep:#4e2e6d}
+.battle-cutin.hero-scene[data-highlight='wall']{--scene-color:#beedff;--scene-glow:#60b9dc7a;--scene-deep:#1b526a}
+.battle-cutin.hero-scene[data-highlight='final']{--scene-color:#fff0ab;--scene-glow:#ffce777d;--scene-deep:#72502d}
+.hero-scene .cutin-hero-backdrop{
+ display:block;position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;
+ background:radial-gradient(ellipse at 50% 42%,var(--scene-glow),transparent 60%),linear-gradient(155deg,#0d1322,var(--scene-deep) 50%,#090d1b);
+}
+.hero-scene .cutin-hero-backdrop::before{content:"";position:absolute;inset:-18%;background:repeating-conic-gradient(from 8deg at 50% 47%,#ffffff14 0 3deg,transparent 3deg 24deg);opacity:.42;mask-image:radial-gradient(ellipse,transparent 7%,#000 55%);transform:rotate(-5deg);animation:hero-ray-drift 1.3s ease-out both}
+.hero-scene[data-highlight='final'] .cutin-hero-backdrop::after,.hero-scene[data-highlight='support'] .cutin-hero-backdrop::after,.hero-scene[data-highlight='ability'] .cutin-hero-backdrop::after{content:"";position:absolute;inset:-40%;background:linear-gradient(104deg,transparent 37%,#fff0b430 46%,#fff5dc58 49%,transparent 55%);animation:hero-light-sweep 1.3s ease-out both;will-change:transform;pointer-events:none}
+.hero-scene .cutin-hero-portraits{display:grid;position:relative;grid-template-columns:minmax(0,1fr);align-items:stretch;justify-items:center;gap:6px;min-height:0;min-width:0;z-index:1;grid-row:1;grid-column:1}
+.hero-scene .cutin-hero-portraits:has(.cutin-hero-portrait:nth-child(2)){grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.hero-scene .cutin-hero-portrait{width:100%;height:100%;min-width:0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;align-items:end;gap:4px;position:relative;--hero-rim:#b6dfff;animation:hero-character-enter .48s cubic-bezier(.17,.8,.38,1) both}
+.hero-scene .cutin-hero-portrait.p1{--hero-rim:#ffbdd4}
+.hero-scene .cutin-hero-portrait img{display:block;max-width:100%;width:100%;height:100%;max-height:100%;min-height:0;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 10px 12px #0009);pointer-events:none}
+.hero-scene .cutin-hero-character,.hero-scene .cutin-hero-skill{position:relative;display:block;max-width:100%;overflow-wrap:anywhere;color:#fff;font-size:clamp(15px,4vw,23px);line-height:1.15;font-weight:950;text-align:center;background:#121a2de8;border:1px solid var(--hero-rim);border-radius:20px;padding:4px 12px;box-shadow:0 3px 10px #0008}
+.hero-scene .cutin-hero-skill{font-size:clamp(13px,3.4vw,18px);color:#ffedb5;border-radius:8px}
+.hero-scene .cutin-band{grid-row:2;grid-column:1;position:relative;align-self:end;width:min(100%,650px);max-width:100%;justify-self:center;min-width:0;z-index:2;padding:11px 10px 12px;background:linear-gradient(135deg,#101728f5,var(--scene-deep));border:1px solid var(--scene-color);border-left-width:4px;border-radius:10px;clip-path:none;box-shadow:0 0 24px var(--scene-glow),0 4px 18px #0007;animation-name:hero-banner-in}
+.hero-scene .cutin-band::before{opacity:.5;background:repeating-linear-gradient(125deg,transparent 0 34px,#ffffff0a 35px 36px);border-radius:inherit}
+.hero-scene .cutin-kicker{font-size:clamp(12px,3.4vw,18px);line-height:1.2;overflow-wrap:anywhere;color:var(--scene-color)}
+.hero-scene .cutin-title{font-size:clamp(25px,7.8vw,56px);line-height:1.12;color:#fff5d4;max-width:100%;overflow-wrap:anywhere;word-break:normal;text-shadow:0 2px 2px #000b,0 0 12px var(--scene-glow)}
+.hero-scene .cutin-sub{font-size:clamp(14px,4.2vw,25px);line-height:1.2;color:#fff1b6;overflow-wrap:anywhere;word-break:normal;margin-top:5px;font-weight:900}
+.hero-scene.verdict .cutin-hero-portrait{align-items:end}.hero-scene.verdict .cutin-title{font-size:clamp(28px,8vw,59px)}
+.hero-scene[data-highlight='final'] .cutin-title{color:#fff9db;text-shadow:0 2px 4px #39250d,0 0 21px #edb36f}
+.hero-scene .cutin-skip{display:block;position:absolute;right:max(12px,env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));z-index:4;pointer-events:auto;min-height:38px;padding:7px 12px;background:#192337ed;border:1px solid #d3dcf2;color:#edf2ff;border-radius:9px;font-size:12px;font-weight:800;box-shadow:0 3px 12px #0008;white-space:nowrap}
+.hero-scene .cutin-skip[hidden]{display:none}
+.hero-scene .cutin-skip:focus-visible{outline:2px solid #fff5bc;outline-offset:2px}
+@keyframes hero-scene-fade{0%{opacity:0}9%{opacity:1}91%{opacity:1}100%{opacity:0}}
+@keyframes hero-character-enter{0%{transform:translateY(14px) scale(.94);opacity:0}100%{transform:none;opacity:1}}
+@keyframes hero-banner-in{0%{transform:translateY(10px);opacity:0}10%{transform:none;opacity:1}100%{transform:none;opacity:1}}
+@keyframes hero-ray-drift{0%{transform:rotate(-5deg) scale(.98);opacity:.24}100%{transform:rotate(4deg) scale(1.04);opacity:.42}}
+@keyframes hero-light-sweep{0%{transform:translateX(-46%);opacity:0}16%{opacity:.85}100%{transform:translateX(46%);opacity:0}}
+/* Landscape and desktop: character art on the wider side, readable text on
+   the other. Even a short 360px viewport retains full faces and skip space. */
+@media(orientation:landscape){
+ .battle-cutin.hero-scene{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-items:center;gap:clamp(10px,4vw,60px);padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(60px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+ .hero-scene .cutin-hero-portraits{height:100%;grid-column:1;grid-row:1}
+ .hero-scene .cutin-band{align-self:center;grid-column:2;grid-row:1;text-align:left;width:100%;padding:clamp(10px,2.7vw,24px)}
+ .hero-scene .cutin-title,.hero-scene.verdict .cutin-title{font-size:clamp(27px,5vw,62px)}
+ .hero-scene .cutin-sub{font-size:clamp(15px,2.6vw,27px)}
+ .hero-scene .cutin-kicker{font-size:clamp(12px,2vw,20px)}
+}
+@media(orientation:landscape) and (max-height:500px){
+ .battle-cutin.hero-scene{padding:6px max(10px,env(safe-area-inset-right)) calc(46px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));gap:9px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+ .hero-scene .cutin-band{padding:8px 10px;border-radius:7px}.hero-scene .cutin-title,.hero-scene.verdict .cutin-title{font-size:clamp(23px,7.4dvh,35px)}
+ .hero-scene .cutin-sub{font-size:clamp(13px,4.4dvh,20px);margin-top:3px}.hero-scene .cutin-kicker{font-size:12px}
+ .hero-scene .cutin-hero-character{font-size:14px;padding:3px 8px}.hero-scene .cutin-hero-skill{font-size:12px;padding:3px 5px}
+ .hero-scene .cutin-skip{min-height:32px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:11px;padding:4px 9px}
+}
+@media(orientation:portrait) and (max-height:640px){.battle-cutin.hero-scene{padding-top:8px;gap:5px;padding-bottom:calc(54px + env(safe-area-inset-bottom))}.hero-scene .cutin-band{padding:7px 8px}.hero-scene .cutin-title,.hero-scene.verdict .cutin-title{font-size:clamp(24px,7.6vw,35px)}.hero-scene .cutin-sub{font-size:14px;margin-top:3px}.hero-scene .cutin-hero-character{font-size:14px;padding:3px 7px}.hero-scene .cutin-skip{bottom:calc(7px + env(safe-area-inset-bottom));min-height:34px}}
+@media(prefers-reduced-motion:reduce){.battle-cutin.hero-scene,.hero-scene .cutin-band,.hero-scene .cutin-hero-portrait,.hero-scene .cutin-hero-backdrop::before,.hero-scene .cutin-hero-backdrop::after{animation:none!important;transform:none!important}.hero-scene .cutin-hero-backdrop::after{display:none}}
+
+/* Rule-neutral visual themes, chosen solely from resolved effects. A single
+   CSS sweep/pulse replaces particle clouds, filters and repeated flashes. */
+.battle-cutin.hero-scene[data-effect='stake']{--scene-color:#ffc4ae;--scene-glow:#e45d3f88;--scene-deep:#792c2c}
+.battle-cutin.hero-scene[data-effect='late']{--scene-color:#ffe9a3;--scene-glow:#cba33d8f;--scene-deep:#695024}
+.battle-cutin.hero-scene[data-effect='counter']{--scene-color:#aedfff;--scene-glow:#448fdc80;--scene-deep:#214278}
+.battle-cutin.hero-scene[data-effect='link']{--scene-color:#c2ffea;--scene-glow:#38bdb68c;--scene-deep:#1b5b65}
+.battle-cutin.hero-scene[data-effect='comeback'],.battle-cutin.hero-scene[data-effect='rally']{--scene-color:#f9c8ff;--scene-glow:#ba68e786;--scene-deep:#412258}
+.battle-cutin.hero-scene[data-effect='tie']{--scene-color:#fff8d9;--scene-glow:#e7d8a57a;--scene-deep:#635744}
+.battle-cutin.hero-scene[data-effect='boost']{--scene-color:#ffd7a0;--scene-glow:#f17a348d;--scene-deep:#713826}
+.battle-cutin.hero-scene[data-effect='seal']{--scene-color:#e4ccff;--scene-glow:#ad78d77d;--scene-deep:#442b64}
+.battle-cutin.hero-scene[data-effect='wall']{--scene-color:#c9f4ff;--scene-glow:#62cbdf7d;--scene-deep:#235469}
+.battle-cutin.hero-scene[data-effect='fail']{--scene-color:#d3d6df;--scene-glow:#9a9fa250;--scene-deep:#353942}
+.battle-cutin.hero-scene[data-effect='matchup']{--scene-color:#d6dcff;--scene-glow:#9596e187;--scene-deep:#393f70}
+.battle-cutin.hero-scene[data-effect='reverse']{--scene-color:#ffdfb4;--scene-glow:#dd91bc81;--scene-deep:#5f2c5d}
+.battle-cutin.hero-scene[data-effect='draw']{--scene-color:#c8daec;--scene-glow:#889cb66b;--scene-deep:#32465e}
+.battle-cutin.hero-scene[data-effect='final']{--scene-color:#fff1b0;--scene-glow:#e8b9508a;--scene-deep:#795126}
+.hero-scene[data-effect='stake'] .cutin-hero-backdrop::before{background:repeating-conic-gradient(from 2deg at 50% 39%,#ff916a46 0 3deg,transparent 3deg 22deg);opacity:.48}
+.hero-scene[data-effect='late'] .cutin-hero-backdrop::before,.hero-scene[data-effect='tie'] .cutin-hero-backdrop::before,.hero-scene[data-effect='final'] .cutin-hero-backdrop::before{background:repeating-conic-gradient(from 9deg at 50% 48%,#ffefb234 0 5deg,transparent 5deg 27deg)}
+.hero-scene[data-effect='link'] .cutin-hero-backdrop::before{background:repeating-linear-gradient(128deg,transparent 0 33px,#8be9d726 34px 46px,transparent 47px 72px);mask-image:linear-gradient(90deg,transparent,#000 28% 75%,transparent);animation:hero-link-flow 1.05s ease-out both}
+.hero-scene[data-effect='comeback'] .cutin-hero-backdrop,.hero-scene[data-effect='rally'] .cutin-hero-backdrop{background:radial-gradient(ellipse at 50% 42%,#b875ec85,transparent 56%),linear-gradient(155deg,#090c16,#281733 50%,#090d18)}
+.hero-scene[data-effect='counter'] .cutin-hero-backdrop::after{content:"";position:absolute;inset:auto;left:50%;top:49%;width:min(84vw,82dvh);aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid #a6d7ff7a;border-radius:50%;box-shadow:0 0 14px #8fcaff5a;animation:hero-shock-wave 1s ease-out both}
+.hero-scene[data-effect='late'] .cutin-hero-backdrop::after,.hero-scene[data-effect='tie'] .cutin-hero-backdrop::after,.hero-scene[data-effect='comeback'] .cutin-hero-backdrop::after,.hero-scene[data-effect='rally'] .cutin-hero-backdrop::after,.hero-scene[data-effect='final'] .cutin-hero-backdrop::after{content:"";position:absolute;inset:-40%;background:linear-gradient(104deg,transparent 39%,#fff2d03d 48%,transparent 53%);animation:hero-light-sweep 1.3s ease-out both}
+.hero-scene[data-effect='boost'] .cutin-hero-backdrop{background:radial-gradient(ellipse at 50% 80%,#e582448a,transparent 60%),linear-gradient(165deg,#351c2a,#753626 60%,#110f19)}
+.hero-scene[data-effect='boost'] .cutin-hero-backdrop::before{background:repeating-conic-gradient(from 8deg at 50% 88%,#ffcc8055 0 4deg,transparent 4deg 20deg)}
+.hero-scene[data-effect='seal'] .cutin-hero-backdrop::before{background:repeating-linear-gradient(34deg,transparent 0 31px,#ede2ff24 32px 34px,transparent 35px 55px),repeating-linear-gradient(146deg,transparent 0 37px,#f6e3ff24 38px 40px,transparent 41px 67px);mask-image:radial-gradient(ellipse,transparent 10%,#000 65%);animation:hero-seal-split .85s ease-out both}
+.hero-scene[data-effect='wall'] .cutin-hero-backdrop::before{background:repeating-linear-gradient(90deg,transparent 0 58px,#9ce8fa25 59px 62px),repeating-linear-gradient(0deg,transparent 0 36px,#9ce8fa24 37px 39px);mask-image:radial-gradient(ellipse,transparent 6%,#000 62%);animation:hero-wall-rise .75s ease-out both}
+.hero-scene[data-effect='fail'] .cutin-hero-backdrop::before{animation:none;background:repeating-linear-gradient(135deg,transparent 0 38px,#fff1 39px 40px);opacity:.22}
+.hero-scene[data-effect='fail'] .cutin-hero-backdrop::after{display:none}
+.hero-scene .cutin-hero-portrait[data-effect='fail']{--hero-rim:#c6c9d2}.hero-scene .cutin-hero-portrait[data-effect='fail'] img{filter:grayscale(.42) drop-shadow(0 10px 12px #0009)}
+.hero-scene .cutin-hero-portrait[data-effect='boost']{--hero-rim:#ffc482}.hero-scene .cutin-hero-portrait[data-effect='rally']{--hero-rim:#f9c8ff}.hero-scene .cutin-hero-portrait[data-effect='seal']{--hero-rim:#ddbcff}.hero-scene .cutin-hero-portrait[data-effect='wall']{--hero-rim:#bdf3ff}
+@keyframes hero-shock-wave{0%{transform:translate(-50%,-50%) scale(.3);opacity:.8}80%{opacity:.35}100%{transform:translate(-50%,-50%) scale(1.25);opacity:0}}
+@keyframes hero-link-flow{0%{transform:translateX(-25%);opacity:.2}100%{transform:translateX(5%);opacity:.7}}
+@keyframes hero-seal-split{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.13);opacity:.22}}
+@keyframes hero-wall-rise{0%{transform:translateY(12%);opacity:.2}100%{transform:none;opacity:.6}}
+@media(prefers-reduced-motion:reduce){.hero-scene[data-effect] .cutin-hero-backdrop::before,.hero-scene[data-effect] .cutin-hero-backdrop::after{animation:none!important;transform:none!important}.hero-scene[data-effect] .cutin-hero-backdrop::after{display:none}}
+
+.hero-scene .cutin-hero-character .cutin-hero-effect{display:block;margin:3px 0 0;color:#ffe9b0;font-size:clamp(11px,3vw,15px);line-height:1.15;white-space:normal;overflow-wrap:anywhere}
+.hero-scene .cutin-hero-portrait[data-effect=fail] .cutin-hero-effect{color:#cfd2db}
+@media(orientation:landscape) and (max-height:500px){.hero-scene .cutin-hero-character .cutin-hero-effect{font-size:10px;margin-top:2px}}
