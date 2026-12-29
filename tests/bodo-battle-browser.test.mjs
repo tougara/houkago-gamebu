@@ -23,6 +23,9 @@ async function open(width,height){
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(base+'/games/bodo-battle/',{waitUntil:'load'});
  await page.locator('[data-act=start-local]').waitFor();
+ assert.equal(await page.title(),'ボドバト | 放課後ゲーム部');
+ assert.equal(await page.locator('.hero h1').textContent(),'ボドバト');
+ assert.equal(await page.locator('#home b').textContent(),'ボドバト');
  return{context,page,errors};
 }
 async function noHorizontal(page){

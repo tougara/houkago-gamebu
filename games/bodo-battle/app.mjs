@@ -21,7 +21,7 @@ function resetCpu(){if(cpuTimer!==null)clearTimeout(cpuTimer);cpuTimer=null}
 function home(){
  resetCpu();local=null;game=null;mode=null;selected=null;handover=false;reveal=null;notice='';networkBusy=false;badge('2人対戦');
  setScreen(`<section class="home">
- <div class="hero"><div class="eyebrow">BODO CARD DUEL</div><h1>ボド<span>バトル</span></h1><p class="hero-tag">選ぶ。読む。切り札を出す。<br>仲間たちの5番勝負！</p><div class="hero-art" aria-hidden="true">${[2,0,16].map(id=>`<img src="${esc(cc(id)?.art)}" alt="">`).join('')}</div></div>
+ <div class="hero"><div class="eyebrow">BODO CARD DUEL</div><h1>ボド<span>バト</span></h1><p class="hero-tag">選ぶ。読む。切り札を出す。<br>仲間たちの5番勝負！</p><div class="hero-art" aria-hidden="true">${[2,0,16].map(id=>`<img src="${esc(cc(id)?.art)}" alt="">`).join('')}</div></div>
  <div class="feature-bar"><div><strong>2人</strong>読み合い</div><div><strong>5戦</strong>短期決戦</div><div><strong>6枚</strong>キャラ選択</div></div>
  <div class="mode-stack">
  <button class="mode-btn cpu" data-act="start-cpu"><span class="mode-icon" aria-hidden="true">🤖</span><span><b>CPU対戦</b><small>1人で練習・腕試し</small></span></button>

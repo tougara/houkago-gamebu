@@ -10,7 +10,7 @@ const names={
  'kankaku-meter':'感覚メーター','pitadome-challenge':'ピタ止めチャレンジ',
  'link-burst':'リンクバースト！','nise-transfer-student':'ニセ転校生を探せ！',
  'gesture-battle':'ジェスチャーバトル','word-wolf':'ことばのオオカミ','sabotage':'サボタージュ',
- 'shusse-race':'副長を目指せ！（試作）','bodojan':'ボド雀／ブラックリスト雀','bodojan-plus':'ボド雀＋（8枚）','bodojan-dx':'ボド雀DX（11枚）','bodo-battle':'ボドバトル（2人）'
+ 'shusse-race':'副長を目指せ！（試作）','bodojan':'ボド雀／ブラックリスト雀','bodojan-plus':'ボド雀＋（8枚）','bodojan-dx':'ボド雀DX（11枚）','bodo-battle':'ボドバト（2人）'
 };
 const STORE='houkago-online-session-v1';
 const base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
@@ -320,7 +320,7 @@ $('start-secret').addEventListener('click',async()=>{
   }catch{notice('通信サーバーを確認できないよ。');return}
   send({type:'bodojan-start'});
  }else if(room.gameId==='bodo-battle'&&room.members.length===2){
-  try{const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(!health?.ok||!health.bodoBattle){notice('ボドバトルの通信サーバー更新待ちだよ。');return}}
+  try{const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(!health?.ok||!health.bodoBattle){notice('ボドバトの通信サーバー更新待ちだよ。');return}}
   catch{notice('通信サーバーを確認できないよ。');return}
   send({type:'bodo-battle-start'});
  }else if(room.gameId==='shusse-race'&&room.members.length>=2&&room.members.length<=6){
@@ -381,8 +381,8 @@ $('apply-game').addEventListener('click',async()=>{
  const gameId=$('game-in-room').value;
  if(room?.phase!=='lobby'||room.hostId!==session?.id)return;
  if(observers().length&&!isBodojan(gameId)){notice('神視点の人が退出してから別ゲームに変更してね。');return}
- if(gameId==='bodo-battle'&&room.members.length>2){notice('ボドバトルは2人までだよ。人数を調整してね。');return}
- if(gameId==='bodo-battle'){try{const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(!health?.ok||!health.bodoBattle){notice('ボドバトルの通信サーバー更新待ちだよ。');return}}catch{notice('通信サーバーを確認できないよ。');return}}
+ if(gameId==='bodo-battle'&&room.members.length>2){notice('ボドバトは2人までだよ。人数を調整してね。');return}
+ if(gameId==='bodo-battle'){try{const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(!health?.ok||!health.bodoBattle){notice('ボドバトの通信サーバー更新待ちだよ。');return}}catch{notice('通信サーバーを確認できないよ。');return}}
  if(isBodojan(gameId)){try{const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(!supportsBoardServer(health,gameId)){notice(names[gameId]+'の通信サーバー更新待ちだよ。');return}}catch{notice('通信サーバーを確認できないよ。');return}}
  if(room?.phase!=='lobby'||room.hostId!==session?.id)return;send({type:'game',gameId});$('game-change').hidden=true;
 });

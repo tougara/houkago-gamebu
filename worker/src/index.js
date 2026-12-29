@@ -309,7 +309,7 @@ export class OnlineRoom{
     }else{
       if(this.room.secret||this.room.nise||this.room.wolf||this.room.pita||this.room.meter||this.room.tower||this.room.link||this.room.sabotage||this.room.rise||this.room.bodojan||this.room.bodoBattle)return err(isBodo(this.room.gameId)?'ゲーム中は新しく対局参加できません。神視点での参加又は終了後に試してね':'ゲーム中は新しく参加できません。終了後に試してね',409);
       if(this.room.gameId==='link-burst'&&this.room.members.length>=2)return err('リンクバースト！は2人専用です',409);
-      if(this.room.gameId===BATTLE_ID&&this.room.members.length>=2)return err('ボドバトルは2人専用です',409);
+      if(this.room.gameId===BATTLE_ID&&this.room.members.length>=2)return err('ボドバトは2人専用です',409);
       if(this.room.gameId===RISE_ID&&this.room.members.length>=RISE_MAX_PLAYERS)return err('出世競争は6人までだよ',409);
       if(isBodo(this.room.gameId)&&!this.room.lobbyRoles&&activeMembers(this.room).length>=BODO_MAX)return err('対局席は4人まで。神視点で参加できます',409);
       if(this.room.members.length>=MAX)return err('満員です',409);
@@ -496,7 +496,7 @@ export class OnlineRoom{
         this.send(ws,{type:'error',error:'神視点の参加者が退出してから別のゲームを選んでね'});return;
       }
       if(data.gameId==='link-burst'&&this.room.members.length!==2)return;
-      if(data.gameId===BATTLE_ID&&this.room.members.length>2){this.send(ws,{type:'error',error:'ボドバトルは2人専用です'});return;}
+      if(data.gameId===BATTLE_ID&&this.room.members.length>2){this.send(ws,{type:'error',error:'ボドバトは2人専用です'});return;}
       if(data.gameId===RISE_ID&&this.room.members.length>RISE_MAX_PLAYERS)return;
       if(isBodo(data.gameId)&&(this.room.lobbyRoles?this.room.members.length>BODO_MAX+BODO_SPECTATOR_MAX:activeMembers(this.room).length>BODO_MAX))return;
       this.room.gameId=data.gameId;

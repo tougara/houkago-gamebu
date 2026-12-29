@@ -824,6 +824,7 @@ test('online lobby offers only playable titles and keeps offline gesture unavail
   assert.equal(await page.locator('#game').inputValue(),'bodojan-dx');
   await page.goto(base+'/online/?game=bodo-battle',{waitUntil:'load'});
   assert.equal(await page.locator('#game').inputValue(),'bodo-battle');
+  assert.equal(await page.locator('#game option[value="bodo-battle"]').textContent(),'ボドバト（2人）');
   assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });
