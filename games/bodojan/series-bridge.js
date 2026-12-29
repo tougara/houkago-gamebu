@@ -13,7 +13,7 @@ const valid=key=>Object.hasOwn(works,key);
 const basePath=new URL(/(?:^|\/)(?:dx|plus)\/(?:index\.html)?$/.test(root.location.pathname)?'../':'./',root.location.href);
 function workUrl(key){
  const u=new URL(key==='dx'?'dx/':key==='plus'?'plus/':'./',basePath);
- u.searchParams.set('v',key==='classic'||key==='blacklist'?'173':'157');
+ u.searchParams.set('v',key==='classic'||key==='blacklist'?'174':'158');
  if(works[key]?.mode===0){u.searchParams.set('from','series');u.searchParams.set('edition',key)}
  else u.searchParams.set('mode',String(works[key].mode));
  return u.href

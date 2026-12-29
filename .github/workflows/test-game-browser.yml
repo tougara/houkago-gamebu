@@ -14,6 +14,12 @@ on:
       - 'online/preview/index.html'
       - 'tests/games-browser.test.mjs'
       - 'tests/bodojan-spectator-lobby-browser.test.mjs'
+      - 'tests/bodojan-settings-reset.test.mjs'
+      - 'games/bodojan/reference-ui.js'
+      - 'games/bodojan/index.html'
+      - 'games/bodojan/online-mode.js'
+      - 'games/bodojan/plus/**'
+      - 'games/bodojan/dx/**'
       - '.github/workflows/test-game-browser.yml'
 
 permissions:
@@ -32,4 +38,4 @@ jobs:
           npm install --no-save --no-package-lock playwright
           npx playwright install chromium
       - name: Test game filters and responsive layout
-        run: node --test tests/games-browser.test.mjs tests/bodojan-spectator-lobby-browser.test.mjs
+        run: node --test tests/games-browser.test.mjs tests/bodojan-spectator-lobby-browser.test.mjs tests/bodojan-settings-reset.test.mjs

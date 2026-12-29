@@ -7,7 +7,7 @@ if(params.get('online')!=='1')return;
 const STORE='houkago-online-session-v1',base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
 const requested=params.get('room')||'';
 let session;try{session=JSON.parse(sessionStorage.getItem(STORE)||'null')}catch{}
-const lobbyURL=code=>'../../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan-dx')+'&v=199';
+const lobbyURL=code=>'../../../online/'+(code?'?room='+encodeURIComponent(code):'?game=bodojan-dx')+'&v=200';
 if(!session||!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(session.code)||!/^[a-f0-9]{64}$/.test(session.token)||(requested&&requested!==session.code)||!/^https?:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(base)){if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window,true);else location.replace(lobbyURL(requested));return}
 let spectating=false,viewId=null,endedWhileLeaving=false;
 let room=null,g=null,socket=null,retryTimer=null,retry=0,busy=false,leaving=false,clockTimer=null,openingTimer=null,resultKey='',offset=0,notice='',resync=false,cvSent=false,akaSentResult=false,hostDraft=null,onlineClockCueState=null,returning=false;
@@ -178,7 +178,7 @@ function renderSettings(){
  const tileContents=(a,i)=>avatar(a)+'<span><small>'+PICK_LABELS[i]+'</small><strong>'+esc(NAMES[a])+'</strong></span>';
  const tileCards=s.picks.map((a,i)=>host?'<button type="button" class="plus-online-tile-card" data-plus-pick="'+i+'" data-avatar="'+a+'" aria-label="牌キャラクター '+PICK_LABELS[i]+' '+esc(NAMES[a])+'" '+disabled+'>'+tileContents(a,i)+'</button>':'<article class="plus-online-tile-card">'+tileContents(a,i)+'</article>').join('');
  const cpuCards=host?g.players.filter(p=>p.cpu).map(p=>'<button type="button" class="plus-lobby-cpu-edit" data-setup-cpu="'+esc(p.id)+'" '+disabled+'>'+avatar(p.avatar)+'<span><small>'+esc(p.name)+'</small><strong>'+esc(NAMES[p.avatar])+'</strong></span><small>変更 ›</small></button>').join(''):'';
- openDialog('<div class="plus-detail-heading"><h2>'+(host?'対局の詳細設定':'現在の設定')+'</h2><small>'+(host?'ホストのみ変更できます':'ホストが設定します。閲覧のみ')+'</small><button id="plus-detail-back" '+(pendingSettings?'disabled':'')+'>'+(host?'キャンセル':'戻る')+'</button></div><div class="plus-lobby-detail-body" id="plus-detail-body"><section><h3>対局ルール</h3>'+fields+'</section><section><div class="plus-lobby-section-label"><h3>使用する牌キャラクター</h3>'+(host?'<small id="plus-pick-mode">'+(onlinePickMode==='auto'?'自動選出':'手動選出')+'</small><button id="plus-pick-random" '+disabled+'>自動ランダム</button>':'')+'</div><div class="plus-online-picks">'+tileCards+'</div></section>'+(cpuCards?'<section><h3>CPUキャラクター <small>変更はすぐに反映</small></h3><div class="plus-lobby-cpu-grid">'+cpuCards+'</div></section>':'')+'</div><div class="plus-lobby-detail-footer"><p id="plus-online-notice">'+esc(notice||(host?'保存すると全員に反映されます':'ホストの設定が全員に共有されます'))+'</p>'+(host?'<button id="plus-apply" class="gold" '+disabled+'>設定を保存</button>':'')+'</div>','plus-online-detail');
+ openDialog('<div class="plus-detail-heading"><h2>'+(host?'対局の詳細設定':'現在の設定')+'</h2><small>'+(host?'ホストのみ変更できます':'ホストが設定します。閲覧のみ')+'</small><button id="plus-detail-back" '+(pendingSettings?'disabled':'')+'>'+(host?'キャンセル':'戻る')+'</button></div><div class="plus-lobby-detail-body" id="plus-detail-body"><section><div class="plus-lobby-section-label" style="margin-bottom:4px"><h3 style="margin:0">対局ルール</h3>'+(host?'<button type="button" id="plus-reset-settings" style="margin:0;min-height:28px;padding:3px 7px;font-size:12px" '+disabled+'>デフォルトに戻す</button>':'')+'</div>'+fields+'</section><section><div class="plus-lobby-section-label"><h3>使用する牌キャラクター</h3>'+(host?'<small id="plus-pick-mode">'+(onlinePickMode==='auto'?'自動選出':'手動選出')+'</small><button id="plus-pick-random" '+disabled+'>自動ランダム</button>':'')+'</div><div class="plus-online-picks">'+tileCards+'</div></section>'+(cpuCards?'<section><h3>CPUキャラクター <small>変更はすぐに反映</small></h3><div class="plus-lobby-cpu-grid">'+cpuCards+'</div></section>':'')+'</div><div class="plus-lobby-detail-footer"><p id="plus-online-notice">'+esc(notice||(host?'保存すると全員に反映されます':'ホストの設定が全員に共有されます'))+'</p>'+(host?'<button id="plus-apply" class="gold" '+disabled+'>設定を保存</button>':'')+'</div>','plus-online-detail');
  $('plus-detail-body').scrollTop=prior;
  $('plus-detail-back').onclick=cancelSettings;
  if(!host)return;
@@ -190,6 +190,12 @@ function renderSettings(){
  $('plus-seats').onchange=()=>{if(onlinePickMode==='auto')syncPickUI(autoForSeats(+$('plus-seats').value));save()};
  $('plus-pick-random').onclick=()=>{onlinePickMode='auto';syncPickUI(autoForSeats(+$('plus-seats').value,true));save()};
  for(const id of ['plus-length','plus-multi','plus-limit','plus-furiten','plus-yaku','plus-cpu','plus-dealer-bonus','plus-honba-bonus'])$(id).onchange=save;
+ $('plus-reset-settings').onclick=()=>{
+  if(g?.phase!=='setup'||!isHost()||!settingsOpen||!connected()||busy||pendingSettings)return;
+  onlinePickMode='auto';
+  hostDraft=roomSettings({...matchDefaults,seats:matchDefaults.count,picks:autoForSeats(matchDefaults.count,true)});
+  renderSettings();
+ };
  $('plus-apply').onclick=()=>{save();applySettings(roomSettings(hostDraft))};
 }
 window.plusOnlineRuleSettings=()=>g?.phase==='setup'?(isHost()?hostDraft||g.settings:g.settings):g?.settings;

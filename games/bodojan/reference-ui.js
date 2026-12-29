@@ -27,7 +27,7 @@
  }
  function cpuSettingsForm(fields,base=false){
   const header=base?'compact-subhead':'setup-dialog-head',body=base?'settings match-fields':'plus-match-fields',cancel=base?'cancelMatchSettings()':'closeSetupDialog()',finish=base?'closeMatchSettings()':'finishMatchSettings()';
-  return '<div class="'+header+'"><h2>CPU対局設定</h2><button onclick="'+cancel+'">キャンセル</button></div><div class="'+body+'">'+fields+'</div><button class="gold'+(base?' compact-done':'')+'" onclick="'+finish+'">設定を完了</button>';
+  return '<div class="'+header+'"><h2>CPU対局設定</h2><button onclick="'+cancel+'">キャンセル</button></div><div class="'+body+'">'+fields+'</div><div class="cpu-settings-actions" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px"><button type="button" onclick="'+(base?'resetLocalMatchDefaults()':'resetPlusMatchDefaults()')+'">デフォルトに戻す</button><button type="button" class="gold'+(base?' compact-done':'')+'" onclick="'+finish+'">設定を完了</button></div>';
  }
  function plusCpuForm(settings,lengths,limits,difficulties,yakuLabel,options){
   const fields=[
