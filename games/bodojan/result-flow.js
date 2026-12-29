@@ -89,14 +89,15 @@ function renderRonBeam(el,{x,y,w,h,tileWidth,tileHeight,level='standard'}){
  }).join(''):'';
  // Angular energy impact, anchored on the discarded tile. Every spike
  // connects to the base; no detached droplets, circles or splash particles.
- const back='M-1.15 .02 L-1.72 -1.12 L-.94 -.54 L-1.09 -1.79 L-.51 -.69 L-.51 -1.37 L-.15 -.65 L.07 -1.48 L.31 -.63 L.92 -1.68 L.83 -.49 L1.66 -1.11 L1.15 .02 L.61 .12 L0 -.02 L-.63 .12 Z';
+ // Widen only the rising tips; the contact base coordinates stay fixed.
+ const back='M-1.15 .02 L-1.94 -1.12 L-1.01 -.54 L-1.22 -1.79 L-.54 -.69 L-.55 -1.37 L-.15 -.65 L.07 -1.48 L.34 -.63 L1.03 -1.68 L.90 -.49 L1.88 -1.11 L1.15 .02 L.61 .12 L0 -.02 L-.63 .12 Z';
  // The root of the strike, not merely the tips, fills the discard face.
  // Convert its actual tile dimensions into the crown's local coordinates.
  const baseX=tw*.52/crownX,baseTop=-th*.48/crownY,baseBottom=th*.51/crownY;
  const coreX=tw*.46/crownX,coreTop=-th*.37/crownY,coreBottom=th*.46/crownY;
  const xy=(a,b)=>a.toFixed(4)+' '+b.toFixed(4);
- const front='M'+xy(-baseX,baseTop)+' L-1.57 -.81 L-.93 -.35 L-.75 -1.23 L-.46 -.38 L-.16 -.84 L-.02 -.28 L.23 -.66 L.43 -.39 L.76 -1.2 L.92 -.36 L1.56 -.84 L'+xy(baseX,baseTop)+' L'+xy(baseX,baseBottom*.68)+' L'+xy(baseX*.78,baseBottom)+' L'+xy(-baseX*.78,baseBottom)+' L'+xy(-baseX,baseBottom*.68)+' Z';
- const flare='M'+xy(-coreX,coreTop)+' L-1.24 -.54 L-.65 -.15 L-.68 -.86 L-.34 -.14 L-.17 -.49 L.01 -.06 L.28 -.39 L.43 -.13 L.71 -.85 L.68 -.15 L1.2 -.55 L'+xy(coreX,coreTop)+' L'+xy(coreX,coreBottom*.68)+' L'+xy(coreX*.72,coreBottom)+' L'+xy(-coreX*.72,coreBottom)+' L'+xy(-coreX,coreBottom*.68)+' Z';
+ const front='M'+xy(-baseX,baseTop)+' L-1.80 -.81 L-.99 -.35 L-.84 -1.23 L-.49 -.38 L-.16 -.84 L-.02 -.28 L.23 -.66 L.46 -.39 L.85 -1.2 L.99 -.36 L1.79 -.84 L'+xy(baseX,baseTop)+' L'+xy(baseX,baseBottom*.68)+' L'+xy(baseX*.78,baseBottom)+' L'+xy(-baseX*.78,baseBottom)+' L'+xy(-baseX,baseBottom*.68)+' Z';
+ const flare='M'+xy(-coreX,coreTop)+' L-1.38 -.54 L-.69 -.15 L-.76 -.86 L-.34 -.14 L-.17 -.49 L.01 -.06 L.28 -.39 L.43 -.13 L.79 -.85 L.72 -.15 L1.34 -.55 L'+xy(coreX,coreTop)+' L'+xy(coreX,coreBottom*.68)+' L'+xy(coreX*.72,coreBottom)+' L'+xy(-coreX*.72,coreBottom)+' L'+xy(-coreX,coreBottom*.68)+' Z';
  const crownStyle='<style>'+
  '.ron-crown-rise{transform-box:view-box;transform-origin:0 0;opacity:0;animation:ronCrownRise .60s calc(var(--delay) + 180ms) ease-out both}'+
  '@keyframes ronCrownRise{0%{opacity:0;transform:scale(.23,.08)}10%{opacity:1;transform:scale(.80,.92)}24%{opacity:1;transform:scale(1,1)}52%{opacity:.94;transform:scale(1.06,.91)}100%{opacity:0;transform:scale(1.17,.18)}}'+

@@ -25,8 +25,8 @@ test('all four score levels preserve the actual discarded tile impact, with prog
    assert.doesNotMatch(el.innerHTML,/class="ron-crown-drop"|class="ron-crown-lip"|<ellipse\b/);
    assert.match(el.innerHTML,/stroke-linejoin="miter"/);
    const [,sx,sy]=el.innerHTML.match(/class="ron-crown-size" transform="scale\(([\d.]+) ([\d.]+)\)"/).map(Number);
-   assert(sx*3.38>=tileWidth,'crown spans the full tile at impact peak');
-   assert(sx*3.5*1.17<tileWidth*1.5,'cap outward spread at half a tile total');
+   assert(sx*3.82>tileWidth*1.04,'upper spikes flare outward beyond the contact root');
+   assert(sx*3.82<tileWidth*1.42,'limit widening at peak to a modest spread');
    assert.equal(sy,[24,31,39,51][i]*(i===0?1:Math.min(1,Math.max(.65,Math.min(w,h)/300))),'restore full vertical energy height');
    assert.match(el.innerHTML,/clip-path="url\(#ronBeamLandingClip\)"/);
    for(const name of ['back','front','core']){
@@ -34,6 +34,11 @@ test('all four score levels preserve the actual discarded tile impact, with prog
     assert(silhouette, 'every energy layer must remain anchored');
     assert.match(silhouette,/^M[\d .LZ-]+Z$/);
     assert((silhouette.match(/L/g)||[]).length>=12);
+    if(name==='back'){
+     const tops=[...silhouette.matchAll(/[ML]([\d.-]+) ([\d.-]+)/g)].map(m=>[Number(m[1]),Number(m[2])]);
+     const spread=Math.max(...tops.map(v=>v[0]))-Math.min(...tops.map(v=>v[0]));
+     assert(Math.abs(spread-3.82)<.001,'only the rising outer spikes get wider');
+    }
     if(name==='front'||name==='core'){
      const vertices=[...silhouette.matchAll(/[ML]([\d.-]+) ([\d.-]+)/g)].map(m=>[Number(m[1])*sx,Number(m[2])*sy]);
      const ratio=name==='front'?1.04:.92;
@@ -71,6 +76,6 @@ test('full-tile impact adapts to narrow, wide and rotated discard rectangles',()
  for(const [tileWidth,tileHeight] of [[12,22],[18,25],[25,18],[42,62],[65,42]]){
   const el={dataset:{}};R.renderRonBeam(el,{x:100,y:100,w:390,h:720,tileWidth,tileHeight,level:'legend'});
   const [,sx,sy]=el.innerHTML.match(/class="ron-crown-size" transform="scale\(([\d.]+) ([\d.]+)\)"/).map(Number);
-  assert(sx*3.38>=tileWidth);assert(sx*3.5*1.17<tileWidth*1.5);assert.equal(sy,51,'vertical height is independent of the discarded tile height');
+  assert(sx*3.82>tileWidth*1.04);assert(sx*3.82<tileWidth*1.42);assert.equal(sy,51,'vertical height is independent of the discarded tile height');
  }
 });
