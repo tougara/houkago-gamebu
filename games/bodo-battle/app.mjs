@@ -2,7 +2,7 @@ import {CARDS,TYPES,MATCH_PATTERNS,createGame,applyAction,viewFor,chooseCpu} fro
 import {connectOnline} from './online.mjs';
 function bootstrap(){
 'use strict';
-const $=id=>document.getElementById(id), app=$('app'), dialog=$('rules-dialog');
+const $=id=>document.getElementById(id), app=$('app'), dialog=$('rules-dialog'), catalogDialog=$('catalog-dialog');
 const params=new URLSearchParams(location.search);
 const esc=x=>String(x??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const byId=new Map(CARDS.map(c=>[c.id,c]));
@@ -27,6 +27,7 @@ function home(){
  <button class="mode-btn cpu" data-act="start-cpu"><span class="mode-icon" aria-hidden="true">🤖</span><span><b>CPU対戦</b><small>1人で練習・腕試し</small></span></button>
  <button class="mode-btn local" data-act="start-local"><span class="mode-icon" aria-hidden="true">🤝</span><span><b>スマホ1台で対戦</b><small>交代で秘密にカードを選択</small></span></button>
  <button class="mode-btn online" data-act="start-online"><span class="mode-icon" aria-hidden="true">🌐</span><span><b>オンライン対戦</b><small>友達とそれぞれの端末で勝負</small></span></button>
+ <button class="catalog-open" data-act="catalog"><span aria-hidden="true">🃏</span> キャラ一覧 <small>全${CARDS.length}キャラ</small><span aria-hidden="true">›</span></button>
  </div>
  <label class="difficulty">CPUの難易度<select id="difficulty"><option value="easy"${homeDifficulty==='easy'?' selected':''}>やさしい</option><option value="normal"${homeDifficulty==='normal'?' selected':''}>ふつう</option><option value="hard"${homeDifficulty==='hard'?' selected':''}>むずかしい</option></select></label>
  <p class="home-foot">目安：約5〜8分　・　<a href="../../games/">放課後ゲーム部へ戻る</a></p>
@@ -43,10 +44,18 @@ function chip(id,used=false){const c=cc(id);if(!c)return '';return `<span class=
 function rosters(g,active){
  return `<div class="rosters">${[0,1].map(i=>`<section class="roster"><div class="roster-head"><b>${esc(name(i))}${g.phase==='draft'&&i===g.draftTurn?' ・ 選択中':''}</b><span>${g.phase==='draft'?(g.hands[i].length+'/6枚'):(available(g,i).length+'枚残り'+(g.committed[i]?' ・確定済':''))}</span></div><div class="chiplane">${g.hands[i].length?g.hands[i].map(id=>chip(id,g.used[i].includes(id))).join(''):'<span class="roster-note">まだカードはありません</span>'}</div></section>`).join('')}</div>`
 }
+function typeBadge(c){return `<span class="card-type ${esc(c.type)}" title="${esc(typeInfo(c).name)}タイプ">${esc(typeInfo(c).icon)} ${esc(typeInfo(c).name)}</span>`}
+function portrait(c,reveal=false){return `<span class="portrait${[15,16,18].includes(c.id)?' head-art':''}"><img class="${reveal?'duel-art':'card-art'}" src="${esc(c.art)}" alt="" draggable="false"></span>`}
+function cardContent(c){return `<span class="card-meta"><span class="card-power">${c.power}</span>${typeBadge(c)}</span>${portrait(c)}<b class="card-name">${esc(c.name)}</b><span class="card-skill">${esc(c.skill)}</span><span class="card-desc">${esc(c.description)}</span>`}
 function cardMarkup(id,enabled=true){
  const c=cc(id);if(!c)return '';
  const active=selected===id;
- return `<button type="button" class="card${active?' selected':''}" style="--accent:${hex(c.color)}" data-card="${id}" aria-label="${esc(c.name+'、'+typeInfo(c).name+'タイプ、強さ'+c.power+'、'+c.skill+'：'+c.description)}" aria-pressed="${active}" ${enabled?'':'disabled'}><span class="card-power">${c.power}</span><span class="card-type ${esc(c.type)}" title="${esc(typeInfo(c).name)}タイプ">${esc(typeInfo(c).icon)}${esc(typeInfo(c).name)}</span><img class="card-art" src="${esc(c.art)}" alt="" draggable="false"><b class="card-name">${esc(c.name)}</b><span class="card-skill">${esc(c.skill)}</span><span class="card-desc">${esc(c.description)}</span></button>`
+ return `<button type="button" class="card${active?' selected':''}" style="--accent:${hex(c.color)}" data-card="${id}" aria-label="${esc(c.name+'、'+typeInfo(c).name+'タイプ、強さ'+c.power+'、'+c.skill+'：'+c.description)}" aria-pressed="${active}" ${enabled?'':'disabled'}>${cardContent(c)}</button>`
+}
+function showCatalog(){
+ $('catalog-list').innerHTML=Object.entries(TYPES).map(([type,info])=>`<section class="catalog-group"><h3>${esc(info.icon)} ${esc(info.name)} <small>${CARDS.filter(c=>c.type===type).length}キャラ</small></h3><div class="cardgrid catalog-grid">${CARDS.filter(c=>c.type===type).map(c=>`<article class="card catalog-card" style="--accent:${hex(c.color)}" data-catalog-card="${c.id}">${cardContent(c)}</article>`).join('')}</div></section>`).join('');
+ catalogDialog.showModal();
+ catalogDialog.querySelector('.catalog-body').scrollTop=0;
 }
 function actionbar(label,help,enabled){
  const c=selected!==null?cc(selected):null;
@@ -81,7 +90,7 @@ function renderReveal(g,h){
  const display=tie?'引き分け！':name(h.winner)+'の勝利！';
  const bonusTie=h.power[0]===h.power[1]&&h.bonus[0]!==h.bonus[1];
  const note=tie?'最終強さ・能力ボーナスともに同じ。両者0点。':bonusTie?'最終強さが同じなので、能力ボーナスの高い方に勝利点。':'最終強さの高い方に勝利点。';
- setScreen(`${scorebar(g)}${pointsbar(g)}<section class="reveal"><div class="eyebrow">ROUND ${h.round+1} RESULT</div><h2>${esc(display)}${tie?'':'　+'+h.point+'点'}</h2><div class="duel">${[0,1].map(i=>{const c=cc(h.cards[i]);return `${i===1?'<span class="vs">VS</span>':''}<div class="duel-side p${i}${h.winner===i?' win':''}"><div class="name">${esc(name(i))}</div><img src="${esc(c?.art)}" alt=""><div class="character">${esc(c?.name)}</div><div class="duel-number">${h.power[i]}</div><div class="calc">基本 ${c?.power??0} ＋ 能力 ${h.bonus[i]}</div><div class="bonus">${h.bonus[i]>0?esc(c?.skill)+' 発動！':'能力未発動'}</div></div>`}).join('')}</div><p class="reveal-note">${esc(note)}</p><button class="primary" data-act="reveal-next">${g.phase==='end'?'最終結果へ':'次の勝負へ'}</button></section>${statusLine()}`);
+ setScreen(`${scorebar(g)}${pointsbar(g)}<section class="reveal"><div class="eyebrow">ROUND ${h.round+1} RESULT</div><h2>${esc(display)}${tie?'':'　+'+h.point+'点'}</h2><div class="duel">${[0,1].map(i=>{const c=cc(h.cards[i]);return `${i===1?'<span class="vs">VS</span>':''}<div class="duel-side p${i}${h.winner===i?' win':''}"><div class="name">${esc(name(i))}</div>${c?typeBadge(c)+portrait(c,true):''}<div class="character">${esc(c?.name)}</div><div class="duel-number">${h.power[i]}</div><div class="calc">基本 ${c?.power??0} ＋ 能力 ${h.bonus[i]}</div><div class="bonus">${h.bonus[i]>0?esc(c?.skill)+' 発動！':'能力未発動'}</div></div>`}).join('')}</div><p class="reveal-note">${esc(note)}</p><button class="primary" data-act="reveal-next">${g.phase==='end'?'最終結果へ':'次の勝負へ'}</button></section>${statusLine()}`);
 }
 function renderEnd(g){
  const winner=g.winner===null?'引き分け！':name(g.winner)+' WIN！';
@@ -177,6 +186,7 @@ async function leaveHome(){
 }
 function act(action){
  switch(action){
+ case 'catalog':showCatalog();break;
  case 'start-cpu':startLocal('cpu');break;
  case 'start-local':startLocal('local');break;
  case 'start-online':location.href='../../online/?game=bodo-battle&v=202';break;
@@ -198,6 +208,7 @@ app.addEventListener('change',e=>{if(e.target.id==='difficulty'){homeDifficulty=
 $('home').addEventListener('click',leaveHome);
 $('rules').addEventListener('click',()=>dialog.showModal());
 dialog.addEventListener('click',e=>{if(e.target.closest('[data-close-rules]')||e.target===dialog)dialog.close()});
+catalogDialog.addEventListener('click',e=>{if(e.target.closest('[data-close-catalog]')||e.target===catalogDialog)catalogDialog.close()});
 if(params.get('online')==='1')startOnline();else home();
 }
 bootstrap();

@@ -31,20 +31,39 @@ async function open(width,height){
 async function noHorizontal(page){
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=2);
 }
+async function checkCardLayout(page,selector){
+ const rows=await page.locator(selector).evaluateAll(cards=>cards.map(card=>{
+  const b=s=>card.querySelector(s).getBoundingClientRect(),type=b('.card-type'),power=b('.card-power'),portrait=b('.portrait'),art=b('.card-art'),name=b('.card-name'),desc=b('.card-desc');
+  return {headerClear:Math.max(type.bottom,power.bottom)<=portrait.top+1,typeClear:power.right<=type.left+1,portraitClear:portrait.bottom<=name.top+1,descClear:desc.bottom<=card.getBoundingClientRect().bottom+1,artTop:art.top>=portrait.top,overflow:card.scrollWidth>card.clientWidth+1};
+ }));
+ assert(rows.length>0);assert(rows.every(row=>row.headerClear&&row.typeClear&&row.portraitClear&&row.descClear&&row.artTop&&!row.overflow),JSON.stringify(rows));
+}
 async function pick(page){
  const card=page.locator('[data-card]:not([disabled])').first();
  await card.waitFor();await card.click();await page.locator('[data-act=confirm]').click();
 }
-for(const [width,height] of [[320,568],[390,844],[844,390],[1280,800]])test('local secret play / '+width+'x'+height,async()=>{
+for(const [width,height] of [[320,568],[390,844],[640,360],[844,390],[768,1024],[1280,800]])test('local secret play / '+width+'x'+height,async()=>{
  const {context,page,errors}=await open(width,height);
  try{
-  await noHorizontal(page);await page.locator('[data-act=start-local]').click();
+  await noHorizontal(page);
+  await page.locator('[data-act=catalog]').click();
+  assert.equal(await page.locator('#catalog-dialog').evaluate(d=>d.open),true);
+  assert.equal(await page.locator('[data-catalog-card]').count(),18);
+  assert.equal(await page.locator('.catalog-group').count(),3);
+  assert.equal(await page.locator('#catalog-dialog [data-card]').count(),0);
+  await page.locator('#catalog-dialog .card-art').evaluateAll(a=>Promise.all(a.map(x=>x.decode())));
+  await checkCardLayout(page,'[data-catalog-card]');
+  assert.ok(await page.locator('.catalog-body').evaluate(e=>e.scrollWidth<=e.clientWidth+2));
+  await page.locator('[data-close-catalog]').click();
+  assert.equal(await page.locator('#catalog-dialog').evaluate(d=>d.open),false);
+  await page.locator('[data-act=start-local]').click();
   assert.equal(await page.locator('[data-card]').count(),12);
   await noHorizontal(page);
   const imgs=await page.locator('.card-art').evaluateAll(async arr=>Promise.all(arr.map(async x=>{await x.decode();return x.naturalWidth})));assert(imgs.every(w=>w>0));
+  await checkCardLayout(page,'[data-card]');
   for(let i=0;i<12;i++)await pick(page);
   for(let round=0;round<5;round++){
-   await page.locator('[data-act=handover]').click();await noHorizontal(page);await pick(page);
+   await page.locator('[data-act=handover]').click();await noHorizontal(page);await checkCardLayout(page,'[data-card]');await pick(page);
    assert.equal(await page.locator('[data-card]').count(),0,'previous secret pick not rendered on handover');
    await page.locator('[data-act=handover]').click();await pick(page);
    await page.locator('.reveal').waitFor();await noHorizontal(page);

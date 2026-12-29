@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#171b31"><meta name="description" content="カード6枚、5ラウンド。キャラクターの力と読み合いで勝負する2人対戦ゲーム。">
 <title>ボドバト | 放課後ゲーム部</title>
-<link rel="stylesheet" href="./style.css?v=1">
+<link rel="stylesheet" href="./style.css?v=3">
 </head>
 <body>
 <div class="shell">
@@ -27,7 +27,11 @@
 </div><div class="rule-tip">💡 高得点のラウンドに切り札を残すか、先に勝って相手を追い込むか。連携能力を持つキャラと、必要なタイプをまとめて集めるのも戦略！</div>
 <button class="primary wide" data-close-rules>わかった！</button>
 </dialog>
+<dialog id="catalog-dialog" class="catalog-dialog" aria-labelledby="catalog-heading">
+<div class="dialog-head"><div><div class="eyebrow">CHARACTER COLLECTION</div><h2 id="catalog-heading">キャラ一覧</h2></div><button class="mini" data-close-catalog aria-label="キャラ一覧を閉じる">閉じる ×</button></div>
+<div class="catalog-body"><p class="catalog-intro">全18キャラの基本の強さ・タイプ・固有能力を確認できます。</p><div id="catalog-list"></div></div>
+</dialog>
 <noscript>このゲームを遊ぶにはJavaScriptを有効にしてください。</noscript>
-<script type="module" src="./app.mjs?v=2"></script>
+<script type="module" src="./app.mjs?v=3"></script>
 </body>
 </html>

@@ -31,3 +31,29 @@ dialog{border:1px solid #65749a;background:#222941;color:white;border-radius:18p
 .phase-head .condition b{color:var(--gold);font-weight:900}.phase-head .condition{overflow-wrap:anywhere}.phase-head>div{min-width:0}
 
 .card-type{position:absolute;top:4px;right:3px;border:1px solid #777a98;background:#171a2bec;border-radius:5px;padding:1px 3px;font-size:9px;line-height:1.25;color:#fff;font-weight:800;max-width:calc(100% - 29px);overflow:hidden;white-space:nowrap}.card-type.attack{border-color:#ef7865}.card-type.guard{border-color:#67acf3}.card-type.trick{border-color:#bf9be9}@media(orientation:landscape) and (max-height:500px){.card-type{top:2px;right:2px;font-size:8px;padding:1px 2px;max-width:calc(100% - 22px)}}
+
+/* Portraits and type badges occupy distinct rows; the crop never hides text. */
+.card-meta{width:100%;display:flex;align-items:center;justify-content:space-between;gap:2px;min-width:0;flex:none}
+.card-meta .card-power{position:static;flex:none}
+.card-type{position:static;display:inline-flex;align-items:center;justify-content:center;flex:none;max-width:none;overflow:visible;white-space:nowrap;font-size:10px;line-height:1.2;padding:2px 4px}
+.card-type.attack{background:#542f39;border-color:#ef7865}.card-type.guard{background:#233e59;border-color:#67acf3}.card-type.trick{background:#49395c;border-color:#bf9be9}
+.portrait{display:block;width:100%;height:clamp(38px,11vw,66px);flex:none;overflow:hidden;position:relative}
+.portrait .card-art,.portrait .duel-art{position:absolute;top:3px;left:0;width:100%;height:145%;object-fit:contain;object-position:center top;display:block}
+.portrait.head-art .card-art,.portrait.head-art .duel-art{height:100%;top:2px;object-position:center top}
+.cardgrid.hand .portrait{height:clamp(53px,16vw,108px)}
+.cardgrid.hand .portrait .card-art{height:145%}.cardgrid.hand .portrait.head-art .card-art{height:100%}
+.duel-side>.card-type{margin:3px auto 0}
+.duel-side .portrait{height:clamp(65px,20vw,155px)}
+.catalog-open{display:flex;align-items:center;gap:8px;text-align:left;width:100%;background:#303a56;border-color:#607095;min-height:40px;font-size:13px;padding:7px 12px}
+.catalog-open small{margin-left:auto;color:var(--muted);font-size:11px;font-weight:600}.catalog-open span:last-child{color:var(--gold);font-size:18px}
+.catalog-dialog{width:min(94vw,860px);max-width:none;max-height:90dvh;padding:12px;overflow:hidden}
+.catalog-dialog[open]{display:flex;flex-direction:column}
+.catalog-dialog .dialog-head{flex:none;border-bottom:1px solid var(--line);padding-bottom:8px}
+.catalog-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:8px 1px 2px}
+.catalog-intro{color:var(--muted);font-size:12px;line-height:1.5;margin-bottom:10px}
+.catalog-group{margin-bottom:12px}.catalog-group h3{font-size:14px;color:#e9ecf8;display:flex;align-items:center;gap:8px;margin-bottom:6px}.catalog-group h3 small{color:var(--muted);font-size:10px}
+.catalog-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.catalog-card{min-height:0;cursor:default}.catalog-card .card-desc{font-size:11px}.catalog-card .card-skill{font-size:11px}.catalog-card .card-name{font-size:13px}.catalog-card .portrait{height:clamp(58px,15vw,110px)}
+@media(min-width:650px){.portrait{height:clamp(53px,8vw,101px)}.cardgrid.hand .portrait{height:clamp(57px,10vw,98px)}.catalog-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.card-type{font-size:11px}}
+@media(orientation:landscape) and (max-height:500px){.portrait,.cardgrid.hand .portrait{height:clamp(29px,8.5vh,42px)}.card-type{font-size:9px;padding:1px 3px}.portrait .card-art,.portrait .duel-art{top:2px}.duel-side .portrait{height:48px}.duel-side>.card-type{margin:1px auto 0}.catalog-open{min-height:28px;padding:3px 8px;font-size:11px}.catalog-open small{font-size:9px}.catalog-dialog{max-height:94dvh;padding:7px 10px}.catalog-dialog .dialog-head{padding-bottom:4px}.catalog-dialog h2{font-size:17px}.catalog-body{padding-top:4px}.catalog-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.catalog-card .portrait{height:45px}.catalog-card .card-name{font-size:11px}.catalog-card .card-skill,.catalog-card .card-desc{font-size:10px}}
+@media(max-width:350px){.card-type{font-size:9px;padding:1px 2px}.catalog-card .card-desc{font-size:10px}}
