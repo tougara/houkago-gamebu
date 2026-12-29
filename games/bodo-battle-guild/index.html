@@ -927,7 +927,7 @@ function advanceReveal(seq){
  }
  if(seq.hasTrump&&seq.stage===4){
   const labels=h.trumps.map((id,i)=>id?tt(id).name+'：'+p.outcomes[i].text:null).filter(Boolean);
-  if(p.trumpReversal){delay=2350;showCutin('trump-reversal','切り札','切り札逆転！',name(h.winner)+'　'+p.ability[h.winner]+' → '+h.power[h.winner],delay,'p'+h.winner)}
+  if(p.trumpReversal){delay=2350;showCutin('trump-reversal','切り札','切り札逆転！',name(h.winner)+'　'+p.ability.join(' 対 ')+' → '+h.power.join(' 対 '),delay,'p'+h.winner)}
   else if(h.reason==='wall'){delay=1700;showCutin('defense','鉄壁','防御成功！','敗北を引き分けに',delay)}
   else if(p.outcomes.some(o=>o?.active)){delay=TRUMP_DELAY;showCutin('trump','切り札','切り札発動！',labels.join('　／　'),delay)}
   else{delay=1050;showCutin('trump-miss','切り札','不発',labels.join('　／　'),delay)}
