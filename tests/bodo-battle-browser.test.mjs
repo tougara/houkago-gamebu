@@ -33,10 +33,13 @@ async function noHorizontal(page){
 }
 async function checkCardLayout(page,selector){
  const rows=await page.locator(selector).evaluateAll(cards=>cards.map(card=>{
-  const b=s=>card.querySelector(s).getBoundingClientRect(),type=b('.card-type'),power=b('.card-power'),portrait=b('.portrait'),art=b('.card-art'),name=b('.card-name'),desc=b('.card-desc');
-  return {headerClear:Math.max(type.bottom,power.bottom)<=portrait.top+1,typeClear:power.right<=type.left+1,portraitClear:portrait.bottom<=name.top+1,descClear:desc.bottom<=card.getBoundingClientRect().bottom+1,artTop:art.top>=portrait.top,overflow:card.scrollWidth>card.clientWidth+1};
+  const b=s=>card.querySelector(s).getBoundingClientRect(),type=b('.card-type'),power=b('.card-power'),portrait=b('.portrait'),crop=b('.portrait-crop'),art=b('.card-art'),name=b('.card-name'),desc=b('.card-desc');
+  const [x1,y1,x2,y2]=card.querySelector('.portrait').dataset.faceBox.split(',').map(Number);
+  const faceInside=art.left+art.width*x1>=crop.left-1&&art.top+art.height*y1>=crop.top-1&&art.left+art.width*x2<=crop.right+1&&art.top+art.height*y2<=crop.bottom+1;
+  const square=Math.abs(crop.width-crop.height)<=1;
+  return {faceInside,square,headerClear:Math.max(type.bottom,power.bottom)<=portrait.top+1,typeClear:power.right<=type.left+1,portraitClear:portrait.bottom<=name.top+1,descClear:desc.bottom<=card.getBoundingClientRect().bottom+1,artTop:art.top>=portrait.top,overflow:card.scrollWidth>card.clientWidth+1};
  }));
- assert(rows.length>0);assert(rows.every(row=>row.headerClear&&row.typeClear&&row.portraitClear&&row.descClear&&row.artTop&&!row.overflow),JSON.stringify(rows));
+ assert(rows.length>0);assert(rows.every(row=>row.faceInside&&row.square&&row.headerClear&&row.typeClear&&row.portraitClear&&row.descClear&&row.artTop&&!row.overflow),JSON.stringify(rows));
 }
 async function pick(page){
  const card=page.locator('[data-card]:not([disabled])').first();
@@ -67,6 +70,7 @@ for(const [width,height] of [[320,568],[390,844],[640,360],[844,390],[768,1024],
    assert.equal(await page.locator('[data-card]').count(),0,'previous secret pick not rendered on handover');
    await page.locator('[data-act=handover]').click();await pick(page);
    await page.locator('.reveal').waitFor();await noHorizontal(page);
+   assert.equal(await page.locator('.duel-side .portrait-crop').count(),2);
    await page.locator('[data-act=reveal-next]').click();
   }
   await page.locator('.end').waitFor();assert.equal(await page.locator('.result-row').count(),5);await noHorizontal(page);

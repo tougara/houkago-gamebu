@@ -57,3 +57,14 @@ dialog{border:1px solid #65749a;background:#222941;color:white;border-radius:18p
 @media(min-width:650px){.portrait{height:clamp(53px,8vw,101px)}.cardgrid.hand .portrait{height:clamp(57px,10vw,98px)}.catalog-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.card-type{font-size:11px}}
 @media(orientation:landscape) and (max-height:500px){.portrait,.cardgrid.hand .portrait{height:clamp(29px,8.5vh,42px)}.card-type{font-size:9px;padding:1px 3px}.portrait .card-art,.portrait .duel-art{top:2px}.duel-side .portrait{height:48px}.duel-side>.card-type{margin:1px auto 0}.catalog-open{min-height:28px;padding:3px 8px;font-size:11px}.catalog-open small{font-size:9px}.catalog-dialog{max-height:94dvh;padding:7px 10px}.catalog-dialog .dialog-head{padding-bottom:4px}.catalog-dialog h2{font-size:17px}.catalog-body{padding-top:4px}.catalog-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.catalog-card .portrait{height:45px}.catalog-card .card-name{font-size:11px}.catalog-card .card-skill,.catalog-card .card-desc{font-size:10px}}
 @media(max-width:350px){.card-type{font-size:9px;padding:1px 2px}.catalog-card .card-desc{font-size:10px}}
+
+/* Face-aligned crops: same visual space for every character, including full
+   chicken silhouette and the two head-only illustrations. Never trim a face. */
+.portrait{--portrait-size:clamp(44px,12vw,76px);height:var(--portrait-size);display:flex;justify-content:center;align-items:flex-start}
+.portrait-crop{position:relative;display:block;width:min(100%,var(--portrait-size));aspect-ratio:1;max-height:100%;flex:none;overflow:hidden}
+.portrait .portrait-crop .card-art,.portrait .portrait-crop .duel-art,.cardgrid.hand .portrait .portrait-crop .card-art{position:absolute;width:var(--art-w);height:var(--art-h);left:var(--art-x);top:var(--art-y);object-fit:fill;object-position:initial;filter:drop-shadow(0 2px 2px #0006)}
+.cardgrid.hand .portrait{--portrait-size:clamp(60px,17vw,118px);height:var(--portrait-size)}
+.duel-side .portrait{--portrait-size:clamp(65px,20vw,155px);height:var(--portrait-size)}
+.catalog-card .portrait{--portrait-size:clamp(58px,15vw,110px);height:var(--portrait-size)}
+@media(min-width:650px){.portrait{--portrait-size:clamp(60px,9vw,110px);height:var(--portrait-size)}.cardgrid.hand .portrait{--portrait-size:clamp(64px,11vw,108px);height:var(--portrait-size)}}
+@media(orientation:landscape) and (max-height:500px){.portrait,.cardgrid.hand .portrait{--portrait-size:clamp(31px,9vh,45px);height:var(--portrait-size)}.duel-side .portrait{--portrait-size:48px;height:var(--portrait-size)}.catalog-card .portrait{--portrait-size:48px;height:var(--portrait-size)}}

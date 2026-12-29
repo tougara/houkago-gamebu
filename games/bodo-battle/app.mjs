@@ -45,7 +45,34 @@ function rosters(g,active){
  return `<div class="rosters">${[0,1].map(i=>`<section class="roster"><div class="roster-head"><b>${esc(name(i))}${g.phase==='draft'&&i===g.draftTurn?' ・ 選択中':''}</b><span>${g.phase==='draft'?(g.hands[i].length+'/6枚'):(available(g,i).length+'枚残り'+(g.committed[i]?' ・確定済':''))}</span></div><div class="chiplane">${g.hands[i].length?g.hands[i].map(id=>chip(id,g.used[i].includes(id))).join(''):'<span class="roster-note">まだカードはありません</span>'}</div></section>`).join('')}</div>`
 }
 function typeBadge(c){return `<span class="card-type ${esc(c.type)}" title="${esc(typeInfo(c).name)}タイプ">${esc(typeInfo(c).icon)} ${esc(typeInfo(c).name)}</span>`}
-function portrait(c,reveal=false){return `<span class="portrait${[15,16,18].includes(c.id)?' head-art':''}"><img class="${reveal?'duel-art':'card-art'}" src="${esc(c.art)}" alt="" draggable="false"></span>`}
+// Each crop is a square in the original illustration's coordinate space.
+ // Old uniform zoom cut off low-set faces and made side-facing characters too small.
+ // [image width, image height, crop left, crop top, crop side, face x1,y1,x2,y2]
+const PORTRAIT_CROPS={
+ 0:[125,220,-13,-6,151,0,0,125,129],
+ 1:[150,220,-8,-7,167,5,3,146,141],
+ 2:[202,220,-12,-6,151,0,0,120,125],
+ 3:[202,220,37,-7,169,52,0,190,133],
+ 4:[147,220,-8,-7,167,8,0,145,145],
+ 5:[181,220,9,-7,180,28,0,181,128],
+ 6:[200,220,35,-7,180,61,0,200,139],
+ 7:[181,220,-5,-7,182,7,0,165,141],
+ 8:[151,220,-12,-7,175,0,0,151,133],
+ 9:[149,220,-12,-7,174,0,0,149,140],
+ 10:[164,220,10,-6,154,24,0,146,122],
+ 11:[142,220,-12,-7,166,0,0,142,138],
+ 12:[218,220,-4,-7,178,10,0,152,143],
+ 13:[212,220,-5,-6,153,10,0,120,125],
+ 15:[440,440,-15,-16,470,42,10,397,430],
+ 16:[440,440,-20,-20,480,10,27,430,413],
+ 17:[440,440,-8,-8,456,82,18,357,422],
+ 18:[440,440,-15,-15,470,18,78,422,362]
+};
+function portrait(c,reveal=false){
+ const [w,h,x,y,side,x1,y1,x2,y2]=PORTRAIT_CROPS[c.id];
+ const pct=n=>n/side*100+'%';
+ return `<span class="portrait" data-portrait-id="${c.id}" data-face-box="${[x1/w,y1/h,x2/w,y2/h].join(',')}"><span class="portrait-crop"><img class="${reveal?'duel-art':'card-art'}" src="${esc(c.art)}" style="--art-w:${pct(w)};--art-h:${pct(h)};--art-x:${pct(-x)};--art-y:${pct(-y)}" alt="" draggable="false"></span></span>`
+}
 function cardContent(c){return `<span class="card-meta"><span class="card-power">${c.power}</span>${typeBadge(c)}</span>${portrait(c)}<b class="card-name">${esc(c.name)}</b><span class="card-skill">${esc(c.skill)}</span><span class="card-desc">${esc(c.description)}</span>`}
 function cardMarkup(id,enabled=true){
  const c=cc(id);if(!c)return '';
