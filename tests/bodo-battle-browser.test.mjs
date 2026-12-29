@@ -1,0 +1,65 @@
+import {test,before,after} from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {resolve,sep,extname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {chromium} from 'playwright';
+const root=resolve(fileURLToPath(new URL('../',import.meta.url)));
+let server,browser,base;
+before(async()=>{
+ server=createServer(async(req,res)=>{
+  const path=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
+  let file=resolve(root,'.'+path);if(!file.startsWith(root+sep)&&file!==root)return res.writeHead(403).end();
+  if(path.endsWith('/'))file=resolve(file,'index.html');
+  try{const bytes=await readFile(file),mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.webp':'image/webp','.png':'image/png'}[extname(file)]||'application/octet-stream';res.writeHead(200,{'Content-Type':mime}).end(bytes)}catch{res.writeHead(404).end()}
+ });
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+server.address().port;
+ browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+});
+after(async()=>{await browser?.close();await new Promise(r=>server?.close(r))});
+async function open(width,height){
+ const context=await browser.newContext({viewport:{width,height},isMobile:width<650,hasTouch:width<650});
+ const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(base+'/games/bodo-battle/',{waitUntil:'load'});
+ await page.locator('[data-act=start-local]').waitFor();
+ return{context,page,errors};
+}
+async function noHorizontal(page){
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=2);
+}
+async function pick(page){
+ const card=page.locator('[data-card]:not([disabled])').first();
+ await card.waitFor();await card.click();await page.locator('[data-act=confirm]').click();
+}
+for(const [width,height] of [[320,568],[390,844],[844,390],[1280,800]])test('local secret play / '+width+'x'+height,async()=>{
+ const {context,page,errors}=await open(width,height);
+ try{
+  await noHorizontal(page);await page.locator('[data-act=start-local]').click();
+  assert.equal(await page.locator('[data-card]').count(),12);
+  await noHorizontal(page);
+  const imgs=await page.locator('.card-art').evaluateAll(async arr=>Promise.all(arr.map(async x=>{await x.decode();return x.naturalWidth})));assert(imgs.every(w=>w>0));
+  for(let i=0;i<12;i++)await pick(page);
+  for(let round=0;round<5;round++){
+   await page.locator('[data-act=handover]').click();await noHorizontal(page);await pick(page);
+   assert.equal(await page.locator('[data-card]').count(),0,'previous secret pick not rendered on handover');
+   await page.locator('[data-act=handover]').click();await pick(page);
+   await page.locator('.reveal').waitFor();await noHorizontal(page);
+   await page.locator('[data-act=reveal-next]').click();
+  }
+  await page.locator('.end').waitFor();assert.equal(await page.locator('.result-row').count(),5);await noHorizontal(page);
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});
+test('CPU game completes every round with no blocked action',async()=>{
+ const {context,page,errors}=await open(390,844);
+ try{
+  await page.locator('#difficulty').selectOption('easy');
+  await page.locator('[data-act=start-cpu]').click();
+  for(let i=0;i<6;i++)await pick(page);
+  for(let round=0;round<5;round++){
+   await pick(page);await page.locator('.reveal').waitFor();await page.locator('[data-act=reveal-next]').click();
+  }
+  await page.locator('.end').waitFor();assert.equal(await page.locator('.result-row').count(),5);assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});

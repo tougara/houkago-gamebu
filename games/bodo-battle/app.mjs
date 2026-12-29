@@ -1,0 +1,203 @@
+import {CARDS,TYPES,MATCH_PATTERNS,createGame,applyAction,viewFor,chooseCpu} from './engine.mjs';
+import {connectOnline} from './online.mjs';
+function bootstrap(){
+'use strict';
+const $=id=>document.getElementById(id), app=$('app'), dialog=$('rules-dialog');
+const params=new URLSearchParams(location.search);
+const esc=x=>String(x??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const byId=new Map(CARDS.map(c=>[c.id,c]));
+const cc=id=>byId.get(id);
+const typeInfo=c=>TYPES[c?.type]||TYPES.trick;
+const condition=g=>MATCH_PATTERNS.find(p=>p.id===g.pattern)||MATCH_PATTERNS[0];
+const hex=x=>/^#[0-9a-f]{3,8}$/i.test(x)?x:'#61729b';
+const available=(g,i)=>g.hands[i].filter(id=>!g.used[i].includes(id));
+const name=i=>names[i]||('プレイヤー'+(i+1));
+let mode=null, difficulty='normal', local=null, game=null, seat=0, names=['プレイヤー1','プレイヤー2'];
+let selected=null,handover=false,reveal=null,cpuTimer=null,notice='',client=null,networkBusy=false,sendToken=0,matchId=null,rematchReady=[false,false],networkReady=true;
+let homeDifficulty='normal';try{const v=localStorage.getItem('bodo-battle.difficulty');if(['easy','normal','hard'].includes(v))homeDifficulty=v}catch{}
+function setScreen(html){app.innerHTML=html}
+function badge(text){$('mode-badge').textContent=text}
+function resetCpu(){if(cpuTimer!==null)clearTimeout(cpuTimer);cpuTimer=null}
+function home(){
+ resetCpu();local=null;game=null;mode=null;selected=null;handover=false;reveal=null;notice='';networkBusy=false;badge('2人対戦');
+ setScreen(`<section class="home">
+ <div class="hero"><div class="eyebrow">BODO CARD DUEL</div><h1>ボド<span>バトル</span></h1><p class="hero-tag">選ぶ。読む。切り札を出す。<br>仲間たちの5番勝負！</p><div class="hero-art" aria-hidden="true">${[2,0,16].map(id=>`<img src="${esc(cc(id)?.art)}" alt="">`).join('')}</div></div>
+ <div class="feature-bar"><div><strong>2人</strong>読み合い</div><div><strong>5戦</strong>短期決戦</div><div><strong>6枚</strong>キャラ選択</div></div>
+ <div class="mode-stack">
+ <button class="mode-btn cpu" data-act="start-cpu"><span class="mode-icon" aria-hidden="true">🤖</span><span><b>CPU対戦</b><small>1人で練習・腕試し</small></span></button>
+ <button class="mode-btn local" data-act="start-local"><span class="mode-icon" aria-hidden="true">🤝</span><span><b>スマホ1台で対戦</b><small>交代で秘密にカードを選択</small></span></button>
+ <button class="mode-btn online" data-act="start-online"><span class="mode-icon" aria-hidden="true">🌐</span><span><b>オンライン対戦</b><small>友達とそれぞれの端末で勝負</small></span></button>
+ </div>
+ <label class="difficulty">CPUの難易度<select id="difficulty"><option value="easy"${homeDifficulty==='easy'?' selected':''}>やさしい</option><option value="normal"${homeDifficulty==='normal'?' selected':''}>ふつう</option><option value="hard"${homeDifficulty==='hard'?' selected':''}>むずかしい</option></select></label>
+ <p class="home-foot">目安：約5〜8分　・　<a href="../../games/">放課後ゲーム部へ戻る</a></p>
+ </section>`);
+}
+function statusLine(){return `<div class="statusline" role="status">${esc(notice)}</div>`}
+function scorebar(g){
+ return `<div class="scorebar" aria-label="現在の得点">${[0,1].map(i=>`${i===1?'<span class="vs">VS</span>':''}<div class="score-side p${i}"><div><span class="player-name">${esc(name(i))}</span><small>${esc(g.phase==='draft'?g.hands[i].length+' / 6 枚':g.used[i].length+' / 5 戦')}</small></div><strong class="score-number">${g.scores[i]}<small>点</small></strong></div>`).join('')}</div>`
+}
+function pointsbar(g){
+ return `<div class="pointsbar" aria-label="各ラウンドの勝利点">${g.roundPoints.map((p,i)=>{const h=g.history[i],cls=h?('done '+(h.winner===null?'':'win'+h.winner)):g.phase==='battle'&&g.round===i?'active':'';return `<div class="point ${cls}" title="${h?(h.winner===null?'引き分け':esc(name(h.winner))+'勝利'):'第'+(i+1)+'戦'}"><span>${i+1}戦</span><strong>${p}</strong><span>点</span></div>`}).join('')}</div>`
+}
+function chip(id,used=false){const c=cc(id);if(!c)return '';return `<span class="chip${used?' used':''}" style="--accent:${hex(c.color)}" title="${esc(c.name+'（'+typeInfo(c).name+'）：'+c.power+'・'+c.description)}"><img src="${esc(c.art)}" alt="" loading="lazy"><span title="${esc(typeInfo(c).name)}">${esc(typeInfo(c).icon)} ${esc(c.name)}</span><b>${c.power}</b></span>`}
+function rosters(g,active){
+ return `<div class="rosters">${[0,1].map(i=>`<section class="roster"><div class="roster-head"><b>${esc(name(i))}${g.phase==='draft'&&i===g.draftTurn?' ・ 選択中':''}</b><span>${g.phase==='draft'?(g.hands[i].length+'/6枚'):(available(g,i).length+'枚残り'+(g.committed[i]?' ・確定済':''))}</span></div><div class="chiplane">${g.hands[i].length?g.hands[i].map(id=>chip(id,g.used[i].includes(id))).join(''):'<span class="roster-note">まだカードはありません</span>'}</div></section>`).join('')}</div>`
+}
+function cardMarkup(id,enabled=true){
+ const c=cc(id);if(!c)return '';
+ const active=selected===id;
+ return `<button type="button" class="card${active?' selected':''}" style="--accent:${hex(c.color)}" data-card="${id}" aria-label="${esc(c.name+'、'+typeInfo(c).name+'タイプ、強さ'+c.power+'、'+c.skill+'：'+c.description)}" aria-pressed="${active}" ${enabled?'':'disabled'}><span class="card-power">${c.power}</span><span class="card-type ${esc(c.type)}" title="${esc(typeInfo(c).name)}タイプ">${esc(typeInfo(c).icon)}${esc(typeInfo(c).name)}</span><img class="card-art" src="${esc(c.art)}" alt="" draggable="false"><b class="card-name">${esc(c.name)}</b><span class="card-skill">${esc(c.skill)}</span><span class="card-desc">${esc(c.description)}</span></button>`
+}
+function actionbar(label,help,enabled){
+ const c=selected!==null?cc(selected):null;
+ return `<div class="actionbar"><div><strong>${esc(c?c.name+' ・ 強さ'+c.power:'カードをタップして選択')}</strong><small>${esc(c?c.description:help)}</small></div><button class="primary" data-act="confirm" ${enabled&&c?'':'disabled'}>${esc(label)}</button></div>`
+}
+function isActionable(g){
+ if(!g||g.phase==='end'||reveal||handover||networkBusy||mode==='online'&&!networkReady)return false;
+ if(g.phase==='draft')return mode==='local'||g.draftTurn===seat;
+ return !g.committed[seat]
+}
+function renderDraft(g){
+ const allowed=isActionable(g); const heading=mode==='local'?name(g.draftTurn)+'の番':g.draftTurn===seat?'あなたの番':name(g.draftTurn)+(mode==='cpu'?'が選択中':'の番');
+ const remaining=g.draftIndex<12?Math.max(0,12-g.draftIndex):0;
+ const oneMore=g.draftIndex>0&&g.draftIndex<12&&[0,1,1,0,0,1,1,0,0,1,1,0][g.draftIndex+1]!==undefined&&([0,1,1,0,0,1,1,0,0,1,1,0][g.draftIndex+1]^g.draftFirst)===g.draftTurn;
+ setScreen(`${scorebar(g)}${pointsbar(g)}<div class="phase-head"><div><div class="eyebrow">DRAFT</div><h2>${esc(heading)}</h2><p class="condition">今回：<b>${esc(condition(g).name)}</b> ・ ${esc(condition(g).description)}</p></div><span class="phase-tag">${g.draftIndex}/12 枚選択</span></div>${rosters(g,g.draftTurn)}<div class="cardgrid">${g.pool.map(id=>cardMarkup(id,allowed)).join('')}</div>${allowed?actionbar('このカードを取る',oneMore?'この後も同じプレイヤーが選びます':'選んだカードは相手に見えます',true):`<div class="actionbar"><div><strong>${esc(mode==='cpu'?'CPUがカードを選んでいます':'相手の選択を待っています')}</strong><small>ドラフトは公開されています</small></div><button class="primary" disabled>待機中</button></div>`}${statusLine()}`);
+}
+function renderHandover(g){
+ setScreen(`${scorebar(g)}${pointsbar(g)}<section class="handover"><span class="lock" aria-hidden="true">🔒</span><b>${esc(name(seat))}に交代</b><p>スマホを渡してください。<br>相手が何を選んだかは見えません。</p><button class="primary" data-act="handover">準備OK・選択する</button></section>`)
+}
+function renderBattle(g){
+ const allowed=isActionable(g), current=g.roundPoints[g.round];
+ if(handover){renderHandover(g);return}
+ const waiting=!allowed&&g.committed[seat];
+ const prior=g.history.at(-1)?.cards?.[seat],last=prior!=null?cc(prior):null;
+ const instruction=(mode==='local'?name(seat)+'：出すキャラを選ぼう':'出すキャラを選ぼう')+(last?' ｜前回：'+last.name+'（'+typeInfo(last).name+'）':'');
+ setScreen(`${scorebar(g)}${pointsbar(g)}<div class="phase-head"><div><div class="eyebrow">BATTLE</div><h2>第${g.round+1}戦</h2><p>${esc(waiting?'カード確定済み':instruction)}</p></div><span class="phase-tag" title="${esc(condition(g).name)}">勝利で ${current} 点</span></div>${rosters(g,seat)}
+ ${waiting?`<section class="waiting"><b>カードを確定しました</b><p>${mode==='cpu'?'CPUが選択中です':'相手の選択を待っています'}。<br>カードは両者確定まで非公開です。</p><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div></section>`:`<div class="cardgrid hand">${available(g,seat).map(id=>cardMarkup(id,allowed)).join('')}</div>${actionbar('このカードを出す','相手には確定まで見えません',allowed)}`}
+ ${statusLine()}`);
+}
+function renderReveal(g,h){
+ const tie=h.winner===null;
+ const display=tie?'引き分け！':name(h.winner)+'の勝利！';
+ const bonusTie=h.power[0]===h.power[1]&&h.bonus[0]!==h.bonus[1];
+ const note=tie?'最終強さ・能力ボーナスともに同じ。両者0点。':bonusTie?'最終強さが同じなので、能力ボーナスの高い方に勝利点。':'最終強さの高い方に勝利点。';
+ setScreen(`${scorebar(g)}${pointsbar(g)}<section class="reveal"><div class="eyebrow">ROUND ${h.round+1} RESULT</div><h2>${esc(display)}${tie?'':'　+'+h.point+'点'}</h2><div class="duel">${[0,1].map(i=>{const c=cc(h.cards[i]);return `${i===1?'<span class="vs">VS</span>':''}<div class="duel-side p${i}${h.winner===i?' win':''}"><div class="name">${esc(name(i))}</div><img src="${esc(c?.art)}" alt=""><div class="character">${esc(c?.name)}</div><div class="duel-number">${h.power[i]}</div><div class="calc">基本 ${c?.power??0} ＋ 能力 ${h.bonus[i]}</div><div class="bonus">${h.bonus[i]>0?esc(c?.skill)+' 発動！':'能力未発動'}</div></div>`}).join('')}</div><p class="reveal-note">${esc(note)}</p><button class="primary" data-act="reveal-next">${g.phase==='end'?'最終結果へ':'次の勝負へ'}</button></section>${statusLine()}`);
+}
+function renderEnd(g){
+ const winner=g.winner===null?'引き分け！':name(g.winner)+' WIN！';
+ const rows=g.history.map((h,i)=>`<div class="result-row"><span>${i+1}戦</span><span class="result-card ${h.winner===0?'result-win':''}">${esc(cc(h.cards[0])?.name)} ${h.power[0]}${h.winner===0?' ✓':''}</span><span class="result-point">${h.winner===null?'0点':h.point+'点'}</span><span class="result-card ${h.winner===1?'result-win':''}">${esc(cc(h.cards[1])?.name)} ${h.power[1]}${h.winner===1?' ✓':''}</span></div>`).join('');
+ const ready=Array.isArray(rematchReady)?rematchReady[seat]:false;
+ const replayLabel=mode==='online'?(ready?'相手の再戦待ち':'もう一度遊ぶ'):'もう一度遊ぶ';
+ setScreen(`<section class="end"><div class="end-banner"><div class="eyebrow">FINAL RESULT</div><h2>${esc(winner)}</h2><div class="totals">${g.scores[0]} : ${g.scores[1]}</div><p>${esc(name(0))}　 VS　 ${esc(name(1))}</p></div><div class="results"><h3>5戦の結果</h3>${rows}</div><div class="end-actions"><button class="primary" data-act="replay" ${ready||mode==='online'&&!networkReady?'disabled':''}>${esc(replayLabel)}</button><button class="secondary" data-act="go-home">${mode==='online'?'ロビーへ':'タイトルへ'}</button></div>${statusLine()}</section>`)
+}
+function render(){
+ if(!game){if(mode==='online'){badge('オンライン');setScreen(`<section class="waiting"><b>接続中</b><p>${esc(notice||'オンライン対戦に接続しています。')}</p><div class="dots"><i></i><i></i><i></i></div><button data-act="go-home">ロビーへ戻る</button></section>`)}else home();return}
+ badge(mode==='cpu'?'CPU対戦':mode==='local'?'スマホ1台':'オンライン');
+ if(reveal)renderReveal(game,reveal);else if(game.phase==='draft')renderDraft(game);else if(game.phase==='battle')renderBattle(game);else renderEnd(game)
+}
+function scheduleCPU(){
+ if(mode!=='cpu'||!local||reveal||cpuTimer!==null||local.phase==='end')return;
+ const can=local.phase==='draft'?local.draftTurn===1:!local.committed[1];
+ if(!can)return;
+ // Compute before the human has a chance to make the next secret selection.
+ const act=chooseCpu(local,1,difficulty);
+ if(!act)return;
+ const target=local,phase=local.phase,round=local.round;
+ cpuTimer=setTimeout(()=>{cpuTimer=null;if(local!==target||local.phase!==phase||local.round!==round||reveal)return;localAction(1,act)},430);
+}
+function syncLocal(previousPhase=null,previousRound=null,previousHistory=0,actor=null){
+ const previousSelection=selected;
+ if(mode==='local'){
+  if(local.phase==='draft'){seat=local.draftTurn;handover=false}
+  else if(local.phase==='battle'){
+   if(previousPhase==='draft'||local.history.length>previousHistory||previousRound===null){
+    seat=local.round%2;handover=true;
+   }else if(actor!==null&&local.committed[actor]&&!local.committed[1-actor]){
+    seat=1-actor;handover=true;
+   }
+  }else handover=false;
+ }else seat=0;
+ game=viewFor(local,seat);
+ if(game.history.length>previousHistory)reveal=game.history.at(-1);
+ selected=mode==='cpu'&&actor===1&&previousPhase==='battle'&&local.phase==='battle'&&local.round===previousRound&&!local.committed[0]&&available(local,0).includes(previousSelection)?previousSelection:null;render();scheduleCPU();
+}
+function localAction(actor,action){
+ const prev=local.phase,round=local.round,len=local.history.length;
+ if(applyAction(local,actor,action)){notice='';syncLocal(prev,round,len,actor)}
+}
+function startLocal(kind){
+ resetCpu();mode=kind;difficulty=homeDifficulty;names=kind==='cpu'?['あなた','CPU']:['プレイヤー1','プレイヤー2'];seat=0;selected=null;notice='';reveal=null;handover=false;local=createGame();syncLocal();
+}
+function handleOnlineState(state){
+ if(!state?.game)return;
+ const next=state.game,old=game,changedMatch=matchId!==null&&state.matchId!==undefined&&state.matchId!==matchId;
+ if(changedMatch){reveal=null;selected=null}
+ if(!changedMatch&&old&&next.history.length>old.history.length)reveal=next.history.at(-1);
+ seat=state.seat;names=Array.isArray(state.names)?state.names:['プレイヤー1','プレイヤー2'];matchId=state.matchId??matchId;rematchReady=state.rematchReady??[false,false];if(Array.isArray(state.connected))networkReady=state.connected[state.seat]!==false;game=next;handover=false;networkBusy=false;sendToken++;
+ if(!old||changedMatch||next.phase!==old.phase||next.draftIndex!==old.draftIndex||next.round!==old.round||next.committed[seat])selected=null;
+ if(selected!==null&&!((next.phase==='draft'?next.pool:available(next,seat)).includes(selected)))selected=null;
+ render()
+}
+function handleOnlineStatus(status){
+ if(typeof status==='object'&&status!==null){notice=String(status.message??status.text??'');if('connected' in status)networkReady=!!status.connected;}
+ else notice=String(status??'');
+ render()
+}
+function startOnline(){
+ mode='online';game=null;notice='接続しています…';networkBusy=false;render();
+ try{client=connectOnline({onState:handleOnlineState,onStatus:handleOnlineStatus})}catch(e){notice='接続できませんでした。ロビーへ戻ってやり直してください。';networkReady=false;render()}
+}
+function choose(id){
+ if(!isActionable(game)||!Number.isInteger(id))return;
+ const ids=game.phase==='draft'?game.pool:available(game,seat);
+ if(!ids.includes(id))return;
+ selected=id;render();
+ // Preserve keyboard navigation after selection without moving screen position.
+ app.querySelector(`[data-card="${id}"]`)?.focus({preventScroll:true})
+}
+function confirmCard(){
+ if(!isActionable(game)||selected===null)return;
+ const act={type:game.phase==='draft'?'draft':'play',card:selected};
+ const actionSeat=game.phase==='draft'?game.draftTurn:seat;
+ if(mode!=='online'){localAction(actionSeat,act);return}
+ if(!client)return;
+ networkBusy=true;selected=null;render();const token=++sendToken;
+ try{Promise.resolve(client.send(act)).then(ok=>{if(ok===false&&token===sendToken){networkBusy=false;notice='送信できませんでした。もう一度選んでください。';render()}}).catch(()=>{if(token===sendToken){networkBusy=false;notice='通信に失敗しました。';render()}})}
+ catch(e){networkBusy=false;notice='送信できませんでした。';render()}
+ setTimeout(()=>{if(token===sendToken&&networkBusy){networkBusy=false;notice='通信を待っています。状態を確認してやり直してください。';render()}},4500)
+}
+async function leaveHome(){
+ if(mode==='online'){
+  if(game&&game.phase!=='end'&&!confirm('オンライン対戦から退出しますか？'))return;
+  if(!client){location.href='../../online/?game=bodo-battle&v=202';return}
+  try{if(await client.leave()===false){notice='退出できませんでした。接続を確認してもう一度お試しください。';render()}}catch{notice='退出できませんでした。';render()}return
+ }
+ if(game&&game.phase!=='end'&&!confirm('現在の対戦を終了してタイトルに戻りますか？'))return;
+ home();
+}
+function act(action){
+ switch(action){
+ case 'start-cpu':startLocal('cpu');break;
+ case 'start-local':startLocal('local');break;
+ case 'start-online':location.href='../../online/?game=bodo-battle&v=202';break;
+ case 'go-home':leaveHome();break;
+ case 'confirm':confirmCard();break;
+ case 'handover':handover=false;selected=null;render();break;
+ case 'reveal-next':reveal=null;selected=null;render();scheduleCPU();break;
+ case 'replay':
+  if(mode==='online'){if(client?.rematch){Promise.resolve(client.rematch()).then(ok=>{if(ok===false){notice='再戦リクエストを送信できませんでした。';render()}}).catch(()=>{notice='再戦リクエストを送信できませんでした。';render()})}else leaveHome()}
+  else startLocal(mode);
+  break
+ }
+}
+app.addEventListener('click',e=>{
+ const button=e.target.closest('button');if(!button||button.disabled)return;
+ if(button.hasAttribute('data-card'))choose(Number(button.dataset.card));else if(button.dataset.act)act(button.dataset.act)
+});
+app.addEventListener('change',e=>{if(e.target.id==='difficulty'){homeDifficulty=e.target.value;try{localStorage.setItem('bodo-battle.difficulty',homeDifficulty)}catch{}}});
+$('home').addEventListener('click',leaveHome);
+$('rules').addEventListener('click',()=>dialog.showModal());
+dialog.addEventListener('click',e=>{if(e.target.closest('[data-close-rules]')||e.target===dialog)dialog.close()});
+if(params.get('online')==='1')startOnline();else home();
+}
+bootstrap();

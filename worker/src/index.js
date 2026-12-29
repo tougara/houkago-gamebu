@@ -13,6 +13,13 @@ import {BODO_ID,BODO_MAX,createBodojan,bodojanView,bodojanAction,advanceBodojan}
 import {BODO_PLUS_ID,createBodojanPlus,bodojanPlusView,bodojanPlusAction,advanceBodojanPlus} from './bodojan-plus-engine.js';
 import {BODO_DX_ID,createBodojanDX,bodojanDXView,bodojanDXAction,advanceBodojanDX} from './bodojan-dx-engine.js';
 import {routeGuild,guildRoomRequest} from './chapi-guild-room.js';
+import {createGame as createBodoBattle,applyAction as applyBodoBattle,viewFor as viewBodoBattle} from '../../games/bodo-battle/engine.mjs';
+const BATTLE_ID='bodo-battle';
+function battleRoomView(room,id){
+ const b=room.bodoBattle,seat=room.members.findIndex(m=>m.id===id);
+ if(room.gameId!==BATTLE_ID||!b||seat<0||seat>1||room.members.length!==2)return null;
+ return {game:viewBodoBattle(b.game,seat),seat,names:room.members.map(m=>m.name),matchId:b.matchId,rematchReady:b.rematchReady.slice()};
+}
 const isBodo=id=>id===BODO_ID||id===BODO_PLUS_ID||id===BODO_DX_ID;
 // Observers are room members for authentication but never game participants.
 const isObserver=m=>m?.spectator===true;
@@ -101,7 +108,7 @@ const categoriesFor=g=>g.mode==='battle'?BATTLE_CATEGORIES:CATEGORIES;
 const defaultCategoriesFor=mode=>mode==='battle'?[...BATTLE_CATEGORIES]:[...DEFAULT_CATEGORIES];
 const CODE=/^(?:[0-9]{4}|[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8})$/;
 const TOKEN=/^[a-f0-9]{64}$/;
-const GAMES=new Set(['minna-wa-docchi','kyokasho-tower','kankaku-meter','pitadome-challenge','link-burst','nise-transfer-student','gesture-battle','word-wolf','sabotage',RISE_ID,BODO_ID,BODO_PLUS_ID,BODO_DX_ID]);
+const GAMES=new Set(['minna-wa-docchi','kyokasho-tower','kankaku-meter','pitadome-challenge','link-burst','nise-transfer-student','gesture-battle','word-wolf','sabotage',RISE_ID,BODO_ID,BODO_PLUS_ID,BODO_DX_ID,BATTLE_ID]);
 const ICONS=new Set(['🐶','🐱','🐰','🐼','🦊','🐸','🐧','🐯','🐨','🐵','🦁','🐹','🦍','🦄','👻']);
 const response=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json;charset=utf-8','cache-control':'no-store',...headers}});
 const err=(text,status=400)=>response({ok:false,error:text},status);
@@ -150,8 +157,8 @@ const sabotageRoomSettings=room=>{
  return sabotageDefaultSettings(room.members.length);
 };
 const view=room=>({code:room.code,gameId:room.gameId,hostId:room.hostId,
-  expiresAt:room.expiresAt,phase:room.bodojan?'bodojan':room.rise?'rise':room.sabotage?'sabotage':room.link?'link':room.tower?'tower':room.meter?'meter':room.pita?'pita':room.wolf?'wolf':room.nise?'nise':room.secret?'secret':'lobby',secret:secretView(room),
-  maxPlayers:isBodo(room.gameId)?BODO_MAX:room.gameId===RISE_ID?RISE_MAX_PLAYERS:MAX,sabotageSettings:sabotageRoomSettings(room),rise:riseView(room.rise),
+  expiresAt:room.expiresAt,phase:room.bodoBattle?'bodo-battle':room.bodojan?'bodojan':room.rise?'rise':room.sabotage?'sabotage':room.link?'link':room.tower?'tower':room.meter?'meter':room.pita?'pita':room.wolf?'wolf':room.nise?'nise':room.secret?'secret':'lobby',secret:secretView(room),
+  maxPlayers:room.gameId===BATTLE_ID?2:isBodo(room.gameId)?BODO_MAX:room.gameId===RISE_ID?RISE_MAX_PLAYERS:MAX,sabotageSettings:sabotageRoomSettings(room),rise:riseView(room.rise),
   ...(isBodo(room.gameId)?{roleSwap:true,lobbyObserverSelection:true,maxSpectators:BODO_SPECTATOR_MAX,observerHost:observers(room).some(m=>m.id===room.hostId),activePlayers:activeMembers(room).length,spectatorCount:observers(room).length,spectatorAvailable:observers(room).length<BODO_SPECTATOR_MAX,
     spectators:observers(room).map(({id,name,icon})=>({id,name,icon,spectator:true}))}:{}),
   members:activeMembers(room).map(({id,name,icon,ready})=>({id,name,icon,ready}))});
@@ -172,7 +179,7 @@ export default {
     const url=new URL(request.url),origin=request.headers.get('Origin');
     const allowed=[env.ALLOWED_ORIGIN,'http://localhost:8788','http://127.0.0.1:8788'].filter(Boolean);
     if(request.method==='GET'&&url.pathname==='/api/health')
-      return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage-rise-bodojan',version:51,bodojanSpectator:true,bodojanRoleSwap:true,bodojanLobbyObserver:true,bodojanDX:true,bodojanDXRules:1,bodojanDXCallRules:2,bodojanTempo:800,bodojanNegativeBust:true,bodojanRoleRules:3,bodojanPlus:true,bodojanPlusRules:13,bodojanPlusRoleRules:15},200,allowed.includes(origin)?cors(origin):{});
+      return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage-rise-bodojan-bodo-battle',version:52,bodoBattle:true,bodojanSpectator:true,bodojanRoleSwap:true,bodojanLobbyObserver:true,bodojanDX:true,bodojanDXRules:1,bodojanDXCallRules:2,bodojanTempo:800,bodojanNegativeBust:true,bodojanRoleRules:3,bodojanPlus:true,bodojanPlusRules:13,bodojanPlusRoleRules:15},200,allowed.includes(origin)?cors(origin):{});
     if(!allowed.includes(origin))return err('許可されていないアクセスです',403);
     const headers=cors(origin),reply=(data,status=200)=>response(data,status,headers);
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
@@ -300,8 +307,9 @@ export class OnlineRoom{
       if(!isBodo(this.room.gameId))return err('神視点はボド雀シリーズ専用です',409);
       if(observers(this.room).length>=BODO_SPECTATOR_MAX)return err('神視点は1人まで参加できます',409);
     }else{
-      if(this.room.secret||this.room.nise||this.room.wolf||this.room.pita||this.room.meter||this.room.tower||this.room.link||this.room.sabotage||this.room.rise||this.room.bodojan)return err(isBodo(this.room.gameId)?'ゲーム中は新しく対局参加できません。神視点での参加又は終了後に試してね':'ゲーム中は新しく参加できません。終了後に試してね',409);
+      if(this.room.secret||this.room.nise||this.room.wolf||this.room.pita||this.room.meter||this.room.tower||this.room.link||this.room.sabotage||this.room.rise||this.room.bodojan||this.room.bodoBattle)return err(isBodo(this.room.gameId)?'ゲーム中は新しく対局参加できません。神視点での参加又は終了後に試してね':'ゲーム中は新しく参加できません。終了後に試してね',409);
       if(this.room.gameId==='link-burst'&&this.room.members.length>=2)return err('リンクバースト！は2人専用です',409);
+      if(this.room.gameId===BATTLE_ID&&this.room.members.length>=2)return err('ボドバトルは2人専用です',409);
       if(this.room.gameId===RISE_ID&&this.room.members.length>=RISE_MAX_PLAYERS)return err('出世競争は6人までだよ',409);
       if(isBodo(this.room.gameId)&&!this.room.lobbyRoles&&activeMembers(this.room).length>=BODO_MAX)return err('対局席は4人まで。神視点で参加できます',409);
       if(this.room.members.length>=MAX)return err('満員です',409);
@@ -318,7 +326,7 @@ export class OnlineRoom{
     room.members=room.members.map(m=>({...m,connected:connected.has(m.id)}));
     if(room.spectators)room.spectators=room.spectators.map(m=>({...m,connected:connected.has(m.id)}));
     const players=activeMembers(room);
-    room.allReady=players.length>=2&&(!isBodo(room.gameId)||players.length<=BODO_MAX)&&players.every(m=>m.ready&&m.connected);
+    room.allReady=players.length>=2&&(room.gameId!==BATTLE_ID||players.length===2)&&(!isBodo(room.gameId)||players.length<=BODO_MAX)&&players.every(m=>m.ready&&m.connected);
     if(isBodo(room.gameId))room.allActiveConnected=players.every(m=>m.connected);
     return room;
   }
@@ -328,7 +336,7 @@ export class OnlineRoom{
     const room=this.snapshot();
     for(const ws of this.sockets()){
       const id=ws.deserializeAttachment()?.id;
-      this.send(ws,{type:'room',...(cvOnly?{cvOnly:true}:{}),room:{...room,nise:niseView(this.room,id),wolf:wolfView(this.room,id),pita:pitaView(this.room,id),meter:meterView(this.room,id),tower:towerView(this.room,id),link:linkView(this.room,id),sabotage:sabotageView(this.room.sabotage,id),bodojan:bodojanRoomView(this.room,id)},voted:!!this.room.secret?.votes?.[id],
+      this.send(ws,{type:'room',...(cvOnly?{cvOnly:true}:{}),room:{...room,nise:niseView(this.room,id),wolf:wolfView(this.room,id),pita:pitaView(this.room,id),meter:meterView(this.room,id),tower:towerView(this.room,id),link:linkView(this.room,id),sabotage:sabotageView(this.room.sabotage,id),bodojan:bodojanRoomView(this.room,id),bodoBattle:battleRoomView(this.room,id)},voted:!!this.room.secret?.votes?.[id],
         myChoice:this.room.secret?.mode==='battle'&&this.room.secret?.stage==='voting'?
           (this.room.secret.votes?.[id]||null):null,
         predicted:!!this.room.secret?.predictions?.[id]});
@@ -407,7 +415,7 @@ export class OnlineRoom{
       if(me.id!==this.room.hostId)return err('対戦の終了はホスト専用です',403);
       const ended=this.room.bodojan?this.sockets().slice():[];
       this.stopLinkLoop();
-      for(const phase of ['secret','nise','wolf','pita','meter','tower','link','sabotage','rise','bodojan'])this.room[phase]=null;
+      for(const phase of ['secret','nise','wolf','pita','meter','tower','link','sabotage','rise','bodojan','bodoBattle'])this.room[phase]=null;
       for(const member of this.room.members)member.ready=false;
       await this.saveAndBroadcast();this.closeEndedBoardSockets(ended);
       return response({ok:true,mode:'stop'});
@@ -426,7 +434,7 @@ export class OnlineRoom{
     const [client,server]=Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({id:player.id,...(isObserver(player)?{spectator:true}:{})});
-    this.send(server,{type:'welcome',selfId:player.id,room:{...this.snapshot(),nise:niseView(this.room,player.id),wolf:wolfView(this.room,player.id),pita:pitaView(this.room,player.id),meter:meterView(this.room,player.id),tower:towerView(this.room,player.id),link:linkView(this.room,player.id),sabotage:sabotageView(this.room.sabotage,player.id),bodojan:bodojanRoomView(this.room,player.id)},
+    this.send(server,{type:'welcome',selfId:player.id,room:{...this.snapshot(),nise:niseView(this.room,player.id),wolf:wolfView(this.room,player.id),pita:pitaView(this.room,player.id),meter:meterView(this.room,player.id),tower:towerView(this.room,player.id),link:linkView(this.room,player.id),sabotage:sabotageView(this.room.sabotage,player.id),bodojan:bodojanRoomView(this.room,player.id),bodoBattle:battleRoomView(this.room,player.id)},
       voted:!!this.room.secret?.votes?.[player.id],
       myChoice:this.room.secret?.mode==='battle'&&this.room.secret?.stage==='voting'?
         (this.room.secret.votes?.[player.id]||null):null,
@@ -479,15 +487,16 @@ export class OnlineRoom{
       if(data.type==='bodojan-action'&&!BODO_ADMIN_ACTIONS.has(data.action))return;
     }
     if(data.type==='ready'){
-      if(this.room.secret||this.room.nise||this.room.wolf||this.room.pita||this.room.meter||this.room.tower||this.room.link||this.room.sabotage||this.room.rise||this.room.bodojan||typeof data.ready!=='boolean')return;
+      if(this.room.secret||this.room.nise||this.room.wolf||this.room.pita||this.room.meter||this.room.tower||this.room.link||this.room.sabotage||this.room.rise||this.room.bodojan||this.room.bodoBattle||typeof data.ready!=='boolean')return;
       player.ready=data.ready;await this.ctx.storage.put('room',this.room);this.broadcast();return;
     }
     if(data.type==='game'){
-      if(this.room.secret||this.room.nise||this.room.wolf||this.room.pita||this.room.meter||this.room.tower||this.room.link||this.room.sabotage||this.room.rise||this.room.bodojan||this.room.hostId!==id||!GAMES.has(data.gameId))return;
+      if(this.room.secret||this.room.nise||this.room.wolf||this.room.pita||this.room.meter||this.room.tower||this.room.link||this.room.sabotage||this.room.rise||this.room.bodojan||this.room.bodoBattle||this.room.hostId!==id||!GAMES.has(data.gameId))return;
       if(!isBodo(data.gameId)&&observers(this.room).length){
         this.send(ws,{type:'error',error:'神視点の参加者が退出してから別のゲームを選んでね'});return;
       }
       if(data.gameId==='link-burst'&&this.room.members.length!==2)return;
+      if(data.gameId===BATTLE_ID&&this.room.members.length>2){this.send(ws,{type:'error',error:'ボドバトルは2人専用です'});return;}
       if(data.gameId===RISE_ID&&this.room.members.length>RISE_MAX_PLAYERS)return;
       if(isBodo(data.gameId)&&(this.room.lobbyRoles?this.room.members.length>BODO_MAX+BODO_SPECTATOR_MAX:activeMembers(this.room).length>BODO_MAX))return;
       this.room.gameId=data.gameId;
@@ -540,6 +549,30 @@ export class OnlineRoom{
       if(advanced||changed)await this.saveAndBroadcast();
       else this.send(ws,{type:'error',error:'現在の操作はできません。対局状況を確認してね。'});
       return;
+    }
+    if(data.type==='bodo-battle-start'){
+      if(this.room.gameId!==BATTLE_ID||this.room.bodoBattle||id!==this.room.hostId||this.room.members.length!==2||!this.snapshot().allReady)return;
+      this.room.bodoBattle={game:createBodoBattle(),matchId:crypto.randomUUID(),rematchReady:[false,false]};
+      await this.saveAndBroadcast();return;
+    }
+    if(data.type==='bodo-battle-action'||data.type==='bodo-battle-rematch'){
+      const b=this.room.bodoBattle,seat=this.room.members.findIndex(m=>m.id===id);
+      if(this.room.gameId!==BATTLE_ID||!b||seat<0||seat>1||this.room.members.length!==2)return;
+      if(data.matchId!==b.matchId){this.send(ws,{type:'error',error:'対戦情報が変わりました。画面を確認してね。'});return;}
+      const g=b.game;
+      if(data.type==='bodo-battle-rematch'){
+        if(g.phase!=='end'||b.rematchReady[seat])return;
+        b.rematchReady[seat]=true;
+        if(b.rematchReady.every(Boolean))this.room.bodoBattle={game:createBodoBattle({first:1-g.draftFirst}),matchId:crypto.randomUUID(),rematchReady:[false,false]};
+        await this.saveAndBroadcast();return;
+      }
+      const a=data.action;
+      const validPhase=g.phase==='draft'||g.phase==='battle';
+      const turn=g.phase==='draft'?g.draftIndex:g.round;
+      if(!validPhase||data.phase!==g.phase||data.turn!==turn||!a||typeof a!=='object'||a.type!==(g.phase==='draft'?'draft':'play')||!applyBodoBattle(g,seat,{type:a.type,card:a.card})){
+        this.send(ws,{type:'error',error:'現在はその操作ができません。最新の画面を確認してね。'});return;
+      }
+      await this.saveAndBroadcast();return;
     }
     if(data.type==='rise-start'){
       if(this.room.gameId!==RISE_ID||this.room.rise||id!==this.room.hostId||
@@ -793,7 +826,7 @@ export class OnlineRoom{
       if(id!==this.room.hostId)return;
       const ended=this.room.bodojan?this.sockets().slice():[];
       this.stopLinkLoop();
-      for(const phase of ['secret','nise','wolf','pita','meter','tower','link','sabotage','rise','bodojan'])
+      for(const phase of ['secret','nise','wolf','pita','meter','tower','link','sabotage','rise','bodojan','bodoBattle'])
         this.room[phase]=null;
       for(const member of this.room.members)member.ready=false;
       await this.saveAndBroadcast();this.closeEndedBoardSockets(ended);return;
@@ -840,6 +873,10 @@ export class OnlineRoom{
     }
     if(this.room.bodojan){
       this.room.bodojan=null;
+      for(const member of this.room.members)member.ready=false;
+    }
+    if(this.room.bodoBattle){
+      this.room.bodoBattle=null;
       for(const member of this.room.members)member.ready=false;
     }
     if(this.room.rise){
