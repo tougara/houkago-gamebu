@@ -1,0 +1,26 @@
+name: CORE LAB - Bodobato preview tests
+on:
+  push:
+    branches:
+      - core-lab-bodobat-preview
+    paths:
+      - 'games/bodo-battle-lab/**'
+      - 'tests/bodo-battle-lab-*.test.mjs'
+      - '.github/workflows/test-bodo-battle-lab.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  independent-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install headless Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Verify isolated offline preview
+        run: node --test tests/bodo-battle-lab-engine.test.mjs tests/bodo-battle-lab-browser.test.mjs
