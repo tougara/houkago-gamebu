@@ -807,7 +807,7 @@ test('online lobby offers only playable titles and keeps offline gesture unavail
   const expectedChoices=[
    'minna-wa-docchi','kyokasho-tower','kankaku-meter','pitadome-challenge',
    'link-burst','nise-transfer-student','word-wolf','sabotage',
-   'bodojan','bodojan-plus','bodojan-dx'
+   'bodojan','bodojan-plus','bodojan-dx','bodo-battle'
   ];
   assert.deepEqual([...choices].sort(),[...expectedChoices].sort());
   assert.deepEqual([...changeChoices].sort(),[...expectedChoices].sort());
@@ -822,6 +822,8 @@ test('online lobby offers only playable titles and keeps offline gesture unavail
   assert.equal(await page.locator('#game option[value="shusse-race"],#game-in-room option[value="shusse-race"]').count(),0);
   await page.goto(base+'/online/?game=bodojan-plus&mode=11',{waitUntil:'load'});
   assert.equal(await page.locator('#game').inputValue(),'bodojan-dx');
+  await page.goto(base+'/online/?game=bodo-battle',{waitUntil:'load'});
+  assert.equal(await page.locator('#game').inputValue(),'bodo-battle');
   assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });
