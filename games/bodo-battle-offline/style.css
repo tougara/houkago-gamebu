@@ -444,5 +444,5 @@ button.chip:hover{border-color:var(--gold)}
 .battle-cutin.draft-turn .cutin-sub{font-size:clamp(12px,3.4vw,18px);line-height:1.25;color:#eef6ff;margin-top:5px;overflow-wrap:anywhere}
 @keyframes draft-turn-fade{0%{opacity:.15}12%,88%{opacity:1}100%{opacity:0}}
 @keyframes draft-turn-slide{0%{transform:translateX(-7%) scale(.96);opacity:.2}17%,82%{transform:none;opacity:1}100%{transform:translateX(4%) scale(.99);opacity:0}}
-@media(orientation:landscape) and (max-height:500px){.battle-cutin.draft-turn .cutin-band{width:min(95vw,760px);padding:9px 13px}.battle-cutin.draft-turn .cutin-title{font-size:clamp(28px,10dvh,45px)}.battle-cutin.draft-turn .cutin-kicker,.battle-cutin.draft-turn .cutin-sub{font-size:12px}}
+@media(orientation:landscape) and (max-height:500px){.battle-cutin.draft-turn .cutin-band{width:min(96vw,800px);padding:9px 13px}.battle-cutin.draft-turn .cutin-title{font-size:clamp(28px,10dvh,45px)}.battle-cutin.draft-turn .cutin-kicker,.battle-cutin.draft-turn .cutin-sub{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.battle-cutin.draft-turn,.battle-cutin.draft-turn .cutin-band{animation:none!important;transform:none!important}}
