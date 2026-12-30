@@ -28,7 +28,7 @@ export async function installChapterQa(page){
    setTimeout(()=>{if(active===row)row.geometry=geometry()},chapter===1?850:300);
    if(chapter===1){
     setTimeout(()=>{if(active===row)row.early=geometry()},500);
-    setTimeout(()=>{if(active===row)row.final=geometry()},2400);
+    setTimeout(()=>{if(active===row)row.final=geometry()},3000);
    }
   };
   new MutationObserver(observe).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','data-kind','data-chapter','data-draft-index','data-phase','inert','class']});

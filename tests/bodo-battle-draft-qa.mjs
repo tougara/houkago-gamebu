@@ -44,7 +44,7 @@ export async function assertDraftRows(page,{mode,seat=0,start=0,count=12,first,r
   assert.ok(!r.escaped,'synthetic card click must not open details');
   assert.equal(r.title,mode==='local'?'プレイヤー'+(r.seat+1)+'の番':r.seat===seat?'あなたの番':'相手の番');
   if(requireClosed){
-   assert.ok(r.end-r.start>=650&&r.end-r.start<4000,JSON.stringify(r));
+   assert.ok(r.end-r.start>=1250&&r.end-r.start<4000,JSON.stringify(r));
    if(i<count-1)assert.ok(rows[i+1].start>=r.end,'next draft started only after closing the current one');
   }
   const g=r.geometry;

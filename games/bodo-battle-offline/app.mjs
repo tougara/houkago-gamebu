@@ -1,5 +1,5 @@
 import {CARDS,TYPES,SUPPORTS,MATCH_PATTERNS,DRAFT_PATTERN,createGame,applyAction,viewFor,chooseCpu} from './engine.mjs';
-import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from './presentation.mjs?v=13';
+import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from './presentation.mjs?v=14';
 function bootstrap(){
 'use strict';
 const $=id=>document.getElementById(id), app=$('app'), dialog=$('rules-dialog'), catalogDialog=$('catalog-dialog'), detailDialog=$('card-detail-dialog'), supportDetailDialog=$('support-detail-dialog');
@@ -36,7 +36,7 @@ function home(){
  <button class="catalog-open" data-act="catalog"><span aria-hidden="true">🃏</span> キャラ一覧 <small>全${CARDS.length}キャラ</small><span aria-hidden="true">›</span></button>
  </div>
  <label class="difficulty">CPUの難易度<select id="difficulty"><option value="easy"${homeDifficulty==='easy'?' selected':''}>やさしい</option><option value="normal"${homeDifficulty==='normal'?' selected':''}>ふつう</option><option value="hard"${homeDifficulty==='hard'?' selected':''}>むずかしい</option></select></label>
- <p class="home-foot">目安：約5〜8分　・　オフライン新ルール　・　<a href="../bodo-battle/?v=13">タイトルへ戻る</a></p>
+ <p class="home-foot">目安：約5〜8分　・　オフライン新ルール　・　<a href="../bodo-battle/?v=14">タイトルへ戻る</a></p>
  </section>`);
 }
 function statusLine(){return `<div class="statusline" role="status">${esc(mode==='online'&&['オンライン接続済み','送信中…','相手の再接続を待っています'].includes(notice)?'':notice)}</div>`}
@@ -149,7 +149,7 @@ function showDraftNotice(g){
  const actor=g.draftTurn,own=actor===seat,title=mode==='local'?name(actor)+'の番':own?'あなたの番':'相手の番';
  const player=mode==='local'?name(actor):actor===seat?name(seat):name(actor);
  const sub=mode==='local'?`${player}が1枚選択`:own?`${player} · カードを1枚選択`:`${player}のカード選択を待ちます`;
- showCutin('draft-turn',`ドラフト ${g.draftIndex+1} / 12`,title,sub,850,'p'+actor);
+ showCutin('draft-turn',`ドラフト ${g.draftIndex+1} / 12`,title,sub,1500,'p'+actor);
  const node=$('battle-cutin');node.dataset.draftIndex=String(g.draftIndex);node.dataset.draftSeat=String(actor);
 }
 function renderDraft(g,suppressNotice=false){
@@ -185,10 +185,10 @@ function claimStage(n){
 }
 function showStage(g,n,then=null){
  const definitions={
-  1:['match-plan','1 / 4 · 対戦形式',matchTitle(g),'今回の勝利点',3150],
-  2:['draft','2 / 4 · チーム編成','ドラフト開始','交互に1枚ずつ、6枚を選ぶ',1050],
-  3:['battle-start','3 / 4 · 5番勝負','対戦開始','カードと切り札で、5戦の勝負へ',1050],
-  4:['result-start','4 / 4 · 最終結果','結果発表','5戦の決着、その勝者は…',1350]
+  1:['match-plan','1 / 4 · 対戦形式',matchTitle(g), '今回の勝利点',4500],
+  2:['draft','2 / 4 · チーム編成','ドラフト開始', '交互に1枚ずつ、6枚を選ぶ',1800],
+  3:['battle-start','3 / 4 · 5番勝負','対戦開始', 'カードと切り札で、5戦の勝負へ',1800],
+  4:['result-start','4 / 4 · 最終結果','結果発表', '5戦の決着、その勝者は…',2000]
  };
  const [kind,kicker,title,sub,ms]=definitions[n];
  const sequence={n,finish:()=>{
@@ -200,7 +200,7 @@ function showStage(g,n,then=null){
  showCutin(kind,kicker,title,sub,ms,'chapter', 'normal',[],'normal',sequence.finish);
  const node=$('battle-cutin');node.dataset.chapter=String(n);
  if(n===1){
-  const points=node.querySelector('.cutin-points');points.innerHTML=g.roundPoints.map((p,i)=>`<div class="cutin-point" style="--point-delay:${650+i*320}ms" data-round="${i+1}" data-point="${p}"><span>${i+1}戦目</span><strong>${p}<small>点</small></strong></div>`).join('');points.hidden=false;
+  const points=node.querySelector('.cutin-points');points.innerHTML=g.roundPoints.map((p,i)=>`<div class="cutin-point" style="--point-delay:${850+i*400}ms" data-round="${i+1}" data-point="${p}"><span>${i+1}戦目</span><strong>${p}<small>点</small></strong></div>`).join('');points.hidden=false;
  }
 }
 function maybeChapter(g){
@@ -250,17 +250,22 @@ function maybeRoundIntro(g){
  if(g.phase!=='battle'||roundIntro>=g.round)return;
  roundIntro=g.round;rememberStage();
  const final=g.round===4,big=g.roundPoints[g.round]===3;
- showCutin('round',`第${g.round+1}戦 / 全5戦`,final?'最終決戦':big?'大勝負':'勝負開始',`勝利で ${g.roundPoints[g.round]} 点`,final||big?1550:1200,final||big?'high-stakes':'');
+ showCutin('round',`第${g.round+1}戦 / 全5戦`,final?'最終決戦':big?'大勝負':'勝負開始',`勝利で ${g.roundPoints[g.round]} 点`,final||big?2000:1800,final||big?'high-stakes':'');
 }
 // The sequence is presentation-only; score and choices remain concealed until verdict.
-const REVEAL_DELAYS={locked:250,first:800,second:600,'base-strike-first':500,'base-strike-second':500,ability:350,'skill-strike':580,support:950,final:650,decision:450,verdict:1250};
+// Keep motion and rest distinct: each strike animates for roughly one second,
+// then holds the settled cards for half a second before the next phase.
+const REVEAL_DELAYS={locked:400,first:1100,second:1000,'base-strike-first':1500,'base-strike-second':1500,ability:500,'skill-strike':1600,support:2300,final:1000,decision:900,verdict:2500};
 function abilitySeats(h,first){return [first,1-first].filter(i=>h.bonus[i]>0)}
 function sequencePhases(h,first){const actors=abilitySeats(h,first);return ['locked','first','second','base-strike-first','base-strike-second',...(actors.length?actors.flatMap(()=>['ability','skill-strike']):['ability']),...(h.supportIds.some(id=>id!==null)?['support']:[]),'final','decision','verdict','done']}
 function abilitySeat(seq){if(!['ability','skill-strike'].includes(seq.phases[seq.index]))return null;return seq.abilitySeats[seq.phases.slice(0,seq.index+1).filter(p=>p==='ability').length-1]??null}
 function strikeSeat(seq){const phase=seq.phases[seq.index];return phase==='base-strike-first'?seq.first:phase==='base-strike-second'?1-seq.first:phase==='skill-strike'?abilitySeat(seq):null}
 function phaseHighlight(seq,phase){const m=seq.highlight;if(['ability','skill-strike'].includes(phase)&&m.abilityReverse&&abilitySeat(seq)===seq.result.preSupportWinner)return 'ability';if(phase==='support'&&m.supportReverse)return 'support';if(phase==='support'&&m.wallSave)return 'wall';if(phase==='final'&&m.wallSave)return 'wall';if(['decision','verdict','done'].includes(phase))return m.tier;return 'normal'}
 function hHasSeal(h){return h.supportIds.some((id,i)=>id==='seal'&&h.supportActive[i])}
-function phaseDuration(seq,phase){const m=seq.highlight;if(phase==='ability'&&abilitySeat(seq)!==null)return phaseHighlight(seq,phase)==='ability'?1300:1150;if(phase==='support'&&(m.supportReverse||m.wallSave))return 1250;if(phase==='final'&&(m.wallSave||hHasSeal(seq.result)))return 850;if(phase==='verdict'&&m.finalReverse)return 1700;if(phase==='verdict'&&(m.wallSave||m.supportReverse))return 1450;return REVEAL_DELAYS[phase]}
+function phaseDuration(seq,phase){const m=seq.highlight;if(phase==='ability'&&abilitySeat(seq)!==null)return phaseHighlight(seq,phase)==='ability'?2500:2300;if(phase==='support'&&(m.supportReverse||m.wallSave))return 2500;if(phase==='final'&&(m.wallSave||hHasSeal(seq.result)))return 1200;if(phase==='verdict'&&m.finalReverse)return 2800;if(phase==='verdict'&&(m.wallSave||m.supportReverse))return 2700;return REVEAL_DELAYS[phase]}
+// Leave half a second to see the changed power after an ability/support band
+// has faded, before the next strike or final power comparison begins.
+function actionCutinDuration(seq,phase){return phaseDuration(seq,phase)-500}
 function advanceReveal(seq,skip=false){
  if(revealSeq!==seq||!reveal||seq.result!==reveal)return;
  clearTimeout(revealTimer);revealTimer=null;clearCutin();
@@ -269,14 +274,14 @@ function advanceReveal(seq,skip=false){
  if(phase==='ability'){
   const i=abilitySeat(seq);
   if(i!==null){const c=cc(h.cards[i]),em=phaseHighlight(seq,phase);
-   showCutin('ability',em==='ability'?'能力で形勢逆転！':`第${h.round+1}戦　能力発動！`,c.skill,`戦力 ＋${h.bonus[i]}`,phaseDuration(seq,phase),'p'+i+(em==='ability'?' high-stakes':''),em,[hero(i)],abilityEffect(c.effect));
+   showCutin('ability',em==='ability'?'能力で形勢逆転！':`第${h.round+1}戦　能力発動！`,c.skill,`戦力 ＋${h.bonus[i]}`,actionCutinDuration(seq,phase),'p'+i+(em==='ability'?' high-stakes':''),em,[hero(i)],abilityEffect(c.effect));
   }
  }
  if(phase==='support'){
   const users=h.supportIds.map((id,i)=>id===null?null:`${cc(h.cards[i]).name}：${supportInfo(id)?.name} ${!h.supportActive[i]?'不発':id==='seal'?'相手の加点 −'+h.supportReduction[1-i]:id==='wall'?'引き分けにする':'戦力 ＋'+h.supportBoost[i]}`).filter(Boolean);
   const title=m.supportReverse?'切り札で逆転！':m.wallSave?'鉄壁発動！':m.allSupportFailed?'切り札 不発':'切り札発動！';
   const emphasis=m.supportReverse?'support':m.wallSave?'wall':'normal';
-  showCutin('support',`第${h.round+1}戦`,title,users.join('　/　'),phaseDuration(seq,phase),emphasis==='normal'?'':'high-stakes',emphasis,h.supportIds.flatMap((id,i)=>id===null?[]:[{...hero(i),active:h.supportActive[i],effect:h.supportActive[i]?id:'fail',label:supportInfo(id)?.name+(h.supportActive[i]?' 発動':' 不発')}]),supportEffect(h));
+  showCutin('support',`第${h.round+1}戦`,title,users.join('　/　'),actionCutinDuration(seq,phase),emphasis==='normal'?'':'high-stakes',emphasis,h.supportIds.flatMap((id,i)=>id===null?[]:[{...hero(i),active:h.supportActive[i],effect:h.supportActive[i]?id:'fail',label:supportInfo(id)?.name+(h.supportActive[i]?' 発動':' 不発')}]),supportEffect(h));
  }
  if(phase==='verdict'){
   const title=m.finalReverse?'最終戦 逆転勝利！':m.wallSave?'鉄壁で引き分け！':tie?'引き分け！':cc(h.cards[h.winner]).name+'の勝利！';
@@ -413,7 +418,7 @@ function onlineState(state){
 async function startOnline(){
  resetCpu();resetPresentation();mode='online';game=null;local=null;handover=false;onlineReady=false;onlineOpponent=false;onlinePending=false;onlineLeaving=false;onlineMatchId=null;onlineRematchReady=[false,false];notice='オンライン接続中…';render();
  const gen=++onlineGeneration;
- try{const {connectOnline}=await import('./online.mjs?v=13');if(mode!=='online'||gen!==onlineGeneration)return;
+ try{const {connectOnline}=await import('./online.mjs?v=14');if(mode!=='online'||gen!==onlineGeneration)return;
   onlineClient=connectOnline({onState:state=>{if(gen===onlineGeneration)onlineState(state)},onStatus:status=>{if(mode!=='online'||gen!==onlineGeneration)return;notice=String(status?.message||'');onlineReady=!!status?.connected;onlinePending=!!status?.pending;if(reveal)refreshOnlineStatus();else render()}});
  }catch(e){notice='接続できませんでした。ロビーへ戻ってやり直してください。';onlineReady=false;render()}
 }
@@ -435,13 +440,13 @@ async function leaveHome(){
  if(mode==='online'){
   if(onlineLeaving)return;
   if(game&&game.phase!=='end'&&!confirm('オンライン対戦を退出しますか？'))return;
-  if(!onlineClient){++onlineGeneration;location.href='../../online/?game=bodo-battle-v2&v=207-bodo-v2';return}
+  if(!onlineClient){++onlineGeneration;location.href='../../online/?game=bodo-battle-v2&v=208-bodo-v2';return}
   onlineLeaving=true;render();
   try{if(await onlineClient.leave()===false){onlineLeaving=false;render()}}catch(e){onlineLeaving=false;notice='退出できませんでした。もう一度お試しください。';render()}
   return;
  }
  if(game&&game.phase!=='end'&&!confirm('現在の対戦を終了してタイトルに戻りますか？'))return;
- resetCpu();resetPresentation();location.href='../bodo-battle/?v=13';
+ resetCpu();resetPresentation();location.href='../bodo-battle/?v=14';
 }
 function act(action){
  switch(action){

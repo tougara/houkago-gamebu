@@ -7,6 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {installDraftQa,draftRows,assertDraftRows} from './bodo-battle-draft-qa.mjs';
 import {installChapterQa,chapterRows,assertChapterRows} from './bodo-battle-chapter-qa.mjs';
+import {installTempoQa,assertTempoRound,assertTempoIntro} from './bodo-battle-tempo-qa.mjs';
 const official=process.env.BODOBAT_QA_OFFICIAL!=='0';
 const root=resolve(process.env.BODOBAT_QA_ROOT||fileURLToPath(new URL('../',import.meta.url)));
 let server,browser,base;
@@ -21,18 +22,19 @@ before(async()=>{
  browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 });
 after(async()=>{await browser?.close();await new Promise(r=>server?.close(r))});
-async function open(width,height,seed=null){
+async function open(width,height,seed=null,stretch=true){
  const context=await browser.newContext({viewport:{width,height},isMobile:width<650,hasTouch:width<650});
  const page=await context.newPage(),errors=[],requests=[];
  await installDraftQa(page);
  await installChapterQa(page);
+ await installTempoQa(page);
  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));
  if(seed!==null)await page.addInitScript(value=>{Math.random=()=>value},(seed+.5)/4294967295);
  // CI observes short-lived DOM stages under throttled headless rendering. Stretch ONLY
  // reveal-presentation timers in this test context; leave CPU, input, navigation,
  // game settlement, CSS durations/transforms, and clearTimeout semantics unchanged.
  // This prevents a 350–500ms stage from disappearing between Playwright assertions.
- await page.addInitScript(()=>{
+ if(stretch)await page.addInitScript(()=>{
   const schedule=window.setTimeout.bind(window),observed=[];
   Object.defineProperty(window,'__bodoQaRevealTimers',{value:observed});
   window.setTimeout=(callback,ms,...args)=>{
@@ -223,6 +225,7 @@ async function checkStrike(page,phase,attacker,kind,checkReduced=false){
  assert.deepEqual(actual.map(x=>x.impact),attacker===0?['attack','hit']:['hit','attack']);
  assert.ok(actual.every(x=>x.animation==='duel-'+kind+'-'+(x.impact==='attack'?'lunge':'hit')&&x.face==='none'&&x.duration>0&&x.peak>0),JSON.stringify(actual));
  const attack=actual[attacker];
+ assert.equal(attack.duration,kind==='base'?1:1.1,'a strike has approximately 1s of visible motion');
  if(checkReduced){
   await page.emulateMedia({reducedMotion:'reduce'});
   const reduced=await read();
@@ -342,7 +345,7 @@ for(const [w,h] of [[320,568],[390,844],[640,360],[844,390],[768,1024],[1280,800
    await finishReveal(page,k===0,before);
    if(k===0){
     const timers=await page.evaluate(()=>window.__bodoQaRevealTimers);
-    assert.ok(timers.some(t=>t.kind==='reveal'&&t.original===500&&t.testDelay===2300),'short base stage is observed with test-only delay');
+    assert.ok(timers.some(t=>t.kind==='reveal'&&t.original===1500&&t.testDelay===2300),'extended base stage includes 500ms rest');
     assert.ok(timers.filter(t=>t.kind==='reveal').every(t=>Number.isFinite(t.original)&&t.original>0&&t.original<3000),'original reveal delays remain bounded');
    }
   }
@@ -402,7 +405,7 @@ async function playFixture(page,ids,uses,round=0){
  }
 }
 test('two real abilities each show the character and skill in reveal order',async()=>{
- const {context,page,errors}=await open(390,844,5);
+ const {context,page,errors}=await open(390,844,5,false);
  try{
   const first=await startFixture(page,[1,9],['boost','wall']);
   await playFixture(page,[1,9],[false,false]);
@@ -427,6 +430,9 @@ test('two real abilities each show the character and skill in reveal order',asyn
   await page.locator('.staged-reveal[data-reveal-phase=verdict]').waitFor({timeout:30000});
   const cutin=await checkHeroCutin(page,'verdict',[0],/松/);assert.equal(await cutin.getAttribute('data-effect'),'matchup');
   assert.deepEqual(await displayedScores(page),['1点','0点']);await assertDefeated(page,0);
+  await page.locator('[data-act=reveal-next]').waitFor({state:'visible'});
+  await page.waitForFunction(()=>!document.querySelector('[data-act=reveal-next]').disabled);
+  await assertTempoRound(page,{abilities:2,support:false}); await assertTempoIntro(page,{draft:12});
   await page.locator('[data-act=reveal-next]').click({timeout:30000});
   await handover(page);
   assert.match(await page.locator('.battle-kicker').innerText(),/第2戦/);

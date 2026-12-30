@@ -7,6 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {installDraftQa,draftRows,assertDraftRows} from './bodo-battle-draft-qa.mjs';
 import {installChapterQa,chapterRows,assertChapterRows} from './bodo-battle-chapter-qa.mjs';
+import {installTempoQa,assertTempoRound,assertTempoIntro} from './bodo-battle-tempo-qa.mjs';
 import {setup,socket,send,game,last,req,compareSettlement} from './bodo-battle-v2-qa-harness.mjs';
 const root=resolve(fileURLToPath(new URL('../',import.meta.url)));
 let server,browser,base;
@@ -30,13 +31,11 @@ async function attachPage(st,members,seat,w,h,queue){
  const page=await context.newPage(),errors=[],frames=[],routes=[];
  await installDraftQa(page);
  await installChapterQa(page);
+ await installTempoQa(page);
  page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(session=>{
   if(location.pathname.includes('/bodo-battle-offline/')&&!sessionStorage.getItem('houkago-online-session-v1'))sessionStorage.setItem('houkago-online-session-v1',JSON.stringify(session));
-  // Only reveal-presentation timers are stretched to observe hidden vs shown
-  // scores and independent skipping on two pages. CSS and all protocol timers are real.
-  const timer=window.setTimeout.bind(window);
-  window.setTimeout=(f,t,...args)=>typeof f==='function'&&/advanceReveal\(seq\)/.test(String(f))?timer(f,Math.max(Number(t),2200),...args):timer(f,t,...args);
+  // All reveal, cut-in, CSS and protocol timers run naturally in this context.
  },{code:'ABCD2345',id:members[seat].id,token:members[seat].token,name:seat?'Guest':'Host'});
  await page.routeWebSocket(/\/api\/rooms\/ABCD2345\/ws\?/,route=>{
   const ws=socket(members[seat].id,packet=>{frames.push(JSON.parse(packet));route.send(packet)});
@@ -58,7 +57,7 @@ async function attachPage(st,members,seat,w,h,queue){
   await route.fulfill({status:r.status,headers:{'Access-Control-Allow-Origin':'*','Content-Type':'application/json'},body:await r.text()});
  });
  await page.route(/\/online\/\?/,route=>route.fulfill({status:200,contentType:'text/html',body:'<h1>Test lobby redirect</h1>'}));
- await page.goto(base+'/games/bodo-battle-offline/?mode=online&room=ABCD2345&v=13',{waitUntil:'load'});
+ await page.goto(base+'/games/bodo-battle-offline/?mode=online&room=ABCD2345&v=14',{waitUntil:'load'});
  return {page,context,errors,frames,routes};
 }
 async function waitCutin(page){await page.locator('#battle-cutin').waitFor({state:'hidden',timeout:30000});}
@@ -141,13 +140,20 @@ test('two browser contexts via actual Worker actions: v2 secrecy, reconnect, ind
    assert.deepEqual(await scores(pages[0]),game(st).scores);
    assert.notEqual(await pages[1].locator('.staged-reveal').getAttribute('data-reveal-phase'),'done','early skip affects only one device');
    await pages[0].locator('[data-act=reveal-next]').click();
-   await skip(pages[1]);assert.deepEqual(await scores(pages[1]),game(st).scores);
+   if(round===0){
+    // Guest views the natural production sequence while the Host skips.
+    await pages[1].locator('.staged-reveal[data-reveal-phase=done]').waitFor({timeout:30000});
+    const abilities=game(st).history[0].bonus.filter(x=>x>0).length;
+    await assertTempoRound(pages[1],{abilities,support:true});
+   }else await skip(pages[1]);
+   assert.deepEqual(await scores(pages[1]),game(st).scores);
    await pages[1].locator('[data-act=reveal-next]').click();
   }
   assert.deepEqual(game(st).scores,[2,2]);assert.equal(game(st).winner,null);
   for(const page of pages){
    await page.locator('.victory-page[data-result-winner=draw]').waitFor();
    await assertChapterRows(page);
+   await assertTempoIntro(page,{stage4:true});
    assert.equal(await page.locator('.victory-team').count(),2);assert.equal(await page.locator('.victory-card').count(),12);
   }
   const rowCounts=await Promise.all(pages.map(async page=>(await chapterRows(page)).length));

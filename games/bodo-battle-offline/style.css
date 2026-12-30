@@ -156,8 +156,8 @@ button.chip:hover{border-color:var(--gold)}
 .battle-cutin.verdict.p0 .cutin-band{background:linear-gradient(90deg,transparent,#174469ef 16%,#22456a 50%,#174469ef 84%,transparent);border-color:#9adeff}
 .battle-cutin.verdict.p1 .cutin-band{background:linear-gradient(90deg,transparent,#6a304fef 16%,#623649 50%,#6a304fef 84%,transparent);border-color:#ffb5cc}
 .battle-cutin.verdict{animation-duration:1.05s}.battle-cutin.verdict .cutin-band{animation-duration:1.05s}
-@keyframes cutin-fade{0%{opacity:0}14%{opacity:1}78%{opacity:1}100%{opacity:0}}
-@keyframes cutin-slide{0%{transform:translateX(-12%) scale(.94);opacity:0}18%{transform:translateX(0) scale(1);opacity:1}82%{transform:translateX(0) scale(1);opacity:1}100%{transform:translateX(9%) scale(.99);opacity:0}}
+@keyframes cutin-fade{0%{opacity:0}10%,90%{opacity:1}100%{opacity:0}}
+@keyframes cutin-slide{0%{transform:translateX(-12%) scale(.94);opacity:0}12%{transform:translateX(0) scale(1);opacity:1}90%{transform:translateX(0) scale(1);opacity:1}100%{transform:translateX(9%) scale(.99);opacity:0}}
 .round-total{font-size:.67em;color:var(--muted);font-weight:700}
 .handover-round{border:1px solid var(--line);border-radius:30px;color:var(--gold);font-size:12px;font-weight:900;padding:4px 9px}
 .staged-reveal .reveal-round{color:var(--gold);font-size:12px;letter-spacing:.05em}
@@ -406,12 +406,12 @@ button.chip:hover{border-color:var(--gold)}
 .staged-reveal[data-strike=base] .duel-side,.staged-reveal[data-strike=skill] .duel-side{--frame-base:clamp(16px,4vw,24px);--frame-skill:clamp(28px,7.3vw,43px);--frame-base-back:-3px;--frame-skill-back:-5px;will-change:transform}
 .staged-reveal[data-strike]:not([data-strike=none]) .duel-side.p1{--frame-base:calc(-1 * clamp(16px,4vw,24px));--frame-skill:calc(-1 * clamp(28px,7.3vw,43px));--frame-base-back:3px;--frame-skill-back:5px}
 .staged-reveal[data-strike]:not([data-strike=none]) .duel-side .reveal-face{animation:none;transform:none}
-.staged-reveal[data-strike=base] .duel-side[data-impact=attack]{animation:duel-base-lunge .49s cubic-bezier(.2,.8,.2,1) both;z-index:3}
-.staged-reveal[data-strike=base] .duel-side[data-impact=hit]{animation:duel-base-hit .32s ease-out .17s both;z-index:1}
-.staged-reveal[data-strike=skill] .duel-side[data-impact=attack]{animation:duel-skill-lunge .57s cubic-bezier(.12,.78,.2,1) both;z-index:3;box-shadow:0 0 13px #ffdf8a8a;border-color:#ffe59c}
-.staged-reveal[data-strike=skill] .duel-side[data-impact=hit]{animation:duel-skill-hit .39s ease-out .18s both;z-index:1}
-.staged-reveal[data-reveal-phase=final] .duel-side[data-impact=guard]{animation:duel-final-guard .65s ease-out both;border-color:#a6ebff;box-shadow:inset 0 0 30px #57bad95f;z-index:2}
-.impact-shield,.impact-seal{position:absolute;z-index:4;pointer-events:none;font-size:12px;font-weight:950;line-height:1.2;border-radius:8px;box-shadow:0 3px 10px #0008;animation:duel-impact-label .62s ease-out both}
+.staged-reveal[data-strike=base] .duel-side[data-impact=attack]{animation:duel-base-lunge 1s cubic-bezier(.2,.8,.2,1) both;z-index:3}
+.staged-reveal[data-strike=base] .duel-side[data-impact=hit]{animation:duel-base-hit .68s ease-out .25s both;z-index:1}
+.staged-reveal[data-strike=skill] .duel-side[data-impact=attack]{animation:duel-skill-lunge 1.1s cubic-bezier(.12,.78,.2,1) both;z-index:3;box-shadow:0 0 13px #ffdf8a8a;border-color:#ffe59c}
+.staged-reveal[data-strike=skill] .duel-side[data-impact=hit]{animation:duel-skill-hit .75s ease-out .28s both;z-index:1}
+.staged-reveal[data-reveal-phase=final] .duel-side[data-impact=guard]{animation:duel-final-guard .9s ease-out both;border-color:#a6ebff;box-shadow:inset 0 0 30px #57bad95f;z-index:2}
+.impact-shield,.impact-seal{position:absolute;z-index:4;pointer-events:none;font-size:12px;font-weight:950;line-height:1.2;border-radius:8px;box-shadow:0 3px 10px #0008;animation:duel-impact-label .9s ease-out both}
 .impact-shield{right:6px;top:30%;color:#c9f6ff;border:2px solid #b7eeff;background:#214d6fe8;padding:7px 10px;font-size:clamp(21px,6vw,42px)}
 .impact-seal{left:5px;top:34%;border:1px solid #e6bfff;background:#513478eb;color:#fff0ff;padding:5px 7px;transform:rotate(-5deg)}
 @keyframes duel-base-lunge{0%,100%{transform:translateX(0)}20%{transform:translateX(calc(var(--frame-base-back)*.65))}44%{transform:translateX(var(--frame-base))}68%{transform:translateX(calc(var(--frame-base)*.3))}}
@@ -442,8 +442,8 @@ button.chip:hover{border-color:var(--gold)}
 .battle-cutin.draft-turn .cutin-kicker{color:var(--draft-rim);font-size:clamp(13px,3.2vw,19px);line-height:1.2}
 .battle-cutin.draft-turn .cutin-title{font-size:clamp(30px,9.4vw,62px);line-height:1.14;color:#fff;text-shadow:0 3px 0 #152138,0 0 14px var(--draft-glow);overflow-wrap:anywhere}
 .battle-cutin.draft-turn .cutin-sub{font-size:clamp(12px,3.4vw,18px);line-height:1.25;color:#eef6ff;margin-top:5px;overflow-wrap:anywhere}
-@keyframes draft-turn-fade{0%{opacity:.15}12%,88%{opacity:1}100%{opacity:0}}
-@keyframes draft-turn-slide{0%{transform:translateX(-7%) scale(.96);opacity:.2}17%,82%{transform:none;opacity:1}100%{transform:translateX(4%) scale(.99);opacity:0}}
+@keyframes draft-turn-fade{0%{opacity:.15}10%,92%{opacity:1}100%{opacity:0}}
+@keyframes draft-turn-slide{0%{transform:translateX(-7%) scale(.96);opacity:.2}12%,90%{transform:none;opacity:1}100%{transform:translateX(4%) scale(.99);opacity:0}}
 @media(orientation:landscape) and (max-height:500px){.battle-cutin.draft-turn .cutin-band{width:min(96vw,800px);padding:9px 13px}.battle-cutin.draft-turn .cutin-title{font-size:clamp(28px,10dvh,45px)}.battle-cutin.draft-turn .cutin-kicker,.battle-cutin.draft-turn .cutin-sub{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.battle-cutin.draft-turn,.battle-cutin.draft-turn .cutin-band{animation:none!important;transform:none!important}}
 
