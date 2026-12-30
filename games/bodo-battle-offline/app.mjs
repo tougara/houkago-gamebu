@@ -1,5 +1,5 @@
 import {CARDS,TYPES,SUPPORTS,MATCH_PATTERNS,DRAFT_PATTERN,createGame,applyAction,viewFor,chooseCpu} from './engine.mjs';
-import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from './presentation.mjs?v=9';
+import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from './presentation.mjs?v=10';
 function bootstrap(){
 'use strict';
 const $=id=>document.getElementById(id), app=$('app'), dialog=$('rules-dialog'), catalogDialog=$('catalog-dialog'), detailDialog=$('card-detail-dialog'), supportDetailDialog=$('support-detail-dialog');
@@ -31,7 +31,7 @@ function home(){
  <button class="catalog-open" data-act="catalog"><span aria-hidden="true">🃏</span> キャラ一覧 <small>全${CARDS.length}キャラ</small><span aria-hidden="true">›</span></button>
  </div>
  <label class="difficulty">CPUの難易度<select id="difficulty"><option value="easy"${homeDifficulty==='easy'?' selected':''}>やさしい</option><option value="normal"${homeDifficulty==='normal'?' selected':''}>ふつう</option><option value="hard"${homeDifficulty==='hard'?' selected':''}>むずかしい</option></select></label>
- <p class="home-foot">目安：約5〜8分　・　オフライン新ルール　・　<a href="../bodo-battle/">タイトルへ戻る</a></p>
+ <p class="home-foot">目安：約5〜8分　・　オフライン新ルール　・　<a href="../bodo-battle/?v=10">タイトルへ戻る</a></p>
  </section>`);
 }
 function statusLine(){return `<div class="statusline" role="status">${esc(notice)}</div>`}
@@ -169,13 +169,14 @@ function maybeRoundIntro(g){
  showCutin('round',`第${g.round+1}戦 / 全5戦`,final?'最終決戦':big?'大勝負':'勝負開始',`勝利で ${g.roundPoints[g.round]} 点`,final||big?1550:1200,final||big?'high-stakes':'');
 }
 // The sequence is presentation-only; score and choices remain concealed until verdict.
-const REVEAL_DELAYS={locked:350,first:950,second:900,ability:750,support:1050,final:750,clash:800,verdict:1400};
+const REVEAL_DELAYS={locked:250,first:800,second:600,'base-strike-first':500,'base-strike-second':500,ability:350,'skill-strike':580,support:950,final:650,decision:450,verdict:1250};
 function abilitySeats(h,first){return [first,1-first].filter(i=>h.bonus[i]>0)}
-function sequencePhases(h,first){return ['locked','first','second',...Array.from({length:Math.max(1,abilitySeats(h,first).length)},()=> 'ability'),...(h.supportIds.some(id=>id!==null)?['support']:[]),'final','clash','verdict','done']}
-function abilitySeat(seq){if(seq.phases[seq.index]!=='ability')return null;return seq.abilitySeats[seq.phases.slice(0,seq.index+1).filter(p=>p==='ability').length-1]??null}
-function phaseHighlight(seq,phase){const m=seq.highlight;if(phase==='ability'&&m.abilityReverse&&abilitySeat(seq)===seq.result.preSupportWinner)return 'ability';if(phase==='support'&&m.supportReverse)return 'support';if(phase==='support'&&m.wallSave)return 'wall';if(phase==='final'&&m.wallSave)return 'wall';if(phase==='verdict'||phase==='done')return m.tier;return 'normal'}
+function sequencePhases(h,first){const actors=abilitySeats(h,first);return ['locked','first','second','base-strike-first','base-strike-second',...(actors.length?actors.flatMap(()=>['ability','skill-strike']):['ability']),...(h.supportIds.some(id=>id!==null)?['support']:[]),'final','decision','verdict','done']}
+function abilitySeat(seq){if(!['ability','skill-strike'].includes(seq.phases[seq.index]))return null;return seq.abilitySeats[seq.phases.slice(0,seq.index+1).filter(p=>p==='ability').length-1]??null}
+function strikeSeat(seq){const phase=seq.phases[seq.index];return phase==='base-strike-first'?seq.first:phase==='base-strike-second'?1-seq.first:phase==='skill-strike'?abilitySeat(seq):null}
+function phaseHighlight(seq,phase){const m=seq.highlight;if(['ability','skill-strike'].includes(phase)&&m.abilityReverse&&abilitySeat(seq)===seq.result.preSupportWinner)return 'ability';if(phase==='support'&&m.supportReverse)return 'support';if(phase==='support'&&m.wallSave)return 'wall';if(phase==='final'&&m.wallSave)return 'wall';if(['decision','verdict','done'].includes(phase))return m.tier;return 'normal'}
 function hHasSeal(h){return h.supportIds.some((id,i)=>id==='seal'&&h.supportActive[i])}
-function phaseDuration(seq,phase){const m=seq.highlight;if(phase==='ability'&&abilitySeat(seq)!==null)return phaseHighlight(seq,phase)==='ability'?1100:950;if(phase==='support'&&(m.supportReverse||m.wallSave))return 1350;if(phase==='clash'&&(m.wallSave||hHasSeal(seq.result)))return 1050;if(phase==='verdict'&&m.finalReverse)return 1850;if(phase==='verdict'&&(m.wallSave||m.supportReverse))return 1600;return REVEAL_DELAYS[phase]}
+function phaseDuration(seq,phase){const m=seq.highlight;if(phase==='ability'&&abilitySeat(seq)!==null)return phaseHighlight(seq,phase)==='ability'?850:740;if(phase==='support'&&(m.supportReverse||m.wallSave))return 1250;if(phase==='final'&&(m.wallSave||hHasSeal(seq.result)))return 850;if(phase==='verdict'&&m.finalReverse)return 1700;if(phase==='verdict'&&(m.wallSave||m.supportReverse))return 1450;return REVEAL_DELAYS[phase]}
 function advanceReveal(seq,skip=false){
  if(revealSeq!==seq||!reveal||seq.result!==reveal)return;
  clearTimeout(revealTimer);revealTimer=null;clearCutin();
@@ -226,33 +227,35 @@ function renderBattle(g){
  ${waiting?`<section class="waiting"><b>カード確定</b><p>相手が選ぶまで非公開</p><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div></section>`:`<div class="cardgrid hand">${available(g,seat).map(id=>cardMarkup(id,allowed)).join('')}</div><div class="actionbar battle-actionbar"><div><strong>${selected===null?'カードを1枚選択':esc(cc(selected)?.name)+' を出す'}</strong><small>${selected!==null?`<button type="button" class="inline-detail" data-view-card="${selected}">カード詳細</button>`:'出すカードを選択'}</small></div>${supportControl(g)}<button class="primary" data-act="confirm" ${selected===null?'disabled':''}>確定する</button></div>`}${statusLine()}`,'battle');
 }
 function renderReveal(g,h){
- const seq=revealPresentation(g,h),phase=seq.phases[seq.index],m=seq.highlight,verdict=phase==='verdict'||phase==='done',final=verdict||phase==='final'||phase==='clash',ability=final||phase==='ability'||phase==='support',shownSupport=final||phase==='support',tie=h.winner===null;
+ const seq=revealPresentation(g,h),phase=seq.phases[seq.index],m=seq.highlight,verdict=['decision','verdict','done'].includes(phase),final=verdict||phase==='final',ability=final||phase==='ability'||phase==='skill-strike'||phase==='support',shownSupport=final||phase==='support',tie=h.winner===null;
  const first=seq.first,second=1-first,fresh=seq.lastRendered!==seq.index;
  seq.lastRendered=seq.index;
  const abilityIndex=seq.phases.slice(0,seq.index+1).filter(p=>p==='ability').length;
- const shownBonus=i=>final||shownSupport||phase==='ability'&&seq.abilitySeats.slice(0,abilityIndex).includes(i)?h.bonus[i]:0;
+ const shownBonus=i=>final||shownSupport||['ability','skill-strike'].includes(phase)&&seq.abilitySeats.slice(0,abilityIndex).includes(i)?h.bonus[i]:0;
+ const striker=strikeSeat(seq),strike=phase==='skill-strike'?'skill':striker!==null?'base':'none';
  const visible=i=>!['locked','first'].includes(phase)||(phase==='first'&&i===first);
- const title=verdict?(m.finalReverse?'最終戦 逆転勝利！':m.wallSave?'鉄壁で引き分け！':tie?'引き分け！':name(h.winner)+'の勝利！'):({locked:'両者のカード確定！',first:name(first)+' カードオープン！',second:name(second)+' カードオープン！',ability:phaseHighlight(seq,phase)==='ability'?'能力で形勢逆転！':abilitySeat(seq)!==null?cc(h.cards[abilitySeat(seq)]).skill+' 発動！':'固有能力 判定',support:m.supportReverse?'切り札で逆転！':m.wallSave?'鉄壁発動！':m.allSupportFailed?'切り札 不発':'切り札 判定',final:'最終戦力 比較',clash:m.wallSave?'鉄壁で防御！':hHasSeal(h)?'能力封じ！':'カード激突！'})[phase];
+ const title=verdict?(m.finalReverse?'最終戦 逆転勝利！':m.wallSave?'鉄壁で引き分け！':tie?'引き分け！':name(h.winner)+'の勝利！'):({locked:'両者のカード確定！',first:name(first)+' カードオープン！',second:name(second)+' カードオープン！','base-strike-first':cc(h.cards[first]).name+'の攻撃！','base-strike-second':cc(h.cards[second]).name+'の攻撃！','skill-strike':cc(h.cards[abilitySeat(seq)])?.skill+' 強攻撃！',ability:phaseHighlight(seq,phase)==='ability'?'能力で形勢逆転！':abilitySeat(seq)!==null?cc(h.cards[abilitySeat(seq)]).skill+' 発動！':'固有能力 判定',support:m.supportReverse?'切り札で逆転！':m.wallSave?'鉄壁発動！':m.allSupportFailed?'切り札 不発':'切り札 判定',final:m.wallSave?'鉄壁で防御！':hHasSeal(h)?'能力封じ・最終戦力':'最終戦力 比較'})[phase];
  const relation=h.tieBreak!==null&&h.tieBreak!==undefined?`${typeInfo(cc(h.cards[h.tieBreak])).name} ＞ ${typeInfo(cc(h.cards[1-h.tieBreak])).name}`:'';
  const finalNote=h.ironWall!==null&&h.ironWall!==undefined?'鉄壁発動！ 戦力差1のため引き分け。':relation?`同戦力：${relation} の相性で判定。`:tie?'同戦力・同タイプ。両者0点。':'最終戦力の高い方が勝利。';
- const note=phase==='clash'?(m.wallSave?'鉄壁が攻撃を防いだ！':hHasSeal(h)?'能力封じの効果を反映して決着へ。':'勝負の決着へ！'):final?(verdict&&m.finalReverse?`${name(h.winner)}が最終戦で逆転勝利！ ${finalNote}`:finalNote):({locked:'相手のカードはまだ伏せたままです。',first:'もう片方のカードは…？',second:'両者のカードが公開された！',ability:abilitySeat(seq)!==null?'条件を満たす固有能力が発動！':'今回は固有能力の発動なし。',support:'切り札を加算・減算し、最終戦力を計算。'})[phase];
+ const note=final?(verdict&&m.finalReverse?`${name(h.winner)}が最終戦で逆転勝利！ ${finalNote}`:finalNote):({locked:'相手のカードはまだ伏せたままです。',first:'もう片方のカードは…？',second:'両者の基本戦力が公開された！','base-strike-first':'基本の力で先制攻撃！','base-strike-second':'基本の力で反撃！','skill-strike':'固有能力の力で強攻撃！',ability:abilitySeat(seq)!==null?'条件を満たす固有能力が発動！':'今回は固有能力の発動なし。',support:'切り札を加算・減算し、最終戦力を計算。'})[phase];
  const shown=verdict?{...g,round:h.round,phase:'battle'}:concealedScoreView(g,h);
  const openCount=phase==='locked'?0:phase==='first'?1:2;
- setScreen(`<div class="duel-hud">${scorebar(shown)}${pointsbar(shown)}</div><section class="reveal staged-reveal" data-reveal-stage="${seq.index}" data-reveal-phase="${phase}" data-ability-seat="${abilitySeat(seq)??'none'}" data-highlight="${phaseHighlight(seq,phase)}" data-reveal-round="${h.round+1}" data-open-count="${openCount}" data-first-seat="${first}">
+ setScreen(`<div class="duel-hud">${scorebar(shown)}${pointsbar(shown)}</div><section class="reveal staged-reveal" data-reveal-stage="${seq.index}" data-reveal-phase="${phase}" data-ability-seat="${abilitySeat(seq)??'none'}" data-strike="${strike}" data-strike-seat="${striker??'none'}" data-highlight="${phaseHighlight(seq,phase)}" data-reveal-round="${h.round+1}" data-open-count="${openCount}" data-first-seat="${first}">
  <div class="reveal-round">第${h.round+1}戦 <span>勝利で ${h.point}点</span></div><h2 class="reveal-heading">${esc(title)}${verdict&&!tie?'　+'+h.point+'点':''}</h2>
  <div class="duel">${[0,1].map(i=>{
   const c=cc(h.cards[i]),open=visible(i),flip=fresh&&((phase==='first'&&i===first)||(phase==='second'&&i===second));
   const cls='duel-side p'+i+(verdict&&h.winner===i?' win':'')+(open?' open-card':' closed-card')+(flip?' flip-in':'');
-  const impact=phase!=='clash'?'none':m.wallSave?(h.ironWall===i?'guard':'attack'):tie?'draw':h.winner===i?'attack':'hit';
-  const sealed=phase==='clash'&&h.supportIds[1-i]==='seal'&&h.supportActive[1-i]&&h.supportReduction[i]>0;
+  const impact=striker!==null?(striker===i?'attack':'hit'):phase==='final'&&m.wallSave&&h.ironWall===i?'guard':'none';
+  const sealed=phase==='final'&&h.supportIds[1-i]==='seal'&&h.supportActive[1-i]&&h.supportReduction[i]>0;
+  const defeated=verdict&&!tie&&h.winner!==i;
   const face=open?`${typeBadge(c)}${portrait(c,true)}<div class="character">${esc(c.name)}</div>`:`<div class="card-cover" aria-label="伏せたカード"><span class="cover-icon">⚔</span><b>ボドバト</b><small>カード待機中</small></div>`;
   const s=supportInfo(h.supportIds[i]);
   const effect=s?.id==='seal'?`相手の固有能力 −${h.supportReduction[1-i]}`:s?.id==='wall'?'戦力差1を引き分けに':`戦力 ＋${h.supportBoost[i]}`;
   const supportNote=shownSupport&&s?`<div class="bonus support-result${h.supportActive[i]?' activated':' inactive'}">${supportIcon[s.id]} ${esc(s.name)}：${h.supportActive[i]?esc(effect):'不発（使用済み）'}</div>`:'';
   const reduction=shownSupport&&h.supportReduction[i]>0?` − 封じ ${h.supportReduction[i]}`:'';
   const boost=shownSupport&&h.supportBoost[i]>0?` ＋ 切り札 ${h.supportBoost[i]}`:'';
-  const stats=ability?`<div class="duel-number${fresh&&['ability','support','final'].includes(phase)?' power-rise':''}">${shownSupport?h.power[i]:c.power+shownBonus(i)}</div><div class="calc">基本 ${c.power} ＋ 能力 ${shownBonus(i)}${reduction}${boost}</div><div class="bonus${shownBonus(i)>0?' activated':''}">${shownBonus(i)>0?esc(c.skill)+' 発動！':phase==='ability'&&!seq.abilitySeats.slice(0,abilityIndex).includes(i)&&seq.phases[seq.index+1]==='ability'?'能力判定待ち':'能力未発動'}</div>${supportNote}`:(open?`<div class="pending-power">基本 ${c.power}</div><div class="pending-skill">${esc(c.skill)}</div>`:`<div class="pending-power">？</div><div class="pending-skill">未公開</div>`);
-  return `${i===1?'<span class="vs">VS</span>':''}<div class="${cls}" data-reveal-seat="${i}" data-impact="${impact}" data-sealed="${sealed}"><div class="name">${esc(name(i))}</div><div class="reveal-face">${face}</div>${impact==='guard'?'<div class="impact-shield" aria-hidden="true">🛡</div>':''}${sealed?'<div class="impact-seal" aria-hidden="true">能力封じ</div>':''}<div class="reveal-calculation">${stats}</div></div>`;
+  const stats=ability?`<div class="duel-number${fresh&&['ability','support','final'].includes(phase)?' power-rise':''}">${shownSupport?h.power[i]:c.power+shownBonus(i)}</div><div class="calc">基本 ${c.power} ＋ 能力 ${shownBonus(i)}${reduction}${boost}</div><div class="bonus${shownBonus(i)>0?' activated':''}">${shownBonus(i)>0?esc(c.skill)+' 発動！':['ability','skill-strike'].includes(phase)&&seq.abilitySeats.includes(i)&&!seq.abilitySeats.slice(0,abilityIndex).includes(i)?'能力判定待ち':'能力未発動'}</div>${supportNote}`:(open?`<div class="pending-power">基本 ${c.power}</div><div class="pending-skill">${esc(c.skill)}</div>`:`<div class="pending-power">？</div><div class="pending-skill">未公開</div>`);
+  return `${i===1?'<span class="vs">VS</span>':''}<div class="${cls}" data-reveal-seat="${i}" data-impact="${impact}" data-sealed="${sealed}" data-defeated="${defeated}"><div class="name">${esc(name(i))}${defeated?'<span class="defeated-label">敗北</span>':''}</div><div class="reveal-face">${face}</div>${impact==='guard'?'<div class="impact-shield" aria-hidden="true">🛡</div>':''}${sealed?'<div class="impact-seal" aria-hidden="true">能力封じ</div>':''}<div class="reveal-calculation">${stats}</div></div>`;
  }).join('')}</div><p class="reveal-note">${esc(note)}</p><div class="reveal-actions"><button type="button" class="secondary" data-act="skip-reveal" ${phase==='done'?'hidden':''}>演出を早送り</button><button class="primary" data-act="reveal-next" ${phase!=='done'?'disabled':''}>${phase!=='done'?'勝負演出中…':g.phase==='end'?'最終結果へ':'次の勝負へ'}</button></div></section>${statusLine()}`,'reveal');
 }
 function resultRows(g){return g.history.map((h,i)=>`<div class="result-row"><span>${i+1}戦</span><span class="result-card ${h.winner===0?'result-win':''}">${esc(cc(h.cards[0])?.name)} ${h.power[0]}${h.winner===0?' ✓':''}</span><span class="result-point">${h.winner===null?'0点':h.point+'点'}</span><span class="result-card ${h.winner===1?'result-win':''}">${esc(cc(h.cards[1])?.name)} ${h.power[1]}${h.winner===1?' ✓':''}</span></div>`).join('')}
@@ -321,7 +324,7 @@ function confirmCard(){
 }
 function leaveHome(){
  if(game&&game.phase!=='end'&&!confirm('現在の対戦を終了してタイトルに戻りますか？'))return;
- resetCpu();resetPresentation();location.href='../bodo-battle/';
+ resetCpu();resetPresentation();location.href='../bodo-battle/?v=10';
 }
 function act(action){
  switch(action){

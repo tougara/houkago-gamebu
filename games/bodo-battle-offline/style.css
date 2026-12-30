@@ -205,7 +205,6 @@ button.chip:hover{border-color:var(--gold)}
 .staged-reveal .reveal-heading{font-size:clamp(23px,6vw,42px);font-weight:1000;color:#fff2c7;text-shadow:0 2px 10px #0007}
 .staged-reveal .duel-side{background:linear-gradient(145deg,#304b75,#1a233a);border-color:#629dd1}.staged-reveal .duel-side.p1{background:linear-gradient(145deg,#62415e,#2b2238);border-color:#cc7b9e}
 .staged-reveal .duel-side.win{border-color:#ffe39a;box-shadow:0 0 23px #ffd47788,inset 0 0 20px #ffc75a26}
-.staged-reveal[data-reveal-phase='verdict'] .duel-side:not(.win):has(~.win),.staged-reveal[data-reveal-phase='verdict'] .duel-side.win~.duel-side:not(.win),.staged-reveal[data-reveal-phase='done'] .duel-side:not(.win):has(~.win),.staged-reveal[data-reveal-phase='done'] .duel-side.win~.duel-side:not(.win){opacity:.68}
 .staged-reveal .duel-number{font-size:clamp(36px,8vw,56px);color:#fff5d2}.staged-reveal .activated{color:#ffe39c;text-shadow:0 0 9px #ffc555}.staged-reveal .power-rise{animation:power-rise .6s cubic-bezier(.2,.8,.2,1) both}
 @keyframes power-rise{0%{opacity:.25;transform:scale(.65)}55%{opacity:1;transform:scale(1.18)}100%{transform:scale(1)}}
 .flip-in .reveal-face{animation-duration:.55s}
@@ -391,17 +390,6 @@ button.chip:hover{border-color:var(--gold)}
 @keyframes ability-band-flow{0%{transform:translateX(-10%);opacity:.25}100%{transform:translateX(0);opacity:.45}}@keyframes ability-band-character{0%{transform:translateX(-16px);opacity:0}100%{transform:none;opacity:1}}
 @media(orientation:landscape){.battle-cutin.ability-band{--ability-height:clamp(100px,30dvh,174px)}.ability-band .cutin-hero-portraits{left:10%;width:31%}.ability-band .cutin-band{left:43%;right:7%}.ability-band .cutin-title{font-size:clamp(24px,6.5dvh,43px)}.ability-band .cutin-sub{font-size:clamp(18px,5dvh,30px)}.ability-band .cutin-kicker{font-size:clamp(11px,3.2dvh,15px)}}
 @media(orientation:portrait) and (max-width:350px){.battle-cutin.ability-band{--ability-height:122px}.ability-band .cutin-title{font-size:20px}.ability-band .cutin-sub{font-size:17px}.ability-band .cutin-kicker{font-size:10px}}
-/* Resolved clash only: body positions stay stable; artwork moves inward,
-   recoil/guard/ability-seal effects remain in their own card cells. */
-.staged-reveal[data-reveal-phase=clash] .duel-side{position:relative;--lunge:22px;--recoil:-9px;isolation:isolate}.staged-reveal[data-reveal-phase=clash] .duel-side.p1{--lunge:-22px;--recoil:9px}
-.staged-reveal[data-reveal-phase=clash] .duel-side[data-impact=guard]{border-color:#a6ebff;box-shadow:inset 0 0 30px #57bad95f}
-.impact-shield,.impact-seal{position:absolute;z-index:4;pointer-events:none;font-size:12px;font-weight:950;line-height:1.2;border-radius:8px;box-shadow:0 3px 10px #0008;animation:duel-impact-label .62s ease-out both}
-.impact-shield{right:6px;top:30%;color:#c9f6ff;border:2px solid #b7eeff;background:#214d6fe8;padding:7px 10px;font-size:clamp(21px,6vw,42px)}
-.impact-seal{left:5px;top:34%;border:1px solid #e6bfff;background:#513478eb;color:#fff0ff;padding:5px 7px;transform:rotate(-5deg)}
-@keyframes duel-lunge{0%,100%{transform:none}22%{transform:translateX(calc(var(--lunge) * -.28)) scale(.98)}46%{transform:translateX(var(--lunge)) scale(1.045)}63%{transform:translateX(calc(var(--lunge) * .45))} }
-@keyframes duel-recoil{0%,100%{transform:none}27%{transform:translateX(var(--recoil)) rotate(2deg)}46%{transform:translateX(calc(var(--recoil) * -.4)) rotate(-1deg)}70%{transform:translateX(calc(var(--recoil) * .25))}}
-@keyframes duel-impact-label{0%{opacity:0}30%,100%{opacity:1}}
-@media(max-width:400px){.staged-reveal[data-reveal-phase=clash] .duel-side{--lunge:14px;--recoil:-6px}.staged-reveal[data-reveal-phase=clash] .duel-side.p1{--lunge:-14px;--recoil:6px}.impact-seal{font-size:10px;padding:4px 5px}.impact-shield{padding:5px 7px}}
 /* The overall winner's six drafted characters, without losing the round log. */
 .victory-page{position:relative;isolation:isolate;overflow:hidden;max-width:800px;min-width:0;gap:10px;padding:12px;border:1px solid #d7b977;border-radius:18px;background:#1c263b;box-shadow:0 8px 32px #080c1c80}
 .victory-backdrop{position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 0,#cd9a535b,transparent 56%),linear-gradient(150deg,#283958,#342a46 50%,#151c30)}.victory-backdrop::before{content:"";position:absolute;inset:0;background:repeating-conic-gradient(from -3deg at 50% 0,#ffe8b212 0 4deg,transparent 4deg 26deg);mask-image:linear-gradient(#000,transparent 84%)}
@@ -410,20 +398,33 @@ button.chip:hover{border-color:var(--gold)}
 .victory-teams{display:grid;gap:8px;min-width:0}.victory-team{padding:7px;border:1px solid #a99c7b;border-radius:11px;background:#1d2439b0;min-width:0}.victory-team.p1{border-color:#d28fac}.victory-team-heading{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:7px;color:#fff2c0}.victory-team-heading h3{font-size:clamp(13px,3.7vw,18px);overflow-wrap:anywhere}.victory-team-heading span{font-size:10px;white-space:nowrap;color:#b4c3de}.victory-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.victory-card{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;gap:4px;padding:5px 3px;border:1px solid var(--type-color,#d2b977);background:linear-gradient(150deg,var(--type-deep,#3d425b),#192033);border-radius:8px;overflow:hidden}.victory-card .portrait{--portrait-size:clamp(54px,15vw,102px)}.victory-card b{font-size:11px;overflow-wrap:anywhere;line-height:1.15;color:#fff3d0}.victory-detail{min-height:36px;font-size:13px;border-color:#a59571;background:#2c314d}.result-detail-dialog .results{margin:9px 0}.result-labels{color:#b7c5dc;font-size:10px}
 @media(min-width:650px){.victory-cards{grid-template-columns:repeat(6,minmax(0,1fr))}.victory-card .portrait{--portrait-size:clamp(62px,10vw,110px)}}
 @media(orientation:landscape) and (max-height:500px){.victory-page{gap:5px;padding:6px 8px}.victory-banner{padding:5px 7px}.victory-banner h2{font-size:22px}.victory-banner .eyebrow{font-size:9px}.victory-score{margin-top:3px;gap:6px}.victory-score strong{font-size:26px}.victory-score b{font-size:23px}.victory-score span{font-size:10px}.victory-team{padding:4px}.victory-team-heading{margin-bottom:3px}.victory-team-heading h3{font-size:12px}.victory-team-heading span{font-size:9px}.victory-cards{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}.victory-card{padding:2px 3px;gap:1px}.victory-card .portrait{--portrait-size:clamp(32px,10dvh,48px)}.victory-card b{font-size:10px}.victory-detail{min-height:27px;padding:4px;font-size:11px}.victory-page .end-actions button{min-height:29px}.victory-draw .victory-teams{gap:4px}}
-@media(prefers-reduced-motion:reduce){.ability-band .cutin-hero-backdrop::before,.ability-band .cutin-hero-portrait,.staged-reveal[data-reveal-phase=clash] .duel-side .reveal-face,.impact-shield,.impact-seal{animation:none!important;transform:none!important}}
+@media(prefers-reduced-motion:reduce){.ability-band .cutin-hero-backdrop::before,.ability-band .cutin-hero-portrait{animation:none!important;transform:none!important}}
 
-/* Final clash refinement: the complete card frame moves, not just the art.
-   Motion points inward; backward motion stays within the reveal's padding. */
-.staged-reveal[data-reveal-phase=clash] .duel-side{--frame-lunge:clamp(20px,5vw,32px);--frame-draw:clamp(10px,2.8vw,15px);--frame-back:-4px;transform-origin:center;will-change:transform}
-.staged-reveal[data-reveal-phase=clash] .duel-side.p1{--frame-lunge:calc(-1 * clamp(20px,5vw,32px));--frame-draw:calc(-1 * clamp(10px,2.8vw,15px));--frame-back:4px}
-.staged-reveal[data-reveal-phase=clash] .duel-side .reveal-face{animation:none;transform:none}
-.staged-reveal[data-reveal-phase=clash] .duel-side[data-impact=attack]{animation:duel-frame-lunge .74s cubic-bezier(.2,.8,.2,1) both;z-index:3}
-.staged-reveal[data-reveal-phase=clash] .duel-side[data-impact=hit]{animation:duel-frame-hit .57s ease-out .25s both;z-index:1}
-.staged-reveal[data-reveal-phase=clash] .duel-side[data-impact=guard]{animation:duel-frame-guard .56s ease-out .25s both;z-index:2}
-.staged-reveal[data-reveal-phase=clash] .duel-side[data-impact=draw]{animation:duel-frame-draw .74s ease-in-out both;z-index:2}
-@keyframes duel-frame-lunge{0%,100%{transform:translateX(0)}20%{transform:translateX(calc(var(--frame-back) * .65))}43%{transform:translateX(var(--frame-lunge))}63%{transform:translateX(calc(var(--frame-lunge) * .40))}}
-@keyframes duel-frame-hit{0%,100%{transform:translateX(0)}28%{transform:translateX(var(--frame-back))}48%{transform:translateX(calc(var(--frame-back) * -.55))}70%{transform:translateX(calc(var(--frame-back) * .3))}}
-@keyframes duel-frame-guard{0%,100%{transform:translateX(0)}35%{transform:translateX(calc(var(--frame-back) * .6))}65%{transform:translateX(calc(var(--frame-back) * -.25))}}
-@keyframes duel-frame-draw{0%,100%{transform:translateX(0)}42%{transform:translateX(var(--frame-draw))}67%{transform:translateX(calc(var(--frame-draw) * .18))}}
-@media(orientation:landscape) and (max-height:500px){.staged-reveal[data-reveal-phase=clash] .duel-side{--frame-lunge:28px;--frame-draw:14px}.staged-reveal[data-reveal-phase=clash] .duel-side.p1{--frame-lunge:-28px;--frame-draw:-14px}}
-@media(prefers-reduced-motion:reduce){.staged-reveal[data-reveal-phase=clash] .duel-side{animation:none!important;transform:none!important;will-change:auto}}
+/* v10: both basic cards attack in turn, then each actual skill has a
+   stronger strike. Transform only the whole card; no duplicate art motion. */
+.staged-reveal .duel-side{position:relative;isolation:isolate;transform-origin:center}
+.staged-reveal[data-strike=base] .duel-side,.staged-reveal[data-strike=skill] .duel-side{--frame-base:clamp(16px,4vw,24px);--frame-skill:clamp(28px,7.3vw,43px);--frame-base-back:-3px;--frame-skill-back:-5px;will-change:transform}
+.staged-reveal[data-strike]:not([data-strike=none]) .duel-side.p1{--frame-base:calc(-1 * clamp(16px,4vw,24px));--frame-skill:calc(-1 * clamp(28px,7.3vw,43px));--frame-base-back:3px;--frame-skill-back:5px}
+.staged-reveal[data-strike]:not([data-strike=none]) .duel-side .reveal-face{animation:none;transform:none}
+.staged-reveal[data-strike=base] .duel-side[data-impact=attack]{animation:duel-base-lunge .49s cubic-bezier(.2,.8,.2,1) both;z-index:3}
+.staged-reveal[data-strike=base] .duel-side[data-impact=hit]{animation:duel-base-hit .32s ease-out .17s both;z-index:1}
+.staged-reveal[data-strike=skill] .duel-side[data-impact=attack]{animation:duel-skill-lunge .57s cubic-bezier(.12,.78,.2,1) both;z-index:3;box-shadow:0 0 13px #ffdf8a8a;border-color:#ffe59c}
+.staged-reveal[data-strike=skill] .duel-side[data-impact=hit]{animation:duel-skill-hit .39s ease-out .18s both;z-index:1}
+.staged-reveal[data-reveal-phase=final] .duel-side[data-impact=guard]{animation:duel-final-guard .65s ease-out both;border-color:#a6ebff;box-shadow:inset 0 0 30px #57bad95f;z-index:2}
+.impact-shield,.impact-seal{position:absolute;z-index:4;pointer-events:none;font-size:12px;font-weight:950;line-height:1.2;border-radius:8px;box-shadow:0 3px 10px #0008;animation:duel-impact-label .62s ease-out both}
+.impact-shield{right:6px;top:30%;color:#c9f6ff;border:2px solid #b7eeff;background:#214d6fe8;padding:7px 10px;font-size:clamp(21px,6vw,42px)}
+.impact-seal{left:5px;top:34%;border:1px solid #e6bfff;background:#513478eb;color:#fff0ff;padding:5px 7px;transform:rotate(-5deg)}
+@keyframes duel-base-lunge{0%,100%{transform:translateX(0)}20%{transform:translateX(calc(var(--frame-base-back)*.65))}44%{transform:translateX(var(--frame-base))}68%{transform:translateX(calc(var(--frame-base)*.3))}}
+@keyframes duel-base-hit{0%,100%{transform:translateX(0)}28%{transform:translateX(var(--frame-base-back))}53%{transform:translateX(calc(var(--frame-base-back)*-.5))}}
+@keyframes duel-skill-lunge{0%,100%{transform:translateX(0)}18%{transform:translateX(calc(var(--frame-skill-back)*.7))}38%{transform:translateX(var(--frame-skill))}63%{transform:translateX(calc(var(--frame-skill)*.52))}81%{transform:translateX(calc(var(--frame-skill)*.12))}}
+@keyframes duel-skill-hit{0%,100%{transform:translateX(0)}20%{transform:translateX(var(--frame-skill-back))}42%{transform:translateX(calc(var(--frame-skill-back)*-.55))}62%{transform:translateX(calc(var(--frame-skill-back)*.3))}80%{transform:translateX(calc(var(--frame-skill-back)*-.12))}}
+@keyframes duel-final-guard{0%,100%{transform:translateX(0)}35%{transform:translateX(2px)}65%{transform:translateX(-1px)}}
+@keyframes duel-impact-label{0%{opacity:0}30%,100%{opacity:1}}
+/* Only the resolved loser becomes grey; preserve readable power, text and
+   full-screen cut-ins. Draws have data-defeated=false for both players. */
+.staged-reveal:is([data-reveal-phase=decision],[data-reveal-phase=verdict],[data-reveal-phase=done]) .duel-side[data-defeated=true]{filter:grayscale(.95);background:linear-gradient(145deg,#465061,#242b3a);border-color:#9aa6bb;opacity:1;box-shadow:inset 0 0 13px #0f142666}
+.staged-reveal .duel-side[data-defeated=true] .duel-number{color:#f1f3f7}.staged-reveal .duel-side[data-defeated=true] .name{display:flex;justify-content:center;align-items:center;gap:4px;min-width:0;overflow:hidden}
+.defeated-label{display:inline-block;flex:none;font-size:9px;line-height:1.1;font-weight:900;color:#f7f8fa;background:#515b6c;border:1px solid #c6cbd3;border-radius:4px;padding:2px 3px;white-space:nowrap}
+@media(max-width:400px){.impact-seal{font-size:10px;padding:4px 5px}.impact-shield{padding:5px 7px}}
+@media(orientation:landscape) and (max-height:500px){.staged-reveal[data-strike]:not([data-strike=none]) .duel-side{--frame-base:22px;--frame-skill:38px}.staged-reveal[data-strike]:not([data-strike=none]) .duel-side.p1{--frame-base:-22px;--frame-skill:-38px}.defeated-label{font-size:8px;padding:1px 3px}}
+@media(prefers-reduced-motion:reduce){.staged-reveal[data-strike] .duel-side,.staged-reveal[data-reveal-phase=final] .duel-side,.impact-shield,.impact-seal{animation:none!important;transform:none!important;will-change:auto}}

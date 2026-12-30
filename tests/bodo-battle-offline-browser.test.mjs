@@ -186,20 +186,37 @@ async function checkVictoryPage(page){
  assert.equal(await page.locator('[data-act=replay]').isVisible(),true);
  assert.equal(await page.locator('[data-act=go-home]').isVisible(),true);
 }
-async function checkImpactAnimations(page,expected,checkReduced=false){
- const clash=page.locator('.staged-reveal[data-reveal-phase=clash]');
- const read=()=>clash.locator('.duel-side').evaluateAll(xs=>xs.map(x=>({impact:x.dataset.impact,animation:getComputedStyle(x).animationName,face:getComputedStyle(x.querySelector('.reveal-face')).animationName,duration:parseFloat(getComputedStyle(x).animationDuration)})));
+async function checkStrike(page,phase,attacker,kind,checkReduced=false){
+ const strike=page.locator('.staged-reveal[data-reveal-phase="'+phase+'"][data-strike="'+kind+'"][data-strike-seat="'+attacker+'"]');
+ await strike.waitFor({timeout:15000});
+ const read=()=>strike.locator('.duel-side').evaluateAll(xs=>xs.map(x=>{
+  const cs=getComputedStyle(x),data={impact:x.dataset.impact,animation:cs.animationName,face:getComputedStyle(x.querySelector('.reveal-face')).animationName,duration:parseFloat(cs.animationDuration),peak:0,peakMs:0};
+  // Inspect real computed card-frame translation along the CSS animation timeline.
+  const anim=x.getAnimations().find(a=>a.animationName===data.animation);
+  if(anim&&anim.effect){const saved=anim.currentTime,t=anim.effect.getTiming(),duration=Number(t.duration);try{for(const frame of anim.effect.getKeyframes()){anim.currentTime=Number(t.delay||0)+duration*frame.computedOffset;const transform=getComputedStyle(x).transform,dx=transform==='none'?0:Math.abs(new DOMMatrixReadOnly(transform).m41);if(dx>data.peak){data.peak=dx;data.peakMs=duration*frame.computedOffset}}}finally{anim.currentTime=saved}}
+  return data;
+ }));
  const actual=await read();
- const names={attack:'duel-frame-lunge',hit:'duel-frame-hit',guard:'duel-frame-guard',draw:'duel-frame-draw'};
- assert.deepEqual(actual.map(x=>x.impact),expected);
- assert.ok(actual.every(x=>x.animation===names[x.impact]&&x.face==='none'&&x.duration>0),JSON.stringify(actual));
+ assert.deepEqual(actual.map(x=>x.impact),attacker===0?['attack','hit']:['hit','attack']);
+ assert.ok(actual.every(x=>x.animation==='duel-'+kind+'-'+(x.impact==='attack'?'lunge':'hit')&&x.face==='none'&&x.duration>0&&x.peak>0),JSON.stringify(actual));
+ const attack=actual[attacker];
  if(checkReduced){
-  // Media emulation affects CSS only. It must not alter the committed duel or its timer.
   await page.emulateMedia({reducedMotion:'reduce'});
   const reduced=await read();
-  assert.equal(reduced.length,2,'clash remains in the current stage');
+  assert.equal(reduced.length,2,'strike stays in the current phase');
   assert.ok(reduced.every(x=>x.animation==='none'&&x.face==='none'),JSON.stringify(reduced));
   await page.emulateMedia({reducedMotion:'no-preference'});
+ }
+ assert.equal(await strike.locator('.duel-side[data-defeated="true"]').count(),0,'no grey before verdict');
+ assert.equal(await strike.locator('.duel-side.win').count(),0,'no winner before verdict');
+ return attack;
+}
+async function assertDefeated(page,winner){
+ const reveal=page.locator('.staged-reveal'),sides=await reveal.locator('.duel-side').evaluateAll(xs=>xs.map(x=>({defeated:x.dataset.defeated==='true',filters:[x,...x.querySelectorAll('.reveal-face,.portrait,.portrait img')].map(el=>getComputedStyle(el).filter)})));
+ assert.deepEqual(sides.map(x=>x.defeated),winner===null?[false,false]:winner===0?[false,true]:[true,false]);
+ for(let i=0;i<2;i++){
+  const grey=sides[i].filters.some(f=>Number(f.match(/grayscale\(([\d.]+)/)?.[1])>0);
+  assert.equal(grey,winner!==null&&i!==winner,JSON.stringify(sides));
  }
 }
 async function finishReveal(page,full=false,priorScores=null){
@@ -208,13 +225,14 @@ async function finishReveal(page,full=false,priorScores=null){
  const skip=page.locator('[data-act=skip-reveal]');
  const reveal=page.locator('.staged-reveal');
  assert.equal(await reveal.count(),1);
- if(priorScores&&['locked','first','second','ability','support','final','clash'].includes(await reveal.getAttribute('data-reveal-phase')))assert.deepEqual(await displayedScores(page),priorScores,'score leaked before verdict');
+ if(priorScores&&['locked','first','second','ability','support','final','base-strike-first','base-strike-second','skill-strike'].includes(await reveal.getAttribute('data-reveal-phase')))assert.deepEqual(await displayedScores(page),priorScores,'score leaked before verdict');
  if(full){
-  for(const phase of ['first','second','ability','support','final','clash','verdict','done']){
+  for(const phase of ['first','second','base-strike-first','base-strike-second','ability','support','final','decision','verdict','done']){
    await page.locator('.staged-reveal[data-reveal-phase='+phase+']').waitFor({timeout:15000});
    if(phase==='first'){assert.equal(await reveal.getAttribute('data-open-count'),'1');assert.equal(await reveal.locator('.duel-side.open-card').count(),1);}
-   if(phase==='second')assert.equal(await reveal.getAttribute('data-open-count'),'2');
-   if(phase==='ability')assert.deepEqual(await reveal.locator('.duel-number').allTextContents(),['4','5'],'before support player 2 leads');
+   if(phase==='second'){assert.equal(await reveal.getAttribute('data-open-count'),'2');assert.deepEqual(await reveal.locator('.duel-side .pending-power,.duel-side .duel-number').allTextContents(),['基本 4','基本 5']);}
+   if(phase.startsWith('base-strike')){const first=Number(await reveal.getAttribute('data-first-seat'));await checkStrike(page,phase,phase==='base-strike-first'?first:1-first,'base',page.viewportSize().width===390&&phase==='base-strike-first');}
+   if(phase==='ability'){assert.equal(await reveal.getAttribute('data-ability-seat'),'none');assert.equal(await page.locator('#battle-cutin.ability-band:not([hidden])').count(),0);assert.deepEqual(await reveal.locator('.duel-number').allTextContents(),['4','5'],'before support player 2 leads');}
    if(phase==='support'){
     assert.equal(await reveal.locator('.support-result').count(),2);
     assert.match(await reveal.locator('.duel-side.p0 .support-result.activated').innerText(),/全力投入.*戦力.*＋2/);
@@ -229,18 +247,19 @@ async function finishReveal(page,full=false,priorScores=null){
     assert.equal(await cutin.locator('[data-hero-seat="0"]').getAttribute('data-effect'),'boost');
     assert.equal(await cutin.locator('[data-hero-seat="1"]').getAttribute('data-effect'),'fail');
    }
-   if(phase==='clash'){await checkImpactAnimations(page,['attack','hit'],page.viewportSize().width===390);}
+   
    if(phase==='final')assert.deepEqual(await reveal.locator('.duel-number').allTextContents(),['6','5'],'support reverses lead');
    if(['first','second','ability'].includes(phase)){assert.equal(await reveal.getAttribute('data-highlight'),'normal','later reversal must not be leaked');assert.equal(await reveal.locator('.support-result').count(),0)}
-   if(['first','second','ability','support','final','clash'].includes(phase)){
+   if(['first','second','ability','support','final','base-strike-first','base-strike-second','skill-strike'].includes(phase)){
     assert.equal(await reveal.locator('.duel-side.win').count(),0,'winner must not be marked before verdict');
     assert.deepEqual(await displayedScores(page),['0点','0点'],'no early score update');
     assert.equal(await next.isDisabled(),true,'cannot advance before verdict/animation');
    }
    if(phase==='verdict'){const cutin=await checkHeroCutin(page,'verdict',[0],/雄大/);assert.equal(await cutin.getAttribute('data-effect'),'reverse');}
-   if(phase==='verdict'||phase==='done'){
+   if(phase==='decision')assert.equal(await page.locator('#battle-cutin[data-kind=verdict]:not([hidden])').count(),0,'grey decision visible before full-screen victory');
+   if(['decision','verdict','done'].includes(phase)){
     assert.deepEqual(await displayedScores(page),['1点','0点']);
-    assert.equal(await reveal.locator('.duel-side.p0.win').count(),1);
+    assert.equal(await reveal.locator('.duel-side.p0.win').count(),1);await assertDefeated(page,0);
    }
    await widthCheck(page);
   }
@@ -353,18 +372,26 @@ test('two real abilities each show the character and skill in reveal order',asyn
   const first=await startFixture(page,[1,9],['boost','wall']);
   await playFixture(page,[1,9],[false,false]);
   const reveal=page.locator('.staged-reveal');
+  const baseFirst=await checkStrike(page,'base-strike-first',first,'base');
+  const baseSecond=await checkStrike(page,'base-strike-second',1-first,'base');
   for(const seat of [first,1-first]){
    await page.locator('.staged-reveal[data-reveal-phase=ability][data-ability-seat="'+seat+'"]').waitFor({timeout:15000});
    const cutin=await checkAbilityBand(page,seat,seat===0?/冷静な判断/:/守備崩し/);
    assert.match(await cutin.locator('.cutin-sub').innerText(),seat===0?/＋3/:/＋4/);
    assert.match(await cutin.locator('img').getAttribute('alt'),seat===0?/松/:/もえ/);
    assert.equal(await cutin.getAttribute('data-effect'),'counter');
+   if(seat===first)assert.equal(await reveal.locator('.duel-side.p'+(1-seat)+' .duel-number').textContent(),seat===0?'3':'4');
    assert.deepEqual(await displayedScores(page),['0点','0点']);
    assert.equal(await reveal.locator('.duel-side.win').count(),0);
+   const strong=await checkStrike(page,'skill-strike',seat,'skill');
+   const base=seat===first?baseFirst:baseSecond;assert.ok(strong.peak>base.peak+1&&strong.peak/strong.peakMs>base.peak/base.peakMs,JSON.stringify({base,strong}));
+   assert.deepEqual(await displayedScores(page),['0点','0点']);
   }
+  await page.locator('.staged-reveal[data-reveal-phase=decision]').waitFor({timeout:15000});
+  await assertDefeated(page,0);assert.deepEqual(await displayedScores(page),['1点','0点']);
   await page.locator('.staged-reveal[data-reveal-phase=verdict]').waitFor({timeout:15000});
   const cutin=await checkHeroCutin(page,'verdict',[0],/松/);assert.equal(await cutin.getAttribute('data-effect'),'matchup');
-  assert.deepEqual(await displayedScores(page),['1点','0点']);
+  assert.deepEqual(await displayedScores(page),['1点','0点']);await assertDefeated(page,0);
   await page.locator('[data-act=reveal-next]').click({timeout:15000});
   await handover(page);
   assert.match(await page.locator('.battle-kicker').innerText(),/第2戦/);
@@ -376,11 +403,13 @@ test('draw shows both art portraits, no winner, and cut-in skip changes presenta
  try{
   await startFixture(page,[0,7],['wall','boost']);
   await playFixture(page,[0,7],[false,true]);
-  await page.locator('.staged-reveal[data-reveal-phase=clash]').waitFor({timeout:15000});
-  await checkImpactAnimations(page,['draw','draw']);
+  const first=Number(await page.locator('.staged-reveal').getAttribute('data-first-seat'));
+  await checkStrike(page,'base-strike-first',first,'base');await checkStrike(page,'base-strike-second',1-first,'base');
+  await page.locator('.staged-reveal[data-reveal-phase=decision]').waitFor({timeout:15000});
+  await assertDefeated(page,null);assert.deepEqual(await displayedScores(page),['0点','0点']);
   await page.locator('.staged-reveal[data-reveal-phase=verdict]').waitFor({timeout:15000});
   const cutin=await checkHeroCutin(page,'verdict',[0,1],/引き分け/);assert.equal(await cutin.getAttribute('data-effect'),'draw');
-  assert.equal(await page.locator('.staged-reveal .duel-side.win').count(),0);
+  assert.equal(await page.locator('.staged-reveal .duel-side.win').count(),0);await assertDefeated(page,null);
   assert.deepEqual(await displayedScores(page),['0点','0点']);
   await cutin.locator('.cutin-skip').click();
   await page.locator('.staged-reveal[data-reveal-phase=done]').waitFor();
@@ -390,11 +419,10 @@ test('draw shows both art portraits, no winner, and cut-in skip changes presenta
   assert.match(await page.locator('.battle-kicker').innerText(),/第2戦/);
   assert.deepEqual(await displayedScores(page),['0点','0点']);
   await playFixture(page,[9,3],[true,false],1);
-  const clash=page.locator('.staged-reveal[data-reveal-phase=clash]');
+  const clash=page.locator('.staged-reveal[data-reveal-phase=final]');
   await clash.waitFor({timeout:15000});
   assert.equal(await clash.locator('.duel-side.p0[data-impact=guard] .impact-shield').count(),1);
-  assert.equal(await clash.locator('.duel-side.p1[data-impact=attack]').count(),1);
-  await checkImpactAnimations(page,['guard','attack']);
+  assert.equal(await clash.locator('.duel-side[data-defeated=true]').count(),0);
   assert.deepEqual(await displayedScores(page),['0点','0点']);
   await finishReveal(page,false,['0点','0点']);
   for(const [k,ids] of [[2,[13,12]],[3,[5,18]],[4,[6,10]]]){
