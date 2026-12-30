@@ -15,7 +15,8 @@ const names={
 const STORE='houkago-online-session-v1';
 const base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
 const configured=/^https:\/\/[A-Za-z0-9.-]+$/.test(base)||/^http:\/\/localhost:\d+$/.test(base);
-let icon=icons[0],session=null,room=null,ws=null,retry=0,timer=null,leaving=false;
+let icon=icons[0],session=null,room=null,ws=null,retry=0,timer=null,leaving=false,entryBusy=false,previousRoom=null;
+const ENTRY_TIMEOUT_MS=15000;
 // Keep game audio in the document where each participant taps Ready. A guest
 // may never tap the next game page before the host starts the first round.
 const isPlus=id=>id==='bodojan-plus'||id==='bodojan-dx';
@@ -122,7 +123,7 @@ if(preferred!=='gesture-battle'&&names[preferred])$('game').value=preferred;
 // The shared room protocol and all other games keep their existing presentation.
 function syncObserverEntry(){ $('create').textContent='部屋をつくる';$('join').textContent='部屋に参加する' }
 function syncBoardLobby(gameId){
- const board=isBodojan(gameId);document.body.classList.toggle('bodojan-lobby',board);document.body.classList.toggle('dx-lobby',gameId==='bodojan-dx');syncEditionPicker(gameId);syncObserverEntry(gameId);
+ const board=isBodojan(gameId),battle=isBattle(gameId);document.body.classList.toggle('battle-lobby',battle);document.documentElement.classList.toggle('battle-lobby',battle);document.body.classList.toggle('bodojan-lobby',board);document.body.classList.toggle('dx-lobby',gameId==='bodojan-dx');syncEditionPicker(gameId);syncObserverEntry(gameId);
  const hero=document.querySelector('.hero');
  hero.querySelector('h1').textContent=gameId==='bodojan-dx'?'ボド雀DX オンライン':board?'ボド雀シリーズ オンライン':'友達と同じ部屋に集合！';
  hero.querySelector('p:last-child').textContent=board?'2〜5人で入室。神視点は入室後にホストが設定。':'招待コードで集まるオンラインルーム。会員登録はいらないよ。';
@@ -135,7 +136,24 @@ function connected(value,phase='reconnecting'){
  onlineUI.connection('connection',value?'connected':phase);
  $('ready').disabled=!value||!room||isObserver();if(!value)$('lobby-observer-select').disabled=true;
 }
-function busy(value){$('create').disabled=value||!configured;$('join').disabled=value||!configured}
+function busy(value){
+ entryBusy=!!value;$('create').disabled=entryBusy||!configured;$('join').disabled=entryBusy||!configured;
+ $('resume-room').disabled=entryBusy||!configured;
+}
+function clearPreviousRoom(){previousRoom=null;$('resume-room-panel').hidden=true}
+function showPreviousRoom(saved){
+ previousRoom=saved;$('resume-room-info').textContent='招待コード '+saved.code+' ・ '+(saved.name||'以前の参加者');
+ $('resume-room-panel').hidden=false;
+}
+// Storage is necessary to carry the authenticated room credentials between pages.
+// Report prevention before making a request, rather than silently creating an
+// inaccessible room or leaving a user's button disabled.
+function canStoreSession(){
+ try{const key=STORE+'.probe';sessionStorage.setItem(key,'1');sessionStorage.removeItem(key);return true}
+ catch{notice('ブラウザの保存機能が使えません。Cookie・サイトデータの許可を確認し、通常のブラウザで開いてください。');return false}
+}
+function forgetSession(){try{sessionStorage.removeItem(STORE)}catch{}}
+
 icons.forEach(value=>{
  const b=document.createElement('button');b.type='button';b.className='icon-option'+(value===icon?' selected':'');
  b.textContent=value;b.setAttribute('aria-label',value);
@@ -153,16 +171,30 @@ function stopSocket(){
  if(ws){const old=ws;ws=null;old.onclose=null;old.onerror=null;try{old.close()}catch{}}
 }
 function backToEntry(message){
- stopSocket();session=null;room=null;sessionStorage.removeItem(STORE);
+ stopSocket();session=null;room=null;forgetSession();clearPreviousRoom();
+ if(!boardFrame)document.querySelector('main').inert=false;
  $('entry').hidden=false;$('room-panel').hidden=true;history.replaceState(null,'',location.pathname);
  busy(false);syncBoardLobby($('game').value);if(message)notice(message);
 }
-const persist=()=>{if(session)sessionStorage.setItem(STORE,JSON.stringify(session))};
-const invite=()=>{const u=new URL('?room='+encodeURIComponent(room?.code||''),location.href);if(isBattle(room?.gameId)){u.searchParams.set('game',room.gameId);u.searchParams.set('v',room.gameId==='bodo-battle-v2'?'209-bodo-v2':'202-bodo-battle')}if(isBodojan(room?.gameId)){u.searchParams.set('game',room.gameId);if(room.gameId==='bodojan')u.searchParams.set('edition',boardEdition());u.searchParams.set('v','196')}return u.href};
+const invite=()=>{const u=new URL('?room='+encodeURIComponent(room?.code||''),location.href);if(isBattle(room?.gameId)){u.searchParams.set('game',room.gameId);u.searchParams.set('v',room.gameId==='bodo-battle-v2'?'210-bodo-v2':'202-bodo-battle')}if(isBodojan(room?.gameId)){u.searchParams.set('game',room.gameId);if(room.gameId==='bodojan')u.searchParams.set('edition',boardEdition());u.searchParams.set('v','196')}return u.href};
+// Cover the whole response, including JSON parsing, and restore user controls
+// even if a browser keeps a request pending. Never automatically retry a POST.
+async function entryJSON(path,options={}){
+ const controller=new AbortController();let timer;
+ const deadline=new Promise((_,reject)=>{
+  timer=setTimeout(()=>{reject(Error('通信の応答がありません。接続を確認して、もう一度お試しください。'));controller.abort()},ENTRY_TIMEOUT_MS);
+ });
+ try{
+  return await Promise.race([
+   (async()=>{const r=await fetch(base+path,{...options,cache:'no-store',signal:controller.signal});const answer=await r.json().catch(()=>null);if(!answer)throw Error('通信サーバーの応答を確認できませんでした。');return {r,answer}})(),
+   deadline
+  ]);
+ }finally{clearTimeout(timer)}
+}
+async function entryHealth(){const {r,answer}=await entryJSON('/api/health');if(!r.ok)throw Error('通信サーバーを確認できませんでした。');return answer}
 async function post(path,body){
- const r=await fetch(base+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),cache:'no-store'});
- const answer=await r.json().catch(()=>({ok:false,error:'通信を確認してね'}));
- if(!r.ok||!answer.ok)throw Error(answer.error||'接続できませんでした');
+ const {r,answer}=await entryJSON(path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+ if(!r.ok||!answer?.ok)throw Error(answer?.error||'接続できませんでした');
  return answer;
 }
 function nameInput(){
@@ -170,29 +202,31 @@ function nameInput(){
  if(!name){notice('名前を入力してね');$('nickname').focus();return null}
  return name;
 }
-function enter(answer){
- session={code:answer.code,id:answer.id,token:answer.token,name:$('nickname').value.trim().slice(0,16)};
- persist();room=answer.room;$('entry').hidden=true;$('room-panel').hidden=false;
+function enter(answer,name){
+ const next={code:answer.code,id:answer.id,token:answer.token,name};
+ // Preserve previously stored credentials until a new room has succeeded.
+ try{sessionStorage.setItem(STORE,JSON.stringify(next))}catch{throw Error('参加情報を保存できませんでした。ブラウザのサイトデータ設定を確認してください。')}
+ session=next;clearPreviousRoom();room=answer.room;$('entry').hidden=true;$('room-panel').hidden=false;
  history.replaceState(null,'','?room='+encodeURIComponent(session.code));
  notice('部屋に入れたよ！',true);connected(false,'connecting');draw();if(room?.phase==='lobby')connect();
 }
 async function createRoom(){
- const name=nameInput(),gameId=$('game').value;if(!name||!configured)return;
+ if(entryBusy)return;const name=nameInput(),gameId=$('game').value;if(!name||!configured||!canStoreSession())return;
  busy(true);notice('部屋を作成中…',true);
  try{
-  if(isBodojan(gameId)||isBattle(gameId)){const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(isBattle(gameId)?!supportsBattleServer(health,gameId):!supportsBoardServer(health,gameId))throw Error(names[gameId]+'の通信サーバー更新待ちだよ。');}
-  enter(await post('/api/rooms',{name,icon,gameId,lobbyRoles:true}))
- }catch(error){notice(error.message);busy(false)}
+  if(isBodojan(gameId)||isBattle(gameId)){const health=await entryHealth();if(isBattle(gameId)?!supportsBattleServer(health,gameId):!supportsBoardServer(health,gameId))throw Error(names[gameId]+'の通信サーバー更新待ちだよ。');}
+  enter(await post('/api/rooms',{name,icon,gameId,lobbyRoles:true}),name)
+ }catch(error){notice(error.message||'通信を確認してね')}finally{busy(false)}
 }
 $('create').addEventListener('click',createRoom);
 async function joinRoom(){
- const name=nameInput(),code=$('code').value.trim().normalize('NFKC').toUpperCase();
- if(!name||!configured)return;
+ if(entryBusy)return;const name=nameInput(),code=$('code').value.trim().normalize('NFKC').toUpperCase();
+ if(!name||!configured||!canStoreSession())return;
  if(!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(code)){notice('招待コードは数字4桁だよ');return}
  busy(true);notice('部屋を探しているよ…',true);
  try{
-  enter(await post('/api/rooms/'+code+'/join',{name,icon}))
- }catch(error){notice(error.message);busy(false)}
+  enter(await post('/api/rooms/'+code+'/join',{name,icon}),name)
+ }catch(error){notice(error.message||'通信を確認してね')}finally{busy(false)}
 }
 $('join').addEventListener('click',joinRoom);
 const send=command=>{if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify(command))};
@@ -221,7 +255,7 @@ function draw(){
  if((room.phase==='secret'||room.phase==='nise'||room.phase==='wolf'||room.phase==='pita'||room.phase==='meter'||room.phase==='tower'||room.phase==='link'||room.phase==='sabotage'||room.phase==='rise'||room.phase==='bodojan'||room.phase==='bodo-battle')&&session?.code){
    stopSocket();
    if(room.phase==='bodojan'){enterBoardGame();return}
-   if(room.phase==='bodo-battle'){location.replace(room.gameId==='bodo-battle-v2'?'../games/bodo-battle-offline/?mode=online&room='+encodeURIComponent(session.code)+'&v=15':'../games/bodo-battle/?online=1&room='+encodeURIComponent(session.code));return}
+   if(room.phase==='bodo-battle'){location.replace(room.gameId==='bodo-battle-v2'?'../games/bodo-battle-offline/?mode=online&room='+encodeURIComponent(session.code)+'&v=16':'../games/bodo-battle/?online=1&room='+encodeURIComponent(session.code));return}
    const page=room.phase==='rise'?'shusse-race':room.phase==='sabotage'?'sabotage':room.phase==='nise'?'nise-transfer-student':room.phase==='wolf'?'word-wolf':room.phase==='pita'?'pitadome-challenge':room.phase==='meter'?'kankaku-meter':room.phase==='tower'?'kyokasho-tower':room.phase==='link'?'link-burst':'minna-wa-docchi';
    location.replace('./'+page+'/?room='+encodeURIComponent(session.code));
    return;
@@ -401,14 +435,27 @@ $('leave').addEventListener('click',()=>{
  leaving=true;send({type:'leave'});
  timer=setTimeout(()=>{backToEntry('退出したよ');leaving=false},3000);
 });
+function resumeSavedRoom(saved){
+ clearPreviousRoom();session=saved;$('nickname').value=saved.name||'';
+ $('entry').hidden=true;$('room-panel').hidden=false;
+ // The explicit room code continues to identify reconnects, including reloads.
+ if(isBattle(preferred)&&!supplied){const u=new URL(location.href);u.searchParams.set('room',saved.code);try{history.replaceState(null,'',u.href)}catch{}}
+ room={code:saved.code,gameId:'minna-wa-docchi',hostId:null,members:[],maxPlayers:10};
+ draw();if(configured)connect();
+}
+$('resume-room').addEventListener('click',()=>{
+ if(entryBusy||!configured||!previousRoom||!canStoreSession())return;
+ resumeSavedRoom(previousRoom);
+});
 try{
  const saved=JSON.parse(sessionStorage.getItem(STORE)||'null');
  if(saved&&/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(saved.code)&&/^[a-f0-9]{64}$/.test(saved.token)&&(!supplied||supplied===saved.code)){
-  session=saved;$('nickname').value=saved.name||'';
-  $('entry').hidden=true;$('room-panel').hidden=false;
-  room={code:saved.code,gameId:'minna-wa-docchi',hostId:null,members:[],maxPlayers:10};
-  draw();if(configured)connect();
+  // Selecting BODOBAT from its title is a fresh entry. Do not silently
+  // restore an old room (possibly another game); allow explicit resumption.
+  // Other games and explicit room URLs retain the existing reconnect flow.
+  if(isBattle(preferred)&&!supplied)showPreviousRoom(saved);else resumeSavedRoom(saved);
  }
-}catch{sessionStorage.removeItem(STORE)}
-if(!configured){busy(false);notice('オンラインサーバーの接続設定前です。現在準備中のため、まだ部屋には入れないよ。')}
+}catch{forgetSession()}
+$('entry-loader').hidden=true;busy(false);
+if(!configured){notice('オンラインサーバーの接続設定前です。現在準備中のため、まだ部屋には入れないよ。')}
 })();

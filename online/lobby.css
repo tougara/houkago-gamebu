@@ -130,3 +130,24 @@ body.bodojan-lobby{background:radial-gradient(ellipse at 50% 0,#204d58 0,#112f3c
 
 /* One shared sign-in; host chooses the observer after joining the room. */
 .lobby-observer{margin-top:7px;display:grid;gap:5px;padding:8px 9px;border-radius:10px;border:1px solid var(--border);background:#102936}.lobby-observer[hidden],.lobby-observer select[hidden]{display:none!important}.observer-setting-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.observer-setting-head label{font-size:13px;font-weight:800;margin:0}.observer-setting-head span{font-size:12px;text-align:right;overflow-wrap:anywhere}.lobby-observer select{width:100%;min-height:40px;font-size:13px}.lobby-observer p{font-size:11px;line-height:1.35;margin:0;color:var(--muted)}.dx-lobby .lobby-observer{background:#182a23;border-color:#816a3e}
+
+
+/* BODOBAT touch entry: native keyboard and page scrolling stay available;
+   avoid fixed background layers and large focus-scroll padding on tablets. */
+html.battle-lobby{scroll-padding-bottom:12px}
+body.battle-lobby{min-height:100vh;min-height:100dvh;background-attachment:scroll}
+.battle-lobby .online-page{min-height:100vh;min-height:100dvh}
+.battle-lobby #nickname,.battle-lobby #code,.battle-lobby select{font-size:16px;touch-action:auto;scroll-margin-block:12px}
+.entry-loader{margin:0 0 12px;padding:8px 10px;border-radius:9px;background:#1a304d;color:#e4f0ff;font-size:13px;line-height:1.5}
+.entry-loader a{color:#bfeaff;text-decoration:underline}
+.resume-room-panel{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:10px;margin-bottom:12px;border:1px solid #6d8eb4;border-radius:12px;background:#203650}
+.resume-room-panel>div{min-width:0;flex:1 1 170px}
+.resume-room-panel strong{font-size:14px}.resume-room-panel p{margin:4px 0 0;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.resume-room-panel button{min-height:44px;flex:0 1 auto;color:#102c4b;background:#c0eaff;border:1px solid #92daff;border-radius:10px;padding:7px 11px;font-weight:800}
+@media(orientation:landscape) and (max-height:680px){
+ .battle-lobby .hero{padding:4px 4px 10px;display:grid;grid-template-columns:90px minmax(0,1fr);align-items:center;text-align:left;gap:2px 8px}
+ .battle-lobby .hero .brand{grid-column:1;grid-row:1/4;width:100%;max-height:65px}
+ .battle-lobby .hero .eyebrow,.battle-lobby .hero h1,.battle-lobby .hero p:last-child{grid-column:2;margin:0}
+ .battle-lobby .hero h1{font-size:clamp(19px,4vw,28px)}
+ .battle-lobby .panel{padding:12px}
+}

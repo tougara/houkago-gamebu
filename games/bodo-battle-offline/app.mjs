@@ -1,5 +1,5 @@
 import {CARDS,TYPES,SUPPORTS,MATCH_PATTERNS,DRAFT_PATTERN,createGame,applyAction,viewFor,chooseCpu} from './engine.mjs';
-import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from './presentation.mjs?v=15';
+import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from './presentation.mjs?v=16';
 function bootstrap(){
 'use strict';
 const $=id=>document.getElementById(id), app=$('app'), dialog=$('rules-dialog'), catalogDialog=$('catalog-dialog'), detailDialog=$('card-detail-dialog'), supportDetailDialog=$('support-detail-dialog');
@@ -36,7 +36,7 @@ function home(){
  <button class="catalog-open" data-act="catalog"><span aria-hidden="true">🃏</span> キャラ一覧 <small>全${CARDS.length}キャラ</small><span aria-hidden="true">›</span></button>
  </div>
  <label class="difficulty">CPUの難易度<select id="difficulty"><option value="easy"${homeDifficulty==='easy'?' selected':''}>やさしい</option><option value="normal"${homeDifficulty==='normal'?' selected':''}>ふつう</option><option value="hard"${homeDifficulty==='hard'?' selected':''}>むずかしい</option></select></label>
- <p class="home-foot">目安：約5〜8分　・　オフライン新ルール　・　<a href="../bodo-battle/?v=15">タイトルへ戻る</a></p>
+ <p class="home-foot">目安：約5〜8分　・　オフライン新ルール　・　<a href="../bodo-battle/?v=16">タイトルへ戻る</a></p>
  </section>`);
 }
 function statusLine(){return `<div class="statusline" role="status">${esc(mode==='online'&&['オンライン接続済み','送信中…','相手の再接続を待っています'].includes(notice)?'':notice)}</div>`}
@@ -418,7 +418,7 @@ function onlineState(state){
 async function startOnline(){
  resetCpu();resetPresentation();mode='online';game=null;local=null;handover=false;onlineReady=false;onlineOpponent=false;onlinePending=false;onlineLeaving=false;onlineMatchId=null;onlineRematchReady=[false,false];notice='オンライン接続中…';render();
  const gen=++onlineGeneration;
- try{const {connectOnline}=await import('./online.mjs?v=15');if(mode!=='online'||gen!==onlineGeneration)return;
+ try{const {connectOnline}=await import('./online.mjs?v=16');if(mode!=='online'||gen!==onlineGeneration)return;
   onlineClient=connectOnline({onState:state=>{if(gen===onlineGeneration)onlineState(state)},onStatus:status=>{if(mode!=='online'||gen!==onlineGeneration)return;notice=String(status?.message||'');onlineReady=!!status?.connected;onlinePending=!!status?.pending;if(reveal)refreshOnlineStatus();else render()}});
  }catch(e){notice='接続できませんでした。ロビーへ戻ってやり直してください。';onlineReady=false;render()}
 }
@@ -440,13 +440,13 @@ async function leaveHome(){
  if(mode==='online'){
   if(onlineLeaving)return;
   if(game&&game.phase!=='end'&&!confirm('オンライン対戦を退出しますか？'))return;
-  if(!onlineClient){++onlineGeneration;location.href='../../online/?game=bodo-battle-v2&v=209-bodo-v2';return}
+  if(!onlineClient){++onlineGeneration;location.href='../../online/?game=bodo-battle-v2&v=210-bodo-v2';return}
   onlineLeaving=true;render();
   try{if(await onlineClient.leave()===false){onlineLeaving=false;render()}}catch(e){onlineLeaving=false;notice='退出できませんでした。もう一度お試しください。';render()}
   return;
  }
  if(game&&game.phase!=='end'&&!confirm('現在の対戦を終了してタイトルに戻りますか？'))return;
- resetCpu();resetPresentation();location.href='../bodo-battle/?v=15';
+ resetCpu();resetPresentation();location.href='../bodo-battle/?v=16';
 }
 function act(action){
  switch(action){

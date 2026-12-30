@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#111d38"><title>オンラインルーム | 放課後ゲーム部</title><link rel="stylesheet" href="./lobby.css?v=20261229-observer-lobby"><link rel="stylesheet" href="../games/sabotage/settings.css?v=20261025-sabroles1"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#111d38"><title>オンラインルーム | 放課後ゲーム部</title><link rel="stylesheet" href="./lobby.css?v=20261230-touch-lobby-v16"><link rel="stylesheet" href="../games/sabotage/settings.css?v=20261025-sabroles1"></head>
 <body>
 <main class="online-page">
  <nav class="top-nav"><a href="../games/">← ゲームをえらぶ</a><a href="../">トップへ</a></nav>
@@ -9,6 +9,8 @@
    <p>招待コードで集まるオンラインルーム。会員登録はいらないよ。</p></header>
  <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
  <section id="entry" class="panel" aria-label="部屋への入室">
+  <p id="entry-loader" class="entry-loader" role="status">オンライン準備中… 名前は入力できます。長く続く場合は <a href="">再読み込み</a> してください。</p>
+  <div id="resume-room-panel" class="resume-room-panel" hidden><div><strong>以前の部屋へ戻る</strong><p id="resume-room-info"></p></div><button id="resume-room" type="button">この部屋に戻る</button></div>
   <div class="entry-profile"><label for="nickname">表示する名前（16文字まで）</label><input id="nickname" type="text" inputmode="text" enterkeyhint="done" maxlength="16" autocomplete="nickname" placeholder="名前を入力">
   <div class="label-row">アイコンを選ぶ</div><div id="icons" class="icons" role="group" aria-label="アイコン"></div></div>
   <div class="split">
@@ -24,10 +26,10 @@
      <option value="sabotage">サボタージュ</option>
      <option value="bodo-battle-v2">ボドバト（2人・新ルール）</option><option value="bodo-battle">ボドバト（2人・旧ルール）</option>
      <optgroup label="ボド雀シリーズ"><option value="bodojan" aria-label="ボド雀／ブラックリスト雀（2〜4人）">ボド雀／BL雀</option><option value="bodojan-plus">ボド雀＋（8枚）</option><option value="bodojan-dx">ボド雀DX（11枚）</option></optgroup>
-    </select><div id="entry-edition" hidden><label for="board-edition">自分の作品表示</label><select id="board-edition"><option value="classic">ボド雀</option><option value="blacklist">ブラックリスト雀</option></select></div><button id="create" type="button" class="primary">部屋をつくる</button></div>
+    </select><div id="entry-edition" hidden><label for="board-edition">自分の作品表示</label><select id="board-edition"><option value="classic">ボド雀</option><option value="blacklist">ブラックリスト雀</option></select></div><button id="create" type="button" class="primary" disabled>部屋をつくる</button></div>
    <div class="entry-part"><h2>友達の部屋に参加する</h2><label for="code">4桁の招待コード</label>
     <input id="code" type="text" inputmode="numeric" enterkeyhint="done" maxlength="4" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="例：0123">
-    <button id="join" type="button">部屋に参加する</button></div>
+    <button id="join" type="button" disabled>部屋に参加する</button></div>
   </div>
   <p class="hint">「みんなはどっち？」「ニセ転校生を探せ！」「ことばのオオカミ」「ピタ止めチャレンジ」「感覚メーター」「教科書タワー」「リンクバースト！」「サボタージュ」「ブラックリスト雀」「ボド雀＋」「ボド雀DX」「ボドバト」がオンライン対応！ リンクバースト！とボドバトは2人専用だよ。</p>
  </section>
@@ -52,5 +54,5 @@
 <script src="../player-registry.js?v=20261024-sabtitle1"></script><script src="./config.js"></script>
 <script src="./shared-ui.js?v=20261018-shared2"></script>
 <link rel="stylesheet" href="../games/bodojan/spectator-board.css?v=3"><script src="../games/bodojan/spectator-board.js?v=3"></script>
-<script type="module" src="./lobby.js?v=209-bodo-v2"></script>
+<script type="module" src="./lobby.js?v=210-bodo-v2"></script>
 </body></html>

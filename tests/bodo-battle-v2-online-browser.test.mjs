@@ -58,7 +58,7 @@ async function attachPage(st,members,seat,w,h,queue){
   await route.fulfill({status:r.status,headers:{'Access-Control-Allow-Origin':'*','Content-Type':'application/json'},body:await r.text()});
  });
  await page.route(/\/online\/\?/,route=>route.fulfill({status:200,contentType:'text/html',body:'<h1>Test lobby redirect</h1>'}));
- await page.goto(base+'/games/bodo-battle-offline/?mode=online&room=ABCD2345&v=15',{waitUntil:'load'});
+ await page.goto(base+'/games/bodo-battle-offline/?mode=online&room=ABCD2345&v=16',{waitUntil:'load'});
  return {page,context,errors,frames,routes};
 }
 async function waitCutin(page){await page.locator('#battle-cutin').waitFor({state:'hidden',timeout:30000});}
