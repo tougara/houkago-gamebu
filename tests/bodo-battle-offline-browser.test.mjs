@@ -5,6 +5,7 @@ import {readFile} from 'node:fs/promises';
 import {resolve,sep,extname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
+import {installDraftQa,draftRows,assertDraftRows} from './bodo-battle-draft-qa.mjs';
 const official=process.env.BODOBAT_QA_OFFICIAL!=='0';
 const root=resolve(process.env.BODOBAT_QA_ROOT||fileURLToPath(new URL('../',import.meta.url)));
 let server,browser,base;
@@ -22,6 +23,7 @@ after(async()=>{await browser?.close();await new Promise(r=>server?.close(r))});
 async function open(width,height,seed=null){
  const context=await browser.newContext({viewport:{width,height},isMobile:width<650,hasTouch:width<650});
  const page=await context.newPage(),errors=[],requests=[];
+ await installDraftQa(page);
  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));
  if(seed!==null)await page.addInitScript(value=>{Math.random=()=>value},(seed+.5)/4294967295);
  // CI observes short-lived DOM stages under throttled headless rendering. Stretch ONLY
@@ -310,6 +312,7 @@ for(const [w,h] of [[320,568],[390,844],[640,360],[844,390],[768,1024],[1280,800
    assert.notEqual(seat,previous,'draft must alternate');previous=seat;await widthCheck(page);
    await pick(page,i<2?(seat===0?0:5):null);
   }
+  await assertDraftRows(page,{mode:'local',first:0});
   // With seed 2, local draft first is P0; verify both public rosters can be viewed.
   await support(page,'boost',true);await support(page,'rally',true);
   for(let k=0;k<5;k++){
@@ -355,6 +358,8 @@ test('CPU draft, support, five rounds, replay, offline isolation',async()=>{
   await page.locator('[data-act=start-cpu]').click();
   for(let i=0;i<6;i++)await pick(page);
   await support(page,'boost');
+  const draftLog=await assertDraftRows(page,{mode:'cpu'});
+  for(const row of draftLog.filter(r=>r.seat===1&&r.index<11))assert.ok(draftLog[row.index+1].start-row.end>=900,'CPU must think only after the turn band');
   for(let k=0;k<5;k++){
    await page.locator('.battle-phase').waitFor();await page.locator('#battle-cutin').waitFor({state:'hidden'});
    const before=await displayedScores(page);
@@ -366,6 +371,7 @@ test('CPU draft, support, five rounds, replay, offline isolation',async()=>{
   await checkVictoryPage(page);
   await page.locator('[data-act=replay]').click();
   await page.locator('.draft-phase').waitFor();
+  await page.waitForFunction(()=>window.__draftQA.length>=13&&window.__draftQA[12].index===0);
   await widthCheck(page);
   assert.deepEqual(errors,[]);
   assert.ok(requests.every(url=>url.startsWith(base+'/')));

@@ -433,3 +433,16 @@ button.chip:hover{border-color:var(--gold)}
 .online-status-strip{display:flex;justify-content:space-between;align-items:center;gap:5px;min-width:0;padding:4px 7px;border:1px solid #526b91;border-radius:8px;background:#1a2942;color:#c9dff4;font-size:10px;font-weight:700;line-height:1.2}.online-status-strip>span:first-child{min-width:0;display:flex;align-items:center;gap:6px;overflow:hidden}.online-status-strip b{flex:none;white-space:nowrap;font-size:11px;color:#e5ebf7}.online-status-strip small{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.online-connection{flex:none;color:#ffdf9d;font-size:10px;white-space:nowrap}.online-connection.connected{color:#aee9ce}.online-connection.connected::before{content:'● ';font-size:9px}.online-status-strip[data-opponent-connected=false]{border-color:#ae8755;background:#362c35}.online-status-strip[data-opponent-connected=false] .online-connection{color:#ffdc9a}
 @media(orientation:landscape) and (max-height:500px){.online-status-strip{padding:2px 5px;border-radius:6px;font-size:9px;gap:4px}.online-status-strip b,.online-status-strip small,.online-connection{font-size:9px}}
 @media(max-width:350px){.online-status-strip b{font-size:10px}.online-status-strip small{font-size:9px}.online-status-strip>span:first-child{gap:3px}.online-connection{font-size:9px}}
+
+/* v12: announce every draft pick before the player may interact. */
+.battle-cutin.draft-turn{pointer-events:auto;isolation:isolate;background:#151923b5;--draft-rim:#b9ebff;--draft-deep:#184567;--draft-glow:#529be477;animation-name:draft-turn-fade;animation-timing-function:ease-out}
+@supports(backdrop-filter:grayscale(1)){.battle-cutin.draft-turn{backdrop-filter:grayscale(1) brightness(.58);background:#171b2852}}
+.battle-cutin.draft-turn.p1{--draft-rim:#ffc5d9;--draft-deep:#75374e;--draft-glow:#dc669680}
+.battle-cutin.draft-turn .cutin-band{width:min(100%,760px);padding:15px 12px;background:linear-gradient(90deg,transparent,var(--draft-deep) 12%,#182944 50%,var(--draft-deep) 88%,transparent);clip-path:polygon(0 10%,100% 0,100% 90%,0 100%);border-color:var(--draft-rim);box-shadow:0 0 26px var(--draft-glow);animation-name:draft-turn-slide}
+.battle-cutin.draft-turn .cutin-kicker{color:var(--draft-rim);font-size:clamp(13px,3.2vw,19px);line-height:1.2}
+.battle-cutin.draft-turn .cutin-title{font-size:clamp(30px,9.4vw,62px);line-height:1.14;color:#fff;text-shadow:0 3px 0 #152138,0 0 14px var(--draft-glow);overflow-wrap:anywhere}
+.battle-cutin.draft-turn .cutin-sub{font-size:clamp(12px,3.4vw,18px);line-height:1.25;color:#eef6ff;margin-top:5px;overflow-wrap:anywhere}
+@keyframes draft-turn-fade{0%{opacity:.15}12%,88%{opacity:1}100%{opacity:0}}
+@keyframes draft-turn-slide{0%{transform:translateX(-7%) scale(.96);opacity:.2}17%,82%{transform:none;opacity:1}100%{transform:translateX(4%) scale(.99);opacity:0}}
+@media(orientation:landscape) and (max-height:500px){.battle-cutin.draft-turn .cutin-band{width:min(95vw,760px);padding:9px 13px}.battle-cutin.draft-turn .cutin-title{font-size:clamp(28px,10dvh,45px)}.battle-cutin.draft-turn .cutin-kicker,.battle-cutin.draft-turn .cutin-sub{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.battle-cutin.draft-turn,.battle-cutin.draft-turn .cutin-band{animation:none!important;transform:none!important}}

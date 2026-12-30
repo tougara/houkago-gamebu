@@ -5,6 +5,7 @@ import {readFile} from 'node:fs/promises';
 import {resolve,sep,extname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
+import {installDraftQa,draftRows,assertDraftRows} from './bodo-battle-draft-qa.mjs';
 import {setup,socket,send,game,last,req,compareSettlement} from './bodo-battle-v2-qa-harness.mjs';
 const root=resolve(fileURLToPath(new URL('../',import.meta.url)));
 let server,browser,base;
@@ -26,6 +27,7 @@ async function until(fn,label,ms=15000){
 async function attachPage(st,members,seat,w,h,queue){
  const context=await browser.newContext({viewport:{width:w,height:h},isMobile:w<650,hasTouch:w<850});
  const page=await context.newPage(),errors=[],frames=[],routes=[];
+ await installDraftQa(page);
  page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(session=>{
   if(location.pathname.includes('/bodo-battle-offline/')&&!sessionStorage.getItem('houkago-online-session-v1'))sessionStorage.setItem('houkago-online-session-v1',JSON.stringify(session));
@@ -54,7 +56,7 @@ async function attachPage(st,members,seat,w,h,queue){
   await route.fulfill({status:r.status,headers:{'Access-Control-Allow-Origin':'*','Content-Type':'application/json'},body:await r.text()});
  });
  await page.route(/\/online\/\?/,route=>route.fulfill({status:200,contentType:'text/html',body:'<h1>Test lobby redirect</h1>'}));
- await page.goto(base+'/games/bodo-battle-offline/?mode=online&room=ABCD2345&v=11',{waitUntil:'load'});
+ await page.goto(base+'/games/bodo-battle-offline/?mode=online&room=ABCD2345&v=12',{waitUntil:'load'});
  return {page,context,errors,frames,routes};
 }
 async function waitCutin(page){await page.locator('#battle-cutin').waitFor({state:'hidden',timeout:30000});}
@@ -94,10 +96,25 @@ test('two browser contexts via actual Worker actions: v2 secrecy, reconnect, ind
   for(let i=0;i<12;i++){
    const g=game(st),seat=g.draftTurn,id=i<2?[0,7][seat]:g.pool[0];
    assert.equal(seat,i%2);
+   for(const page of pages)await page.waitForFunction(index=>window.__draftQA.some(r=>r.index===index),i);
+   // Duplicate authoritative broadcasts while a band is visible must not start it again.
+   if(i===2){st.obj.broadcast();st.obj.broadcast();}
+   for(const page of pages)await waitCutin(page);
+   if(i===2){
+    const old=await draftRows(pages[1]);assert.equal(old.filter(r=>r.index===2).length,1);
+    const initialRoutes=sides[1].routes.length,lost=sides[1].routes.at(-1);
+    st.sockets.splice(st.sockets.indexOf(lost.ws),1);st.obj.webSocketClose(lost.ws);
+    await lost.route.close({code:1012,reason:'draft reconnect'});
+    await until(()=>sides[1].routes.length>initialRoutes,'draft reconnect creates fresh socket',20000);
+    await pages[1].locator('#app[data-online-state=connected]').waitFor();
+    assert.equal((await draftRows(pages[1])).filter(r=>r.index===2).length,1,'same draft index not replayed on reconnect');
+    assert.equal(await pages[1].locator('#battle-cutin[data-kind=draft-turn]:not([hidden])').count(),0);
+   }
    await pickDraft(pages[seat],id);
    await until(()=>game(st).draftIndex===i+1,'draft must reach authoritative index');
    for(const page of pages)assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=2,'mobile landscape/portrait overflow');
   }
+  for(let player=0;player<2;player++)await assertDraftRows(pages[player],{mode:'online',seat:player,first:0});
   await pickSupport(pages[0],'wall');await until(()=>game(st).supportCommitted[0],'host support confirmed');
   const s1=()=>last(sides[1].routes.at(-1).ws).bodoBattle.game;
   assert.deepEqual(s1().supportChoices,[null,null]);assert.deepEqual(s1().supports,[null,null]);
@@ -133,7 +150,11 @@ test('two browser contexts via actual Worker actions: v2 secrecy, reconnect, ind
   const previous=st.obj.room.bodoBattle.matchId;
   await pages[0].locator('[data-act=replay]').click();await until(()=>st.obj.room.bodoBattle.rematchReady[0],'host rematch ready');
   await pages[1].locator('[data-act=replay]').click();await until(()=>st.obj.room.bodoBattle.matchId!==previous,'new match');
-  for(const page of pages)await page.locator('.draft-phase').waitFor();
+  for(const page of pages){await page.locator('.draft-phase').waitFor();await page.waitForFunction(()=>window.__draftQA.length===13&&window.__draftQA[12].index===0);await waitCutin(page);}
+  await pages[1].reload({waitUntil:'load'});await pages[1].locator('#app[data-online-state=connected]').waitFor();
+  await pages[1].locator('.draft-phase[data-draft-index="0"]').waitFor();
+  assert.equal((await draftRows(pages[1])).length,0,'same match/index reload must not replay draft band');
+  assert.equal(await pages[1].locator('#battle-cutin[data-kind=draft-turn]:not([hidden])').count(),0);
   pages[1].on('dialog',d=>d.accept());
   await pages[1].locator('#home').click();
   await until(()=>st.obj.room.members.length===1,'guest leave');
