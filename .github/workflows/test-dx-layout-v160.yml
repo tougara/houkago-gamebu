@@ -1,0 +1,37 @@
+name: DX table layout regression
+on:
+  push:
+    branches: [core-dx-layout-v160, main]
+    paths:
+      - 'games/bodojan/dx/**'
+      - 'tests/bodojan-dx-layout-v160.test.mjs'
+      - '.github/workflows/test-dx-layout-v160.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [portrait, landscape, online]
+    steps:
+      - uses: actions/checkout@v4
+      - run: git fetch --depth=1 origin a8ddb3201c88a6336c576a23fd31f486022695ff
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright && npx playwright install --with-deps chromium
+      - run: node --test tests/bodojan-dx-layout-v160.test.mjs
+        env:
+          DX_LAYOUT_GROUP: ${{ matrix.group }}
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test --prefix worker

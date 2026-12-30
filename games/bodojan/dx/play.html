@@ -2100,7 +2100,71 @@ body.dx-edition #actions #tenpai-badge.furiten{cursor:pointer;color:#a60013;back
 #panel .dx-assist-winds b{padding:4px 7px;border:1px solid #b4a372;border-radius:5px;background:#284849;color:#ffe7a1}
 #table-hud #decision .decision-buttons.dx-multi .decision-main small{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 
-</style><link rel="stylesheet" href="../mahjong-display.css?v=3"><script src="../mahjong-display.js?v=2"></script><link rel="stylesheet" href="./premium.css?v=1"><link rel="stylesheet" href="../round-display.css?v=1"><script src="../round-display.js?v=1"></script></head><body class="plus-booting dx-edition"><div id="game"><header><div class="header-brand"><b><span data-game-title>ボド雀DX</span> <small class="dx-mode-label">11枚</small> <small style="font-size:10px;color:#aac1b9">v0.159</small></b><span id="round">対局準備</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button type="button" data-mahjong-toggle aria-label="牌の表示切替" aria-pressed="false">牌切替</button> <button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><span class="dx-wind-mark" data-seat="own" hidden><b></b></span><span class="dx-wind-mark" data-seat="left" hidden><b></b></span><span class="dx-wind-mark" data-seat="top" hidden><b></b></span><span class="dx-wind-mark" data-seat="right" hidden><b></b></span><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay" class="hide"><div class="panel" id="panel"></div></div>
+</style><link rel="stylesheet" href="../mahjong-display.css?v=3"><script src="../mahjong-display.js?v=2"></script><link rel="stylesheet" href="./premium.css?v=1"><link rel="stylesheet" href="../round-display.css?v=1"><script src="../round-display.js?v=1"></script><style id="dx-v160-layout">
+/* DX 11 tiles: the controls reserve space independent of action/hand count.
+   The same responsive table profile drives CPU, online and spectator. */
+@media(orientation:landscape){
+body.dx-edition #game #bottom>#self-seat .info{container-type:size}
+body.dx-edition #game #bottom>#self-seat .seattext{display:flex;flex-direction:column;justify-content:center;gap:0;min-height:0}
+body.dx-edition #game #bottom>#self-seat .seattext>span:first-child{font-size:clamp(7px,25cqh,16px);line-height:1.04}
+body.dx-edition #game #bottom>#self-seat .seattext strong{font-size:clamp(9px,37cqh,25px);line-height:1}
+body.dx-edition #game #bottom>#self-seat .flags{min-height:0;flex-wrap:nowrap;line-height:1}
+body.dx-edition #game #bottom>#self-seat .flag{font-size:clamp(6px,21cqh,15px);padding:0 1px;line-height:1}
+}
+@media(orientation:landscape){
+ body.dx-edition #game>header>div:last-child{display:grid;grid-template-columns:repeat(2,max-content);grid-template-rows:repeat(2,max-content);align-items:start;gap:3px}
+ body.dx-edition #game>header>div:last-child>button:first-child{grid-row:2;grid-column:2}
+ body.dx-edition #game>header>div:last-child>button:nth-child(2){grid-row:1;grid-column:1}
+ body.dx-edition #game>header>div:last-child>button:nth-child(3){grid-row:1;grid-column:2}
+ body.dx-edition #game>header>div:last-child>button{min-width:clamp(48px,8vmin,76px);font-size:clamp(10px,3.6vmin,18px);padding-inline:clamp(4px,1.1vmin,11px)}
+ body.dx-edition #plane,body.dx-edition #plane[data-river-compact="1"]{width:var(--dx-landscape-width,76%);height:calc(100% + var(--dx-landscape-depth,4px));top:calc(50% - var(--dx-landscape-top,5px))}
+ body.dx-edition #plane #river-left,body.dx-edition #plane #river-right{top:calc(50% + var(--dx-landscape-side-y,4%) - var(--river-lift))}
+ body.dx-edition #plane #center-anchor,body.dx-edition #plane[data-river-compact="1"] #center-anchor{width:clamp(76px,20%,176px)}
+ body.dx-edition #game #bottom>#self-seat .avatar{max-height:100%;height:100%;width:min(var(--seat-avatar-w),32%);min-height:0}
+}
+@media(orientation:landscape) and (max-height:649px){
+ body.dx-edition #game{grid-template-rows:minmax(0,1fr) var(--hud-slot,7px) clamp(82px,calc(var(--viewport-vh,1vh)*28),175px)}
+ body.dx-edition #game>#bottom{grid-template-rows:minmax(0,54%) minmax(0,1fr);row-gap:2px}
+ body.dx-edition #bottom>#actions{height:100%;align-self:stretch;grid-template-rows:minmax(0,1fr) auto;gap:1px}
+ body.dx-edition #actions .game-controls{gap:1px}
+ body.dx-edition #actions .game-controls button{min-height:0;height:clamp(15px,4.8dvh,25px);padding:1px 2px;font-size:clamp(8px,3dvh,14px);line-height:1.05}
+ body.dx-edition #actions .hint{font-size:clamp(8px,2.8dvh,13px);line-height:1.05}
+ body.dx-edition #game #bottom>#self-seat{height:100%;margin-bottom:0}
+ body.dx-edition #game #bottom>#self-seat .info{padding:2px;gap:2px}
+}
+@media(orientation:landscape) and (max-height:400px){
+ body.dx-edition #plane #backs-own{display:none!important}
+ body.dx-edition #plane #backs-top{--stand-h:calc(var(--stand-size,18px)*1.08);top:calc(var(--stand-h)*.42 - 3px)}
+ body.dx-edition #plane #backs-top.opened{top:2px}
+ /* The bottom copy can disappear on a short phone; interactive tiles never do. */
+ body.dx-edition #plane #center-anchor,body.dx-edition #plane[data-river-compact="1"] #center-anchor{height:clamp(22px,calc((100% - var(--landscape-extra))*.123),37px)}
+ body.dx-edition #game>header>div:last-child>button{min-height:clamp(25px,8dvh,34px)}
+}
+@media(orientation:portrait){
+ /* The scene remains un-clipped even for a sideways Pon or Kan. The inset
+    is derived from the reserved largest hand, never its current contents. */
+ body.dx-edition #game #bottom>#self-seat{height:var(--portrait-seat-h);min-height:var(--portrait-seat-h);max-height:var(--portrait-seat-h);align-self:end}
+ body.dx-edition #plane,body.dx-edition #plane[data-river-compact="1"],body.dx-edition #plane[data-river-wide="1"],body.dx-edition #plane[data-river-compact="1"][data-river-three="1"]{width:98%}
+ body.dx-edition #plane[data-count="4"]:not([data-river-compact="1"]){width:100%}
+ body.dx-edition #plane[data-count="4"]:not([data-river-compact="1"]) #center-anchor{width:clamp(88px,27.5%,155px)}
+ body.dx-edition #plane #center-anchor,body.dx-edition #plane[data-river-compact="1"] #center-anchor,body.dx-edition #plane[data-river-wide="1"] #center-anchor{width:clamp(88px,30%,164px)}
+ body.dx-edition #plane #backs-left.opened{left:var(--side-rail-inset)}
+ body.dx-edition #plane #backs-right.opened{left:calc(100% - var(--side-rail-inset))}
+ body.dx-edition #game>header .dora-hud.dora-side-fit{top:var(--dora-side-y);left:var(--dora-side-x);max-width:var(--portrait-seat-w);padding:2px 3px;gap:2px}
+ body.dx-edition #game>header .dora-window{width:clamp(17px,6.9vmin,32px);height:clamp(22px,8.2vmin,39px)}
+ body.dx-edition #game>header .dx-dora-extra{max-width:clamp(26px,11vw,58px)}
+ body.dx-edition #game>header .dx-dora-extra .dora-window{width:clamp(10px,3.5vmin,19px);height:clamp(13px,4.3vmin,24px)}
+ body.dx-edition #game>header .dora-caption{gap:1px;font-size:clamp(7px,2vmin,12px)}
+ body.dx-edition #game>header .dora-caption strong{font-size:clamp(10px,3vmin,15px)}
+}
+@media(orientation:portrait) and (max-height:500px){
+ body.dx-edition #plane,body.dx-edition #plane[data-river-compact="1"]{width:94%}
+ body.dx-edition #game #table>.side{height:34px}
+ body.dx-edition #game #table>.side .avatar{height:24px;width:20px}
+ body.dx-edition #game #table>.side .info strong{font-size:12px}
+ body.dx-edition #game>header .dora-window{width:17px;height:22px}
+}
+</style></head><body class="plus-booting dx-edition"><div id="game"><header><div class="header-brand"><b><span data-game-title>ボド雀DX</span> <small class="dx-mode-label">11枚</small> <small style="font-size:10px;color:#aac1b9">v0.160</small></b><span id="round">対局準備</span><div id="dora-hud" class="dora-hud" hidden role="status"></div></div><div id="top" class="seat"></div><div><button type="button" data-mahjong-toggle aria-label="牌の表示切替" aria-pressed="false">牌切替</button> <button onclick="showRoles()">役一覧</button> <button onclick="openGameSettings()">設定</button></div></header><main id="table"><div id="table-scene"><div id="plane" aria-label="対局卓"><div class="river" id="river-top"></div><div class="river" id="river-left"></div><div class="river" id="river-right"></div><div class="river" id="river-own"></div><div class="handbacks" id="backs-top"></div><div class="handbacks" id="backs-left"></div><div class="handbacks" id="backs-right"></div><div class="handbacks" id="backs-own" aria-hidden="true"></div><i id="side-seat-probe" aria-hidden="true"></i><div id="center-anchor" aria-hidden="true"><i id="edge-lt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-lb" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rt" class="plane-edge-probe" aria-hidden="true"></i><i id="edge-rb" class="plane-edge-probe" aria-hidden="true"></i></div></div></div><div id="center"><i class="center-frame" aria-hidden="true"></i><i class="center-frame inner" aria-hidden="true"></i><span class="dx-wind-mark" data-seat="own" hidden><b></b></span><span class="dx-wind-mark" data-seat="left" hidden><b></b></span><span class="dx-wind-mark" data-seat="top" hidden><b></b></span><span class="dx-wind-mark" data-seat="right" hidden><b></b></span><div class="center-main"><div class="center-count"><small>残り</small><span class="wall" id="wall">—</span><small id="pot">供託 0</small></div><div id="status">対局準備</div></div></div><div id="left" class="seat side"></div><div id="right" class="seat side"></div><div id="ownRiver" class="seat"></div><div id="round-banner" class="hide" role="status" aria-live="polite"></div></main><div id="table-hud"><div id="boardclock" class="hide" aria-label="残り時間"><b></b><span class="reserve-time"><small>+</small><strong id="reserveclock">20</strong></span></div><div id="decision" class="hide" role="group" aria-label="対局アクション"></div></div><div id="bottom"><div id="waitbox" class="hide"></div><div id="actions"></div><div id="handrow"></div><aside id="role-candidates" aria-label="手牌の役候補"></aside></div></div><div id="ronbeam" aria-hidden="true"></div><div id="flash"></div><div id="overlay" class="hide"><div class="panel" id="panel"></div></div>
 
 <script>window.bodojanAudioProfile="plus";try{if(window.parent!==window&&new URLSearchParams(location.search).get('hosted')==='1'){const host=window.parent.attachPlusAudioHost?.(window);if(host){window.bodojanAudioHost=host;window.BodojanSE=host.BodojanSE;window.BodojanBGM=host.BodojanBGM;window.syncBodojanBGM=()=>host.syncBodojanBGM?.()}}}catch{}</script><script src="./audio.js?v=139"></script><script src="./art.js?v=004"></script><script src="./selection.js?v=003"></script><script src="../reference-ui.js?v=3"></script><script src="./reference.js?v=156"></script><script src="../result-flow.js?v=10"></script><script src="../dialog-ui.js?v=6"></script><script>
 'use strict';
@@ -2269,17 +2333,23 @@ function riverViewportHeight(){
  return v&&Math.abs(v.scale-1)<.01?Math.min(innerHeight,v.height):innerHeight
 }
 function compactRiver(n){return n===4&&(innerWidth>innerHeight?riverViewportHeight()<=400:riverViewportHeight()<=600)}
-function portraitRiverPad(compact,three){return (three||compact&&innerHeight>500)?Math.max(7,Math.min(19,innerWidth*.024)):3}
+function portraitRiverPad(compact,three){return S?.n===4&&!compact?Math.max(9,Math.min(22,innerWidth*.034)):Math.max(10,Math.min(24,innerWidth*.043))}
+function portraitRiverGap(n){return n===4&&!compactRiver(n)?.7:1}
+function dxPortraitStand(w,h){return Math.max(7,Math.min(32,(h*(h<145?.68:.77)-8)/8.91,w*.052)*(S?.n===4&&!compactRiver(4)?.76:.82))}
+function dxLandscapeStand(w,h){return Math.max(8,Math.min(desktopTileLayout()?50:37,(h*.70-8)/8.91,w*(desktopTileLayout()?.049:.040))*.85)}
 function applyPortraitProfile(plane,compact,three){
  plane.dataset.riverCompact=compact?'1':'0';
  plane.dataset.riverThree=compact&&three?'1':'0';
  plane.dataset.riverWide=!compact&&three?'1':'0';
 }
 function portraitRiverMetric(n,w,h,stand,cw,cy,rows,pad,drop){
- const cols=Math.ceil(riverCapacity(n)/rows),spread=cols*.72+.28,edge=Math.max(6,h*.045,Math.min(h*.12,stand+3));
- const v=(h/2-cy-edge+drop-(rows-1))/(rows+.5),sideLimit=n===2?Infinity:(h-12-(cols-1))/spread,horizontal=(w*.54-(cols-1))/spread;
- const sideEdge=stand+11+Math.min(9,stand*.35)+(pad-3);
- const corners=n===2?Infinity:Math.min((w/2-sideEdge-6-(cols-1)/2-(rows-1))/(spread/2+rows),(w/2-sideEdge-cw-(rows-1))/rows);
+ const cols=Math.ceil(riverCapacity(n)/rows),spread=cols*.72+.28,edge=Math.max(6,h*.045,Math.min(h*.12,stand+3)),gap=portraitRiverGap(n);
+ const v=(h/2-cy-edge+drop-(rows-1)*gap)/(rows+.5),sideLimit=n===2?Infinity:(h-12-(cols-1)*gap)/spread,horizontal=(w*.54-(cols-1)*gap)/spread;
+ // The DX side lanes use an already measured inset for the maximum Pon/Kan
+ // envelope. Count the reserve once: small standing tile plus projected
+ // face thickness, instead of the previous duplicated 11px safety reserve.
+ const sideEdge=n===4&&!compactRiver(n)?stand+pad+3+Math.min(4,stand*.15):stand+11+Math.min(9,stand*.35)+(pad-3);
+ const corners=n===2?Infinity:Math.min((w/2-sideEdge-6-(cols-1)*gap/2-(rows-1)*gap)/(spread/2+rows),(w/2-sideEdge-cw-(rows-1)*gap)/rows);
  return Math.max(5,Math.min(55,v,sideLimit,horizontal,corners))
 }
 let portraitRiverChoice=null;
@@ -2291,7 +2361,7 @@ function portraitFourRows(){
  const score=rows=>{
   const three=rows===3;applyPortraitProfile(plane,compact,three);
   const w=plane.clientWidth,h=plane.clientHeight,standW=three||compact?Math.max(1,table.clientWidth*.9-4):w;
-  const stand=Math.max(10,Math.min(42,(h*(h<145?.74:.82)-8)/8.91,standW*.066));
+  const stand=dxPortraitStand(standW,h);
   const edge=Math.max(6,h*.045,Math.min(h*.12,stand+3)),drop=compact?Math.max(0,Math.min(edge*.55,h*.055)):0,anchor=$('center-anchor');
   return portraitRiverMetric(4,w,h,stand,anchor.offsetWidth/2+6,anchor.offsetHeight/2+5,rows,portraitRiverPad(compact,three),drop)
  };
@@ -2306,15 +2376,15 @@ function riverPortraitRows(n,short){return n===2?(short?3:4):n===3?(short?2:3):p
 function syncPortraitRiverProfile(){
  const plane=$('plane'),compact=compactRiver(S.n),wide=widePortraitRiver(S.n),three=compactThreeRows(S.n);
  applyPortraitProfile(plane,compact,wide||three);
- const pad=innerWidth<=innerHeight?portraitRiverPad(compact,wide||three):3;
+ const pad=innerWidth<=innerHeight?(portraitRailFit?.key===portraitRailKey()?portraitRailFit.pad:portraitRiverPad(compact,wide||three)):3;
  plane.style.setProperty('--side-rail-pad',pad+'px');
  return {wide,pad}
 }
 function landscapeRiverRows(){return compactRiver(S.n)?3:S.n===4?(landscapeRiverLayout?.rows||3):3}
-function riverCols(){if(!S)return 6;const max=Math.max(0,...S.players.map(p=>p.river.length)),capacity=riverCapacity(S.n);if(innerWidth>innerHeight)return Math.ceil(Math.max(capacity,max)/landscapeRiverRows());return Math.ceil(capacity/riverPortraitRows(S.n,innerHeight<=500))}
-function riverLayoutRows(cols){if(innerWidth>innerHeight)return landscapeRiverRows();return Math.max(riverPortraitRows(S.n,innerHeight<=500),...S.players.map(p=>Math.ceil(p.river.length/cols)))}
+function riverCols(){if(!S)return 6;const capacity=riverCapacity(S.n);if(innerWidth>innerHeight)return Math.ceil(capacity/landscapeRiverRows());return Math.ceil(capacity/riverPortraitRows(S.n,innerHeight<=500))}
+function riverLayoutRows(cols){if(innerWidth>innerHeight)return landscapeRiverRows();return riverPortraitRows(S.n,innerHeight<=500)}
 // Keep all three landing-guide rows visible from the first discard in the 4-player three-row layout.
-function guideRows(cols){const reserved=riverLayoutRows(cols);return innerWidth>innerHeight||(S.n===4&&reserved===3)?reserved:Math.min(reserved,Math.max(2,...S.players.map(p=>Math.ceil((p.river.length+(S.deck.length>0?1:0))/cols))))}
+function guideRows(cols){return Math.max(riverLayoutRows(cols),...S.players.map(p=>Math.ceil(p.river.length/cols)))}
 function seatPositions(n=S.n){return n===4?[2,1,3]:n===3?[1,null,2]:[1,null,null]}
 function paintRivers(pos=seatPositions()){
  syncPortraitRiverProfile();
@@ -2427,42 +2497,21 @@ function positionPortraitDora(){
  const e=$('dora-hud');if(!e)return;
  e.classList.remove('dora-header-fit','dora-side-fit');
  if(e.hidden||!matchMedia('(orientation: portrait)').matches)return;
- const rects=selector=>[...document.querySelectorAll(selector)].map(el=>el.getBoundingClientRect()).filter(r=>r.width>0&&r.height>0);
- const seats=rects('#left .info,#right .info,#top .info');
- const clear=(r,obstacles)=>obstacles.every(o=>layoutRectGap(r,o)>=3);
- const dr=e.getBoundingClientRect();
- if(clear(dr,seats))return;
- const header=e.closest('header'),hr=header.getBoundingClientRect();
- const start=header.querySelector('.header-brand').getBoundingClientRect().right+4;
- const end=header.lastElementChild.getBoundingClientRect().left-4;
- if(end-start>=38){
-  e.style.setProperty('--dora-fit-x',((start+end)/2-hr.left)+'px');
-  e.style.setProperty('--dora-fit-w',(end-start)+'px');
-  e.classList.add('dora-header-fit');
-  if(clear(e.getBoundingClientRect(),seats))return;
-  e.classList.remove('dora-header-fit');
- }
- // A small portrait header has no middle slot once the tile-display button
- // is present. Fit the dora into a free corner of the table, not over CPU names.
- // Use the actual projected tile/seat/center rectangles (not assumed screen size).
- const board=$('table').getBoundingClientRect();
- const obstacles=[...seats,...rects('#plane .river,#plane .handbacks,#center')];
- const width=dr.width,height=dr.height;
- const minX=hr.left+4,maxX=hr.right-width-4,minY=hr.bottom+3,maxY=board.bottom-height-4;
- const xs=[minX,maxX,...obstacles.flatMap(r=>[r.left-width-4,r.right+4])].filter(x=>x>=minX&&x<=maxX);
- const ys=[minY,maxY,...obstacles.flatMap(r=>[r.top-height-4,r.bottom+4])].filter(y=>y>=minY&&y<=maxY);
- const candidates=xs.flatMap(x=>ys.map(y=>({left:x,top:y,right:x+width,bottom:y+height,width,height}))).sort((a,b)=>(a.top+Math.abs(a.left-dr.left)*.4)-(b.top+Math.abs(b.left-dr.left)*.4));
- const fit=candidates.find(r=>clear(r,obstacles))||candidates.find(r=>clear(r,seats));
- if(fit){e.style.setProperty('--dora-side-x',(fit.left-hr.left)+'px');e.style.setProperty('--dora-side-y',(fit.top-hr.top)+'px');e.classList.add('dora-side-fit')}
+ const header=e.closest('header'),hr=header.getBoundingClientRect(),tr=$('table').getBoundingClientRect();
+ e.style.setProperty('--dora-side-x',(tr.left+4-hr.left)+'px');
+ e.style.setProperty('--dora-side-y',(tr.top+2-hr.top)+'px');
+ e.classList.add('dora-side-fit');
 }
+function clampPortraitSeatLift(){return Math.max(10,Math.min(18,innerWidth*.035))}
 function positionPortraitSeats(){
  if(!matchMedia('(orientation: portrait)').matches)return;
  const table=$('table'),probe=$('side-seat-probe'),tr=table.getBoundingClientRect();
  const height=Math.max($('left').offsetHeight,$('right').offsetHeight);
  if(!height||!probe)return;
- const y=Math.max(0,Math.floor(probe.getBoundingClientRect().top-tr.top-height-10));
- table.style.setProperty('--portrait-side-top',y+'px');
  positionPortraitDora();
+ const dora=$('dora-hud'),doraBottom=dora.hidden?0:dora.getBoundingClientRect().bottom-tr.top+3;
+ const y=Math.max(0,Math.floor(probe.getBoundingClientRect().top-tr.top-height-8-(S.n===4&&!compactRiver(S.n)?clampPortraitSeatLift():0)),Math.ceil(doraBottom));
+ table.style.setProperty('--portrait-side-top',y+'px');
 }
 // The extra perspective allowance covers the raised river faces, which
 // project slightly farther outward than the lower, opened hand.
@@ -2499,34 +2548,66 @@ function layoutRectGap(a,b){return Math.max(a.left-b.right,b.left-a.right,a.top-
 // The upper score window is a viewport layout element, not a tile-following
 // element. Reserve the largest nine-tile hand, including the flip animation,
 // so its dimensions and origin do not depend on turn/reach/ron/discard count.
-function projectedHandEnvelope(key,stand){
+function projectedHandEnvelope(key,stand,portrait=false,withMelds=portrait){
  const plane=$('plane'),probe=document.createElement('div'),upper=key==='top',own=key==='own',leftHand=key==='left';
- const height=stand*(upper||own?1.42:1),depth=height*.43;
- probe.className='handbacks';
- probe.setAttribute('aria-hidden','true');
- Object.assign(probe.style,{visibility:'hidden',pointerEvents:'none',position:'absolute',left:upper?'47.5%':own?'50%':leftHand?'var(--side-rail-inset)':'calc(100% - var(--side-rail-inset))',top:upper?(height*.42-3)+'px':own?'auto':'50%',bottom:own?'2px':'auto',transform:upper?'translateX(-50%)':own?'translateX(-50%) rotate(180deg)':leftHand?'translate(-50%,-50%) rotate(-90deg)':'translate(-50%,-50%) rotate(90deg)',transition:'none'});
- probe.style.setProperty('--stand-h',height+'px');
- probe.style.setProperty('--stand-w',height*.72+'px');
- probe.style.setProperty('--stand-d',depth+'px');
- probe.innerHTML=Array.from({length:WIN_SIZE},(_,i)=>standTile(null,WIN_SIZE-1-i,i===0)).join('');
+ const scale=!portrait&&(upper||own)?upper&&riverViewportHeight()<=400?1.08:1.42:1;
+ const height=stand*scale,depth=height*.43;
+ probe.className='handbacks';probe.setAttribute('aria-hidden','true');
+ Object.assign(probe.style,{visibility:'hidden',pointerEvents:'none',position:'absolute',left:upper?(portrait?'50%':'47.5%'):own?'50%':leftHand?'var(--side-rail-inset)':'calc(100% - var(--side-rail-inset))',top:upper?(height*.42-3)+'px':own?'auto':'50%',bottom:own?'2px':'auto',transform:upper?'translateX(-50%)':own?'translateX(-50%) rotate(180deg)':leftHand?'translate(-50%,-50%) rotate(-90deg)':'translate(-50%,-50%) rotate(90deg)',transition:'none'});
+ probe.style.setProperty('--stand-h',height+'px');probe.style.setProperty('--stand-w',height*.72+'px');probe.style.setProperty('--stand-d',depth+'px');
  plane.append(probe);
- const tiles=[...probe.querySelectorAll('i')],faces=[...probe.querySelectorAll('i>span')];
- tiles.forEach(i=>i.style.transition='none');
  let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
- // Sample the complete tip, not just the endpoints; add a small safety pad.
- for(const f of [0,.25,.5,.75,1]){
-  if(upper)probe.style.top=((height*.42-3)*(1-f)+2*f)+'px';
-  tiles.forEach(i=>i.style.transform='translateZ('+depth*f+'px) rotateX('+(-90*f)+'deg)');
-  for(const el of faces){const r=el.getBoundingClientRect();if(r.width>0&&r.height>0){left=Math.min(left,r.left);top=Math.min(top,r.top);right=Math.max(right,r.right);bottom=Math.max(bottom,r.bottom)}}
- }
- probe.remove();
+ const sample=nodes=>{for(const el of nodes){const r=el.getBoundingClientRect();if(r.width>0&&r.height>0){left=Math.min(left,r.left);top=Math.min(top,r.top);right=Math.max(right,r.right);bottom=Math.max(bottom,r.bottom)}}};
+ try{
+  probe.innerHTML=Array.from({length:WIN_SIZE},(_,i)=>standTile(null,WIN_SIZE-1-i,i===0)).join('');
+  const tiles=[...probe.querySelectorAll('i')],faces=[...probe.querySelectorAll('i>span')];tiles.forEach(i=>i.style.transition='none');
+  // Reserve all tilt angles, not just the closed/fully flat endpoints.
+  for(const f of [0,.25,.5,.75,1]){
+   if(upper)probe.style.top=((height*.42-3)*(1-f)+2*f)+'px';
+   tiles.forEach(i=>i.style.transform='translateZ('+depth*f+'px) rotateX('+(-90*f)+'deg)');
+   sample(faces)
+  }
+  if(withMelds&&S.n>=2){
+   if(upper)probe.style.top=(height*.42-3)+'px';
+   // Full logical eleven-tile envelope with three calls (or one call and
+   // eight standing tiles). Both directions cover sideways slots; four
+   // physical Kan tiles must not clip the outside edge.
+   for(const count of [1,3])for(const kan of [false,true])for(const source of [...new Set([1,S.n-1])]){
+    const melds=Array.from({length:count},(_,i)=>Array(kan?4:3).fill(i*9));
+    const p={melds,meldKinds:melds.map(()=>kan?'minkan':'pon'),meldSources:melds.map(()=>source)};
+    probe.innerHTML=melds.map((g,i)=>railPonMarkup(p,g,i,0)).join('')+Array.from({length:WIN_SIZE-count*3},(_,i)=>standTile(null,i)).join('');
+    sample(probe.querySelectorAll('i>span,.rail-pon-slot .river-face,.rail-pon-slot .river-side'))
+   }
+  }
+ }finally{probe.remove()}
  return Number.isFinite(left)?{left:left-3,top:top-3,right:right+3,bottom:bottom+3}:null;
+}
+let portraitRailFit=null;
+function portraitRailKey(){
+ const plane=$('plane'),table=$('table');
+ return [innerWidth,innerHeight,riverViewportHeight(),S?.n,plane.clientWidth,plane.clientHeight,table.clientWidth,table.clientHeight].join('|');
+}
+function fitPortraitRailPad(plane,stand,basePad){
+ const key=portraitRailKey();
+ if(portraitRailFit?.key===key){plane.style.setProperty('--side-rail-pad',portraitRailFit.pad+'px');return portraitRailFit.pad}
+ const scene=$('table-scene').getBoundingClientRect();let pad=basePad;
+ // Each side rail is tested against the scene using maximum meld geometry.
+ // The computed inset is held for the entire match at this viewport size.
+ if(S.n>=3)for(let attempt=0;attempt<4;attempt++){
+  plane.style.setProperty('--side-rail-pad',pad+'px');
+  const l=S.n===4?projectedHandEnvelope('left',stand,true):null,r=projectedHandEnvelope('right',stand,true);
+  const excess=Math.max(0,l?scene.left+2-l.left:0,r?r.right-scene.right+2:0);
+  if(excess<.3)break;
+  pad+=Math.ceil(excess)+2;
+ }
+ portraitRailFit={key,pad};plane.style.setProperty('--side-rail-pad',pad+'px');return pad
 }
 let landscapeTopSeatKey='';
 function sizeLandscapeTopSeat(stand){
  const seat=$('top'),header=seat?.parentElement,table=$('table'),plane=$('plane'),game=$('game');
  if(!seat||!header||!table||innerWidth<=innerHeight||!seat.firstElementChild||!table.clientHeight)return;
  const tr=table.getBoundingClientRect(),hr=header.getBoundingClientRect(),menu=layoutBounds('#game>header>div:last-child');
+ const menuButtons=[...header.lastElementChild.querySelectorAll('button')].map(e=>e.getBoundingClientRect());
  if(!menu)return;
  const key=[innerWidth,innerHeight,plane.clientWidth,plane.clientHeight,stand,S.n,tr.left,tr.top,tr.right,tr.bottom,hr.left,hr.top,menu.left,menu.bottom].join('|');
  if(key===landscapeTopSeatKey&&seat.style.getPropertyValue('--top-seat-x'))return;
@@ -2540,7 +2621,7 @@ function sizeLandscapeTopSeat(stand){
  const fits=(x,y,w,h)=>{
   const rightSeat=S.n>=3?{left:tr.right-w,right:tr.right,top:sideY-h/2,bottom:sideY+h/2}:null;
   const card={left:x,top:y,right:x+w,bottom:y+h};
-  return [topHand,rightHand,rightSeat,menu].filter(Boolean).every(ob=>layoutRectGap(card,ob)>=3);
+  return [topHand,rightHand,rightSeat,...menuButtons].filter(Boolean).every(ob=>layoutRectGap(card,ob)>=3);
  };
  let best=null;
  for(const scale of [1,.94,.88,.82,.75,.68,.6]){
@@ -2562,27 +2643,26 @@ function sizeLandscapeTopSeat(stand){
 // dimensions are used before the first discard and after every reveal.
 let landscapeRiverLayout=null;
 function sizeLandscapeRivers(plane,w,h,cols,stand){
- const desktop=desktopTileLayout(),compact=compactRiver(S.n),compare=S.n===4&&!compact;let rows=riverLayoutRows(cols);const maxRiver=Math.max(riverCapacity(S.n),...S.players.map(p=>p.river.length));
+ const desktop=desktopTileLayout(),compact=compactRiver(S.n),compare=S.n===4&&!compact;let rows=riverLayoutRows(cols);const maxRiver=riverCapacity(S.n);
  const keys=S.n===4?['top','own','left','right']:S.n===3?['top','own','right']:['top','own'];
  const hud=$('table-hud'),hr=hud.getBoundingClientRect(),role=$('role-candidates').getBoundingClientRect();
  const center=$('center-anchor'),tr=$('table').getBoundingClientRect();
- const key=[innerWidth,innerHeight,S.n,desktop,compact,compare?maxRiver:cols,w,h,stand,tr.left,tr.top,hr.left,hr.top,hr.width].join('|');
+ const key=[innerWidth,innerHeight,riverViewportHeight(),S.n,desktop,compact,maxRiver,w,h,stand,tr.left,tr.top,hr.left,hr.top,hr.width,plane.style.getPropertyValue('--dx-landscape-side-y'),plane.style.getPropertyValue('--dx-landscape-top')].join('|');
  // Stand size and depth also remain unchanged until the viewport changes.
  plane.style.setProperty('--depth',Math.max(180,h*2.05)+'px');
  sizeLandscapeTopSeat(stand);
- let sideGap=desktop&&S.n>2?Math.min(w*.105,h*.15):0;
+ let sideGap=S.n>2?Math.min(w*.065,h*.08):0;
  const apply=(size,cy)=>{const rf=size*.72,rw=cols*rf+(size-rf)+(cols-1),rh=rows*size+rows-1,cw=center.offsetWidth/2+7.5,cx=Math.max(cw,rw/2+13)+sideGap;for(const [k,v] of Object.entries({'--rt':size,'--rf':rf,'--rg':1,'--rw':rw,'--rheight':rh,'--cx':cx,'--cy':cy}))plane.style.setProperty(k,v+'px')};
  const place=lift=>{plane.style.setProperty('--river-lift',lift+'px');sizeCenterPanel()};
  if(landscapeRiverLayout?.key===key){rows=landscapeRiverLayout.rows;cols=landscapeRiverLayout.cols;sideGap=landscapeRiverLayout.sideGap||0;place(landscapeRiverLayout.lift);apply(landscapeRiverLayout.rt,landscapeRiverLayout.cy);if(riverColumns!==cols)paintRivers();return}
- const cy=center.offsetHeight/2+5.5+Math.max(0,(h-140)*.04);
+ const cy=center.offsetHeight/2+4+Math.max(0,(h-180)*.018);
  // Reserve the entire decision slot even while its buttons are hidden.
  const hs=getComputedStyle(hud),tracks=hs.gridTemplateColumns.split(/\s+/).map(parseFloat),gap=parseFloat(hs.columnGap)||0;
  const dh=hud.clientHeight||parseFloat(getComputedStyle($('decision')).height)||34;
  const mid=tracks.length===3?tracks[1]:hr.width*.6,left=hr.left+(tracks.length===3?tracks[0]+gap:hr.width*.2)+(mid-Math.min(mid,440))/2;
  const decision={left,top:hr.top,right:left+Math.min(mid,440),bottom:hr.top+dh+3};
- const hands=keys.filter(k=>!compact||k!=='own').map(k=>projectedHandEnvelope(k,stand)).filter(Boolean);
- const fixedObstacles=[layoutBounds('#top .info'),decision,role.width&&role.height?role:null,...hands,
- ...(compact?[layoutBounds('#game>header>.header-brand'),layoutBounds('#game>header>div:last-child'),layoutBounds('#left .info'),layoutBounds('#right .info')]:[])].filter(Boolean);let obstacles=[];
+ const hands=keys.filter(k=>k!=='own'||riverViewportHeight()>400&&!compact).map(k=>projectedHandEnvelope(k,stand)).filter(Boolean);
+ const fixedObstacles=[layoutBounds('#top .info'),decision,role.width&&role.height?role:null,...hands,layoutBounds('#game>header>.header-brand'),...Array.from(document.querySelectorAll('#game>header>div:last-child button'),b=>b.getBoundingClientRect()),layoutBounds('#left .info'),layoutBounds('#right .info'),layoutBounds('#self-seat .info')].filter(Boolean);let obstacles=[];
  // Real 3D faces, maximum row lengths and a sideways riichi tile at either
  // end of each row. The original DOM is restored synchronously before paint.
  const roots=keys.map(k=>$('river-'+k)),saved=roots.map(r=>[...r.childNodes]);
@@ -2597,8 +2677,8 @@ function sizeLandscapeRivers(plane,w,h,cols,stand){
  // the center, so the best location can be slightly lower on short phones.
  // This search happens only at the viewport/seat-count boundary.
  const measure=()=>{const upper=Math.max(5,Math.min(desktop?Math.min(120,h*.17,w*.115):55,(h/2-cy-3)/rows,(w*.82-(cols-1))/(cols*.72+.28),S.n===2?Infinity:(h-8-(cols-1))/(cols*.72+.28)));
- const shift=Math.min(16,Math.max(5,h*.045));let best={rt:5,lift:0,valid:false};
-  for(const lift of (compact?[0,-shift,shift,-shift*1.6,shift*1.6,-shift*2.4,shift*2.4]:[0,-shift,shift,-shift*1.6])){
+ const shift=Math.min(22,Math.max(5,h*.058));let best={rt:5,lift:0,valid:false};
+  for(const lift of (compact?[0,-shift,shift,-shift*1.6,shift*1.6,-shift*2.4,shift*2.4,-shift*3.1,shift*3.1]:[0,-shift,shift,-shift*1.6])){
    place(lift);obstacles=[layoutBounds('#center'),...fixedObstacles].filter(Boolean);
    fill(true);let low=5,high=upper;
    for(let i=0;i<10;i++){const mid=(low+high)/2;apply(mid,cy);if(fit())low=mid;else high=mid}
@@ -2608,7 +2688,7 @@ function sizeLandscapeRivers(plane,w,h,cols,stand){
   }
  return {...best,rows,cols,sideGap};};
  let best;
- try{let overall;for(const spacing of (desktop&&S.n>2?[0,sideGap]:[0])){sideGap=spacing;if(compare){rows=2;cols=Math.ceil(maxRiver/rows);best=measure();rows=3;cols=Math.ceil(maxRiver/rows);const three=measure();if(three.valid&&three.rt>best.rt+.05)best=three;}else best=measure();if(!overall||best.valid&&best.rt>overall.rt+.05)overall=best;}best=overall;}finally{roots.forEach((r,i)=>r.replaceChildren(...saved[i]))}
+ try{let overall;for(const spacing of (S.n>2?[0,sideGap*.65,sideGap*1.35]:[0])){sideGap=spacing;if(compare){rows=2;cols=Math.ceil(maxRiver/rows);best=measure();rows=3;cols=Math.ceil(maxRiver/rows);const three=measure();if(three.valid&&three.rt>best.rt+.05)best=three;}else best=measure();if(!overall||best.valid&&best.rt>overall.rt+.05)overall=best;}best=overall;}finally{roots.forEach((r,i)=>r.replaceChildren(...saved[i]))}
  rows=best.rows;cols=best.cols;sideGap=best.sideGap;
  const rt=Math.max(5,Math.floor(best.rt*100)/100);place(best.lift);apply(rt,cy);landscapeRiverLayout={key,rt,cy,lift:best.lift,rows,cols,sideGap};
  if(riverColumns!==cols||guideRows(cols)!==roots[0].children.length)paintRivers();
@@ -2618,6 +2698,7 @@ function sizeLandscapeRivers(plane,w,h,cols,stand){
 let compactOwnRailKey='';
 function fitCompactOwnRail(plane,stand,cols,rows){
  if(!compactRiver(S.n))return;
+ if(innerWidth>innerHeight&&riverViewportHeight()<=400){plane.dataset.ownRail='0';plane.dataset.ownRailDecision='0';return}
  const scene=$('table-scene').getBoundingClientRect(),hud=$('table-hud').getBoundingClientRect(),landscape=innerWidth>innerHeight;
  const key=[innerWidth,innerHeight,S.n,cols,rows,stand,plane.clientWidth,plane.clientHeight,scene.top,scene.bottom,hud.top,plane.style.getPropertyValue('--rt'),plane.style.getPropertyValue('--river-lift'),plane.style.getPropertyValue('--river-drop')].join('|');
  if(key===compactOwnRailKey)return;
@@ -2661,12 +2742,107 @@ function fitCompactOwnRail(plane,stand,cols,rows){
  plane.dataset.ownRail=fit?'1':'0';plane.dataset.ownRailDecision=fit?.decision?'1':'0';
  if(fit){plane.style.setProperty('--own-rail-height',fit.ht+'px');plane.style.setProperty('--own-rail-bottom',fit.bottom+'px')}
 }
-function sizeRivers(){if(!S){sizeCenterPanel();return}let plane=$('plane');plane.dataset.count=S.n;const profile=syncPortraitRiverProfile();let w=plane.clientWidth,h=plane.clientHeight;if(!w||!h)return;const standW=(profile.wide||compactRiver(S.n)&&innerWidth<=innerHeight)?Math.max(1,$('table').clientWidth*.9-4):w;plane.style.setProperty('--stand-size',(Math.max(10,Math.min(desktopTileLayout()?57:42,(h*(innerWidth>innerHeight?.70:(h<145?.74:.82))-8)/8.91,standW*(innerWidth>innerHeight?(desktopTileLayout()?.051:.045):.066)))*(innerWidth>innerHeight?.85:1))+'px');let cols=riverCols();if(cols!==riverColumns)paintRivers();let rows=riverLayoutRows(cols),gap=1;let landscape=innerWidth>innerHeight;if(landscape){sizeLandscapeRivers(plane,w,h,cols,parseFloat(plane.style.getPropertyValue('--stand-size')));fitCompactOwnRail(plane,parseFloat(plane.style.getPropertyValue('--stand-size')),cols,rows);return} // Portrait only. Use the same metric that compares the layout candidates.
- const cy=$('center-anchor').offsetHeight/2+5,cw=$('center-anchor').offsetWidth/2+6,stand=parseFloat(plane.style.getPropertyValue('--stand-size'));
+let dxCompactLandscapeProfile=null;
+function fitDXCompactLandscape(plane){
+ const table=$('table'),key=[innerWidth,innerHeight,riverViewportHeight(),S.n,table.clientWidth,table.clientHeight].join('|');
+ const set=c=>{
+  for(const [k,v] of Object.entries({'--dx-landscape-width':c.w+'%','--dx-landscape-depth':c.depth+'px','--dx-landscape-top':c.top+'px','--dx-landscape-side-y':c.side+'%'}))plane.style.setProperty(k,v);
+  const w=plane.clientWidth,h=plane.clientHeight,stand=dxLandscapeStand(w,h);
+  plane.style.setProperty('--stand-size',stand+'px');
+  sizeLandscapeRivers(plane,w,h,riverCols(),stand);
+  return {stand,rt:parseFloat(plane.style.getPropertyValue('--rt')),layout:landscapeRiverLayout};
+ };
+ if(dxCompactLandscapeProfile?.key===key){const f=set(dxCompactLandscapeProfile.c);fitCompactOwnRail(plane,f.stand,riverCols(),riverLayoutRows(riverCols()));return}
+ // Four deterministic projection profiles. All extend the felt into the
+ // empty space above the operation hand; none assumes the current river.
+ // The winner is cached until the viewport/seat count changes.
+ const plans=[{w:76,depth:4,top:5,side:4},{w:70,depth:20,top:-3,side:0},{w:79,depth:20,top:-3,side:0},{w:76,depth:32,top:-9,side:-2}];
+ let best=null;
+ for(const c of plans){
+  const f=set(c);
+  if(!best||f.rt>best.rt+.05)best={c,rt:f.rt,layout:f.layout}
+ }
+ if(best){
+  dxCompactLandscapeProfile={key,c:best.c};
+  // Reusing the measured layout prevents a second search on the winning
+  // profile, while sizeLandscapeTopSeat still restores its viewport card.
+  landscapeRiverLayout=best.layout;
+  const f=set(best.c);fitCompactOwnRail(plane,f.stand,riverCols(),riverLayoutRows(riverCols()))
+ }
+}
+let portraitMeasuredRiver=null;
+function sizePortraitMeasuredRiver(plane,w,h,stand,cols,rows,baseSize,cw,cy,drop,pad){
+ // Measure each actual projected face against the fixed UI/hand envelopes.
+ // An AABB around an entire tilted river also includes empty corners and
+ // can wrongly rule out a safe face; never fall back to an unchecked size.
+ const gap=portraitRiverGap(S.n),key=[portraitRailKey(),cols,rows,stand,cw,cy,drop,pad,gap].join('|');
+ const apply=(size,offset=0,extraY=0)=>{
+  const rf=size*.72,rw=cols*rf+(size-rf)+(cols-1)*gap,rh=rows*size+(rows-1)*gap,cx=Math.max(cw,rw/2+6+offset);
+  for(const [k,v] of Object.entries({'--rt':size,'--rf':rf,'--rg':gap,'--rw':rw,'--rheight':rh,'--cx':cx,'--cy':cy+extraY}))plane.style.setProperty(k,v+'px')
+ };
+ if(portraitMeasuredRiver?.key===key){apply(portraitMeasuredRiver.rt,portraitMeasuredRiver.offset,portraitMeasuredRiver.extraY);return}
+ sizeCenterPanel();positionPortraitSeats();
+ const scene=$('table-scene').getBoundingClientRect(),keys=['top','own','left','right'];
+ const roots=keys.map(k=>$('river-'+k)),saved=roots.map(r=>[...r.childNodes]);
+ const ui=['#center','#top .info','#left .info','#right .info','#dora-hud'].map(k=>[k,layoutBounds(k)]).filter(x=>x[1]);
+ const hands=keys.map(k=>['hand-'+k,projectedHandEnvelope(k,stand,true)]).filter(x=>x[1]);
+ let faces=[],lastReason='';
+ // A complete legal river, including a rotated riichi tile at either end,
+ // bounds every subsequent discard arrangement. This is presentation only.
+ const fill=atEnd=>{
+  roots.forEach(root=>{root.innerHTML=Array.from({length:rows},()=>'<div class="river-row">'+Array.from({length:cols},(_,i)=>{const reach=i===(atEnd?cols-1:0);return '<div class="river-cell '+(reach?'reach-cell':'')+'">'+riverTile(0,reach?'riichi ':'')+'</div>'}).join('')+'</div>').join('')});
+  faces=roots.map(root=>[...root.querySelectorAll('.river-face')]);
+ };
+ const fit=(full=true)=>{
+  const rivers=faces.map(f=>f.map(e=>e.getBoundingClientRect()));
+  const obstacles=full?ui.concat(hands):ui;
+  for(let i=0;i<rivers.length;i++){
+   for(const r of rivers[i]){
+    if(r.left<scene.left+.5||r.right>scene.right-.5||r.top<scene.top+.5||r.bottom>scene.bottom-.5){lastReason='scene-'+keys[i];return false}
+    const collision=obstacles.find(([,o])=>layoutRectGap(r,o)<.5);
+    if(collision){lastReason=keys[i]+'-'+collision[0];return false}
+    for(let j=0;j<i;j++)if(rivers[j].some(o=>layoutRectGap(r,o)<.35)){lastReason=keys[i]+'-river-'+keys[j];return false}
+   }
+  }return true
+ };
+ const upper=Math.max(baseSize,Math.min(55,(h/2-cy-2)/rows,(w*.66-(cols-1)*gap)/(cols*.72+.28),(h-(cols-1)*gap-8)/(cols*.72+.28)));
+ let best=null,uiBest=null;
+ // Search the fixed center gap and side-river spacing. First protect all
+ // maximal hands; if their synthetic union is impossible, still guarantee
+ // every real discard face avoids the UI, scene and all other rivers.
+ const search=full=>{
+  let result=null;
+  for(const [offset,extraY] of [[0,0],[-4,0],[4,0],[8,0],[0,2],[4,2],[-4,2],[0,4]]){
+   fill(true);let lo=5,hi=upper;
+   for(let i=0;i<10;i++){const mid=(lo+hi)/2;apply(mid,offset,extraY);if(fit(full))lo=mid;else hi=mid}
+   fill(false);apply(lo,offset,extraY);
+   if(!fit(full)){hi=lo;lo=5;for(let i=0;i<9;i++){const mid=(hi+lo)/2;apply(mid,offset,extraY);if(fit(full))lo=mid;else hi=mid}}
+   apply(lo,offset,extraY);
+   if(fit(full)&&(!result||lo>result.rt+.04))result={rt:Math.floor(lo*100)/100,offset,extraY};
+  }
+  return result
+ };
+ try{
+  best=search(true);
+  if(!best||best.rt<baseSize*.94){uiBest=search(false);if(!best||uiBest?.rt>best.rt&&best.rt<baseSize*.94)best=uiBest}
+ }finally{roots.forEach((r,i)=>r.replaceChildren(...saved[i]))}
+ // Very short screens use the separate compact layout. This fallback is
+ // reached only if the viewport itself cannot fit even the minimum grid.
+ if(!best)best={rt:Math.min(baseSize,12),offset:0,extraY:2};
+ portraitMeasuredRiver={key,...best,baseSize,upper,lastReason,uiOnly:best===uiBest};apply(best.rt,best.offset,best.extraY)
+}
+function sizeRivers(){if(!S){sizeCenterPanel();return}let plane=$('plane');plane.dataset.count=S.n;const profile=syncPortraitRiverProfile();
+ if(innerWidth>innerHeight&&S.n===4&&riverViewportHeight()<=400){fitDXCompactLandscape(plane);return}
+ for(const k of ['--dx-landscape-width','--dx-landscape-depth','--dx-landscape-top','--dx-landscape-side-y'])plane.style.removeProperty(k);
+ let w=plane.clientWidth,h=plane.clientHeight;if(!w||!h)return;const standW=(profile.wide||compactRiver(S.n)&&innerWidth<=innerHeight)?Math.max(1,$('table').clientWidth*.9-4):w;plane.style.setProperty('--stand-size',(innerWidth>innerHeight?dxLandscapeStand(w,h):dxPortraitStand(standW,h))+'px');let cols=riverCols();if(cols!==riverColumns)paintRivers();let landscape=innerWidth>innerHeight;let rows=riverLayoutRows(cols),gap=landscape?1:portraitRiverGap(S.n);if(landscape){sizeLandscapeRivers(plane,w,h,cols,parseFloat(plane.style.getPropertyValue('--stand-size')));fitCompactOwnRail(plane,parseFloat(plane.style.getPropertyValue('--stand-size')),cols,rows);return} // Portrait only. Use the same metric that compares the layout candidates.
+ const cy=$('center-anchor').offsetHeight/2+(S.n===4&&!compactRiver(S.n)?3.5:5),cw=$('center-anchor').offsetWidth/2+6,stand=parseFloat(plane.style.getPropertyValue('--stand-size'));
  const edge=Math.max(6,h*.045,Math.min(h*.12,stand+3)),drop=compactRiver(S.n)?Math.max(0,Math.min(edge*.55,h*.055)):0;
  plane.style.setProperty('--river-drop',drop+'px');
- const size=portraitRiverMetric(S.n,w,h,stand,cw,cy,rows,profile.pad,drop),rf=size*.72,rw=cols*rf+(size-rf)+(cols-1)*gap,rh=rows*size+(rows-1)*gap,cx=Math.max(cw,rw/2+6);
+ plane.style.setProperty('--depth',Math.max(180,h*2.05)+'px');
+ const pad=fitPortraitRailPad(plane,stand,profile.pad);
+ const size=portraitRiverMetric(S.n,w,h,stand,cw,cy,rows,pad,drop),rf=size*.72,rw=cols*rf+(size-rf)+(cols-1)*gap,rh=rows*size+(rows-1)*gap,cx=Math.max(cw,rw/2+6);
  for(const [key,value] of Object.entries({'--rt':size,'--rf':rf,'--rg':gap,'--rw':rw,'--rheight':rh,'--cx':cx,'--cy':cy,'--depth':Math.max(180,h*2.05)}))plane.style.setProperty(key,value+'px');
+ if(S.n===4&&!compactRiver(S.n))sizePortraitMeasuredRiver(plane,w,h,stand,cols,rows,size,cw,cy,drop,pad);
  sizeCenterPanel();positionPortraitSeats();fitCompactOwnRail(plane,stand,cols,rows)}
 
 
@@ -3544,7 +3720,7 @@ function openGameSettings(){if(presenting())return;openDialog(window.BodojanDial
 function openPlusAudio(){if(!audio)return;openDialog(audio.markup(!!S),'plus-audio');audio.update()}
 function closePlusAudio(){audio?.stopPreview();openGameSettings()}
 function confirmExit(){if(!S||presenting())return;openDialog(BodojanDialogs.exitMarkup('cpu'),'exit-confirm');BodojanDialogs.bindExit($('panel'),goHome,closeDialog)}
-function goHome(){if(plusOnlinePage){if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window);else location.replace('../../../online/?game=bodojan-dx&v=201');return}BodojanResultDetail.cancel?.($('panel'));serial++;stopPlusDoraSlot();cancelScheduledStep();audio?.stop();stopClock();clearOfflinePause();if(window.bodojanAudioHost){window.bodojanAudioHost.leavePlusHostedMatch(window);return}location.href='./?v=159'}
+function goHome(){if(plusOnlinePage){if(window.bodojanAudioHost?.leaveBodojanHostedMatch)window.bodojanAudioHost.leaveBodojanHostedMatch(window);else location.replace('../../../online/?game=bodojan-dx&v=211-dx-layout');return}BodojanResultDetail.cancel?.($('panel'));serial++;stopPlusDoraSlot();cancelScheduledStep();audio?.stop();stopClock();clearOfflinePause();if(window.bodojanAudioHost){window.bodojanAudioHost.leavePlusHostedMatch(window);return}location.href='./?v=160'}
 // The original game's detail sheet: title/points, condition, completion
 // example, and a return button. In Plus the example uses the current
 // candidate search, including existing calls, rather than an unrelated hand.
@@ -3659,6 +3835,6 @@ if(plusCpuMatchAllowed){
  if(plusLaunchParams.get('cpu')==='1')try{const url=new URL(location.href);url.searchParams.delete('cpu');history.replaceState(history.state,'',url.href)}catch{}
  startRound(0)
 }else if(plusLaunchParams.get('online')!=='1'){
- const room=plusLaunchParams.get('room');location.replace(room?'../../../online/?room='+encodeURIComponent(room)+'&v=201':'./?v=159')
+ const room=plusLaunchParams.get('room');location.replace(room?'../../../online/?room='+encodeURIComponent(room)+'&v=211-dx-layout':'./?v=160')
 }
 </script><script src="../../../online/config.js"></script><link rel="stylesheet" href="../spectator-board.css?v=3"><script src="../spectator-board.js?v=3"></script><script src="./online.js?v=157"></script><script type="module" src="../game-audio.mjs?v=119"></script><script type="module" src="../bgm.mjs?v=99"></script></body></html>

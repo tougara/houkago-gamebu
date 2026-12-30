@@ -93,7 +93,7 @@ function setBoardEdition(value){
 }
 function enterBoardGame(){
  const viewing=isObserver();
- const url='../games/bodojan/'+(room.gameId==='bodojan-dx'?'dx/play.html?online=1&v=159&room=':room.gameId==='bodojan-plus'?'plus/play.html?online=1&v=159&room=':'?online=1&v=175&edition='+boardEdition()+'&room=')+encodeURIComponent(session.code)+(viewing?'&spectator=1':'');
+ const url='../games/bodojan/'+(room.gameId==='bodojan-dx'?'dx/play.html?online=1&v=160&room=':room.gameId==='bodojan-plus'?'plus/play.html?online=1&v=159&room=':'?online=1&v=175&edition='+boardEdition()+'&room=')+encodeURIComponent(session.code)+(viewing?'&spectator=1':'');
  if(!viewing&&!audioReady()){location.replace(url);return}
  if(boardFrame)return;
  const frame=document.createElement('iframe');frame.title=names[room.gameId]+(viewing?' 神視点':' 対局');frame.id='board-online-frame';frame.allow='autoplay';frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#102834;z-index:1000';

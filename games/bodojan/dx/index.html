@@ -423,7 +423,7 @@ h1{color:#125367;letter-spacing:.025em}
  #app .plus-home .plus-home-links button{font-size:clamp(10px,3.1vw,11px);padding-inline:1px}
 }
 </style><link rel="stylesheet" href="./premium.css?v=1"></head>
-<body><main id="app"><header><div><h1>ボド雀DX <small>v0.159</small></h1><div class="round">10キャラ・11枚和了</div></div><nav><button id="audio-settings">音量</button><button id="help">遊び方</button></nav></header><section id="home" class="screen plus-home"><div class="plus-home-title"><div class="series-picker-row"><h1><span data-game-title>ボド雀DX</span></h1><button type="button" id="series-picker-button" data-series-picker aria-haspopup="dialog" aria-label="作品を切り替える">作品切替 <span aria-hidden="true">▾</span></button></div><p>10キャラ・11枚和了 ・ v0.159</p></div>
+<body><main id="app"><header><div><h1>ボド雀DX <small>v0.160</small></h1><div class="round">10キャラ・11枚和了</div></div><nav><button id="audio-settings">音量</button><button id="help">遊び方</button></nav></header><section id="home" class="screen plus-home"><div class="plus-home-title"><div class="series-picker-row"><h1><span data-game-title>ボド雀DX</span></h1><button type="button" id="series-picker-button" data-series-picker aria-haspopup="dialog" aria-label="作品を切り替える">作品切替 <span aria-hidden="true">▾</span></button></div><p>10キャラ・11枚和了 ・ v0.160</p></div>
 <div class="plus-home-player"><button id="own-avatar" class="plus-player-button"></button><div id="home-cv"></div></div>
 <div id="cpu-roster" class="plus-roster"></div>
 <button id="match-settings" class="plus-summary"><span>対局設定 <small>変更 ›</small></span><strong id="match-summary"></strong><small id="match-details"></small></button>
@@ -528,13 +528,13 @@ $('match-settings').onclick=openMatch;$('tile-settings').onclick=()=>{$('home').
   // Cancel even an asynchronously decoding title voice before the hosted match starts.
   window.BodojanSE?.stopVoice();
   PlusAudio.gesture();window.BodojanSE?.prepareStart?.(homePrefs().cv);
-  if(!PlusAudio.available()){location.href='play.html?v=159&cpu=1';return}
+  if(!PlusAudio.available()){location.href='play.html?v=160&cpu=1';return}
   const frame=document.createElement('iframe');frame.title='ボド雀DX 11枚対局';frame.id='plus-match-frame';frame.allow='autoplay';
   frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;height:100dvh;border:0;background:#102834;z-index:1000';
   matchFrame=frame;$('app').hidden=true;$('app').inert=true;$('overlay').hidden=true;
-  history.pushState({plusMatch:true},'','#match');frame.src='play.html?v=159&cpu=1&hosted=1';document.body.append(frame);window.syncBodojanBGM?.()
+  history.pushState({plusMatch:true},'','#match');frame.src='play.html?v=160&cpu=1&hosted=1';document.body.append(frame);window.syncBodojanBGM?.()
  };
-$('online-start').onclick=()=>{savePicks();saveMatch();if(window.BodojanSeriesBridge)BodojanSeriesBridge.navigate('../../../online/?game=bodojan-dx&v=201');else location.href='../../../online/?game=bodojan-dx&v=201'};
+$('online-start').onclick=()=>{savePicks();saveMatch();if(window.BodojanSeriesBridge)BodojanSeriesBridge.navigate('../../../online/?game=bodojan-dx&v=211-dx-layout');else location.href='../../../online/?game=bodojan-dx&v=211-dx-layout'};
 // No extra title gate: speak on the first trusted home gesture, except
 // navigation/start/preview actions. 勝負 plays only its own SE.
 window.plusTitlePlayed=!!window.BodojanSeriesBridge?.hosted;let plusTitlePending=false,plusTitleAttempt=0;
@@ -556,6 +556,6 @@ if(window.BodojanSeriesBridge){
   if(window.bodojanSeries.open(key))return;
   BodojanSeriesBridge.navigate(BodojanSeriesBridge.workUrl(key))
  }});
- BodojanSeriesBridge.prefetch(['play.html?v=159&cpu=1&hosted=1','../result-flow.js?v=3','../dialog-ui.js?v=6',BodojanSeriesBridge.workUrl('blacklist')]);
+ BodojanSeriesBridge.prefetch(['play.html?v=160&cpu=1&hosted=1','../result-flow.js?v=3','../dialog-ui.js?v=6',BodojanSeriesBridge.workUrl('blacklist')]);
 }
 </script><script type="module" src="../game-audio.mjs?v=119"></script><script type="module" src="../bgm.mjs?v=99"></script></body></html>
