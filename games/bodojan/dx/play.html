@@ -2117,7 +2117,8 @@ body.dx-edition #game #bottom>#self-seat .flag{font-size:clamp(6px,21cqh,15px);p
  body.dx-edition #game>header>div:last-child>button:nth-child(2){grid-row:1;grid-column:1}
  body.dx-edition #game>header>div:last-child>button:nth-child(3){grid-row:1;grid-column:2}
  body.dx-edition #game>header>div:last-child>button{min-width:clamp(48px,8vmin,76px);font-size:clamp(10px,3.6vmin,18px);padding-inline:clamp(4px,1.1vmin,11px)}
- body.dx-edition #plane,body.dx-edition #plane[data-river-compact="1"]{width:76%;height:calc(100% + 4px);top:calc(50% - 5px)}
+ body.dx-edition #plane,body.dx-edition #plane[data-river-compact="1"]{width:var(--dx-landscape-width,76%);height:calc(100% + var(--dx-landscape-depth,4px));top:calc(50% - var(--dx-landscape-top,5px))}
+ body.dx-edition #plane #river-left,body.dx-edition #plane #river-right{top:calc(50% + var(--dx-landscape-side-y,4%) - var(--river-lift))}
  body.dx-edition #plane #center-anchor,body.dx-edition #plane[data-river-compact="1"] #center-anchor{width:clamp(76px,20%,176px)}
  body.dx-edition #game #bottom>#self-seat .avatar{max-height:100%;height:100%;width:min(var(--seat-avatar-w),32%);min-height:0}
 }
@@ -2144,6 +2145,7 @@ body.dx-edition #game #bottom>#self-seat .flag{font-size:clamp(6px,21cqh,15px);p
     is derived from the reserved largest hand, never its current contents. */
  body.dx-edition #game #bottom>#self-seat{height:var(--portrait-seat-h);min-height:var(--portrait-seat-h);max-height:var(--portrait-seat-h);align-self:end}
  body.dx-edition #plane,body.dx-edition #plane[data-river-compact="1"],body.dx-edition #plane[data-river-wide="1"],body.dx-edition #plane[data-river-compact="1"][data-river-three="1"]{width:98%}
+ body.dx-edition #plane[data-count="4"]:not([data-river-compact="1"]){width:100%}
  body.dx-edition #plane #center-anchor,body.dx-edition #plane[data-river-compact="1"] #center-anchor,body.dx-edition #plane[data-river-wide="1"] #center-anchor{width:clamp(88px,30%,164px)}
  body.dx-edition #plane #backs-left.opened{left:var(--side-rail-inset)}
  body.dx-edition #plane #backs-right.opened{left:calc(100% - var(--side-rail-inset))}
@@ -2639,7 +2641,7 @@ function sizeLandscapeRivers(plane,w,h,cols,stand){
  const keys=S.n===4?['top','own','left','right']:S.n===3?['top','own','right']:['top','own'];
  const hud=$('table-hud'),hr=hud.getBoundingClientRect(),role=$('role-candidates').getBoundingClientRect();
  const center=$('center-anchor'),tr=$('table').getBoundingClientRect();
- const key=[innerWidth,innerHeight,riverViewportHeight(),S.n,desktop,compact,maxRiver,w,h,stand,tr.left,tr.top,hr.left,hr.top,hr.width].join('|');
+ const key=[innerWidth,innerHeight,riverViewportHeight(),S.n,desktop,compact,maxRiver,w,h,stand,tr.left,tr.top,hr.left,hr.top,hr.width,plane.style.getPropertyValue('--dx-landscape-side-y'),plane.style.getPropertyValue('--dx-landscape-top')].join('|');
  // Stand size and depth also remain unchanged until the viewport changes.
  plane.style.setProperty('--depth',Math.max(180,h*2.05)+'px');
  sizeLandscapeTopSeat(stand);
@@ -2669,8 +2671,8 @@ function sizeLandscapeRivers(plane,w,h,cols,stand){
  // the center, so the best location can be slightly lower on short phones.
  // This search happens only at the viewport/seat-count boundary.
  const measure=()=>{const upper=Math.max(5,Math.min(desktop?Math.min(120,h*.17,w*.115):55,(h/2-cy-3)/rows,(w*.82-(cols-1))/(cols*.72+.28),S.n===2?Infinity:(h-8-(cols-1))/(cols*.72+.28)));
- const shift=Math.min(16,Math.max(5,h*.045));let best={rt:5,lift:0,valid:false};
-  for(const lift of (compact?[0,-shift,shift,-shift*1.6,shift*1.6,-shift*2.4,shift*2.4]:[0,-shift,shift,-shift*1.6])){
+ const shift=Math.min(22,Math.max(5,h*.058));let best={rt:5,lift:0,valid:false};
+  for(const lift of (compact?[0,-shift,shift,-shift*1.6,shift*1.6,-shift*2.4,shift*2.4,-shift*3.1,shift*3.1]:[0,-shift,shift,-shift*1.6])){
    place(lift);obstacles=[layoutBounds('#center'),...fixedObstacles].filter(Boolean);
    fill(true);let low=5,high=upper;
    for(let i=0;i<10;i++){const mid=(low+high)/2;apply(mid,cy);if(fit())low=mid;else high=mid}
@@ -2680,7 +2682,7 @@ function sizeLandscapeRivers(plane,w,h,cols,stand){
   }
  return {...best,rows,cols,sideGap};};
  let best;
- try{let overall;for(const spacing of (S.n>2?[0,sideGap*.55,sideGap,sideGap*1.4]:[0])){sideGap=spacing;if(compare){rows=2;cols=Math.ceil(maxRiver/rows);best=measure();rows=3;cols=Math.ceil(maxRiver/rows);const three=measure();if(three.valid&&three.rt>best.rt+.05)best=three;}else best=measure();if(!overall||best.valid&&best.rt>overall.rt+.05)overall=best;}best=overall;}finally{roots.forEach((r,i)=>r.replaceChildren(...saved[i]))}
+ try{let overall;for(const spacing of (S.n>2?[0,sideGap*.65,sideGap*1.35]:[0])){sideGap=spacing;if(compare){rows=2;cols=Math.ceil(maxRiver/rows);best=measure();rows=3;cols=Math.ceil(maxRiver/rows);const three=measure();if(three.valid&&three.rt>best.rt+.05)best=three;}else best=measure();if(!overall||best.valid&&best.rt>overall.rt+.05)overall=best;}best=overall;}finally{roots.forEach((r,i)=>r.replaceChildren(...saved[i]))}
  rows=best.rows;cols=best.cols;sideGap=best.sideGap;
  const rt=Math.max(5,Math.floor(best.rt*100)/100);place(best.lift);apply(rt,cy);landscapeRiverLayout={key,rt,cy,lift:best.lift,rows,cols,sideGap};
  if(riverColumns!==cols||guideRows(cols)!==roots[0].children.length)paintRivers();
@@ -2734,7 +2736,77 @@ function fitCompactOwnRail(plane,stand,cols,rows){
  plane.dataset.ownRail=fit?'1':'0';plane.dataset.ownRailDecision=fit?.decision?'1':'0';
  if(fit){plane.style.setProperty('--own-rail-height',fit.ht+'px');plane.style.setProperty('--own-rail-bottom',fit.bottom+'px')}
 }
-function sizeRivers(){if(!S){sizeCenterPanel();return}let plane=$('plane');plane.dataset.count=S.n;const profile=syncPortraitRiverProfile();let w=plane.clientWidth,h=plane.clientHeight;if(!w||!h)return;const standW=(profile.wide||compactRiver(S.n)&&innerWidth<=innerHeight)?Math.max(1,$('table').clientWidth*.9-4):w;plane.style.setProperty('--stand-size',(innerWidth>innerHeight?dxLandscapeStand(w,h):dxPortraitStand(standW,h))+'px');let cols=riverCols();if(cols!==riverColumns)paintRivers();let rows=riverLayoutRows(cols),gap=1;let landscape=innerWidth>innerHeight;if(landscape){sizeLandscapeRivers(plane,w,h,cols,parseFloat(plane.style.getPropertyValue('--stand-size')));fitCompactOwnRail(plane,parseFloat(plane.style.getPropertyValue('--stand-size')),cols,rows);return} // Portrait only. Use the same metric that compares the layout candidates.
+let dxCompactLandscapeProfile=null;
+function fitDXCompactLandscape(plane){
+ const table=$('table'),key=[innerWidth,innerHeight,riverViewportHeight(),S.n,table.clientWidth,table.clientHeight].join('|');
+ const set=c=>{
+  for(const [k,v] of Object.entries({'--dx-landscape-width':c.w+'%','--dx-landscape-depth':c.depth+'px','--dx-landscape-top':c.top+'px','--dx-landscape-side-y':c.side+'%'}))plane.style.setProperty(k,v);
+  const w=plane.clientWidth,h=plane.clientHeight,stand=dxLandscapeStand(w,h);
+  plane.style.setProperty('--stand-size',stand+'px');
+  sizeLandscapeRivers(plane,w,h,riverCols(),stand);
+  return {stand,rt:parseFloat(plane.style.getPropertyValue('--rt')),layout:landscapeRiverLayout};
+ };
+ if(dxCompactLandscapeProfile?.key===key){const f=set(dxCompactLandscapeProfile.c);fitCompactOwnRail(plane,f.stand,riverCols(),riverLayoutRows(riverCols()));return}
+ // Four deterministic projection profiles. All extend the felt into the
+ // empty space above the operation hand; none assumes the current river.
+ // The winner is cached until the viewport/seat count changes.
+ const plans=[{w:76,depth:4,top:5,side:4},{w:70,depth:20,top:-3,side:0},{w:79,depth:20,top:-3,side:0},{w:76,depth:32,top:-9,side:-2}];
+ let best=null;
+ for(const c of plans){
+  const f=set(c);
+  if(!best||f.rt>best.rt+.05)best={c,rt:f.rt,layout:f.layout}
+ }
+ if(best){
+  dxCompactLandscapeProfile={key,c:best.c};
+  // Reusing the measured layout prevents a second search on the winning
+  // profile, while sizeLandscapeTopSeat still restores its viewport card.
+  landscapeRiverLayout=best.layout;
+  const f=set(best.c);fitCompactOwnRail(plane,f.stand,riverCols(),riverLayoutRows(riverCols()))
+ }
+}
+let portraitMeasuredRiver=null;
+function sizePortraitMeasuredRiver(plane,w,h,stand,cols,rows,baseSize,cw,cy,drop,pad){
+ // The default portrait formula is deliberately conservative about tilted
+ // side hands. On larger four-seat phones find the largest actual projected
+ // size using fixed full-capacity guides and fixed maximal called rails.
+ const key=[portraitRailKey(),cols,rows,stand,cw,cy,drop,pad].join('|');
+ const apply=(size,offset=0)=>{
+  const rf=size*.72,rw=cols*rf+(size-rf)+(cols-1),rh=rows*size+rows-1,cx=Math.max(cw,rw/2+6+offset);
+  for(const [k,v] of Object.entries({'--rt':size,'--rf':rf,'--rg':1,'--rw':rw,'--rheight':rh,'--cx':cx,'--cy':cy}))plane.style.setProperty(k,v+'px')
+ };
+ if(portraitMeasuredRiver?.key===key){apply(portraitMeasuredRiver.rt,portraitMeasuredRiver.offset);return}
+ sizeCenterPanel();positionPortraitSeats();
+ const scene=$('table-scene').getBoundingClientRect(),keys=['top','own','left','right'];
+ const roots=keys.map(k=>$('river-'+k)),saved=roots.map(r=>[...r.childNodes]);
+ const obstacles=[layoutBounds('#center'),layoutBounds('#top .info'),layoutBounds('#left .info'),layoutBounds('#right .info'),layoutBounds('#dora-hud'),
+  ...keys.map(k=>projectedHandEnvelope(k,stand,true))].filter(Boolean);
+ const fill=atEnd=>roots.forEach(root=>{root.innerHTML=Array.from({length:rows},()=>'<div class="river-row">'+Array.from({length:cols},(_,i)=>{const reach=i===(atEnd?cols-1:0),edge=i===0||i===cols-1;return '<div class="river-cell '+(reach?'reach-cell':'')+'">'+(edge?riverTile(0,reach?'riichi ':''):'')+'</div>'}).join('')+'</div>').join('')});
+ const fit=()=>{
+  const rivers=keys.map(k=>{const edge='#river-'+k+' .river-cell:is(:first-child,:last-child)';return layoutBounds(edge+','+edge+' .river-face,'+edge+' .river-side')});
+  for(let i=0;i<rivers.length;i++){
+   const b=rivers[i];if(!b||b.left<scene.left+1||b.right>scene.right-1||b.top<scene.top+1||b.bottom>scene.bottom-1)return false;
+   if(obstacles.some(o=>layoutRectGap(b,o)<1))return false;
+   for(let j=i+1;j<rivers.length;j++)if(layoutRectGap(b,rivers[j])<1)return false
+  }return true
+ };
+ let best={rt:baseSize,offset:0};const upper=Math.max(baseSize,Math.min(55,(h/2-cy-2)/rows,(w*.66-cols+1)/(cols*.72+.28),(h-cols-8)/(cols*.72+.28)));
+ try{
+  for(const offset of [0,-3,3,-6,6,10]){
+   fill(true);let low=baseSize,high=upper;
+   for(let i=0;i<9;i++){const mid=(low+high)/2;apply(mid,offset);if(fit())low=mid;else high=mid}
+   fill(false);apply(low,offset);
+   if(!fit()){
+    high=low;low=baseSize;for(let i=0;i<8;i++){const mid=(low+high)/2;apply(mid,offset);if(fit())low=mid;else high=mid}
+   }
+   apply(low,offset);if(fit()&&low>best.rt+.06)best={rt:Math.floor(low*100)/100,offset}
+  }
+ }finally{roots.forEach((r,i)=>r.replaceChildren(...saved[i]))}
+ portraitMeasuredRiver={key,...best};apply(best.rt,best.offset)
+}
+function sizeRivers(){if(!S){sizeCenterPanel();return}let plane=$('plane');plane.dataset.count=S.n;const profile=syncPortraitRiverProfile();
+ if(innerWidth>innerHeight&&S.n===4&&riverViewportHeight()<=400){fitDXCompactLandscape(plane);return}
+ for(const k of ['--dx-landscape-width','--dx-landscape-depth','--dx-landscape-top','--dx-landscape-side-y'])plane.style.removeProperty(k);
+ let w=plane.clientWidth,h=plane.clientHeight;if(!w||!h)return;const standW=(profile.wide||compactRiver(S.n)&&innerWidth<=innerHeight)?Math.max(1,$('table').clientWidth*.9-4):w;plane.style.setProperty('--stand-size',(innerWidth>innerHeight?dxLandscapeStand(w,h):dxPortraitStand(standW,h))+'px');let cols=riverCols();if(cols!==riverColumns)paintRivers();let rows=riverLayoutRows(cols),gap=1;let landscape=innerWidth>innerHeight;if(landscape){sizeLandscapeRivers(plane,w,h,cols,parseFloat(plane.style.getPropertyValue('--stand-size')));fitCompactOwnRail(plane,parseFloat(plane.style.getPropertyValue('--stand-size')),cols,rows);return} // Portrait only. Use the same metric that compares the layout candidates.
  const cy=$('center-anchor').offsetHeight/2+5,cw=$('center-anchor').offsetWidth/2+6,stand=parseFloat(plane.style.getPropertyValue('--stand-size'));
  const edge=Math.max(6,h*.045,Math.min(h*.12,stand+3)),drop=compactRiver(S.n)?Math.max(0,Math.min(edge*.55,h*.055)):0;
  plane.style.setProperty('--river-drop',drop+'px');
@@ -2742,6 +2814,7 @@ function sizeRivers(){if(!S){sizeCenterPanel();return}let plane=$('plane');plane
  const pad=fitPortraitRailPad(plane,stand,profile.pad);
  const size=portraitRiverMetric(S.n,w,h,stand,cw,cy,rows,pad,drop),rf=size*.72,rw=cols*rf+(size-rf)+(cols-1)*gap,rh=rows*size+(rows-1)*gap,cx=Math.max(cw,rw/2+6);
  for(const [key,value] of Object.entries({'--rt':size,'--rf':rf,'--rg':gap,'--rw':rw,'--rheight':rh,'--cx':cx,'--cy':cy,'--depth':Math.max(180,h*2.05)}))plane.style.setProperty(key,value+'px');
+ if(S.n===4&&!compactRiver(S.n))sizePortraitMeasuredRiver(plane,w,h,stand,cols,rows,size,cw,cy,drop,pad);
  sizeCenterPanel();positionPortraitSeats();fitCompactOwnRail(plane,stand,cols,rows)}
 
 
