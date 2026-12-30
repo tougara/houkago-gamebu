@@ -1,10 +1,11 @@
 /* BODO BATTLE LAB: independent offline experimental rules.
    No browser or transport dependencies; the production v1 engine is untouched. */
 export const RULE_VERSION=2;
+export const BALANCE_VERSION=2;
 const roster=[
  [0,'雄大',4,'大勝負','big',3,'3点以上の勝負で＋3','#e34444'],
  [1,'松',4,'冷静な判断','opAttack',3,'相手が攻めなら＋3','#36a7c5'],
- [2,'もも',3,'攻めのバトン','linkAttack',3,'直前に攻めタイプを出すと＋3','#ef87b5'],
+ [2,'もも',3,'攻めのバトン','linkAttack',4,'直前に攻めタイプを出すと＋4','#ef87b5'],
  [3,'じゅり',4,'心理戦','opTrick',3,'相手が技巧なら＋3','#9861cb'],
  [4,'ゆみ',2,'逆転の一手','behindTwo',6,'2点以上負けていれば＋6','#d9b52c'],
  [5,'けんすけ',5,'集中力','midPoint',1,'2点以上の勝負で＋1','#38a064'],
@@ -38,7 +39,7 @@ export const SUPPORTS=Object.freeze([
  {id:'boost',name:'全力投入',description:'無条件で戦力＋2'},
  {id:'rally',name:'逆転の一手',description:'試合前に得点で負けていれば戦力＋3'},
  {id:'seal',name:'能力封じ',description:'相手の固有能力加点を最大2減少'},
- {id:'wall',name:'鉄壁',description:'最終戦力が1低くて負けた場合、引き分けにする'}
+ {id:'wall',name:'鉄壁',description:'最終戦力が1〜2低くて負けた場合、引き分けにする（同戦力の相性負けは対象外）'}
 ].map(Object.freeze));
 const supportValid=id=>SUPPORTS.some(s=>s.id===id);
 const BY_ID=new Map(CARDS.map(c=>[c.id,c]));
@@ -54,7 +55,7 @@ function shuffle(g,a){for(let i=a.length-1;i>0;i--){let j=Math.floor(random(g)*(
 const copy=x=>JSON.parse(JSON.stringify(x));
 export function createGame({seed,first,patternId,buchiBonus=5}={}){
  const chosen=Number.isFinite(seed)?seed>>>0:drawSeed();
- const g={ruleVersion:RULE_VERSION,rng:chosen||1,phase:'draft',pool:[],hands:[[],[]],used:[[],[]],draftFirst:0,draftTurn:0,draftIndex:0,round:0,roundPoints:[...ROUND_POINTS],pattern:MATCH_PATTERNS[0].id,buchiBonus:buchiBonus===4?4:5,scores:[0,0],choices:[null,null],committed:[false,false],supportChoices:[null,null],supports:[null,null],supportUsed:[false,false],supportCommitted:[false,false],supportPending:[null,null],history:[],winner:null};
+ const g={ruleVersion:RULE_VERSION,balanceVersion:BALANCE_VERSION,rng:chosen||1,phase:'draft',pool:[],hands:[[],[]],used:[[],[]],draftFirst:0,draftTurn:0,draftIndex:0,round:0,roundPoints:[...ROUND_POINTS],pattern:MATCH_PATTERNS[0].id,buchiBonus:buchiBonus===4?4:5,scores:[0,0],choices:[null,null],committed:[false,false],supportChoices:[null,null],supports:[null,null],supportUsed:[false,false],supportCommitted:[false,false],supportPending:[null,null],history:[],winner:null};
  for(const power of [2,3,4,5])g.pool.push(...shuffle(g,CARDS.filter(c=>c.power===power).map(c=>c.id)).slice(0,3));
  shuffle(g,g.pool);
  g.draftFirst=first===0||first===1?first:Math.floor(random(g)*2);
@@ -78,7 +79,7 @@ function active(c,context,seat,opp){
   default:return false;
  }
 }
-function amount(g,c){return c.id===7&&g.buchiBonus===4?4:c.amount}
+function amount(g,c){return c.id===7&&g.buchiBonus===4?4:c.id===2&&g.balanceVersion!==BALANCE_VERSION?3:c.amount}
 function context(g){return {round:g.round,points:g.roundPoints[g.round],scores:g.scores,previous:g.history.at(-1)?.winner??null,previousCards:g.history.at(-1)?.cards??null}}
 function compare(cards,power){
  if(power[0]!==power[1])return {winner:power[0]>power[1]?0:1,tieBreak:null};
@@ -100,7 +101,7 @@ export function evaluateDuel(g,ids,supportIds=[null,null]){
  let {winner,tieBreak}=compare(cards,power),ironWall=null;
  if(winner!==null){
   const loser=1-winner;
-  if(supportIds[loser]==='wall'&&power[winner]-power[loser]===1){ironWall=loser;winner=null}
+  if(supportIds[loser]==='wall'&&power[winner]-power[loser]>=1&&power[winner]-power[loser]<=(g.balanceVersion===BALANCE_VERSION?2:1)){ironWall=loser;winner=null}
  }
  const supportActive=supportIds.map((s,i)=>s==='boost'||s==='rally'&&supportBoost[i]>0||s==='seal'&&supportReduction[1-i]>0||s==='wall'&&ironWall===i);
  return {round:g.round,point:ctx.points,cards:ids.slice(),base,bonus,preSupportPower,preSupportWinner,supportIds:supportIds.slice(),supportBoost,supportReduction,supportActive,power,winner,tieBreak,ironWall};
@@ -141,7 +142,7 @@ export function viewFor(g,seat){
  const {phase,pool,hands,used,draftFirst,draftTurn,draftIndex,round,roundPoints,pattern,buchiBonus,scores,choices,committed,history,winner,supportChoices,supports,supportUsed,supportCommitted,supportPending}=g;
  const ownChoices=[null,null],ownSupportChoices=[null,null],ownSupportPending=[null,null];
  ownChoices[seat]=choices[seat];ownSupportChoices[seat]=supportChoices[seat];ownSupportPending[seat]=supportPending[seat];
- return copy({ruleVersion:RULE_VERSION,phase,pool,hands,used,draftFirst,draftTurn,draftIndex,round,roundPoints,pattern,buchiBonus,scores,choices:ownChoices,committed,history,winner,supportChoices:ownSupportChoices,supports:supportCommitted.every(Boolean)?supports:[null,null],supportUsed,supportCommitted,supportPending:ownSupportPending});
+ return copy({ruleVersion:RULE_VERSION,balanceVersion:g.balanceVersion===BALANCE_VERSION?BALANCE_VERSION:1,phase,pool,hands,used,draftFirst,draftTurn,draftIndex,round,roundPoints,pattern,buchiBonus,scores,choices:ownChoices,committed,history,winner,supportChoices:ownSupportChoices,supports:supportCommitted.every(Boolean)?supports:[null,null],supportUsed,supportCommitted,supportPending:ownSupportPending});
 }
 function potential(g,c,round,points){
  const a=amount(g,c);

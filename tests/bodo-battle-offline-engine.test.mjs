@@ -9,7 +9,7 @@ const supportIds = ['boost','rally','seal','wall'];
 const all = [null,...supportIds];
 const typeWin = {attack:'trick',guard:'attack',trick:'guard'};
 const expected = [
- ['雄大',4,'attack',3],['松',4,'guard',3],['もも',3,'trick',3],['じゅり',4,'trick',3],
+ ['雄大',4,'attack',3],['松',4,'guard',3],['もも',3,'trick',4],['じゅり',4,'trick',3],
  ['ゆみ',2,'guard',6],['けんすけ',5,'attack',1],['トミー',4,'trick',3],['ぶち',2,'attack',5],
  ['いーだー',3,'guard',3],['もえ',3,'attack',4],['りおな',2,'trick',5],['えりぬ',3,'trick',5],
  ['舞',5,'attack',1],['みおりん',3,'guard',3],['きほ',4,'trick',3],['いちか',5,'guard',1],
@@ -65,7 +65,7 @@ function specBonus(id,opp,seat,s,buchi=5){
   case 'みおりん':return prev==='trick'?3:0;
   case 'いちか':return score===other?1:0;
   case 'コア':return enemy.type==='trick'?6:0;
-  case 'もも':return prev==='attack'?3:0;
+  case 'もも':return prev==='attack'?4:0;
   case 'じゅり':return enemy.type==='trick'?3:0;
   case 'トミー':return round>=3?3:0;
   case 'りおな':return enemy.power>=4?5:0;
@@ -90,7 +90,7 @@ function expectedDuel(s,a,b,u,v,buchi=5){
   return typeWin[t0]===t1?0:1;
  }
  let w=winner(power);
- const iron0=u==='wall'&&power[0]+1===power[1],iron1=v==='wall'&&power[1]+1===power[0];
+ const iron0=u==='wall'&&power[1]-power[0]>=1&&power[1]-power[0]<=2,iron1=v==='wall'&&power[0]-power[1]>=1&&power[0]-power[1]<=2;
  if(iron0||iron1)w=null;
  const supportActive=supports.map((id,i)=>id==='boost'||id==='rally'&&supportBoost[i]>0||id==='seal'&&supportReduction[1-i]>0||id==='wall'&&(i===0?iron0:iron1));
  const tieBreak=power[0]===power[1]&&spec[a].type!==spec[b].type?winner(power):null;
@@ -193,7 +193,7 @@ test('independent score table: all 306 ordered pairings, each side has 5 support
  assert.equal(count,833850);
  console.log('independent decision-table cases:',count);
 });
-test('edge decisions: draw, type tie, wall only numeric gap 1, seal only actual bonus 0-2, rally before score',()=>{
+test('edge decisions: draw, type tie, wall only numeric gap 1–2, seal only actual bonus 0-2, rally before score',()=>{
  const s={round:0,scores:[0,0],last:null,prev:[null,null]};
  let x=checkRound(scoreState(s,'boost','wall'),s,ids['雄大'],ids['けんすけ'],'boost','wall');
  assert.deepEqual(x.power,[6,5]);assert.equal(x.winner,null);
@@ -262,3 +262,5 @@ test('actual deterministic completion: 5-5 draw and early locked match still pla
    if(seed===17){assert.equal(locked,true);assert.deepEqual(g.scores,[0,4]);assert.equal(g.winner,1)}
  }
 });
+
+test('v17 new balance and persisted v16 room compatibility',()=>{const g=createGame({seed:1,first:0});assert.equal(g.balanceVersion,2);let fresh=evaluateDuel(g,[ids['ぶち'],ids['雄大']],['wall',null]);assert.equal(fresh.winner,null);assert.equal(fresh.ironWall,0);assert.equal(viewFor(g,0).balanceVersion,2);delete g.balanceVersion;let old=evaluateDuel(g,[ids['ぶち'],ids['雄大']],['wall',null]);assert.equal(old.winner,1);assert.equal(old.ironWall,null);assert.equal(viewFor(g,0).balanceVersion,1);g.round=1;g.history=[{winner:null,cards:[ids['ぶち'],ids['雄大']]}];assert.equal(evaluateDuel(g,[ids['もも'],ids['雄大']],[null,null]).bonus[0],3);g.balanceVersion=2;assert.equal(evaluateDuel(g,[ids['もも'],ids['雄大']],[null,null]).bonus[0],4);});

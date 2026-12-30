@@ -1,11 +1,12 @@
-import {CARDS,TYPES,SUPPORTS,MATCH_PATTERNS,DRAFT_PATTERN,createGame,applyAction,viewFor,chooseCpu} from './engine.mjs';
-import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from './presentation.mjs?v=16';
+import {CARDS,TYPES,SUPPORTS,MATCH_PATTERNS,DRAFT_PATTERN,createGame,applyAction,viewFor,chooseCpu} from './engine.mjs?v=17';
+import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from './presentation.mjs?v=17';
 function bootstrap(){
 'use strict';
 const $=id=>document.getElementById(id), app=$('app'), dialog=$('rules-dialog'), catalogDialog=$('catalog-dialog'), detailDialog=$('card-detail-dialog'), supportDetailDialog=$('support-detail-dialog');
 const esc=x=>String(x??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const byId=new Map(CARDS.map(c=>[c.id,c]));
-const cc=id=>byId.get(id);
+const oldBalance=()=>!!game&&game.balanceVersion!==2;
+const cc=id=>{const c=byId.get(id);return c?.id===2&&oldBalance()?{...c,amount:3,description:'直前に攻めタイプを出すと＋3'}:c;};
 const typeInfo=c=>TYPES[c?.type]||TYPES.trick;
 const condition=g=>MATCH_PATTERNS.find(p=>p.id===g.pattern)||MATCH_PATTERNS[0];
 const hex=x=>/^#[0-9a-f]{3,8}$/i.test(x)?x:'#61729b';
@@ -36,7 +37,7 @@ function home(){
  <button class="catalog-open" data-act="catalog"><span aria-hidden="true">🃏</span> キャラ一覧 <small>全${CARDS.length}キャラ</small><span aria-hidden="true">›</span></button>
  </div>
  <label class="difficulty">CPUの難易度<select id="difficulty"><option value="easy"${homeDifficulty==='easy'?' selected':''}>やさしい</option><option value="normal"${homeDifficulty==='normal'?' selected':''}>ふつう</option><option value="hard"${homeDifficulty==='hard'?' selected':''}>むずかしい</option></select></label>
- <p class="home-foot">目安：約5〜8分　・　オフライン新ルール　・　<a href="../bodo-battle/?v=16">タイトルへ戻る</a></p>
+ <p class="home-foot">目安：約5〜8分　・　オフライン新ルール　・　<a href="../bodo-battle/?v=17">タイトルへ戻る</a></p>
  </section>`);
 }
 function statusLine(){return `<div class="statusline" role="status">${esc(mode==='online'&&['オンライン接続済み','送信中…','相手の再接続を待っています'].includes(notice)?'':notice)}</div>`}
@@ -88,7 +89,7 @@ function cardMarkup(id,enabled=true){
  return `<button type="button" class="card tcard ${esc(c.type)}${active?' selected':''}${enabled?'':' preview-only'}" style="--accent:${hex(c.color)}" ${enabled?'data-card':'data-view-card'}="${id}" aria-label="${esc(c.name+'、'+typeInfo(c).name+'タイプ、強さ'+c.power+'、'+c.skill+'：'+c.description+(enabled?'':'（詳細のみ）'))}" ${enabled?'aria-pressed="'+active+'"':''}>${cardContent(c,true)}</button>`
 }
 function showCatalog(){
- $('catalog-list').innerHTML=Object.entries(TYPES).map(([type,info])=>`<section class="catalog-group"><h3>${esc(info.icon)} ${esc(info.name)} <small>${CARDS.filter(c=>c.type===type).length}キャラ</small></h3><div class="cardgrid catalog-grid">${CARDS.filter(c=>c.type===type).map(c=>`<button type="button" class="card tcard catalog-card ${esc(c.type)}" style="--accent:${hex(c.color)}" data-catalog-card="${c.id}" aria-label="${esc(c.name+'のカード詳細')}">${cardContent(c)}</button>`).join('')}</div></section>`).join('');
+ $('catalog-list').innerHTML=Object.entries(TYPES).map(([type,info])=>`<section class="catalog-group"><h3>${esc(info.icon)} ${esc(info.name)} <small>${CARDS.filter(c=>c.type===type).length}キャラ</small></h3><div class="cardgrid catalog-grid">${CARDS.filter(c=>c.type===type).map(c=>cc(c.id)).map(c=>`<button type="button" class="card tcard catalog-card ${esc(c.type)}" style="--accent:${hex(c.color)}" data-catalog-card="${c.id}" aria-label="${esc(c.name+'のカード詳細')}">${cardContent(c)}</button>`).join('')}</div></section>`).join('');
  catalogDialog.showModal();
  catalogDialog.querySelector('.catalog-body').scrollTop=0;
 }
@@ -103,7 +104,7 @@ function openCardDetail(id,pick=false){
  const c=cc(id);if(!c)return;
  if(pick&&(!isActionable(game)||selected!==id))return;
  detailState={id,pick,phase:game?.phase,round:game?.round,draftIndex:game?.draftIndex,seat};
- const serial=String(CARDS.indexOf(c)+1).padStart(2,'0');
+ const serial=String(CARDS.findIndex(x=>x.id===c.id)+1).padStart(2,'0');
  $('card-detail-body').innerHTML=`<article class="detail-card tcard ${esc(c.type)}" style="--accent:${hex(c.color)}" data-detail-card="${c.id}">
  <div class="detail-card-header"><span class="detail-power"><small>基本</small><b>${c.power}</b></span><div class="detail-title"><div class="detail-series">BODO CARD DUEL</div><h3>${esc(c.name)}</h3></div>${typeBadge(c)}</div>
  <div class="detail-art"><div class="art-rays" aria-hidden="true"></div><img src="${esc(c.art)}" alt="${esc(c.name)}" draggable="false"><span class="art-serial">No.${serial} / ${CARDS.length}</span></div>
@@ -114,7 +115,7 @@ function openCardDetail(id,pick=false){
  confirm.textContent=game?.phase==='draft'?'このカードを取る':'このカードを出す';
  if(!detailDialog.open)detailDialog.showModal();
 }
-const supportInfo=id=>SUPPORTS.find(s=>s.id===id);
+const supportInfo=id=>{const s=SUPPORTS.find(s=>s.id===id);return s?.id==='wall'&&oldBalance()?{...s,description:'最終戦力が1低くて負けた場合、引き分けにする（同戦力の相性負けは対象外）'}:s;};
 const supportIcon={boost:'⚡',rally:'🔥',seal:'🔒',wall:'🛡'};
 function isActionable(g){
  if(!g||g.phase==='end'||reveal||handover||mode==='online'&&(!onlineReady||onlinePending||onlineLeaving))return false;
@@ -127,7 +128,7 @@ function renderSupport(g){
  if(handover){renderHandover(g);return}
  const currentRoster=$('support-rosters');if(currentRoster)supportRosterOpen=currentRoster.open;
  const chosen=g.supportCommitted[seat],allowed=isActionable(g);
- setScreen(`<section class="support-phase phase-head"><div><div class="battle-kicker">STEP 2 / 切り札選択</div><h2>${chosen?'相手の選択待ち':mode==='local'?esc(name(seat))+'の番':'切り札を1枚選ぼう'}</h2><p>両者が確定すると公開します。</p></div><span class="phase-tag">1人1枚</span></section><details id="support-rosters" class="support-rosters" ${supportRosterOpen?'open':''}><summary>両者の手札を確認 <span>各6枚</span></summary>${rosters(g,seat)}</details>${chosen?`<section class="waiting"><b>切り札を確定しました</b><p>相手が選ぶまで非公開</p><div class="dots"><i></i><i></i><i></i></div></section>`:`<div class="support-grid">${SUPPORTS.map(s=>supportCard(s,selectedSupport===s.id)).join('')}</div><div class="support-help">5戦で1回だけ。不発でも使用済み。</div><button type="button" class="primary support-confirm" data-act="confirm-support" ${selectedSupport&&allowed?'':'disabled'}>この切り札を確定する</button>`}${statusLine()}`,'support');
+ setScreen(`<section class="support-phase phase-head"><div><div class="battle-kicker">STEP 2 / 切り札選択</div><h2>${chosen?'相手の選択待ち':mode==='local'?esc(name(seat))+'の番':'切り札を1枚選ぼう'}</h2><p>両者が確定すると公開します。</p></div><span class="phase-tag">1人1枚</span></section><details id="support-rosters" class="support-rosters" ${supportRosterOpen?'open':''}><summary>両者の手札を確認 <span>各6枚</span></summary>${rosters(g,seat)}</details>${chosen?`<section class="waiting"><b>切り札を確定しました</b><p>相手が選ぶまで非公開</p><div class="dots"><i></i><i></i><i></i></div></section>`:`<div class="support-grid">${SUPPORTS.map(s=>supportCard(supportInfo(s.id),selectedSupport===s.id)).join('')}</div><div class="support-help">5戦で1回だけ。不発でも使用済み。</div><button type="button" class="primary support-confirm" data-act="confirm-support" ${selectedSupport&&allowed?'':'disabled'}>この切り札を確定する</button>`}${statusLine()}`,'support');
 }
 function supportBar(g){return `<section class="support-strip" aria-label="両者の公開切り札">${[0,1].map(i=>{const s=supportInfo(g.supports[i]),used=g.supportUsed[i];return `<button type="button" class="support-mini p${i}${used?' spent':''}" data-support-detail="${esc(s?.id||'')}" data-support-owner="${i}" data-support-used="${used}" aria-label="${esc(name(i)+'の切り札 '+(s?.name||'未選択')+' '+(used?'使用済み':'未使用')+'、詳細を確認')}"><small>${esc(name(i))}</small><b>${supportIcon[s?.id]||'✦'} ${esc(s?.name||'未選択')}</b><span class="support-status">${used?'使用済':'未使用'}</span><span class="support-chevron" aria-hidden="true">›</span></button>`}).join('')}</section>`}
 function openSupportDetail(id){const s=supportInfo(id);if(!s)return;$('support-detail-title').textContent=`${supportIcon[s.id]||'✦'} ${s.name}`;$('support-detail-text').textContent=s.description;if(!supportDetailDialog.open)supportDetailDialog.showModal()}
@@ -325,7 +326,7 @@ function renderReveal(g,h){
  const visible=i=>!['locked','first'].includes(phase)||(phase==='first'&&i===first);
  const title=verdict?(m.finalReverse?'最終戦 逆転勝利！':m.wallSave?'鉄壁で引き分け！':tie?'引き分け！':name(h.winner)+'の勝利！'):({locked:'両者のカード確定！',first:name(first)+' カードオープン！',second:name(second)+' カードオープン！','base-strike-first':cc(h.cards[first]).name+'の攻撃！','base-strike-second':cc(h.cards[second]).name+'の攻撃！','skill-strike':cc(h.cards[abilitySeat(seq)])?.skill+' 強攻撃！',ability:phaseHighlight(seq,phase)==='ability'?'能力で形勢逆転！':abilitySeat(seq)!==null?cc(h.cards[abilitySeat(seq)]).skill+' 発動！':'固有能力 判定',support:m.supportReverse?'切り札で逆転！':m.wallSave?'鉄壁発動！':m.allSupportFailed?'切り札 不発':'切り札 判定',final:m.wallSave?'鉄壁で防御！':hHasSeal(h)?'能力封じ・最終戦力':'最終戦力 比較'})[phase];
  const relation=h.tieBreak!==null&&h.tieBreak!==undefined?`${typeInfo(cc(h.cards[h.tieBreak])).name} ＞ ${typeInfo(cc(h.cards[1-h.tieBreak])).name}`:'';
- const finalNote=h.ironWall!==null&&h.ironWall!==undefined?'鉄壁発動！ 戦力差1のため引き分け。':relation?`同戦力：${relation} の相性で判定。`:tie?'同戦力・同タイプ。両者0点。':'最終戦力の高い方が勝利。';
+ const finalNote=h.ironWall!==null&&h.ironWall!==undefined?`鉄壁発動！ 戦力差${Math.abs(h.power[0]-h.power[1])}のため引き分け。`:relation?`同戦力：${relation} の相性で判定。`:tie?'同戦力・同タイプ。両者0点。':'最終戦力の高い方が勝利。';
  const note=final?(verdict&&m.finalReverse?`${name(h.winner)}が最終戦で逆転勝利！ ${finalNote}`:finalNote):({locked:'相手のカードはまだ伏せたままです。',first:'もう片方のカードは…？',second:'両者の基本戦力が公開された！','base-strike-first':'基本の力で先制攻撃！','base-strike-second':'基本の力で反撃！','skill-strike':'固有能力の力で強攻撃！',ability:abilitySeat(seq)!==null?'条件を満たす固有能力が発動！':'今回は固有能力の発動なし。',support:'切り札を加算・減算し、最終戦力を計算。'})[phase];
  const shown=verdict?{...g,round:h.round,phase:'battle'}:concealedScoreView(g,h);
  const openCount=phase==='locked'?0:phase==='first'?1:2;
@@ -339,7 +340,7 @@ function renderReveal(g,h){
   const defeated=verdict&&!tie&&h.winner!==i;
   const face=open?`${typeBadge(c)}${portrait(c,true)}<div class="character">${esc(c.name)}</div>`:`<div class="card-cover" aria-label="伏せたカード"><span class="cover-icon">⚔</span><b>ボドバト</b><small>カード待機中</small></div>`;
   const s=supportInfo(h.supportIds[i]);
-  const effect=s?.id==='seal'?`相手の固有能力 −${h.supportReduction[1-i]}`:s?.id==='wall'?'戦力差1を引き分けに':`戦力 ＋${h.supportBoost[i]}`;
+  const effect=s?.id==='seal'?`相手の固有能力 −${h.supportReduction[1-i]}`:s?.id==='wall'?`戦力差${oldBalance()?'1':'1〜2'}を引き分けに`:`戦力 ＋${h.supportBoost[i]}`;
   const supportNote=shownSupport&&s?`<div class="bonus support-result${h.supportActive[i]?' activated':' inactive'}">${supportIcon[s.id]} ${esc(s.name)}：${h.supportActive[i]?esc(effect):'不発（使用済み）'}</div>`:'';
   const reduction=shownSupport&&h.supportReduction[i]>0?` − 封じ ${h.supportReduction[i]}`:'';
   const boost=shownSupport&&h.supportBoost[i]>0?` ＋ 切り札 ${h.supportBoost[i]}`:'';
@@ -418,7 +419,7 @@ function onlineState(state){
 async function startOnline(){
  resetCpu();resetPresentation();mode='online';game=null;local=null;handover=false;onlineReady=false;onlineOpponent=false;onlinePending=false;onlineLeaving=false;onlineMatchId=null;onlineRematchReady=[false,false];notice='オンライン接続中…';render();
  const gen=++onlineGeneration;
- try{const {connectOnline}=await import('./online.mjs?v=16');if(mode!=='online'||gen!==onlineGeneration)return;
+ try{const {connectOnline}=await import('./online.mjs?v=17');if(mode!=='online'||gen!==onlineGeneration)return;
   onlineClient=connectOnline({onState:state=>{if(gen===onlineGeneration)onlineState(state)},onStatus:status=>{if(mode!=='online'||gen!==onlineGeneration)return;notice=String(status?.message||'');onlineReady=!!status?.connected;onlinePending=!!status?.pending;if(reveal)refreshOnlineStatus();else render()}});
  }catch(e){notice='接続できませんでした。ロビーへ戻ってやり直してください。';onlineReady=false;render()}
 }
@@ -446,7 +447,7 @@ async function leaveHome(){
   return;
  }
  if(game&&game.phase!=='end'&&!confirm('現在の対戦を終了してタイトルに戻りますか？'))return;
- resetCpu();resetPresentation();location.href='../bodo-battle/?v=16';
+ resetCpu();resetPresentation();location.href='../bodo-battle/?v=17';
 }
 function act(action){
  switch(action){
@@ -471,7 +472,7 @@ app.addEventListener('click',e=>{
 app.addEventListener('change',e=>{if(e.target.id==='difficulty'){homeDifficulty=e.target.value;try{localStorage.setItem('bodo-battle.difficulty',homeDifficulty)}catch{}}});
 $('battle-cutin').querySelector('.cutin-skip').addEventListener('click',()=>stageSequence?stageSequence.finish():act('skip-reveal'));
 $('home').addEventListener('click',leaveHome);
-$('rules').addEventListener('click',()=>{if(!stageSequence)dialog.showModal()});
+$('rules').addEventListener('click',()=>{if(!stageSequence){$('wall-rule-text').textContent=`最終戦力が${oldBalance()?'1':'1〜2'}差で負けたら引き分け`;$('wall-rule-note').textContent=`同タイプなら引き分け。鉄壁は数値で${oldBalance()?'1':'1〜2'}差のときだけ（相性負けには不発）。`;dialog.showModal()}});
 dialog.addEventListener('click',e=>{if(e.target.closest('[data-close-rules]')||e.target===dialog)dialog.close()});
 catalogDialog.addEventListener('click',e=>{const card=e.target.closest('[data-catalog-card]');if(card)openCardDetail(Number(card.dataset.catalogCard));else if(e.target.closest('[data-close-catalog]')||e.target===catalogDialog)catalogDialog.close()});
 detailDialog.addEventListener('click',e=>{if(e.target.closest('[data-close-detail]')||e.target===detailDialog)closeDetail();});

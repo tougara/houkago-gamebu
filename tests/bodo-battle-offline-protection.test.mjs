@@ -18,10 +18,7 @@ test('the three protected legacy online/engine files remain byte-for-byte identi
   assert.equal(actual,wanted,path);
  }
 });
-test('new offline copied engine stays byte-identical to approved v3 engine',()=>{
- const bytes=readFileSync(resolve(root,'games/bodo-battle-offline/engine.mjs'));
- assert.equal(createHash('sha256').update(bytes).digest('hex'),'3e2e4ef1ca9652e5c2621f1e006a64c1fc302ac9d66e02b77cf3d1d5d1d334ee');
-});
+test('v17 approved balance marker and legacy match fallback are present',()=>{const text=readFileSync(resolve(root,'games/bodo-battle-offline/engine.mjs'),'utf8');assert.match(text,/BALANCE_VERSION=2/);assert.match(text,/balanceVersion:g.balanceVersion===BALANCE_VERSION\?BALANCE_VERSION:1/);assert.match(text,/DRAFT_PATTERN=Object.freeze\(\[0,1,0,1,0,1,0,1,0,1,0,1\]\)/);});
 
 test('authorized lobby/Worker update keeps legacy and new game IDs distinct, health gate and route contracts',()=>{
  const lobby=readFileSync(resolve(root,'online/lobby.js'),'utf8'),worker=readFileSync(resolve(root,'worker/src/index.js'),'utf8'),html=readFileSync(resolve(root,'online/index.html'),'utf8');

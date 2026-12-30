@@ -70,7 +70,7 @@ test('v2 room isolated, exact max 2, host-only start and health, old v1 remains 
  await send(st,s[0],{type:'game',gameId:'bodo-battle'});assert.equal(st.obj.room.gameId,'bodo-battle-v2');
  const legacy=await setup('bodo-battle');await start(legacy.st,legacy.sockets);
  assert.equal(game(legacy.st).ruleVersion,1);assert.equal('supports' in game(legacy.st),false);
- const health=await(await service.fetch(new Request('https://api.test/api/health'),{})).json();assert.equal(health.bodoBattle,true);assert.equal(health.bodoBattleV2,true);assert.equal(health.bodoBattleV2Rules,2);
+ const health=await(await service.fetch(new Request('https://api.test/api/health'),{})).json();assert.equal(health.bodoBattle,true);assert.equal(health.bodoBattleV2,true);assert.equal(health.bodoBattleV2Rules,2);assert.equal(health.bodoBattleV2Balance,2);
 });
 test('alternating draft, secret support selection, same card allowed, stale packets rejected across hibernation',async()=>{
  let {st,sockets:s,members}=await setup();await start(st,s);await draft(st,s);
@@ -127,4 +127,8 @@ test('v2 exits and stop reset safely, new joins and re-start allowed',async()=>{
  await send(st,s[0],{type:'room-stop'});assert.equal(st.obj.snapshot().phase,'lobby');assert.equal(battle(st),null);
  await start(st,s);await st.obj.removeMember(s[1].id);assert.equal(st.obj.snapshot().phase,'lobby');assert.equal(battle(st),null);assert.equal(last(s[0]).bodoBattle,null);
  assert.equal((await st.fetch(req('/join',{name:'New guest'}))).status,201);
+});
+
+test('v17 paired-client wall2 and Momo4, persisted legacy v16 room remains v16',async()=>{
+ for(const old of [false,true]){let {st,sockets:s,members}=await setup();await start(st,s);const first=game(st).draftFirst;const hands=[[7,2,5,9,12,10],[0,17,16,1,3,6]];game(st).pool=hands.flat();if(old){delete game(st).balanceVersion;await st.storage.put('room',st.obj.room);[st,s]=await restore(st,members);}for(let j=0;j<12;j++){let seat=game(st).draftTurn;assert.equal(seat,first^(j%2));await send(st,s[seat],action(st,{type:'draft',card:hands[seat][Math.floor(j/2)]}));}assert.equal(last(s[0]).bodoBattle.game.balanceVersion,old?1:2);await send(st,s[0],action(st,{type:'support',support:'wall'}));assert.deepEqual(last(s[1]).bodoBattle.game.supportChoices,[null,null]);await send(st,s[1],action(st,{type:'support',support:'boost'}));await send(st,s[0],action(st,{type:'play',card:7,useSupport:true}));assert.deepEqual(last(s[1]).bodoBattle.game.choices,[null,null]);await send(st,s[1],action(st,{type:'play',card:0,useSupport:false}));assert.equal(game(st).history[0].ironWall,old?null:0);assert.deepEqual(game(st).scores,old?[0,1]:[0,0]);await send(st,s[0],action(st,{type:'play',card:2,useSupport:false}));await send(st,s[1],action(st,{type:'play',card:17,useSupport:false}));assert.equal(game(st).history[1].bonus[0],old?3:4);assert.deepEqual(last(s[0]).bodoBattle.game.history,last(s[1]).bodoBattle.game.history);}
 });

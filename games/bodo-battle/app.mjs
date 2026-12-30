@@ -305,7 +305,7 @@ async function leaveHome(){
  home();
 }
 function openNewOffline(kind){
- location.href='../bodo-battle-offline/?mode='+encodeURIComponent(kind)+'&difficulty='+encodeURIComponent(homeDifficulty)+'&v=16';
+ location.href='../bodo-battle-offline/?mode='+encodeURIComponent(kind)+'&difficulty='+encodeURIComponent(homeDifficulty)+'&v=17';
 }
 function act(action){
  switch(action){

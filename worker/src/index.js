@@ -14,7 +14,7 @@ import {BODO_PLUS_ID,createBodojanPlus,bodojanPlusView,bodojanPlusAction,advance
 import {BODO_DX_ID,createBodojanDX,bodojanDXView,bodojanDXAction,advanceBodojanDX} from './bodojan-dx-engine.js';
 import {routeGuild,guildRoomRequest} from './chapi-guild-room.js';
 import {createGame as createBodoBattle,applyAction as applyBodoBattle,viewFor as viewBodoBattle} from '../../games/bodo-battle/engine.mjs';
-import {createGame as createBodoBattleV2,applyAction as applyBodoBattleV2,viewFor as viewBodoBattleV2,RULE_VERSION as BATTLE_V2_VERSION} from '../../games/bodo-battle-offline/engine.mjs';
+import {createGame as createBodoBattleV2,applyAction as applyBodoBattleV2,viewFor as viewBodoBattleV2,RULE_VERSION as BATTLE_V2_VERSION,BALANCE_VERSION as BATTLE_V2_BALANCE} from '../../games/bodo-battle-offline/engine.mjs';
 const BATTLE_ID='bodo-battle', BATTLE_V2_ID='bodo-battle-v2';
 const isBattle=id=>id===BATTLE_ID||id===BATTLE_V2_ID;
 const isBattleV2=room=>room.gameId===BATTLE_V2_ID;
@@ -185,7 +185,7 @@ export default {
     const url=new URL(request.url),origin=request.headers.get('Origin');
     const allowed=[env.ALLOWED_ORIGIN,'http://localhost:8788','http://127.0.0.1:8788'].filter(Boolean);
     if(request.method==='GET'&&url.pathname==='/api/health')
-      return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage-rise-bodojan-bodo-battle',version:53,bodoBattle:true,bodoBattleV2:true,bodoBattleV2Rules:BATTLE_V2_VERSION,bodojanSpectator:true,bodojanRoleSwap:true,bodojanLobbyObserver:true,bodojanDX:true,bodojanDXRules:1,bodojanDXCallRules:2,bodojanTempo:800,bodojanNegativeBust:true,bodojanRoleRules:3,bodojanPlus:true,bodojanPlusRules:13,bodojanPlusRoleRules:15},200,allowed.includes(origin)?cors(origin):{});
+      return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage-rise-bodojan-bodo-battle',version:53,bodoBattle:true,bodoBattleV2:true,bodoBattleV2Rules:BATTLE_V2_VERSION,bodoBattleV2Balance:BATTLE_V2_BALANCE,bodojanSpectator:true,bodojanRoleSwap:true,bodojanLobbyObserver:true,bodojanDX:true,bodojanDXRules:1,bodojanDXCallRules:2,bodojanTempo:800,bodojanNegativeBust:true,bodojanRoleRules:3,bodojanPlus:true,bodojanPlusRules:13,bodojanPlusRoleRules:15},200,allowed.includes(origin)?cors(origin):{});
     if(!allowed.includes(origin))return err('許可されていないアクセスです',403);
     const headers=cors(origin),reply=(data,status=200)=>response(data,status,headers);
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
