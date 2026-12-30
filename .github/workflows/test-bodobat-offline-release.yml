@@ -7,13 +7,43 @@ on:
       - 'games/bodo-battle-offline/**'
       - 'tests/bodo-battle-offline-*.test.mjs'
       - 'tests/bodo-battle-browser.test.mjs'
+      - 'tests/bodo-battle-entry.test.mjs'
       - '.github/workflows/test-bodobat-offline-release.yml'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  validate:
+  engine-and-online:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Engine and legacy online tests
+        run: node --test tests/bodo-battle-offline-{engine,presentation,protection}.test.mjs tests/bodo-battle-engine.test.mjs tests/online-bodo-battle.test.mjs
+  browser:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: portrait
+            pattern: '320x568|390x844'
+            expected: 2
+          - group: landscape
+            pattern: '640x360|844x390'
+            expected: 2
+          - group: tablet-desktop
+            pattern: '768x1024|1280x800'
+            expected: 2
+          - group: cpu-skills
+            pattern: 'CPU draft|two real abilities'
+            expected: 2
+          - group: draw-entries
+            pattern: 'draw shows|official home|official title'
+            expected: 3
+    name: browser (${{ matrix.group }})
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,5 +53,11 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
-      - name: New offline and unchanged online tests
-        run: node --test tests/bodo-battle-offline-{engine,presentation,protection}.test.mjs tests/bodo-battle-engine.test.mjs tests/online-bodo-battle.test.mjs tests/bodo-battle-browser.test.mjs
+      - name: Browser group
+        env:
+          BODO_TEST_PATTERN: ${{ matrix.pattern }}
+          BODO_TEST_EXPECTED: ${{ matrix.expected }}
+        run: |
+          set -o pipefail
+          node --test --test-name-pattern="$BODO_TEST_PATTERN" tests/bodo-battle-browser.test.mjs | tee /tmp/bodobat-browser-result.log
+          grep -Fx "# pass $BODO_TEST_EXPECTED" /tmp/bodobat-browser-result.log

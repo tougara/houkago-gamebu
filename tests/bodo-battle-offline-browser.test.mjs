@@ -297,6 +297,7 @@ for(const [w,h] of [[320,568],[390,844],[640,360],[844,390],[768,1024],[1280,800
  try{
   await widthCheck(page);
   await page.locator('[data-act=catalog]').click();
+  await page.locator('#catalog-dialog').waitFor({state:'visible'});
   assert.equal(await page.locator('[data-catalog-card]').count(),18);
   await page.locator('[data-close-catalog]').first().click();
   await page.locator('[data-act=start-local]').click();
