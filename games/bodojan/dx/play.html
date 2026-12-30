@@ -2103,19 +2103,21 @@ body.dx-edition #actions #tenpai-badge.furiten{cursor:pointer;color:#a60013;back
 </style><link rel="stylesheet" href="../mahjong-display.css?v=3"><script src="../mahjong-display.js?v=2"></script><link rel="stylesheet" href="./premium.css?v=1"><link rel="stylesheet" href="../round-display.css?v=1"><script src="../round-display.js?v=1"></script><style id="dx-v160-layout">
 /* DX 11 tiles: the controls reserve space independent of action/hand count.
    The same responsive table profile drives CPU, online and spectator. */
+@media(orientation:landscape){
 body.dx-edition #game #bottom>#self-seat .info{container-type:size}
 body.dx-edition #game #bottom>#self-seat .seattext{display:flex;flex-direction:column;justify-content:center;gap:0;min-height:0}
 body.dx-edition #game #bottom>#self-seat .seattext>span:first-child{font-size:clamp(7px,25cqh,16px);line-height:1.04}
 body.dx-edition #game #bottom>#self-seat .seattext strong{font-size:clamp(9px,37cqh,25px);line-height:1}
 body.dx-edition #game #bottom>#self-seat .flags{min-height:0;flex-wrap:nowrap;line-height:1}
 body.dx-edition #game #bottom>#self-seat .flag{font-size:clamp(6px,21cqh,15px);padding:0 1px;line-height:1}
+}
 @media(orientation:landscape){
  body.dx-edition #game>header>div:last-child{display:grid;grid-template-columns:repeat(2,max-content);grid-template-rows:repeat(2,max-content);align-items:start;gap:3px}
  body.dx-edition #game>header>div:last-child>button:first-child{grid-row:2;grid-column:2}
  body.dx-edition #game>header>div:last-child>button:nth-child(2){grid-row:1;grid-column:1}
  body.dx-edition #game>header>div:last-child>button:nth-child(3){grid-row:1;grid-column:2}
  body.dx-edition #game>header>div:last-child>button{min-width:clamp(48px,8vmin,76px);font-size:clamp(10px,3.6vmin,18px);padding-inline:clamp(4px,1.1vmin,11px)}
- body.dx-edition #plane,body.dx-edition #plane[data-river-compact="1"]{width:73%;height:calc(100% + 4px);top:calc(50% - 5px)}
+ body.dx-edition #plane,body.dx-edition #plane[data-river-compact="1"]{width:76%;height:calc(100% + 4px);top:calc(50% - 5px)}
  body.dx-edition #plane #center-anchor,body.dx-edition #plane[data-river-compact="1"] #center-anchor{width:clamp(76px,20%,176px)}
  body.dx-edition #game #bottom>#self-seat .avatar{max-height:100%;height:100%;width:min(var(--seat-avatar-w),32%);min-height:0}
 }
@@ -2131,6 +2133,8 @@ body.dx-edition #game #bottom>#self-seat .flag{font-size:clamp(6px,21cqh,15px);p
 }
 @media(orientation:landscape) and (max-height:400px){
  body.dx-edition #plane #backs-own{display:none!important}
+ body.dx-edition #plane #backs-top{--stand-h:calc(var(--stand-size,18px)*1.08);top:calc(var(--stand-h)*.42 - 3px)}
+ body.dx-edition #plane #backs-top.opened{top:2px}
  /* The bottom copy can disappear on a short phone; interactive tiles never do. */
  body.dx-edition #plane #center-anchor,body.dx-edition #plane[data-river-compact="1"] #center-anchor{height:clamp(22px,calc((100% - var(--landscape-extra))*.123),37px)}
  body.dx-edition #game>header>div:last-child>button{min-height:clamp(25px,8dvh,34px)}
@@ -2138,6 +2142,7 @@ body.dx-edition #game #bottom>#self-seat .flag{font-size:clamp(6px,21cqh,15px);p
 @media(orientation:portrait){
  /* The scene remains un-clipped even for a sideways Pon or Kan. The inset
     is derived from the reserved largest hand, never its current contents. */
+ body.dx-edition #game #bottom>#self-seat{height:var(--portrait-seat-h);min-height:var(--portrait-seat-h);max-height:var(--portrait-seat-h);align-self:end}
  body.dx-edition #plane,body.dx-edition #plane[data-river-compact="1"],body.dx-edition #plane[data-river-wide="1"],body.dx-edition #plane[data-river-compact="1"][data-river-three="1"]{width:98%}
  body.dx-edition #plane #center-anchor,body.dx-edition #plane[data-river-compact="1"] #center-anchor,body.dx-edition #plane[data-river-wide="1"] #center-anchor{width:clamp(88px,30%,164px)}
  body.dx-edition #plane #backs-left.opened{left:var(--side-rail-inset)}
@@ -2368,7 +2373,7 @@ function syncPortraitRiverProfile(){
  plane.style.setProperty('--side-rail-pad',pad+'px');
  return {wide,pad}
 }
-function landscapeRiverRows(){return S.n===4?(landscapeRiverLayout?.rows||3):3}
+function landscapeRiverRows(){return compactRiver(S.n)?3:S.n===4?(landscapeRiverLayout?.rows||3):3}
 function riverCols(){if(!S)return 6;const capacity=riverCapacity(S.n);if(innerWidth>innerHeight)return Math.ceil(capacity/landscapeRiverRows());return Math.ceil(capacity/riverPortraitRows(S.n,innerHeight<=500))}
 function riverLayoutRows(cols){if(innerWidth>innerHeight)return landscapeRiverRows();return riverPortraitRows(S.n,innerHeight<=500)}
 // Keep all three landing-guide rows visible from the first discard in the 4-player three-row layout.
@@ -2535,9 +2540,10 @@ function layoutRectGap(a,b){return Math.max(a.left-b.right,b.left-a.right,a.top-
 // The upper score window is a viewport layout element, not a tile-following
 // element. Reserve the largest nine-tile hand, including the flip animation,
 // so its dimensions and origin do not depend on turn/reach/ron/discard count.
-function projectedHandEnvelope(key,stand,portrait=false,withMelds=true){
+function projectedHandEnvelope(key,stand,portrait=false,withMelds=portrait){
  const plane=$('plane'),probe=document.createElement('div'),upper=key==='top',own=key==='own',leftHand=key==='left';
- const height=stand*(!portrait&&(upper||own)?1.42:1),depth=height*.43;
+ const scale=!portrait&&(upper||own)?upper&&riverViewportHeight()<=400?1.08:1.42:1;
+ const height=stand*scale,depth=height*.43;
  probe.className='handbacks';probe.setAttribute('aria-hidden','true');
  Object.assign(probe.style,{visibility:'hidden',pointerEvents:'none',position:'absolute',left:upper?(portrait?'50%':'47.5%'):own?'50%':leftHand?'var(--side-rail-inset)':'calc(100% - var(--side-rail-inset))',top:upper?(height*.42-3)+'px':own?'auto':'50%',bottom:own?'2px':'auto',transform:upper?'translateX(-50%)':own?'translateX(-50%) rotate(180deg)':leftHand?'translate(-50%,-50%) rotate(-90deg)':'translate(-50%,-50%) rotate(90deg)',transition:'none'});
  probe.style.setProperty('--stand-h',height+'px');probe.style.setProperty('--stand-w',height*.72+'px');probe.style.setProperty('--stand-d',depth+'px');
@@ -2629,7 +2635,7 @@ function sizeLandscapeTopSeat(stand){
 // dimensions are used before the first discard and after every reveal.
 let landscapeRiverLayout=null;
 function sizeLandscapeRivers(plane,w,h,cols,stand){
- const desktop=desktopTileLayout(),compact=compactRiver(S.n),compare=S.n===4;let rows=riverLayoutRows(cols);const maxRiver=riverCapacity(S.n);
+ const desktop=desktopTileLayout(),compact=compactRiver(S.n),compare=S.n===4&&!compact;let rows=riverLayoutRows(cols);const maxRiver=riverCapacity(S.n);
  const keys=S.n===4?['top','own','left','right']:S.n===3?['top','own','right']:['top','own'];
  const hud=$('table-hud'),hr=hud.getBoundingClientRect(),role=$('role-candidates').getBoundingClientRect();
  const center=$('center-anchor'),tr=$('table').getBoundingClientRect();
@@ -2674,7 +2680,7 @@ function sizeLandscapeRivers(plane,w,h,cols,stand){
   }
  return {...best,rows,cols,sideGap};};
  let best;
- try{let overall;for(const spacing of (S.n>2?[0,sideGap]:[0])){sideGap=spacing;if(compare){rows=2;cols=Math.ceil(maxRiver/rows);best=measure();rows=3;cols=Math.ceil(maxRiver/rows);const three=measure();if(three.valid&&three.rt>best.rt+.05)best=three;}else best=measure();if(!overall||best.valid&&best.rt>overall.rt+.05)overall=best;}best=overall;}finally{roots.forEach((r,i)=>r.replaceChildren(...saved[i]))}
+ try{let overall;for(const spacing of (S.n>2?[0,sideGap*.55,sideGap,sideGap*1.4]:[0])){sideGap=spacing;if(compare){rows=2;cols=Math.ceil(maxRiver/rows);best=measure();rows=3;cols=Math.ceil(maxRiver/rows);const three=measure();if(three.valid&&three.rt>best.rt+.05)best=three;}else best=measure();if(!overall||best.valid&&best.rt>overall.rt+.05)overall=best;}best=overall;}finally{roots.forEach((r,i)=>r.replaceChildren(...saved[i]))}
  rows=best.rows;cols=best.cols;sideGap=best.sideGap;
  const rt=Math.max(5,Math.floor(best.rt*100)/100);place(best.lift);apply(rt,cy);landscapeRiverLayout={key,rt,cy,lift:best.lift,rows,cols,sideGap};
  if(riverColumns!==cols||guideRows(cols)!==roots[0].children.length)paintRivers();
