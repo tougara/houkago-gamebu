@@ -10,7 +10,7 @@ const names={
  'kankaku-meter':'感覚メーター','pitadome-challenge':'ピタ止めチャレンジ',
  'link-burst':'リンクバースト！','nise-transfer-student':'ニセ転校生を探せ！',
  'gesture-battle':'ジェスチャーバトル','word-wolf':'ことばのオオカミ','sabotage':'サボタージュ',
- 'shusse-race':'副長を目指せ！（試作）','bodojan':'ボド雀／ブラックリスト雀','bodojan-plus':'ボド雀＋（8枚）','bodojan-dx':'ボド雀DX（11枚）','bodo-battle':'ボドバト（2人）'
+ 'shusse-race':'副長を目指せ！（試作）','bodojan':'ボド雀／ブラックリスト雀','bodojan-plus':'ボド雀＋（8枚）','bodojan-dx':'ボド雀DX（11枚）','bodo-battle-v2':'ボドバト（2人・新ルール）','bodo-battle':'ボドバト（2人・旧ルール）'
 };
 const STORE='houkago-online-session-v1';
 const base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
@@ -20,6 +20,8 @@ let icon=icons[0],session=null,room=null,ws=null,retry=0,timer=null,leaving=fals
 // may never tap the next game page before the host starts the first round.
 const isPlus=id=>id==='bodojan-plus'||id==='bodojan-dx';
 const isBodojan=id=>id==='bodojan'||isPlus(id);
+const isBattle=id=>id==='bodo-battle'||id==='bodo-battle-v2';
+function supportsBattleServer(health,id){return !!(health?.ok&&health.bodoBattle===true&&(id!=='bodo-battle-v2'||health.bodoBattleV2===true&&health.bodoBattleV2Rules===2))}
 const observers=()=>Array.isArray(room?.spectators)?room.spectators:[];
 const isObserver=()=>observers().some(m=>m.id===session?.id);
 // Plus scoreRules13 is the red-five protocol. Older compatible servers
@@ -156,7 +158,7 @@ function backToEntry(message){
  busy(false);syncBoardLobby($('game').value);if(message)notice(message);
 }
 const persist=()=>{if(session)sessionStorage.setItem(STORE,JSON.stringify(session))};
-const invite=()=>{const u=new URL('?room='+encodeURIComponent(room?.code||''),location.href);if(room?.gameId==='bodo-battle'){u.searchParams.set('game',room.gameId);u.searchParams.set('v','202-bodo-battle')}if(isBodojan(room?.gameId)){u.searchParams.set('game',room.gameId);if(room.gameId==='bodojan')u.searchParams.set('edition',boardEdition());u.searchParams.set('v','196')}return u.href};
+const invite=()=>{const u=new URL('?room='+encodeURIComponent(room?.code||''),location.href);if(isBattle(room?.gameId)){u.searchParams.set('game',room.gameId);u.searchParams.set('v',room.gameId==='bodo-battle-v2'?'205-bodo-v2':'202-bodo-battle')}if(isBodojan(room?.gameId)){u.searchParams.set('game',room.gameId);if(room.gameId==='bodojan')u.searchParams.set('edition',boardEdition());u.searchParams.set('v','196')}return u.href};
 async function post(path,body){
  const r=await fetch(base+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),cache:'no-store'});
  const answer=await r.json().catch(()=>({ok:false,error:'通信を確認してね'}));
@@ -178,7 +180,7 @@ async function createRoom(){
  const name=nameInput(),gameId=$('game').value;if(!name||!configured)return;
  busy(true);notice('部屋を作成中…',true);
  try{
-  if(isBodojan(gameId)||gameId==='bodo-battle'){const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(gameId==='bodo-battle'?!(health?.ok&&health.bodoBattle===true):!supportsBoardServer(health,gameId))throw Error(names[gameId]+'の通信サーバー更新待ちだよ。');}
+  if(isBodojan(gameId)||isBattle(gameId)){const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(isBattle(gameId)?!supportsBattleServer(health,gameId):!supportsBoardServer(health,gameId))throw Error(names[gameId]+'の通信サーバー更新待ちだよ。');}
   enter(await post('/api/rooms',{name,icon,gameId,lobbyRoles:true}))
  }catch(error){notice(error.message);busy(false)}
 }
@@ -219,7 +221,7 @@ function draw(){
  if((room.phase==='secret'||room.phase==='nise'||room.phase==='wolf'||room.phase==='pita'||room.phase==='meter'||room.phase==='tower'||room.phase==='link'||room.phase==='sabotage'||room.phase==='rise'||room.phase==='bodojan'||room.phase==='bodo-battle')&&session?.code){
    stopSocket();
    if(room.phase==='bodojan'){enterBoardGame();return}
-   if(room.phase==='bodo-battle'){location.replace('../games/bodo-battle/?online=1&room='+encodeURIComponent(session.code));return}
+   if(room.phase==='bodo-battle'){location.replace(room.gameId==='bodo-battle-v2'?'../games/bodo-battle-offline/?mode=online&room='+encodeURIComponent(session.code)+'&v=11':'../games/bodo-battle/?online=1&room='+encodeURIComponent(session.code));return}
    const page=room.phase==='rise'?'shusse-race':room.phase==='sabotage'?'sabotage':room.phase==='nise'?'nise-transfer-student':room.phase==='wolf'?'word-wolf':room.phase==='pita'?'pitadome-challenge':room.phase==='meter'?'kankaku-meter':room.phase==='tower'?'kyokasho-tower':room.phase==='link'?'link-burst':'minna-wa-docchi';
    location.replace('./'+page+'/?room='+encodeURIComponent(session.code));
    return;
@@ -248,13 +250,13 @@ function draw(){
  const boardWaiting=!viewing&&isBodojan(room.gameId)&&!audioReady()&&!boardAudioFailed;
  $('ready').disabled=viewing||ws?.readyState!==WebSocket.OPEN||boardWaiting;
  const hostStart=$('start-secret');
- const supported=['minna-wa-docchi','nise-transfer-student','word-wolf','pitadome-challenge','kankaku-meter','kyokasho-tower','link-burst','sabotage','shusse-race','bodojan','bodojan-plus','bodojan-dx','bodo-battle'].includes(room.gameId);
+ const supported=['minna-wa-docchi','nise-transfer-student','word-wolf','pitadome-challenge','kankaku-meter','kyokasho-tower','link-burst','sabotage','shusse-race','bodojan','bodojan-plus','bodojan-dx','bodo-battle','bodo-battle-v2'].includes(room.gameId);
  const minimum=['nise-transfer-student','word-wolf'].includes(room.gameId)?3:room.gameId==='sabotage'?4:2;
- const tooMany=(room.gameId==='kyokasho-tower'&&room.members.length>6)||(room.gameId==='shusse-race'&&room.members.length>6)||(['link-burst','bodo-battle'].includes(room.gameId)&&room.members.length>2)||(isBodojan(room.gameId)&&room.members.length>4);
+ const tooMany=(room.gameId==='kyokasho-tower'&&room.members.length>6)||(room.gameId==='shusse-race'&&room.members.length>6)||(['link-burst','bodo-battle','bodo-battle-v2'].includes(room.gameId)&&room.members.length>2)||(isBodojan(room.gameId)&&room.members.length>4);
  hostStart.hidden=!host||!supported;
  hostStart.textContent=isBodojan(room.gameId)?'対局設定へ進む':(names[room.gameId]||room.gameId)+' の画面へ進む';
  hostStart.disabled=!room.allReady||room.members.length<minimum||tooMany||ws?.readyState!==WebSocket.OPEN||boardWaiting;
- $('waiting').textContent=!supported?'このゲームのオンライン版は準備中だよ。ホストがゲームを変更してね。':tooMany?(['link-burst','bodo-battle'].includes(room.gameId)?(names[room.gameId]||room.gameId)+'は2人専用。ホストが人数を調整してね。':isBodojan(room.gameId)?'5人で遊ぶ場合はホストが1人を神視点に指定してね。':'このゲームは最大6人まで。ホストが人数を調整してね。'):room.members.length<minimum&&supported?
+ $('waiting').textContent=!supported?'このゲームのオンライン版は準備中だよ。ホストがゲームを変更してね。':tooMany?(['link-burst','bodo-battle','bodo-battle-v2'].includes(room.gameId)?(names[room.gameId]||room.gameId)+'は2人専用。ホストが人数を調整してね。':isBodojan(room.gameId)?'5人で遊ぶ場合はホストが1人を神視点に指定してね。':'このゲームは最大6人まで。ホストが人数を調整してね。'):room.members.length<minimum&&supported?
    'このゲームは'+minimum+'人以上で遊べるよ。友達を招待してね。':
    room.allReady?(supported?'全員準備OK！ ホストが進むと全員同時に移動するよ。':'このゲームのオンライン版は準備中だよ。'):
    '全員が準備OKになったらホストがゲーム画面に進めるよ。';
@@ -319,8 +321,8 @@ $('start-secret').addEventListener('click',async()=>{
    if(!supportsBoardServer(health,room.gameId)){notice(names[room.gameId]+'の通信サーバー更新待ちだよ。');return}
   }catch{notice('通信サーバーを確認できないよ。');return}
   send({type:'bodojan-start'});
- }else if(room.gameId==='bodo-battle'&&room.members.length===2){
-  try{const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(!health?.ok||!health.bodoBattle){notice('ボドバトの通信サーバー更新待ちだよ。');return}}
+ }else if(isBattle(room.gameId)&&room.members.length===2){
+  try{const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(!supportsBattleServer(health,room.gameId)){notice('ボドバトの通信サーバー更新待ちだよ。');return}}
   catch{notice('通信サーバーを確認できないよ。');return}
   send({type:'bodo-battle-start'});
  }else if(room.gameId==='shusse-race'&&room.members.length>=2&&room.members.length<=6){
@@ -381,8 +383,8 @@ $('apply-game').addEventListener('click',async()=>{
  const gameId=$('game-in-room').value;
  if(room?.phase!=='lobby'||room.hostId!==session?.id)return;
  if(observers().length&&!isBodojan(gameId)){notice('神視点の人が退出してから別ゲームに変更してね。');return}
- if(gameId==='bodo-battle'&&room.members.length>2){notice('ボドバトは2人までだよ。人数を調整してね。');return}
- if(gameId==='bodo-battle'){try{const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(!health?.ok||!health.bodoBattle){notice('ボドバトの通信サーバー更新待ちだよ。');return}}catch{notice('通信サーバーを確認できないよ。');return}}
+ if(isBattle(gameId)&&room.members.length>2){notice('ボドバトは2人までだよ。人数を調整してね。');return}
+ if(isBattle(gameId)){try{const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(!supportsBattleServer(health,gameId)){notice('ボドバトの通信サーバー更新待ちだよ。');return}}catch{notice('通信サーバーを確認できないよ。');return}}
  if(isBodojan(gameId)){try{const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(!supportsBoardServer(health,gameId)){notice(names[gameId]+'の通信サーバー更新待ちだよ。');return}}catch{notice('通信サーバーを確認できないよ。');return}}
  if(room?.phase!=='lobby'||room.hostId!==session?.id)return;send({type:'game',gameId});$('game-change').hidden=true;
 });

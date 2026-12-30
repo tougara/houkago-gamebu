@@ -8,6 +8,11 @@ on:
       - 'tests/bodo-battle-offline-*.test.mjs'
       - 'tests/bodo-battle-browser.test.mjs'
       - 'tests/bodo-battle-entry.test.mjs'
+      - 'tests/bodo-battle-v2-*.mjs'
+      - 'tests/online-bodo-battle-v2.test.mjs'
+      - 'worker/**'
+      - 'online/lobby.js'
+      - 'online/index.html'
       - '.github/workflows/test-bodobat-offline-release.yml'
   workflow_dispatch:
 permissions:
@@ -20,8 +25,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Engine and legacy online tests
-        run: node --test tests/bodo-battle-offline-{engine,presentation,protection}.test.mjs tests/bodo-battle-engine.test.mjs tests/online-bodo-battle.test.mjs
+      - name: All Worker games and new BODOBAT engine
+        run: |
+          npm test --prefix worker
+          node --test tests/bodo-battle-offline-{engine,presentation,protection}.test.mjs tests/bodo-battle-v2-independent.test.mjs
   browser:
     runs-on: ubuntu-latest
     strategy:
@@ -61,3 +68,16 @@ jobs:
           set -o pipefail
           node --test --test-name-pattern="$BODO_TEST_PATTERN" tests/bodo-battle-browser.test.mjs | tee /tmp/bodobat-browser-result.log
           grep -Fx "# pass $BODO_TEST_EXPECTED" /tmp/bodobat-browser-result.log
+  online-browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: New online integration
+        run: node --test tests/bodo-battle-v2-online-browser.test.mjs

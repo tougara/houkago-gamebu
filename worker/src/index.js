@@ -14,11 +14,17 @@ import {BODO_PLUS_ID,createBodojanPlus,bodojanPlusView,bodojanPlusAction,advance
 import {BODO_DX_ID,createBodojanDX,bodojanDXView,bodojanDXAction,advanceBodojanDX} from './bodojan-dx-engine.js';
 import {routeGuild,guildRoomRequest} from './chapi-guild-room.js';
 import {createGame as createBodoBattle,applyAction as applyBodoBattle,viewFor as viewBodoBattle} from '../../games/bodo-battle/engine.mjs';
-const BATTLE_ID='bodo-battle';
+import {createGame as createBodoBattleV2,applyAction as applyBodoBattleV2,viewFor as viewBodoBattleV2,RULE_VERSION as BATTLE_V2_VERSION} from '../../games/bodo-battle-offline/engine.mjs';
+const BATTLE_ID='bodo-battle', BATTLE_V2_ID='bodo-battle-v2';
+const isBattle=id=>id===BATTLE_ID||id===BATTLE_V2_ID;
+const isBattleV2=room=>room.gameId===BATTLE_V2_ID;
+const battleEngine=room=>isBattleV2(room)?{create:createBodoBattleV2,apply:applyBodoBattleV2,view:viewBodoBattleV2,version:BATTLE_V2_VERSION}:{create:createBodoBattle,apply:applyBodoBattle,view:viewBodoBattle,version:1};
 function battleRoomView(room,id){
  const b=room.bodoBattle,seat=room.members.findIndex(m=>m.id===id);
- if(room.gameId!==BATTLE_ID||!b||seat<0||seat>1||room.members.length!==2)return null;
- return {game:viewBodoBattle(b.game,seat),seat,names:room.members.map(m=>m.name),matchId:b.matchId,rematchReady:b.rematchReady.slice()};
+ if(!isBattle(room.gameId)||!b||seat<0||seat>1||room.members.length!==2)return null;
+ const engine=battleEngine(room);
+ if(isBattleV2(room)&&b.game.ruleVersion!==engine.version)return null;
+ return {game:engine.view(b.game,seat),seat,names:room.members.map(m=>m.name),matchId:b.matchId,rematchReady:b.rematchReady.slice()};
 }
 const isBodo=id=>id===BODO_ID||id===BODO_PLUS_ID||id===BODO_DX_ID;
 // Observers are room members for authentication but never game participants.
@@ -108,7 +114,7 @@ const categoriesFor=g=>g.mode==='battle'?BATTLE_CATEGORIES:CATEGORIES;
 const defaultCategoriesFor=mode=>mode==='battle'?[...BATTLE_CATEGORIES]:[...DEFAULT_CATEGORIES];
 const CODE=/^(?:[0-9]{4}|[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8})$/;
 const TOKEN=/^[a-f0-9]{64}$/;
-const GAMES=new Set(['minna-wa-docchi','kyokasho-tower','kankaku-meter','pitadome-challenge','link-burst','nise-transfer-student','gesture-battle','word-wolf','sabotage',RISE_ID,BODO_ID,BODO_PLUS_ID,BODO_DX_ID,BATTLE_ID]);
+const GAMES=new Set(['minna-wa-docchi','kyokasho-tower','kankaku-meter','pitadome-challenge','link-burst','nise-transfer-student','gesture-battle','word-wolf','sabotage',RISE_ID,BODO_ID,BODO_PLUS_ID,BODO_DX_ID,BATTLE_ID,BATTLE_V2_ID]);
 const ICONS=new Set(['🐶','🐱','🐰','🐼','🦊','🐸','🐧','🐯','🐨','🐵','🦁','🐹','🦍','🦄','👻']);
 const response=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json;charset=utf-8','cache-control':'no-store',...headers}});
 const err=(text,status=400)=>response({ok:false,error:text},status);
@@ -158,7 +164,7 @@ const sabotageRoomSettings=room=>{
 };
 const view=room=>({code:room.code,gameId:room.gameId,hostId:room.hostId,
   expiresAt:room.expiresAt,phase:room.bodoBattle?'bodo-battle':room.bodojan?'bodojan':room.rise?'rise':room.sabotage?'sabotage':room.link?'link':room.tower?'tower':room.meter?'meter':room.pita?'pita':room.wolf?'wolf':room.nise?'nise':room.secret?'secret':'lobby',secret:secretView(room),
-  maxPlayers:room.gameId===BATTLE_ID?2:isBodo(room.gameId)?BODO_MAX:room.gameId===RISE_ID?RISE_MAX_PLAYERS:MAX,sabotageSettings:sabotageRoomSettings(room),rise:riseView(room.rise),
+  maxPlayers:isBattle(room.gameId)?2:isBodo(room.gameId)?BODO_MAX:room.gameId===RISE_ID?RISE_MAX_PLAYERS:MAX,sabotageSettings:sabotageRoomSettings(room),rise:riseView(room.rise),
   ...(isBodo(room.gameId)?{roleSwap:true,lobbyObserverSelection:true,maxSpectators:BODO_SPECTATOR_MAX,observerHost:observers(room).some(m=>m.id===room.hostId),activePlayers:activeMembers(room).length,spectatorCount:observers(room).length,spectatorAvailable:observers(room).length<BODO_SPECTATOR_MAX,
     spectators:observers(room).map(({id,name,icon})=>({id,name,icon,spectator:true}))}:{}),
   members:activeMembers(room).map(({id,name,icon,ready})=>({id,name,icon,ready}))});
@@ -179,7 +185,7 @@ export default {
     const url=new URL(request.url),origin=request.headers.get('Origin');
     const allowed=[env.ALLOWED_ORIGIN,'http://localhost:8788','http://127.0.0.1:8788'].filter(Boolean);
     if(request.method==='GET'&&url.pathname==='/api/health')
-      return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage-rise-bodojan-bodo-battle',version:52,bodoBattle:true,bodojanSpectator:true,bodojanRoleSwap:true,bodojanLobbyObserver:true,bodojanDX:true,bodojanDXRules:1,bodojanDXCallRules:2,bodojanTempo:800,bodojanNegativeBust:true,bodojanRoleRules:3,bodojanPlus:true,bodojanPlusRules:13,bodojanPlusRoleRules:15},200,allowed.includes(origin)?cors(origin):{});
+      return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage-rise-bodojan-bodo-battle',version:53,bodoBattle:true,bodoBattleV2:true,bodoBattleV2Rules:BATTLE_V2_VERSION,bodojanSpectator:true,bodojanRoleSwap:true,bodojanLobbyObserver:true,bodojanDX:true,bodojanDXRules:1,bodojanDXCallRules:2,bodojanTempo:800,bodojanNegativeBust:true,bodojanRoleRules:3,bodojanPlus:true,bodojanPlusRules:13,bodojanPlusRoleRules:15},200,allowed.includes(origin)?cors(origin):{});
     if(!allowed.includes(origin))return err('許可されていないアクセスです',403);
     const headers=cors(origin),reply=(data,status=200)=>response(data,status,headers);
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
@@ -309,7 +315,7 @@ export class OnlineRoom{
     }else{
       if(this.room.secret||this.room.nise||this.room.wolf||this.room.pita||this.room.meter||this.room.tower||this.room.link||this.room.sabotage||this.room.rise||this.room.bodojan||this.room.bodoBattle)return err(isBodo(this.room.gameId)?'ゲーム中は新しく対局参加できません。神視点での参加又は終了後に試してね':'ゲーム中は新しく参加できません。終了後に試してね',409);
       if(this.room.gameId==='link-burst'&&this.room.members.length>=2)return err('リンクバースト！は2人専用です',409);
-      if(this.room.gameId===BATTLE_ID&&this.room.members.length>=2)return err('ボドバトは2人専用です',409);
+      if(isBattle(this.room.gameId)&&this.room.members.length>=2)return err('ボドバトは2人専用です',409);
       if(this.room.gameId===RISE_ID&&this.room.members.length>=RISE_MAX_PLAYERS)return err('出世競争は6人までだよ',409);
       if(isBodo(this.room.gameId)&&!this.room.lobbyRoles&&activeMembers(this.room).length>=BODO_MAX)return err('対局席は4人まで。神視点で参加できます',409);
       if(this.room.members.length>=MAX)return err('満員です',409);
@@ -326,7 +332,7 @@ export class OnlineRoom{
     room.members=room.members.map(m=>({...m,connected:connected.has(m.id)}));
     if(room.spectators)room.spectators=room.spectators.map(m=>({...m,connected:connected.has(m.id)}));
     const players=activeMembers(room);
-    room.allReady=players.length>=2&&(room.gameId!==BATTLE_ID||players.length===2)&&(!isBodo(room.gameId)||players.length<=BODO_MAX)&&players.every(m=>m.ready&&m.connected);
+    room.allReady=players.length>=2&&(!isBattle(room.gameId)||players.length===2)&&(!isBodo(room.gameId)||players.length<=BODO_MAX)&&players.every(m=>m.ready&&m.connected);
     if(isBodo(room.gameId))room.allActiveConnected=players.every(m=>m.connected);
     return room;
   }
@@ -496,7 +502,7 @@ export class OnlineRoom{
         this.send(ws,{type:'error',error:'神視点の参加者が退出してから別のゲームを選んでね'});return;
       }
       if(data.gameId==='link-burst'&&this.room.members.length!==2)return;
-      if(data.gameId===BATTLE_ID&&this.room.members.length>2){this.send(ws,{type:'error',error:'ボドバトは2人専用です'});return;}
+      if(isBattle(data.gameId)&&this.room.members.length>2){this.send(ws,{type:'error',error:'ボドバトは2人専用です'});return;}
       if(data.gameId===RISE_ID&&this.room.members.length>RISE_MAX_PLAYERS)return;
       if(isBodo(data.gameId)&&(this.room.lobbyRoles?this.room.members.length>BODO_MAX+BODO_SPECTATOR_MAX:activeMembers(this.room).length>BODO_MAX))return;
       this.room.gameId=data.gameId;
@@ -551,25 +557,31 @@ export class OnlineRoom{
       return;
     }
     if(data.type==='bodo-battle-start'){
-      if(this.room.gameId!==BATTLE_ID||this.room.bodoBattle||id!==this.room.hostId||this.room.members.length!==2||!this.snapshot().allReady)return;
-      this.room.bodoBattle={game:createBodoBattle(),matchId:crypto.randomUUID(),rematchReady:[false,false]};
+      if(!isBattle(this.room.gameId)||this.room.bodoBattle||id!==this.room.hostId||this.room.members.length!==2||!this.snapshot().allReady)return;
+      this.room.bodoBattle={game:battleEngine(this.room).create(),matchId:crypto.randomUUID(),rematchReady:[false,false]};
       await this.saveAndBroadcast();return;
     }
     if(data.type==='bodo-battle-action'||data.type==='bodo-battle-rematch'){
       const b=this.room.bodoBattle,seat=this.room.members.findIndex(m=>m.id===id);
-      if(this.room.gameId!==BATTLE_ID||!b||seat<0||seat>1||this.room.members.length!==2)return;
+      if(!isBattle(this.room.gameId)||!b||seat<0||seat>1||this.room.members.length!==2)return;
       if(data.matchId!==b.matchId){this.send(ws,{type:'error',error:'対戦情報が変わりました。画面を確認してね。'});return;}
-      const g=b.game;
+      const g=b.game,engine=battleEngine(this.room),v2=isBattleV2(this.room);
+      if(v2&&g.ruleVersion!==engine.version)return;
       if(data.type==='bodo-battle-rematch'){
         if(g.phase!=='end'||b.rematchReady[seat])return;
         b.rematchReady[seat]=true;
-        if(b.rematchReady.every(Boolean))this.room.bodoBattle={game:createBodoBattle({first:1-g.draftFirst}),matchId:crypto.randomUUID(),rematchReady:[false,false]};
+        if(b.rematchReady.every(Boolean))this.room.bodoBattle={game:engine.create({first:1-g.draftFirst}),matchId:crypto.randomUUID(),rematchReady:[false,false]};
         await this.saveAndBroadcast();return;
       }
       const a=data.action;
-      const validPhase=g.phase==='draft'||g.phase==='battle';
-      const turn=g.phase==='draft'?g.draftIndex:g.round;
-      if(!validPhase||data.phase!==g.phase||data.turn!==turn||!a||typeof a!=='object'||a.type!==(g.phase==='draft'?'draft':'play')||!applyBodoBattle(g,seat,{type:a.type,card:a.card})){
+      const validPhase=g.phase==='draft'||g.phase==='battle'||(v2&&g.phase==='support');
+      const turn=g.phase==='draft'?g.draftIndex:g.phase==='support'?0:g.round;
+      // New rules are isolated by gameId. Keep legacy packets and engine unchanged;
+      // v2 accepts only the explicitly supported fields, never browser-computed scores.
+      const expected=g.phase==='draft'?'draft':g.phase==='support'?'support':'play';
+      const safeAction=a&&typeof a==='object'?(expected==='support'?{type:a.type,support:a.support}:v2&&expected==='play'?{type:a.type,card:a.card,useSupport:a.useSupport}:{type:a.type,card:a.card}):null;
+      if(!validPhase||data.phase!==g.phase||data.turn!==turn||!safeAction||safeAction.type!==expected||
+         (v2&&expected==='play'&&typeof safeAction.useSupport!=='boolean')||!engine.apply(g,seat,safeAction)){
         this.send(ws,{type:'error',error:'現在はその操作ができません。最新の画面を確認してね。'});return;
       }
       await this.saveAndBroadcast();return;

@@ -461,13 +461,13 @@ test('draw shows both art portraits, no winner, and cut-in skip changes presenta
  }finally{await context.close()}
 });
 
-test('official home online entry still routes to legacy lobby without changing protocol',{skip:!official},async()=>{
+test('official home online entry routes to new lobby; legacy direct path stays separate',{skip:!official},async()=>{
  const {context,page}=await open(390,844);
  try{
   // Verify only the user-facing link target. The mock response prevents network matchmaking.
-  await page.route('**/online/?game=bodo-battle**',route=>route.fulfill({status:200,contentType:'text/html',body:'<h1>legacy lobby route</h1>'}));
+  await page.route('**/online/?game=bodo-battle**',route=>route.fulfill({status:200,contentType:'text/html',body:'<h1>new lobby route</h1>'}));
   await page.locator('[data-act=start-online]').click();
-  await page.waitForURL('**/online/?game=bodo-battle**');
-  const u=new URL(page.url());assert.equal(u.pathname,'/online/');assert.equal(u.searchParams.get('game'),'bodo-battle');
+  await page.waitForURL(u=>u.pathname==='/online/'&&u.searchParams.get('game')==='bodo-battle-v2');
+  const u=new URL(page.url());assert.equal(u.pathname,'/online/');assert.equal(u.searchParams.get('game'),'bodo-battle-v2');
  }finally{await context.close()}
 });

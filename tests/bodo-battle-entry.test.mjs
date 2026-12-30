@@ -18,21 +18,22 @@ before(async()=>{
  browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE}:{})});
 });
 after(async()=>{await browser?.close();await new Promise(r=>server?.close(r))});
-test('official title routes new offline modes and leaves old online entry intact',async()=>{
+test('official title routes all new modes while keeping legacy direct online entry',async()=>{
  const context=await browser.newContext({viewport:{width:390,height:844}}),page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  try{
   await page.goto(base+'/games/bodo-battle/');await page.locator('[data-act=start-cpu]').waitFor();
-  await page.locator('#rules').click();assert.equal(await page.locator('#new-offline-rules').isVisible(),true);assert.match(await page.locator('#rules-dialog').innerText(),/オンライン対戦：現行ルール/);await page.locator('[data-close-rules]').first().click();
+  await page.locator('#rules').click();assert.equal(await page.locator('#new-offline-rules').isVisible(),true);assert.match(await page.locator('#rules-dialog').innerText(),/新ルール：全対戦共通/);await page.locator('[data-close-rules]').first().click();
   await page.locator('#difficulty').selectOption('hard');
-  await page.locator('[data-act=start-cpu]').click();await page.waitForURL('**/games/bodo-battle-offline/?v=10');await page.locator('.draft-phase').waitFor();
+  await page.locator('[data-act=start-cpu]').click();await page.waitForURL(u=>u.pathname==='/games/bodo-battle-offline/'&&u.searchParams.get('v')==='11');await page.locator('.draft-phase').waitFor();
   assert.equal(await page.evaluate(()=>localStorage.getItem('bodo-battle.difficulty')),'hard');assert.equal(await page.title(),'ボドバト | 放課後ゲーム部');
-  page.once('dialog',d=>d.accept());await page.locator('#home').click();await page.waitForURL('**/games/bodo-battle/?v=10');
-  await page.locator('[data-act=start-local]').click();await page.waitForURL('**/games/bodo-battle-offline/?v=10');await page.locator('.draft-phase').waitFor();
-  page.once('dialog',d=>d.accept());await page.locator('#home').click();await page.waitForURL('**/games/bodo-battle/?v=10');
-  await page.locator('[data-act=catalog]').click();await page.waitForURL('**/games/bodo-battle-offline/?v=10');await page.locator('#catalog-dialog').waitFor({state:'visible'});
-  assert.equal(await page.locator('[data-catalog-card]').count(),18);await page.locator('[data-close-catalog]').click();await page.locator('#home').click();await page.waitForURL('**/games/bodo-battle/?v=10');
-  await page.route('**/online/?game=bodo-battle&v=202',route=>route.fulfill({status:200,contentType:'text/html',body:'<h1>lobby intercepted</h1>'}));
-  await page.locator('[data-act=start-online]').click();await page.waitForURL('**/online/?game=bodo-battle&v=202');assert.deepEqual(errors,[]);
+  page.once('dialog',d=>d.accept());await page.locator('#home').click();await page.waitForURL(u=>u.pathname==='/games/bodo-battle/'&&u.searchParams.get('v')==='11');
+  await page.locator('[data-act=start-local]').click();await page.waitForURL(u=>u.pathname==='/games/bodo-battle-offline/'&&u.searchParams.get('v')==='11');await page.locator('.draft-phase').waitFor();
+  page.once('dialog',d=>d.accept());await page.locator('#home').click();await page.waitForURL(u=>u.pathname==='/games/bodo-battle/'&&u.searchParams.get('v')==='11');
+  await page.locator('[data-act=catalog]').click();await page.waitForURL(u=>u.pathname==='/games/bodo-battle-offline/'&&u.searchParams.get('v')==='11');await page.locator('#catalog-dialog').waitFor({state:'visible'});
+  assert.equal(await page.locator('[data-catalog-card]').count(),18);await page.locator('[data-close-catalog]').click();await page.locator('#home').click();await page.waitForURL(u=>u.pathname==='/games/bodo-battle/'&&u.searchParams.get('v')==='11');
+  await page.route(/\/online\/\?game=bodo-battle/,route=>route.fulfill({status:200,contentType:'text/html',body:'<h1>lobby intercepted</h1>'}));
+  await page.locator('[data-act=start-online]').click();await page.waitForURL(u=>u.pathname==='/online/'&&u.searchParams.get('game')==='bodo-battle-v2');
+  await page.goto(base+'/games/bodo-battle/?online=1&room=ABCD2345');await page.waitForURL(u=>u.pathname==='/online/'&&u.searchParams.get('game')==='bodo-battle');assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });

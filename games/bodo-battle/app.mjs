@@ -29,7 +29,7 @@ function home(){
  <div class="mode-stack">
  <button class="mode-btn cpu" data-act="start-cpu"><span class="mode-icon" aria-hidden="true">🤖</span><span><b>CPU対戦</b><small>新ルール・切り札あり</small></span></button>
  <button class="mode-btn local" data-act="start-local"><span class="mode-icon" aria-hidden="true">🤝</span><span><b>スマホ1台で対戦</b><small>新ルール・切り札あり</small></span></button>
- <button class="mode-btn online" data-act="start-online"><span class="mode-icon" aria-hidden="true">🌐</span><span><b>オンライン対戦</b><small>現行ルール・切り札なし</small></span></button>
+ <button class="mode-btn online" data-act="start-online"><span class="mode-icon" aria-hidden="true">🌐</span><span><b>オンライン対戦</b><small>新ルール・切り札あり</small></span></button>
  <button class="catalog-open" data-act="catalog"><span aria-hidden="true">🃏</span> 新ルールのキャラ一覧 <small>全${CARDS.length}キャラ</small><span aria-hidden="true">›</span></button>
  </div>
  <label class="difficulty">CPUの難易度<select id="difficulty"><option value="easy"${homeDifficulty==='easy'?' selected':''}>やさしい</option><option value="normal"${homeDifficulty==='normal'?' selected':''}>ふつう</option><option value="hard"${homeDifficulty==='hard'?' selected':''}>むずかしい</option></select></label>
@@ -305,14 +305,14 @@ async function leaveHome(){
  home();
 }
 function openNewOffline(kind){
- location.href='../bodo-battle-offline/?mode='+encodeURIComponent(kind)+'&difficulty='+encodeURIComponent(homeDifficulty)+'&v=10';
+ location.href='../bodo-battle-offline/?mode='+encodeURIComponent(kind)+'&difficulty='+encodeURIComponent(homeDifficulty)+'&v=11';
 }
 function act(action){
  switch(action){
  case 'catalog':if(mode==='online')showCatalog();else openNewOffline('catalog');break;
  case 'start-cpu':openNewOffline('cpu');break;
  case 'start-local':openNewOffline('local');break;
- case 'start-online':location.href='../../online/?game=bodo-battle&v=202';break;
+ case 'start-online':location.href='../../online/?game=bodo-battle-v2&v=205-bodo-v2';break;
  case 'go-home':leaveHome();break;
  case 'confirm':confirmCard();break;
  case 'handover':handover=false;selected=null;render();break;
@@ -329,7 +329,7 @@ app.addEventListener('click',e=>{
 });
 app.addEventListener('change',e=>{if(e.target.id==='difficulty'){homeDifficulty=e.target.value;try{localStorage.setItem('bodo-battle.difficulty',homeDifficulty)}catch{}}});
 $('home').addEventListener('click',leaveHome);
-$('rules').addEventListener('click',()=>{document.getElementById('new-offline-rules').hidden=mode==='online';dialog.showModal()});
+$('rules').addEventListener('click',()=>{document.getElementById('new-offline-rules').hidden=mode==='online';document.getElementById('legacy-rules').hidden=mode!=='online';dialog.showModal()});
 dialog.addEventListener('click',e=>{if(e.target.closest('[data-close-rules]')||e.target===dialog)dialog.close()});
 catalogDialog.addEventListener('click',e=>{const card=e.target.closest('[data-catalog-card]');if(card)openCardDetail(Number(card.dataset.catalogCard));else if(e.target.closest('[data-close-catalog]')||e.target===catalogDialog)catalogDialog.close()});
 detailDialog.addEventListener('click',e=>{if(e.target.closest('[data-close-detail]')||e.target===detailDialog)closeDetail();});

@@ -9,11 +9,9 @@ const protectedBlobs={
  'games/bodo-battle/engine.mjs':'43378cc8429c6107eebad7f4fb80fdfa897af60a',
  'games/bodo-battle/style.css':'0474c8fce07bdb14e25daf84dc9d0d62113111c0',
  'games/bodo-battle/online.mjs':'0742a4635c1e87ccaa707191b401e2b666510ecd',
- 'worker/src/index.js':'df79224d9fbf50f2406c88ad15dbc804140e81fe',
- 'online/lobby.js':'24baf710e0b0f5b1293f4fc2cc5f7ab0fff420df',
- 'online/index.html':'5c67a0b774a59e54799e64cc018e22348fbd1cf4'
+
 };
-test('the six protected legacy online/engine files remain byte-for-byte identical to source main',()=>{
+test('the three protected legacy online/engine files remain byte-for-byte identical to source main',()=>{
  for(const [path,wanted] of Object.entries(protectedBlobs)){
   const bytes=readFileSync(resolve(root,path));
   const actual=createHash('sha1').update(Buffer.from('blob '+bytes.length+'\0')).update(bytes).digest('hex');
@@ -23,4 +21,15 @@ test('the six protected legacy online/engine files remain byte-for-byte identica
 test('new offline copied engine stays byte-identical to approved v3 engine',()=>{
  const bytes=readFileSync(resolve(root,'games/bodo-battle-offline/engine.mjs'));
  assert.equal(createHash('sha256').update(bytes).digest('hex'),'3e2e4ef1ca9652e5c2621f1e006a64c1fc302ac9d66e02b77cf3d1d5d1d334ee');
+});
+
+test('authorized lobby/Worker update keeps legacy and new game IDs distinct, health gate and route contracts',()=>{
+ const lobby=readFileSync(resolve(root,'online/lobby.js'),'utf8'),worker=readFileSync(resolve(root,'worker/src/index.js'),'utf8'),html=readFileSync(resolve(root,'online/index.html'),'utf8');
+ assert.match(lobby,/bodo-battle-v2/);assert.match(lobby,/'bodo-battle':/);
+ assert.match(lobby,/bodoBattleV2===true/);assert.match(lobby,/bodoBattleV2Rules===2/);
+ assert.match(lobby,/gameId==='bodo-battle-v2'\?'\.\.\/games\/bodo-battle-offline\/\?mode=online/);
+ assert.match(lobby,/games\/bodo-battle\/\?online=1/);
+ assert.match(html,/value="bodo-battle-v2"/);assert.match(html,/value="bodo-battle"/);
+ assert.match(worker,/BATTLE_ID='bodo-battle', BATTLE_V2_ID='bodo-battle-v2'/);
+ assert.match(worker,/bodoBattleV2Rules:BATTLE_V2_VERSION/);
 });
