@@ -11,6 +11,7 @@ import {installTempoQa,assertTempoRound,assertTempoIntro} from './bodo-battle-te
 import {setup,socket,send,game,last,req,compareSettlement} from './bodo-battle-v2-qa-harness.mjs';
 const root=resolve(fileURLToPath(new URL('../',import.meta.url)));
 let server,browser,base;
+const testNames=['春夏秋冬東西南北花鳥風月山川海空','甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳'];
 before(async()=>{
  server=createServer(async(request,response)=>{
   const path=decodeURIComponent(new URL(request.url,'http://localhost').pathname);
@@ -36,7 +37,7 @@ async function attachPage(st,members,seat,w,h,queue){
  await page.addInitScript(session=>{
   if(location.pathname.includes('/bodo-battle-offline/')&&!sessionStorage.getItem('houkago-online-session-v1'))sessionStorage.setItem('houkago-online-session-v1',JSON.stringify(session));
   // All reveal, cut-in, CSS and protocol timers run naturally in this context.
- },{code:'ABCD2345',id:members[seat].id,token:members[seat].token,name:seat?'Guest':'Host'});
+ },{code:'ABCD2345',id:members[seat].id,token:members[seat].token,name:testNames[seat]});
  await page.routeWebSocket(/\/api\/rooms\/ABCD2345\/ws\?/,route=>{
   const ws=socket(members[seat].id,packet=>{frames.push(JSON.parse(packet));route.send(packet)});
   routes.push({route,ws});st.sockets.push(ws);
@@ -57,7 +58,7 @@ async function attachPage(st,members,seat,w,h,queue){
   await route.fulfill({status:r.status,headers:{'Access-Control-Allow-Origin':'*','Content-Type':'application/json'},body:await r.text()});
  });
  await page.route(/\/online\/\?/,route=>route.fulfill({status:200,contentType:'text/html',body:'<h1>Test lobby redirect</h1>'}));
- await page.goto(base+'/games/bodo-battle-offline/?mode=online&room=ABCD2345&v=14',{waitUntil:'load'});
+ await page.goto(base+'/games/bodo-battle-offline/?mode=online&room=ABCD2345&v=15',{waitUntil:'load'});
  return {page,context,errors,frames,routes};
 }
 async function waitCutin(page){await page.locator('#battle-cutin').waitFor({state:'hidden',timeout:30000});}
@@ -84,7 +85,7 @@ async function skip(page){
 }
 const scores=async page=>(await page.locator('.score-number').allTextContents()).map(s=>Number.parseInt(s,10));
 test('two browser contexts via actual Worker actions: v2 secrecy, reconnect, independent animation, five rounds, rematch and leave',async()=>{
- const {st,members}=await setup(2); // seed 2 yields legal exact fixture
+ const {st,members}=await setup(2,testNames); // seed 2 yields legal exact fixture
  st.sockets.splice(0); // Replace test setup sockets with the browser bridge.
  const queue={work:Promise.resolve()};
  const sides=[];
@@ -115,7 +116,7 @@ test('two browser contexts via actual Worker actions: v2 secrecy, reconnect, ind
    await until(()=>game(st).draftIndex===i+1,'draft must reach authoritative index');
    for(const page of pages)assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=2,'mobile landscape/portrait overflow');
   }
-  for(let player=0;player<2;player++)await assertDraftRows(pages[player],{mode:'online',seat:player,first:0});
+  for(let player=0;player<2;player++)await assertDraftRows(pages[player],{mode:'online',seat:player,first:0,names:testNames});
   await pickSupport(pages[0],'wall');await until(()=>game(st).supportCommitted[0],'host support confirmed');
   const s1=()=>last(sides[1].routes.at(-1).ws).bodoBattle.game;
   assert.deepEqual(s1().supportChoices,[null,null]);assert.deepEqual(s1().supports,[null,null]);

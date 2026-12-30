@@ -471,3 +471,8 @@ button.chip:hover{border-color:var(--gold)}
 .battle-cutin.chapter .cutin-band{animation-name:chapter-band-in;animation-timing-function:ease-out}
 @keyframes chapter-fade{0%{opacity:0}10%,90%{opacity:1}100%{opacity:0}}
 @keyframes chapter-band-in{0%{opacity:0;transform:translateY(8px) scale(.96)}12%,90%{opacity:1;transform:none}100%{opacity:0;transform:scale(.99)}}
+
+/* v15: the full opponent display name (up to 16 characters) fits the turn band
+   without truncating names or shrinking the familiar short self/CPU titles. */
+.battle-cutin.draft-turn[data-long-title=true] .cutin-title{font-size:clamp(21px,6.5vw,40px);line-height:1.16;overflow-wrap:anywhere}
+@media(orientation:landscape) and (max-height:500px){.battle-cutin.draft-turn[data-long-title=true] .cutin-title{font-size:clamp(21px,8dvh,36px)}}

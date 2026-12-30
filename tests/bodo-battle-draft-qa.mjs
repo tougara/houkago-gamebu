@@ -33,7 +33,7 @@ export async function installDraftQa(page){
  });
 }
 export async function draftRows(page){return page.evaluate(()=>window.__draftQA||[])}
-export async function assertDraftRows(page,{mode,seat=0,start=0,count=12,first,requireClosed=true}={}){
+export async function assertDraftRows(page,{mode,seat=0,start=0,count=12,first,requireClosed=true,names=['Host','Guest']}={}){
  const rows=(await draftRows(page)).slice(start,start+count);
  assert.equal(rows.length,count,'one visible draft announcement per index');
  for(let i=0;i<count;i++){
@@ -42,7 +42,8 @@ export async function assertDraftRows(page,{mode,seat=0,start=0,count=12,first,r
   assert.equal(r.seat,r.screenSeat);if(first!==undefined)assert.equal(r.seat,(first+i)%2);
   assert.equal(r.inert,true,'during band #app must be inert');
   assert.ok(!r.escaped,'synthetic card click must not open details');
-  assert.equal(r.title,mode==='local'?'プレイヤー'+(r.seat+1)+'の番':r.seat===seat?'あなたの番':'相手の番');
+  const label=mode==='local'?'プレイヤー'+(r.seat+1):mode==='cpu'?(r.seat===0?'あなた':'CPU'):names[r.seat];
+  assert.equal(r.title,mode!=='local'&&r.seat===seat?'あなたの番':label+'の番');
   if(requireClosed){
    assert.ok(r.end-r.start>=1250&&r.end-r.start<4000,JSON.stringify(r));
    if(i<count-1)assert.ok(rows[i+1].start>=r.end,'next draft started only after closing the current one');
@@ -51,7 +52,6 @@ export async function assertDraftRows(page,{mode,seat=0,start=0,count=12,first,r
   assert.ok(g,'visible geometry measured after opening animation');
   assert.ok(g.band.w>=Math.min(g.viewport[0]*.9,760)-6&&g.band.h>20&&g.font>=20,JSON.stringify(g));
   assert.match(g.backdrop,/grayscale\(1\)/,'background must grey and darken during announcement');
-  const label=mode==='local'?'プレイヤー'+(r.seat+1):mode==='cpu'?(r.seat===0?'あなた':'CPU'):(r.seat===0?'Host':'Guest');
   assert.ok(r.subtitle.includes(label),JSON.stringify(r));
   assert.ok(g.title.x>=-2&&g.title.y>=-2&&g.title.x+g.title.w<=g.viewport[0]+2&&g.title.y+g.title.h<=g.viewport[1]+2,JSON.stringify(g));
   assert.ok(g.overlay.w>=g.viewport[0]-2&&g.overlay.h>=g.viewport[1]-2,JSON.stringify(g));

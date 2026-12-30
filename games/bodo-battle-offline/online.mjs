@@ -13,7 +13,7 @@ export function connectOnline({onState=()=>{},onStatus=()=>{}}={}){
   if(stopped)return;stopped=true;clearTimeout(timer);
   if(ws){ws.onclose=null;try{ws.close()}catch{}ws=null}
   if(!keep){try{const s=JSON.parse(sessionStorage.getItem(STORE)||'null');if(s?.token===session?.token)sessionStorage.removeItem(STORE)}catch{}}
-  const q=new URLSearchParams({game:GAME,v:'208-bodo-v2'});
+  const q=new URLSearchParams({game:GAME,v:'209-bodo-v2'});
   const code=keep?session?.code:requested;
   if(keep&&CODE.test(code||''))q.set('room',code);
   location.replace('../../online/?'+q.toString());
@@ -85,7 +85,7 @@ export function connectOnline({onState=()=>{},onStatus=()=>{}}={}){
  }
  if(!session||!CODE.test(session.code||'')||!TOKEN.test(session.token||'')||typeof session.id!=='string'||(requested&&requested!==session.code)||!/^https?:\/\/[^/]+$/.test(base)){
   // Direct access without a valid seat is always redirected to the lobby.
-  const q=new URLSearchParams({game:GAME,v:'208-bodo-v2'});if(CODE.test(requested))q.set('room',requested);
+  const q=new URLSearchParams({game:GAME,v:'209-bodo-v2'});if(CODE.test(requested))q.set('room',requested);
   status('オンラインロビーへ移動中…');location.replace('../../online/?'+q.toString());return api;
  }
  connect();return api;

@@ -158,7 +158,7 @@ function backToEntry(message){
  busy(false);syncBoardLobby($('game').value);if(message)notice(message);
 }
 const persist=()=>{if(session)sessionStorage.setItem(STORE,JSON.stringify(session))};
-const invite=()=>{const u=new URL('?room='+encodeURIComponent(room?.code||''),location.href);if(isBattle(room?.gameId)){u.searchParams.set('game',room.gameId);u.searchParams.set('v',room.gameId==='bodo-battle-v2'?'208-bodo-v2':'202-bodo-battle')}if(isBodojan(room?.gameId)){u.searchParams.set('game',room.gameId);if(room.gameId==='bodojan')u.searchParams.set('edition',boardEdition());u.searchParams.set('v','196')}return u.href};
+const invite=()=>{const u=new URL('?room='+encodeURIComponent(room?.code||''),location.href);if(isBattle(room?.gameId)){u.searchParams.set('game',room.gameId);u.searchParams.set('v',room.gameId==='bodo-battle-v2'?'209-bodo-v2':'202-bodo-battle')}if(isBodojan(room?.gameId)){u.searchParams.set('game',room.gameId);if(room.gameId==='bodojan')u.searchParams.set('edition',boardEdition());u.searchParams.set('v','196')}return u.href};
 async function post(path,body){
  const r=await fetch(base+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),cache:'no-store'});
  const answer=await r.json().catch(()=>({ok:false,error:'通信を確認してね'}));
@@ -221,7 +221,7 @@ function draw(){
  if((room.phase==='secret'||room.phase==='nise'||room.phase==='wolf'||room.phase==='pita'||room.phase==='meter'||room.phase==='tower'||room.phase==='link'||room.phase==='sabotage'||room.phase==='rise'||room.phase==='bodojan'||room.phase==='bodo-battle')&&session?.code){
    stopSocket();
    if(room.phase==='bodojan'){enterBoardGame();return}
-   if(room.phase==='bodo-battle'){location.replace(room.gameId==='bodo-battle-v2'?'../games/bodo-battle-offline/?mode=online&room='+encodeURIComponent(session.code)+'&v=14':'../games/bodo-battle/?online=1&room='+encodeURIComponent(session.code));return}
+   if(room.phase==='bodo-battle'){location.replace(room.gameId==='bodo-battle-v2'?'../games/bodo-battle-offline/?mode=online&room='+encodeURIComponent(session.code)+'&v=15':'../games/bodo-battle/?online=1&room='+encodeURIComponent(session.code));return}
    const page=room.phase==='rise'?'shusse-race':room.phase==='sabotage'?'sabotage':room.phase==='nise'?'nise-transfer-student':room.phase==='wolf'?'word-wolf':room.phase==='pita'?'pitadome-challenge':room.phase==='meter'?'kankaku-meter':room.phase==='tower'?'kyokasho-tower':room.phase==='link'?'link-burst':'minna-wa-docchi';
    location.replace('./'+page+'/?room='+encodeURIComponent(session.code));
    return;

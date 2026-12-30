@@ -22,11 +22,11 @@ export const send=(st,ws,c)=>st.obj.webSocketMessage(ws,JSON.stringify(c));
 export const game=st=>st.obj.room.bodoBattle.game;
 export const last=ws=>ws.events.filter(m=>m.room).at(-1)?.room;
 export const action=(st,a)=>({type:'bodo-battle-action',matchId:st.obj.room.bodoBattle.matchId,phase:game(st).phase,turn:game(st).phase==='draft'?game(st).draftIndex:game(st).phase==='support'?0:game(st).round,action:a});
-export async function setup(seed=2){
+export async function setup(seed=2,names=['Host','Guest']){
  const st=new Stub();await st.ready;
- const a=await(await st.fetch(req('/create',{code:'ABCD2345',name:'Host',gameId:'bodo-battle-v2'}))).json();
+ const a=await(await st.fetch(req('/create',{code:'ABCD2345',name:names[0],gameId:'bodo-battle-v2'}))).json();
  assert.equal(a.ok,true);assert.equal(a.room.maxPlayers,2);assert.equal(a.room.phase,'lobby');
- const b=await(await st.fetch(req('/join',{name:'Guest'}))).json();assert.equal(b.ok,true);
+ const b=await(await st.fetch(req('/join',{name:names[1]}))).json();assert.equal(b.ok,true);
  const sockets=[socket(a.id),socket(b.id)];st.sockets.push(...sockets);
  for(const ws of sockets)await send(st,ws,{type:'ready',ready:true});
  await send(st,sockets[0],{type:'bodo-battle-start'});assert.equal(game(st).ruleVersion,2);
