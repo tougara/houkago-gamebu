@@ -305,14 +305,14 @@ async function leaveHome(){
  home();
 }
 function openNewOffline(kind){
- location.href='../bodo-battle-offline/?mode='+encodeURIComponent(kind)+'&difficulty='+encodeURIComponent(homeDifficulty)+'&v=12';
+ location.href='../bodo-battle-offline/?mode='+encodeURIComponent(kind)+'&difficulty='+encodeURIComponent(homeDifficulty)+'&v=13';
 }
 function act(action){
  switch(action){
  case 'catalog':if(mode==='online')showCatalog();else openNewOffline('catalog');break;
  case 'start-cpu':openNewOffline('cpu');break;
  case 'start-local':openNewOffline('local');break;
- case 'start-online':location.href='../../online/?game=bodo-battle-v2&v=206-bodo-v2';break;
+ case 'start-online':location.href='../../online/?game=bodo-battle-v2&v=207-bodo-v2';break;
  case 'go-home':leaveHome();break;
  case 'confirm':confirmCard();break;
  case 'handover':handover=false;selected=null;render();break;

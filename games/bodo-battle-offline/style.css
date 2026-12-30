@@ -446,3 +446,28 @@ button.chip:hover{border-color:var(--gold)}
 @keyframes draft-turn-slide{0%{transform:translateX(-7%) scale(.96);opacity:.2}17%,82%{transform:none;opacity:1}100%{transform:translateX(4%) scale(.99);opacity:0}}
 @media(orientation:landscape) and (max-height:500px){.battle-cutin.draft-turn .cutin-band{width:min(96vw,800px);padding:9px 13px}.battle-cutin.draft-turn .cutin-title{font-size:clamp(28px,10dvh,45px)}.battle-cutin.draft-turn .cutin-kicker,.battle-cutin.draft-turn .cutin-sub{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.battle-cutin.draft-turn,.battle-cutin.draft-turn .cutin-band{animation:none!important;transform:none!important}}
+
+/* v13 chapter announcements: one unmistakable visual beat for each stage. */
+.battle-cutin.chapter{pointer-events:auto;isolation:isolate;background:#0b1224e8;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));--chapter-rim:#aedbfa;--chapter-color:#234d75}
+.battle-cutin.chapter.match-plan{--chapter-rim:#ffdf96;--chapter-color:#705028}
+.battle-cutin.chapter.battle-start{--chapter-rim:#ffc8b0;--chapter-color:#713a31}
+.battle-cutin.chapter.result-start{--chapter-rim:#ffe2a2;--chapter-color:#654583}
+.battle-cutin.chapter .cutin-band{width:min(96vw,850px);max-width:100%;padding:clamp(16px,4vw,36px) clamp(10px,3vw,32px);background:linear-gradient(115deg,#141d32,var(--chapter-color),#141d32);border:2px solid var(--chapter-rim);border-radius:12px;clip-path:none;box-shadow:0 0 28px #0009,0 0 30px color-mix(in srgb,var(--chapter-rim) 30%,transparent)}
+.battle-cutin.chapter .cutin-kicker{font-size:clamp(13px,3.8vw,21px);letter-spacing:.12em;color:var(--chapter-rim)}
+.battle-cutin.chapter .cutin-title{font-size:clamp(38px,12vw,76px);line-height:1.1;font-weight:950;color:#fff9df;text-shadow:0 2px 4px #000b,0 0 24px var(--chapter-color);margin:8px 0}
+.battle-cutin.chapter .cutin-sub{font-size:clamp(12px,3.7vw,22px);line-height:1.35;color:#e6eaf4}
+.cutin-points[hidden]{display:none}
+.cutin-points{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(3px,1.4vw,12px);margin-top:clamp(9px,3vw,18px)}
+.cutin-point{display:grid;justify-items:center;gap:2px;padding:clamp(4px,2vw,12px) 1px;border:1px solid #f5db9c;border-radius:8px;background:#121d30d9;min-width:0;color:#fff4cc;animation:chapter-point-in .25s cubic-bezier(.2,.8,.2,1) var(--point-delay) both}
+.cutin-point>span{font-size:clamp(10px,3.1vw,17px);font-weight:800;white-space:nowrap;color:#ffe9b8}
+.cutin-point strong{font-size:clamp(26px,8vw,52px);line-height:1.05;font-variant-numeric:tabular-nums}
+.cutin-point small{font-size:.4em;margin-left:1px}
+.battle-cutin.chapter .cutin-skip:not([hidden]){display:block;position:absolute;right:max(12px,env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));min-height:36px;padding:6px 12px;border-radius:8px;background:#192337ed;border:1px solid #d3dcf2;color:#edf2ff;pointer-events:auto;font-size:13px;font-weight:800;z-index:4}
+@keyframes chapter-point-in{from{opacity:0;transform:translateY(12px) scale(.88)}to{opacity:1;transform:none}}
+@media(orientation:landscape) and (max-height:500px){.battle-cutin.chapter{padding-bottom:calc(39px + env(safe-area-inset-bottom))}.battle-cutin.chapter .cutin-band{padding:7px 14px;width:min(96vw,800px)}.battle-cutin.chapter .cutin-title{font-size:clamp(29px,10dvh,54px);margin:4px 0}.battle-cutin.chapter .cutin-kicker,.battle-cutin.chapter .cutin-sub{font-size:12px}.cutin-points{margin-top:6px;gap:6px}.cutin-point{padding:4px 1px}.cutin-point>span{font-size:12px}.cutin-point strong{font-size:clamp(23px,8dvh,34px)}.battle-cutin.chapter .cutin-skip:not([hidden]){bottom:calc(5px + env(safe-area-inset-bottom));min-height:29px;padding:4px 9px}}
+@media(prefers-reduced-motion:reduce){.battle-cutin.chapter,.battle-cutin.chapter .cutin-band,.cutin-point{animation:none!important;transform:none!important;opacity:1!important}}
+/* Hold all five revealed values legible together before the chapter closes. */
+.battle-cutin.chapter{animation-name:chapter-fade;animation-timing-function:ease-out}
+.battle-cutin.chapter .cutin-band{animation-name:chapter-band-in;animation-timing-function:ease-out}
+@keyframes chapter-fade{0%{opacity:0}10%,90%{opacity:1}100%{opacity:0}}
+@keyframes chapter-band-in{0%{opacity:0;transform:translateY(8px) scale(.96)}12%,90%{opacity:1;transform:none}100%{opacity:0;transform:scale(.99)}}

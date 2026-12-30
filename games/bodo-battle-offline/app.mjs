@@ -1,5 +1,5 @@
 import {CARDS,TYPES,SUPPORTS,MATCH_PATTERNS,DRAFT_PATTERN,createGame,applyAction,viewFor,chooseCpu} from './engine.mjs';
-import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from './presentation.mjs?v=12';
+import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from './presentation.mjs?v=13';
 function bootstrap(){
 'use strict';
 const $=id=>document.getElementById(id), app=$('app'), dialog=$('rules-dialog'), catalogDialog=$('catalog-dialog'), detailDialog=$('card-detail-dialog'), supportDetailDialog=$('support-detail-dialog');
@@ -15,6 +15,7 @@ let mode=null, difficulty='normal', local=null, game=null, seat=0, names=['プ�
 let selected=null,selectedSupport=null,useSupport=false,handover=false,reveal=null,cpuTimer=null,notice='';
 let detailState=null,draftTurnShown=-1,supportRosterOpen=false;
 let roundIntro=-1,revealSeq=null,revealTimer=null,cutinTimer=null;
+let stageShown=0,stageSequence=null;
 let onlineClient=null,onlineReady=false,onlinePending=false,onlineOpponent=false,onlineMatchId=null,onlineRematchReady=[false,false],onlineLeaving=false,onlineGeneration=0;
 let homeDifficulty='normal';try{const v=localStorage.getItem('bodo-battle.difficulty');if(['easy','normal','hard'].includes(v))homeDifficulty=v}catch{}
 function onlineStatusStrip(){if(mode!=='online'||!game)return '';return `<div class="online-status-strip" data-opponent-connected="${onlineOpponent}" role="status"><span><b>オンライン対戦</b> <small>自分：${esc(name(seat))}</small></span><span class="online-connection ${onlineReady&&onlineOpponent?' connected':''}">${!onlineReady?'再接続中…':!onlineOpponent?'相手の再接続待ち':onlinePending?'送信中…':'相手：接続中'}</span></div>`}
@@ -35,7 +36,7 @@ function home(){
  <button class="catalog-open" data-act="catalog"><span aria-hidden="true">🃏</span> キャラ一覧 <small>全${CARDS.length}キャラ</small><span aria-hidden="true">›</span></button>
  </div>
  <label class="difficulty">CPUの難易度<select id="difficulty"><option value="easy"${homeDifficulty==='easy'?' selected':''}>やさしい</option><option value="normal"${homeDifficulty==='normal'?' selected':''}>ふつう</option><option value="hard"${homeDifficulty==='hard'?' selected':''}>むずかしい</option></select></label>
- <p class="home-foot">目安：約5〜8分　・　オフライン新ルール　・　<a href="../bodo-battle/?v=12">タイトルへ戻る</a></p>
+ <p class="home-foot">目安：約5〜8分　・　オフライン新ルール　・　<a href="../bodo-battle/?v=13">タイトルへ戻る</a></p>
  </section>`);
 }
 function statusLine(){return `<div class="statusline" role="status">${esc(mode==='online'&&['オンライン接続済み','送信中…','相手の再接続を待っています'].includes(notice)?'':notice)}</div>`}
@@ -151,43 +152,103 @@ function showDraftNotice(g){
  showCutin('draft-turn',`ドラフト ${g.draftIndex+1} / 12`,title,sub,850,'p'+actor);
  const node=$('battle-cutin');node.dataset.draftIndex=String(g.draftIndex);node.dataset.draftSeat=String(actor);
 }
-function renderDraft(g){
+function renderDraft(g,suppressNotice=false){
  const allowed=isActionable(g),actor=g.draftTurn,cpuThinking=mode==='cpu'&&actor===1;
  const heading=cpuThinking?'CPUが考え中…':mode==='local'?name(actor)+'の番':actor===seat?'あなたの番':name(actor)+'の番';
- const start=g.draftIndex===0,animate=claimDraftNotice(g);
+ const start=g.draftIndex===0,animate=!suppressNotice&&claimDraftNotice(g);
  let consecutive=1;while(g.draftIndex+consecutive<DRAFT_PATTERN.length&&(DRAFT_PATTERN[g.draftIndex+consecutive]^g.draftFirst)===actor)consecutive++;
  setScreen(`<section class="phase-head draft-phase p${actor}${animate?' draft-opening':''}" data-draft-seat="${actor}" data-draft-index="${g.draftIndex}" aria-label="${start?'ドラフト開始':'ドラフト中'}・${esc(heading)}">
  <div class="draft-phase-main"><div class="draft-kicker"><span class="draft-state">${start?'ドラフト開始':'ドラフト中'}</span><span class="draft-order">${actor===g.draftFirst?'先攻':'後攻'}</span></div>
  <h2>${esc(heading)}${cpuThinking?'<span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span>':''}</h2></div>
  <div class="draft-progress"><span class="phase-tag">${g.draftIndex}/12 枚</span><strong>1枚選択</strong><div class="draft-meter" aria-hidden="true"><i style="width:${g.draftIndex/12*100}%"></i></div></div></section>
- <div class="draft-plan"><span>${esc(condition(g).name)}</span>${pointsbar(g)}</div>${rosters(g,actor)}<div class="cardgrid">${g.pool.map(id=>cardMarkup(id,allowed)).join('')}</div>${statusLine()}`,'draft');
+ <div class="draft-plan"><span>${esc(matchTitle(g))}</span>${pointsbar(g)}</div>${rosters(g,actor)}<div class="cardgrid">${g.pool.map(id=>cardMarkup(id,allowed)).join('')}</div>${statusLine()}`,'draft');
  if(animate)showDraftNotice(g);
 }
 // Presentation only: both cards are already locked before any face is shown.
 // Both selections remain secret until both participants commit.
+// The four chapter announcements are local presentation, never server actions.
+const STAGE_NOTICE_KEY='bodo-battle-v2.chapter-v13';
+function matchTitle(g){const title=condition(g).name;return title==='均衡型'?'均衡戦':title}
+function storedStage(){
+ if(mode!=='online'||onlineMatchId===null)return null;
+ try{const saved=JSON.parse(sessionStorage.getItem(STAGE_NOTICE_KEY)||'null');
+ return saved?.matchId===onlineMatchId&&saved.seat===seat&&saved.room===new URLSearchParams(location.search).get('room')?saved:null}catch{return null}
+}
+function rememberStage(){
+ if(mode!=='online'||onlineMatchId===null)return;
+ try{sessionStorage.setItem(STAGE_NOTICE_KEY,JSON.stringify({matchId:onlineMatchId,seat,room:new URLSearchParams(location.search).get('room'),stage:stageShown,round:roundIntro}))}catch{}
+}
+function claimStage(n){
+ stageShown=Math.max(stageShown,storedStage()?.stage||0);
+ if(stageShown>=n)return false;
+ stageShown=n;rememberStage();return true;
+}
+function showStage(g,n,then=null){
+ const definitions={
+  1:['match-plan','1 / 4 · 対戦形式',matchTitle(g),'今回の勝利点',3150],
+  2:['draft','2 / 4 · チーム編成','ドラフト開始','交互に1枚ずつ、6枚を選ぶ',1050],
+  3:['battle-start','3 / 4 · 5番勝負','対戦開始','カードと切り札で、5戦の勝負へ',1050],
+  4:['result-start','4 / 4 · 最終結果','結果発表','5戦の決着、その勝者は…',1350]
+ };
+ const [kind,kicker,title,sub,ms]=definitions[n];
+ const sequence={n,finish:()=>{
+  if(stageSequence!==sequence)return;
+  stageSequence=null;clearCutin();
+  if(then)then();else{render();scheduleCPU()}
+ }};
+ stageSequence=sequence;
+ showCutin(kind,kicker,title,sub,ms,'chapter', 'normal',[],'normal',sequence.finish);
+ const node=$('battle-cutin');node.dataset.chapter=String(n);
+ if(n===1){
+  const points=node.querySelector('.cutin-points');points.innerHTML=g.roundPoints.map((p,i)=>`<div class="cutin-point" style="--point-delay:${650+i*320}ms" data-round="${i+1}" data-point="${p}"><span>${i+1}戦目</span><strong>${p}<small>点</small></strong></div>`).join('');points.hidden=false;
+ }
+}
+function maybeChapter(g){
+ if(stageSequence)return true;
+ const saved=storedStage();stageShown=Math.max(stageShown,saved?.stage||0);roundIntro=Math.max(roundIntro,saved?.round??-1);
+ if(g.phase==='draft'){
+  // A fresh game starts with the actual point schedule; a resumed game must not
+  // replay completed chapter banners or announce draft indices already passed.
+  if(g.draftIndex===0&&claimStage(1)){
+   renderDraft(g,true);showStage(g,1,()=>{if(game?.phase==='draft'&&claimStage(2))showStage(game,2);else{render();scheduleCPU()}});return true;
+  }
+  if(g.draftIndex===0&&claimStage(2)){renderDraft(g,true);showStage(g,2);return true}
+  if(g.draftIndex>0&&stageShown<2){stageShown=2;rememberStage()}
+ }else if(g.phase==='support'){
+  if(stageShown<2){stageShown=2;rememberStage()}
+ }else if(g.phase==='battle'){
+  if(g.history.length===0&&claimStage(3)){renderBattle(g);showStage(g,3);return true}
+  if(g.history.length>0&&stageShown<3){stageShown=3;rememberStage()}
+ }else if(g.phase==='end'&&claimStage(4)){
+  setScreen('<section class="waiting result-pending"><b>5戦終了</b><p>結果を発表します。</p></section>','result-pending');
+  showStage(g,4);return true;
+ }
+ return false;
+}
 function clearCutin(){
  if(cutinTimer!==null)clearTimeout(cutinTimer);cutinTimer=null;
  $('battle-cutin').hidden=true;app.inert=false;
 }
-function showCutin(kind,kicker,title,sub,ms,side='',highlight='normal',heroes=[],effect='normal'){
+function showCutin(kind,kicker,title,sub,ms,side='',highlight='normal',heroes=[],effect='normal',onClose=null){
  clearCutin();
- const node=$('battle-cutin');node.className='battle-cutin '+kind+(side?' '+side:'')+(heroes.length?(kind==='ability'?' ability-band':' hero-scene'):'');node.dataset.kind=kind;delete node.dataset.draftIndex;delete node.dataset.draftSeat;node.dataset.highlight=highlight;node.dataset.effect=effect;
+ const node=$('battle-cutin');node.className='battle-cutin '+kind+(side?' '+side:'')+(heroes.length?(kind==='ability'?' ability-band':' hero-scene'):'');node.dataset.kind=kind;delete node.dataset.draftIndex;delete node.dataset.draftSeat;delete node.dataset.chapter;const points=node.querySelector('.cutin-points');points.hidden=true;points.replaceChildren();node.dataset.highlight=highlight;node.dataset.effect=effect;
  const portraits=node.querySelector('.cutin-hero-portraits');portraits.innerHTML=heroes.map(({seat,c,active,effect:heroEffect,label})=>`<div class="cutin-hero-portrait p${seat}" data-hero-seat="${seat}"${active===undefined?'':` data-support-active="${active}"`}${heroEffect?` data-effect="${esc(heroEffect)}"`:''}><img src="${esc(c.art)}" alt="${esc(c.name)}" draggable="false"><span class="cutin-hero-character">${esc(c.name)}${label?`<small class="cutin-hero-effect">${esc(label)}</small>`:''}</span></div>`).join('');
- portraits.hidden=!heroes.length;node.querySelector('.cutin-hero-backdrop').hidden=!heroes.length;node.querySelector('.cutin-skip').hidden=!heroes.length;
+ portraits.hidden=!heroes.length;node.querySelector('.cutin-hero-backdrop').hidden=!heroes.length;node.querySelector('.cutin-skip').hidden=!heroes.length&&!onClose;
  node.querySelector('.cutin-kicker').textContent=kicker;
  node.querySelector('.cutin-title').textContent=title;
  node.querySelector('.cutin-sub').textContent=sub;
  node.hidden=false;node.style.setProperty('--cutin-duration',ms+'ms');
- const blocking=kind==='round'||kind==='draft'||kind==='draft-turn';app.inert=blocking;
- cutinTimer=setTimeout(()=>{cutinTimer=null;node.hidden=true;app.inert=false;if(blocking)scheduleCPU()},ms);
+ const blocking=kind==='round'||kind==='draft'||kind==='draft-turn'||!!onClose;app.inert=blocking;
+ cutinTimer=setTimeout(()=>{cutinTimer=null;node.hidden=true;app.inert=false;if(onClose)onClose();else if(blocking)scheduleCPU()},ms);
 }
 function clearRevealSequence(){
  if(revealTimer!==null)clearTimeout(revealTimer);revealTimer=null;revealSeq=null;
 }
-function resetPresentation(){clearRevealSequence();clearCutin();roundIntro=-1;draftTurnShown=-1}
+function resetPresentation(){clearRevealSequence();clearCutin();roundIntro=-1;draftTurnShown=-1;stageShown=0;stageSequence=null}
 function maybeRoundIntro(g){
- if(g.phase!=='battle'||roundIntro===g.round)return;
- roundIntro=g.round;
+ roundIntro=Math.max(roundIntro,storedStage()?.round??-1);
+ if(g.phase!=='battle'||roundIntro>=g.round)return;
+ roundIntro=g.round;rememberStage();
  const final=g.round===4,big=g.roundPoints[g.round]===3;
  showCutin('round',`第${g.round+1}戦 / 全5戦`,final?'最終決戦':big?'大勝負':'勝負開始',`勝利で ${g.roundPoints[g.round]} 点`,final||big?1550:1200,final||big?'high-stakes':'');
 }
@@ -293,10 +354,12 @@ function render(){
  if(supportDetailDialog.open&&(!game||game.phase!=='battle'||handover||reveal))supportDetailDialog.close();
  if(!game){if(mode==='online'){badge('オンライン');setScreen(`<section class="waiting"><b>オンライン接続中</b><p>${esc(notice||'対戦情報を取得しています…')}</p><div class="dots"><i></i><i></i><i></i></div><button type="button" class="secondary" data-act="go-home">ロビーへ戻る</button></section>`,'connecting');return}home();return}
  badge(mode==='online'?'オンライン':mode==='cpu'?'CPU対戦':'1台2人');
+ if(stageSequence){refreshOnlineStatus();return}
+ if(!reveal&&maybeChapter(game))return;
  if(reveal)renderReveal(game,reveal);else if(game.phase==='draft')renderDraft(game);else if(game.phase==='support')renderSupport(game);else if(game.phase==='battle'){if(!handover)maybeRoundIntro(game);renderBattle(game)}else renderEnd(game)
 }
 function scheduleCPU(){
- if(mode!=='cpu'||!local||reveal||app.inert||cpuTimer!==null||local.phase==='end')return;
+ if(mode!=='cpu'||!local||reveal||stageSequence||app.inert||cpuTimer!==null||local.phase==='end')return;
  const can=local.phase==='draft'?local.draftTurn===1:local.phase==='support'?!local.supportCommitted[1]:!local.committed[1];
  if(!can)return;
  const act=chooseCpu(local,1,difficulty);if(!act)return;
@@ -350,7 +413,7 @@ function onlineState(state){
 async function startOnline(){
  resetCpu();resetPresentation();mode='online';game=null;local=null;handover=false;onlineReady=false;onlineOpponent=false;onlinePending=false;onlineLeaving=false;onlineMatchId=null;onlineRematchReady=[false,false];notice='オンライン接続中…';render();
  const gen=++onlineGeneration;
- try{const {connectOnline}=await import('./online.mjs?v=12');if(mode!=='online'||gen!==onlineGeneration)return;
+ try{const {connectOnline}=await import('./online.mjs?v=13');if(mode!=='online'||gen!==onlineGeneration)return;
   onlineClient=connectOnline({onState:state=>{if(gen===onlineGeneration)onlineState(state)},onStatus:status=>{if(mode!=='online'||gen!==onlineGeneration)return;notice=String(status?.message||'');onlineReady=!!status?.connected;onlinePending=!!status?.pending;if(reveal)refreshOnlineStatus();else render()}});
  }catch(e){notice='接続できませんでした。ロビーへ戻ってやり直してください。';onlineReady=false;render()}
 }
@@ -363,7 +426,7 @@ function choose(id){
  app.querySelector(`[data-card="${id}"]`)?.focus({preventScroll:true});return true
 }
 function confirmCard(){
- if(!isActionable(game)||!['draft','battle'].includes(game.phase)||selected===null)return;
+ if(app.inert||stageSequence||!isActionable(game)||!['draft','battle'].includes(game.phase)||selected===null)return;
  const act={type:game.phase==='draft'?'draft':'play',card:selected};
  if(game.phase==='battle')act.useSupport=useSupport;
  applyPlayerAction(game.phase==='draft'?game.draftTurn:seat,act);
@@ -372,13 +435,13 @@ async function leaveHome(){
  if(mode==='online'){
   if(onlineLeaving)return;
   if(game&&game.phase!=='end'&&!confirm('オンライン対戦を退出しますか？'))return;
-  if(!onlineClient){++onlineGeneration;location.href='../../online/?game=bodo-battle-v2&v=206-bodo-v2';return}
+  if(!onlineClient){++onlineGeneration;location.href='../../online/?game=bodo-battle-v2&v=207-bodo-v2';return}
   onlineLeaving=true;render();
   try{if(await onlineClient.leave()===false){onlineLeaving=false;render()}}catch(e){onlineLeaving=false;notice='退出できませんでした。もう一度お試しください。';render()}
   return;
  }
  if(game&&game.phase!=='end'&&!confirm('現在の対戦を終了してタイトルに戻りますか？'))return;
- resetCpu();resetPresentation();location.href='../bodo-battle/?v=12';
+ resetCpu();resetPresentation();location.href='../bodo-battle/?v=13';
 }
 function act(action){
  switch(action){
@@ -389,7 +452,7 @@ function act(action){
  case 'confirm':confirmCard();break;
  case 'confirm-support':if(game?.phase==='support'&&isActionable(game)&&supportInfo(selectedSupport))applyPlayerAction(seat,{type:'support',support:selectedSupport});break;
  case 'toggle-support':if(game?.phase==='battle'&&isActionable(game)&&game.supports[seat]&&!game.supportUsed[seat]){useSupport=!useSupport;render()}break;
- case 'handover':handover=false;selected=null;selectedSupport=null;useSupport=false;render();scheduleCPU();break;
+ case 'handover':if(stageSequence)return;handover=false;selected=null;selectedSupport=null;useSupport=false;render();scheduleCPU();break;
  case 'skip-reveal':if(revealSeq)advanceReveal(revealSeq,true);break;
  case 'reveal-next':if(revealSeq?.phases[revealSeq.index]!=='done')return;clearRevealSequence();clearCutin();reveal=null;selected=null;useSupport=false;render();scheduleCPU();break;
  case 'end-detail':openResultDetail();break;
@@ -401,9 +464,9 @@ app.addEventListener('click',e=>{
  if(button.hasAttribute('data-support-detail'))openSupportDetail(button.dataset.supportDetail);else if(button.hasAttribute('data-support')){if(game?.phase==='support'&&isActionable(game)&&supportInfo(button.dataset.support)){selectedSupport=button.dataset.support;render()}}else if(button.hasAttribute('data-card')){const id=Number(button.dataset.card);if(choose(id)&&game.phase==='draft')openCardDetail(id,true)}else if(button.hasAttribute('data-view-card'))openCardDetail(Number(button.dataset.viewCard));else if(button.dataset.act)act(button.dataset.act)
 });
 app.addEventListener('change',e=>{if(e.target.id==='difficulty'){homeDifficulty=e.target.value;try{localStorage.setItem('bodo-battle.difficulty',homeDifficulty)}catch{}}});
-$('battle-cutin').querySelector('.cutin-skip').addEventListener('click',()=>act('skip-reveal'));
+$('battle-cutin').querySelector('.cutin-skip').addEventListener('click',()=>stageSequence?stageSequence.finish():act('skip-reveal'));
 $('home').addEventListener('click',leaveHome);
-$('rules').addEventListener('click',()=>dialog.showModal());
+$('rules').addEventListener('click',()=>{if(!stageSequence)dialog.showModal()});
 dialog.addEventListener('click',e=>{if(e.target.closest('[data-close-rules]')||e.target===dialog)dialog.close()});
 catalogDialog.addEventListener('click',e=>{const card=e.target.closest('[data-catalog-card]');if(card)openCardDetail(Number(card.dataset.catalogCard));else if(e.target.closest('[data-close-catalog]')||e.target===catalogDialog)catalogDialog.close()});
 detailDialog.addEventListener('click',e=>{if(e.target.closest('[data-close-detail]')||e.target===detailDialog)closeDetail();});

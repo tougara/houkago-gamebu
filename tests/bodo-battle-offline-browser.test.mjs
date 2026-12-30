@@ -6,6 +6,7 @@ import {resolve,sep,extname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {installDraftQa,draftRows,assertDraftRows} from './bodo-battle-draft-qa.mjs';
+import {installChapterQa,chapterRows,assertChapterRows} from './bodo-battle-chapter-qa.mjs';
 const official=process.env.BODOBAT_QA_OFFICIAL!=='0';
 const root=resolve(process.env.BODOBAT_QA_ROOT||fileURLToPath(new URL('../',import.meta.url)));
 let server,browser,base;
@@ -24,6 +25,7 @@ async function open(width,height,seed=null){
  const context=await browser.newContext({viewport:{width,height},isMobile:width<650,hasTouch:width<650});
  const page=await context.newPage(),errors=[],requests=[];
  await installDraftQa(page);
+ await installChapterQa(page);
  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));
  if(seed!==null)await page.addInitScript(value=>{Math.random=()=>value},(seed+.5)/4294967295);
  // CI observes short-lived DOM stages under throttled headless rendering. Stretch ONLY
@@ -345,6 +347,7 @@ for(const [w,h] of [[320,568],[390,844],[640,360],[844,390],[768,1024],[1280,800
    }
   }
   await checkVictoryPage(page);
+  await assertChapterRows(page);
   if(w===320){await page.locator('[data-act=go-home]').click();await page.locator('[data-act=start-local]').waitFor();if(official)assert.equal(new URL(page.url()).pathname,'/games/bodo-battle/');}
   await widthCheck(page);
   assert.deepEqual(errors,[]);
@@ -369,6 +372,7 @@ test('CPU draft, support, five rounds, replay, offline isolation',async()=>{
    await finishReveal(page,false,before);
   }
   await checkVictoryPage(page);
+  await assertChapterRows(page);
   await page.locator('[data-act=replay]').click();
   await page.locator('.draft-phase').waitFor();
   await page.waitForFunction(()=>window.__draftQA.length>=13&&window.__draftQA[12].index===0);
@@ -460,6 +464,7 @@ test('draw shows both art portraits, no winner, and cut-in skip changes presenta
    await playFixture(page,ids,[false,false],k);await finishReveal(page);
   }
   await checkVictoryPage(page);
+  await assertChapterRows(page);
   assert.equal(await page.locator('.victory-page').getAttribute('data-result-winner'),'draw');
   assert.equal(await page.locator('.victory-team').count(),2);
   assert.deepEqual(await page.locator('.victory-score strong').allTextContents(),['2','2']);
