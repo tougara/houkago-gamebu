@@ -1,0 +1,35 @@
+name: Deploy isolated Bodobat V2 preview
+on:
+  push:
+    branches: [core-lab-bodobat-online]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: bodobat-v2-preview
+  cancel-in-progress: false
+jobs:
+  preview:
+    if: github.ref_name == 'core-lab-bodobat-online'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install worker dependencies
+        working-directory: worker
+        run: npm install --no-audit --no-fund
+      - name: Test new and old games
+        working-directory: worker
+        run: npm test
+      - name: Deploy independent preview worker and durable room namespace
+        working-directory: worker
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CF_TOKEN" | tr -d '[:space:]')"
+          export CLOUDFLARE_ACCOUNT_ID="$(printf '%s' "$CF_ACCOUNT_ID" | tr -d '[:space:]')"
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
+          npx wrangler deploy --config wrangler.preview.jsonc
