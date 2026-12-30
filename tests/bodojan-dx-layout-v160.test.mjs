@@ -116,7 +116,7 @@ async function measure(page){
    sideMeld:rects('#backs-left .rail-meld .river-face,#backs-right .rail-meld .river-face'),
    river:rects('#plane .river .river-face'),ownFace:rect('#river-own .river-face'),rt:parseFloat(p.style.getPropertyValue('--rt')),rf:parseFloat(p.style.getPropertyValue('--rf')),
    rows:document.querySelector('#river-own').children.length,scroll:document.documentElement.scrollWidth-innerWidth,
-   status:document.querySelector('#status')?.textContent,gameWidth:game?.clientWidth
+   status:document.querySelector('#status')?.textContent,gameWidth:game?.clientWidth,planeClient:[p.clientWidth,p.clientHeight],vars:Object.fromEntries(['--cx','--cy','--river-lift','--river-drop','--stand-size','--side-rail-pad','--rw','--rheight','--rg','--dx-landscape-width','--dx-landscape-depth'].map(k=>[k,p.style.getPropertyValue(k)]))
   }
  })
 }
@@ -150,7 +150,7 @@ for(const [group,sizes] of Object.entries(dimensions)){
    await a.present(2);const called=await measure(a.page);verify(called,{landscape:group==='landscape',n,primary});stable(initial,called,'calls');
    await a.page.locator('#game header [data-mahjong-toggle]').click();const mahjong=await measure(a.page);verify(mahjong,{landscape:group==='landscape',n,primary});stable(initial,mahjong,'display toggle');
    assert.deepEqual(a.errors,[]);
-   if(primary){const old=await init(w,h,n,false,false,true);try{const before=await measure(old.page);console.log('DX layout '+w+'x'+h,JSON.stringify({base:before.rt,after:initial.rt,baseFace:before.ownFace,afterFace:initial.ownFace}));assert(initial.rt>before.rt+.1,'no river enlargement vs v0.159');assert(initial.ownFace.width*initial.ownFace.height>before.ownFace.width*before.ownFace.height,'projected discard face did not enlarge vs v0.159');}finally{await old.context.close()}}
+   if(primary){const old=await init(w,h,n,false,false,true);try{const before=await measure(old.page);const trim=m=>Object.fromEntries(Object.entries(m).filter(([k])=>!['river','hand','backsOwn','sideMeld'].includes(k)));console.log('DX layout '+w+'x'+h,JSON.stringify({base:before.rt,after:initial.rt,baseFace:before.ownFace,afterFace:initial.ownFace,before:trim(before),initial:trim(initial)}));assert(initial.rt>before.rt+.1,'no river enlargement vs v0.159');assert(initial.ownFace.width*initial.ownFace.height>before.ownFace.width*before.ownFace.height,'projected discard face did not enlarge vs v0.159');}finally{await old.context.close()}}
   }finally{await a.context.close()}
  });
 }

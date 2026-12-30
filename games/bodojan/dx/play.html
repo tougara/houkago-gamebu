@@ -2146,6 +2146,7 @@ body.dx-edition #game #bottom>#self-seat .flag{font-size:clamp(6px,21cqh,15px);p
  body.dx-edition #game #bottom>#self-seat{height:var(--portrait-seat-h);min-height:var(--portrait-seat-h);max-height:var(--portrait-seat-h);align-self:end}
  body.dx-edition #plane,body.dx-edition #plane[data-river-compact="1"],body.dx-edition #plane[data-river-wide="1"],body.dx-edition #plane[data-river-compact="1"][data-river-three="1"]{width:98%}
  body.dx-edition #plane[data-count="4"]:not([data-river-compact="1"]){width:100%}
+ body.dx-edition #plane[data-count="4"]:not([data-river-compact="1"]) #center-anchor{width:clamp(88px,27.5%,155px)}
  body.dx-edition #plane #center-anchor,body.dx-edition #plane[data-river-compact="1"] #center-anchor,body.dx-edition #plane[data-river-wide="1"] #center-anchor{width:clamp(88px,30%,164px)}
  body.dx-edition #plane #backs-left.opened{left:var(--side-rail-inset)}
  body.dx-edition #plane #backs-right.opened{left:calc(100% - var(--side-rail-inset))}
@@ -2332,8 +2333,9 @@ function riverViewportHeight(){
  return v&&Math.abs(v.scale-1)<.01?Math.min(innerHeight,v.height):innerHeight
 }
 function compactRiver(n){return n===4&&(innerWidth>innerHeight?riverViewportHeight()<=400:riverViewportHeight()<=600)}
-function portraitRiverPad(compact,three){return Math.max(10,Math.min(24,innerWidth*.043))}
-function dxPortraitStand(w,h){return Math.max(7,Math.min(32,(h*(h<145?.68:.77)-8)/8.91,w*.052)*.82)}
+function portraitRiverPad(compact,three){return S?.n===4&&!compact?Math.max(9,Math.min(22,innerWidth*.034)):Math.max(10,Math.min(24,innerWidth*.043))}
+function portraitRiverGap(n){return n===4&&!compactRiver(n)?.7:1}
+function dxPortraitStand(w,h){return Math.max(7,Math.min(32,(h*(h<145?.68:.77)-8)/8.91,w*.052)*(S?.n===4&&!compactRiver(4)?.76:.82))}
 function dxLandscapeStand(w,h){return Math.max(8,Math.min(desktopTileLayout()?50:37,(h*.70-8)/8.91,w*(desktopTileLayout()?.049:.040))*.85)}
 function applyPortraitProfile(plane,compact,three){
  plane.dataset.riverCompact=compact?'1':'0';
@@ -2341,10 +2343,13 @@ function applyPortraitProfile(plane,compact,three){
  plane.dataset.riverWide=!compact&&three?'1':'0';
 }
 function portraitRiverMetric(n,w,h,stand,cw,cy,rows,pad,drop){
- const cols=Math.ceil(riverCapacity(n)/rows),spread=cols*.72+.28,edge=Math.max(6,h*.045,Math.min(h*.12,stand+3));
- const v=(h/2-cy-edge+drop-(rows-1))/(rows+.5),sideLimit=n===2?Infinity:(h-12-(cols-1))/spread,horizontal=(w*.54-(cols-1))/spread;
- const sideEdge=stand+11+Math.min(9,stand*.35)+(pad-3);
- const corners=n===2?Infinity:Math.min((w/2-sideEdge-6-(cols-1)/2-(rows-1))/(spread/2+rows),(w/2-sideEdge-cw-(rows-1))/rows);
+ const cols=Math.ceil(riverCapacity(n)/rows),spread=cols*.72+.28,edge=Math.max(6,h*.045,Math.min(h*.12,stand+3)),gap=portraitRiverGap(n);
+ const v=(h/2-cy-edge+drop-(rows-1)*gap)/(rows+.5),sideLimit=n===2?Infinity:(h-12-(cols-1)*gap)/spread,horizontal=(w*.54-(cols-1)*gap)/spread;
+ // The DX side lanes use an already measured inset for the maximum Pon/Kan
+ // envelope. Count the reserve once: small standing tile plus projected
+ // face thickness, instead of the previous duplicated 11px safety reserve.
+ const sideEdge=n===4&&!compactRiver(n)?stand+pad+3+Math.min(4,stand*.15):stand+11+Math.min(9,stand*.35)+(pad-3);
+ const corners=n===2?Infinity:Math.min((w/2-sideEdge-6-(cols-1)*gap/2-(rows-1)*gap)/(spread/2+rows),(w/2-sideEdge-cw-(rows-1)*gap)/rows);
  return Math.max(5,Math.min(55,v,sideLimit,horizontal,corners))
 }
 let portraitRiverChoice=null;
@@ -2769,10 +2774,11 @@ function sizePortraitMeasuredRiver(plane,w,h,stand,cols,rows,baseSize,cw,cy,drop
  // The default portrait formula is deliberately conservative about tilted
  // side hands. On larger four-seat phones find the largest actual projected
  // size using fixed full-capacity guides and fixed maximal called rails.
- const key=[portraitRailKey(),cols,rows,stand,cw,cy,drop,pad].join('|');
+ const gap=portraitRiverGap(S.n);
+ const key=[portraitRailKey(),cols,rows,stand,cw,cy,drop,pad,gap].join('|');
  const apply=(size,offset=0)=>{
-  const rf=size*.72,rw=cols*rf+(size-rf)+(cols-1),rh=rows*size+rows-1,cx=Math.max(cw,rw/2+6+offset);
-  for(const [k,v] of Object.entries({'--rt':size,'--rf':rf,'--rg':1,'--rw':rw,'--rheight':rh,'--cx':cx,'--cy':cy}))plane.style.setProperty(k,v+'px')
+  const rf=size*.72,rw=cols*rf+(size-rf)+(cols-1)*gap,rh=rows*size+(rows-1)*gap,cx=Math.max(cw,rw/2+6+offset);
+  for(const [k,v] of Object.entries({'--rt':size,'--rf':rf,'--rg':gap,'--rw':rw,'--rheight':rh,'--cx':cx,'--cy':cy}))plane.style.setProperty(k,v+'px')
  };
  if(portraitMeasuredRiver?.key===key){apply(portraitMeasuredRiver.rt,portraitMeasuredRiver.offset);return}
  sizeCenterPanel();positionPortraitSeats();
@@ -2806,8 +2812,8 @@ function sizePortraitMeasuredRiver(plane,w,h,stand,cols,rows,baseSize,cw,cy,drop
 function sizeRivers(){if(!S){sizeCenterPanel();return}let plane=$('plane');plane.dataset.count=S.n;const profile=syncPortraitRiverProfile();
  if(innerWidth>innerHeight&&S.n===4&&riverViewportHeight()<=400){fitDXCompactLandscape(plane);return}
  for(const k of ['--dx-landscape-width','--dx-landscape-depth','--dx-landscape-top','--dx-landscape-side-y'])plane.style.removeProperty(k);
- let w=plane.clientWidth,h=plane.clientHeight;if(!w||!h)return;const standW=(profile.wide||compactRiver(S.n)&&innerWidth<=innerHeight)?Math.max(1,$('table').clientWidth*.9-4):w;plane.style.setProperty('--stand-size',(innerWidth>innerHeight?dxLandscapeStand(w,h):dxPortraitStand(standW,h))+'px');let cols=riverCols();if(cols!==riverColumns)paintRivers();let rows=riverLayoutRows(cols),gap=1;let landscape=innerWidth>innerHeight;if(landscape){sizeLandscapeRivers(plane,w,h,cols,parseFloat(plane.style.getPropertyValue('--stand-size')));fitCompactOwnRail(plane,parseFloat(plane.style.getPropertyValue('--stand-size')),cols,rows);return} // Portrait only. Use the same metric that compares the layout candidates.
- const cy=$('center-anchor').offsetHeight/2+5,cw=$('center-anchor').offsetWidth/2+6,stand=parseFloat(plane.style.getPropertyValue('--stand-size'));
+ let w=plane.clientWidth,h=plane.clientHeight;if(!w||!h)return;const standW=(profile.wide||compactRiver(S.n)&&innerWidth<=innerHeight)?Math.max(1,$('table').clientWidth*.9-4):w;plane.style.setProperty('--stand-size',(innerWidth>innerHeight?dxLandscapeStand(w,h):dxPortraitStand(standW,h))+'px');let cols=riverCols();if(cols!==riverColumns)paintRivers();let landscape=innerWidth>innerHeight;let rows=riverLayoutRows(cols),gap=landscape?1:portraitRiverGap(S.n);if(landscape){sizeLandscapeRivers(plane,w,h,cols,parseFloat(plane.style.getPropertyValue('--stand-size')));fitCompactOwnRail(plane,parseFloat(plane.style.getPropertyValue('--stand-size')),cols,rows);return} // Portrait only. Use the same metric that compares the layout candidates.
+ const cy=$('center-anchor').offsetHeight/2+(S.n===4&&!compactRiver(S.n)?3.5:5),cw=$('center-anchor').offsetWidth/2+6,stand=parseFloat(plane.style.getPropertyValue('--stand-size'));
  const edge=Math.max(6,h*.045,Math.min(h*.12,stand+3)),drop=compactRiver(S.n)?Math.max(0,Math.min(edge*.55,h*.055)):0;
  plane.style.setProperty('--river-drop',drop+'px');
  plane.style.setProperty('--depth',Math.max(180,h*2.05)+'px');
