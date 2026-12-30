@@ -27,6 +27,12 @@ test('authorized lobby/Worker update keeps legacy and new game IDs distinct, hea
  const lobby=readFileSync(resolve(root,'online/lobby.js'),'utf8'),worker=readFileSync(resolve(root,'worker/src/index.js'),'utf8'),html=readFileSync(resolve(root,'online/index.html'),'utf8');
  assert.match(lobby,/bodo-battle-v2/);assert.match(lobby,/'bodo-battle':/);
  assert.match(lobby,/bodoBattleV2===true/);assert.match(lobby,/bodoBattleV2Rules===2/);
+ const gateSource=lobby.match(/function supportsBattleServer\([^\n]+/)[0];
+ const gate=new Function(gateSource+';return supportsBattleServer')();
+ assert.equal(gate({ok:true,bodoBattle:true},'bodo-battle'),true);
+ assert.equal(gate({ok:true,bodoBattle:true},'bodo-battle-v2'),false);
+ assert.equal(gate({ok:true,bodoBattle:true,bodoBattleV2:true,bodoBattleV2Rules:1},'bodo-battle-v2'),false);
+ assert.equal(gate({ok:true,bodoBattle:true,bodoBattleV2:true,bodoBattleV2Rules:2},'bodo-battle-v2'),true);
  assert.match(lobby,/gameId==='bodo-battle-v2'\?'\.\.\/games\/bodo-battle-offline\/\?mode=online/);
  assert.match(lobby,/games\/bodo-battle\/\?online=1/);
  assert.match(html,/value="bodo-battle-v2"/);assert.match(html,/value="bodo-battle"/);

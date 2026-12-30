@@ -49,6 +49,7 @@ async function attachPage(st,members,seat,w,h,queue){
  // Browser exit goes through the actual room removal method; prevent any
  // external API or lobby from creating a real room during this test.
  await page.route(/\/api\/rooms\/ABCD2345\/exit/,async route=>{
+  if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'content-type'}});
   const r=await st.fetch(req('/exit',route.request().postDataJSON()));
   await route.fulfill({status:r.status,headers:{'Access-Control-Allow-Origin':'*','Content-Type':'application/json'},body:await r.text()});
  });
