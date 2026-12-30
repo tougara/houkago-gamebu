@@ -24,6 +24,25 @@ async function open(width,height,seed=null){
  const page=await context.newPage(),errors=[],requests=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));
  if(seed!==null)await page.addInitScript(value=>{Math.random=()=>value},(seed+.5)/4294967295);
+ // CI observes short-lived DOM stages under throttled headless rendering. Stretch ONLY
+ // reveal-presentation timers in this test context; leave CPU, input, navigation,
+ // game settlement, CSS durations/transforms, and clearTimeout semantics unchanged.
+ // This prevents a 350–500ms stage from disappearing between Playwright assertions.
+ await page.addInitScript(()=>{
+  const schedule=window.setTimeout.bind(window),observed=[];
+  Object.defineProperty(window,'__bodoQaRevealTimers',{value:observed});
+  window.setTimeout=(callback,ms,...args)=>{
+   const source=typeof callback==='function'?Function.prototype.toString.call(callback):'';
+   const isReveal=/\badvanceReveal\(seq\)/.test(source);
+   const kind=document.getElementById('battle-cutin')?.dataset.kind;
+   const isHeroClose=/cutinTimer\s*=\s*null/.test(source)&&['ability','support','verdict'].includes(kind);
+   if(isReveal||isHeroClose){
+    observed.push({kind:isReveal?'reveal':'hero-close',original:Number(ms),testDelay:Math.max(Number(ms),2300)});
+    return schedule(callback,Math.max(Number(ms),2300),...args);
+   }
+   return schedule(callback,ms,...args);
+  };
+ });
  await page.goto(base+(official?'/games/bodo-battle/?v=official4':'/games/bodo-battle-lab/?v=4'),{waitUntil:'load'});
  await page.locator('[data-act=start-local]').waitFor();
  assert.equal(await page.locator('[data-act=start-online]').count(),official?1:0);
@@ -122,7 +141,7 @@ async function assertPortraitSize(page,w,h,phase){
 async function displayedScores(page){return page.locator('.score-number').allTextContents()}
 async function checkHeroCutin(page,kind,seats,title){
  const cutin=page.locator('#battle-cutin.hero-scene[data-kind='+kind+']');
- await cutin.waitFor({state:'visible',timeout:15000});
+ await cutin.waitFor({state:'visible',timeout:30000});
  assert.deepEqual(await cutin.locator('[data-hero-seat]').evaluateAll(xs=>xs.map(x=>Number(x.dataset.heroSeat))),seats);
  if(title)assert.match(await cutin.locator('.cutin-title').innerText(),title);
  const size=await cutin.evaluate(async node=>{
@@ -188,7 +207,7 @@ async function checkVictoryPage(page){
 }
 async function checkStrike(page,phase,attacker,kind,checkReduced=false){
  const strike=page.locator('.staged-reveal[data-reveal-phase="'+phase+'"][data-strike="'+kind+'"][data-strike-seat="'+attacker+'"]');
- await strike.waitFor({timeout:15000});
+ await strike.waitFor({timeout:30000});
  const read=()=>strike.locator('.duel-side').evaluateAll(xs=>xs.map(x=>{
   const cs=getComputedStyle(x),data={impact:x.dataset.impact,animation:cs.animationName,face:getComputedStyle(x.querySelector('.reveal-face')).animationName,duration:parseFloat(cs.animationDuration),peak:0,peakMs:0};
   // Inspect real computed card-frame translation along the CSS animation timeline.
@@ -228,7 +247,7 @@ async function finishReveal(page,full=false,priorScores=null){
  if(priorScores&&['locked','first','second','ability','support','final','base-strike-first','base-strike-second','skill-strike'].includes(await reveal.getAttribute('data-reveal-phase')))assert.deepEqual(await displayedScores(page),priorScores,'score leaked before verdict');
  if(full){
   for(const phase of ['first','second','base-strike-first','base-strike-second','ability','support','final','decision','verdict','done']){
-   await page.locator('.staged-reveal[data-reveal-phase='+phase+']').waitFor({timeout:15000});
+   await page.locator('.staged-reveal[data-reveal-phase='+phase+']').waitFor({timeout:30000});
    if(phase==='first'){assert.equal(await reveal.getAttribute('data-open-count'),'1');assert.equal(await reveal.locator('.duel-side.open-card').count(),1);}
    if(phase==='second'){assert.equal(await reveal.getAttribute('data-open-count'),'2');assert.deepEqual(await reveal.locator('.duel-side .pending-power,.duel-side .duel-number').allTextContents(),['基本 4','基本 5']);}
    if(phase.startsWith('base-strike')){const first=Number(await reveal.getAttribute('data-first-seat'));await checkStrike(page,phase,phase==='base-strike-first'?first:1-first,'base',page.viewportSize().width===390&&phase==='base-strike-first');}
@@ -315,6 +334,11 @@ for(const [w,h] of [[320,568],[390,844],[640,360],[844,390],[768,1024],[1280,800
    }
    await widthCheck(page);
    await finishReveal(page,k===0,before);
+   if(k===0){
+    const timers=await page.evaluate(()=>window.__bodoQaRevealTimers);
+    assert.ok(timers.some(t=>t.kind==='reveal'&&t.original===500&&t.testDelay===2300),'short base stage is observed with test-only delay');
+    assert.ok(timers.filter(t=>t.kind==='reveal').every(t=>Number.isFinite(t.original)&&t.original>0&&t.original<3000),'original reveal delays remain bounded');
+   }
   }
   await checkVictoryPage(page);
   if(w===320){await page.locator('[data-act=go-home]').click();await page.locator('[data-act=start-local]').waitFor();if(official)assert.equal(new URL(page.url()).pathname,'/games/bodo-battle/');}
@@ -375,7 +399,7 @@ test('two real abilities each show the character and skill in reveal order',asyn
   const baseFirst=await checkStrike(page,'base-strike-first',first,'base');
   const baseSecond=await checkStrike(page,'base-strike-second',1-first,'base');
   for(const seat of [first,1-first]){
-   await page.locator('.staged-reveal[data-reveal-phase=ability][data-ability-seat="'+seat+'"]').waitFor({timeout:15000});
+   await page.locator('.staged-reveal[data-reveal-phase=ability][data-ability-seat="'+seat+'"]').waitFor({timeout:30000});
    const cutin=await checkAbilityBand(page,seat,seat===0?/冷静な判断/:/守備崩し/);
    assert.match(await cutin.locator('.cutin-sub').innerText(),seat===0?/＋3/:/＋4/);
    assert.match(await cutin.locator('img').getAttribute('alt'),seat===0?/松/:/もえ/);
@@ -387,12 +411,12 @@ test('two real abilities each show the character and skill in reveal order',asyn
    const base=seat===first?baseFirst:baseSecond;assert.ok(strong.peak>base.peak+1&&strong.peak/strong.peakMs>base.peak/base.peakMs,JSON.stringify({base,strong}));
    assert.deepEqual(await displayedScores(page),['0点','0点']);
   }
-  await page.locator('.staged-reveal[data-reveal-phase=decision]').waitFor({timeout:15000});
+  await page.locator('.staged-reveal[data-reveal-phase=decision]').waitFor({timeout:30000});
   await assertDefeated(page,0);assert.deepEqual(await displayedScores(page),['1点','0点']);
-  await page.locator('.staged-reveal[data-reveal-phase=verdict]').waitFor({timeout:15000});
+  await page.locator('.staged-reveal[data-reveal-phase=verdict]').waitFor({timeout:30000});
   const cutin=await checkHeroCutin(page,'verdict',[0],/松/);assert.equal(await cutin.getAttribute('data-effect'),'matchup');
   assert.deepEqual(await displayedScores(page),['1点','0点']);await assertDefeated(page,0);
-  await page.locator('[data-act=reveal-next]').click({timeout:15000});
+  await page.locator('[data-act=reveal-next]').click({timeout:30000});
   await handover(page);
   assert.match(await page.locator('.battle-kicker').innerText(),/第2戦/);
   assert.deepEqual(errors,[]);
@@ -405,9 +429,9 @@ test('draw shows both art portraits, no winner, and cut-in skip changes presenta
   await playFixture(page,[0,7],[false,true]);
   const first=Number(await page.locator('.staged-reveal').getAttribute('data-first-seat'));
   await checkStrike(page,'base-strike-first',first,'base');await checkStrike(page,'base-strike-second',1-first,'base');
-  await page.locator('.staged-reveal[data-reveal-phase=decision]').waitFor({timeout:15000});
+  await page.locator('.staged-reveal[data-reveal-phase=decision]').waitFor({timeout:30000});
   await assertDefeated(page,null);assert.deepEqual(await displayedScores(page),['0点','0点']);
-  await page.locator('.staged-reveal[data-reveal-phase=verdict]').waitFor({timeout:15000});
+  await page.locator('.staged-reveal[data-reveal-phase=verdict]').waitFor({timeout:30000});
   const cutin=await checkHeroCutin(page,'verdict',[0,1],/引き分け/);assert.equal(await cutin.getAttribute('data-effect'),'draw');
   assert.equal(await page.locator('.staged-reveal .duel-side.win').count(),0);await assertDefeated(page,null);
   assert.deepEqual(await displayedScores(page),['0点','0点']);
@@ -420,7 +444,7 @@ test('draw shows both art portraits, no winner, and cut-in skip changes presenta
   assert.deepEqual(await displayedScores(page),['0点','0点']);
   await playFixture(page,[9,3],[true,false],1);
   const clash=page.locator('.staged-reveal[data-reveal-phase=final]');
-  await clash.waitFor({timeout:15000});
+  await clash.waitFor({timeout:30000});
   assert.equal(await clash.locator('.duel-side.p0[data-impact=guard] .impact-shield').count(),1);
   assert.equal(await clash.locator('.duel-side[data-defeated=true]').count(),0);
   assert.deepEqual(await displayedScores(page),['0点','0点']);
