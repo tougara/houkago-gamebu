@@ -22,7 +22,7 @@ test('official title branded routes v3, all local choices and legacy direct onli
  const context=await browser.newContext({viewport:{width:390,height:700}}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  try{
  await page.goto(base+'/games/bodo-battle/');await page.locator('[data-act=start-cpu]').waitFor();assert.match(page.url(),/bodo-battle-v3/);
- assert.equal(await page.locator('.brand-cast-asset').evaluate(el=>el.complete&&el.naturalWidth>0),true);
+ assert.equal(await page.locator('.hero-cast-figure').count(),18);await page.locator('.hero-cast-figure img').first().evaluate(el=>el.decode());assert.equal(await page.locator('.brand-title-logo img').evaluate(el=>el.complete&&el.naturalWidth>0),true);
  await page.locator('#rules').click();await page.locator('#rules-dialog').waitFor({state:'visible'});await page.locator('[data-close-rules]').first().click();
  await page.locator('#difficulty').selectOption('hard');await page.locator('[data-act=start-cpu]').click();await page.locator('.draft-phase').waitFor();
  assert.equal(await page.evaluate(()=>localStorage.getItem('bodo-battle.difficulty')),'hard');

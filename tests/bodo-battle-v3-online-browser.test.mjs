@@ -110,6 +110,7 @@ test('v3: two real browser contexts, Worker handler, secret selections, restorat
  await play(pages[0],ids[0],uses[0]);await until(()=>game(st).committed[0],'secret card');assert.equal(view().choices[0],null);assert.equal(view().supportPending[0],null);
  await play(pages[1],ids[1],uses[1]);await until(()=>game(st).round===round+1,'resolved');
  assert.deepEqual(game(st).history.at(-1),expected);
+ if(round===0){const p=pages[0],stance=p.locator('#battle-cutin[data-kind=support][data-fx-stage=stance]:not([hidden])');await stance.waitFor({timeout:30000});assert.equal(await stance.locator('.signature-vector').count(),0);assert.equal(await stance.locator('.cutin-sub').textContent(),'');await p.locator('#battle-cutin[data-kind=support][data-fx-stage=impact] .signature-vector').waitFor({timeout:5000});}
  for(const p of pages){await skip(p);assert.deepEqual(await scores(p),game(st).scores);await p.locator('[data-act=reveal-next]').click();}
  }
  for(const p of pages){await p.locator('.victory-page').waitFor();await p.locator('[data-act=end-detail]').click();assert.equal(await p.locator('[data-history-card]').count(),10);await p.locator('[data-history-card]').first().click();await p.locator('#card-detail-dialog').waitFor({state:'visible'});await p.locator('#card-detail-dialog [data-close-detail]').last().click();await p.locator('[data-close-result-detail]').first().click();}

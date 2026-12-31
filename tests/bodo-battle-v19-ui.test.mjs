@@ -1,0 +1,81 @@
+import {test,before,after} from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {resolve,sep,extname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {chromium} from 'playwright';
+const root=resolve(fileURLToPath(new URL('../',import.meta.url)));
+let server,browser,base;
+before(async()=>{
+ server=createServer(async(req,res)=>{
+  const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
+  let file=resolve(root,'.'+pathname);if(!file.startsWith(root+sep)&&file!==root)return res.writeHead(403).end();
+  if(pathname.endsWith('/'))file=resolve(file,'index.html');
+  try{const bytes=await readFile(file),mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.webp':'image/webp','.png':'image/png'}[extname(file)]||'application/octet-stream';res.writeHead(200,{'Content-Type':mime}).end(bytes)}catch{res.writeHead(404).end()}
+ });
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+server.address().port;
+ browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE}:{})});
+});
+after(async()=>{await browser?.close();await new Promise(r=>server?.close(r))});
+
+async function start(page){await page.goto(base+'/games/bodo-battle/?v=19');await page.locator('.brand-v19').waitFor();}
+test('v19 brand: 18 original images, proportional face crops, exactly one visible logo, all play/guide controls fit',async()=>{
+ for(const [w,h] of [[390,700],[815,348],[320,568],[640,360],[768,1024],[1280,800]]){
+ const ctx=await browser.newContext({viewport:{width:w,height:h}}),p=await ctx.newPage();
+ try{
+ await start(p);await p.locator('.hero-cast-figure img').evaluateAll(async imgs=>{await Promise.all(imgs.map(i=>i.decode()))});
+ const dims=await p.evaluate(()=>{const boxes=[...document.querySelectorAll('.brand-mode-grid button,.brand-guide-grid button,#difficulty')].map(e=>{const r=e.getBoundingClientRect();return {label:e.textContent.trim(),w:r.width,h:r.height,inside:r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1}});const images=[...document.querySelectorAll('.hero-cast-figure img')].map(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return {id:e.closest('[data-brand-cast]').dataset.brandCast,src:e.getAttribute('src'),loaded:e.naturalWidth>0,ratio:parseFloat(s.width)/parseFloat(s.height),natural:e.naturalWidth/e.naturalHeight,w:r.width,h:r.height}});return {boxes,images,overflow:document.documentElement.scrollWidth-innerWidth,docHeight:document.documentElement.scrollHeight,logos:[...document.querySelectorAll('img[src$="title-logo.png"]')].filter(e=>getComputedStyle(e).visibility==='visible'&&e.getClientRects().length).length,headerIcon:document.querySelectorAll('.brand-app-icon').length}});
+ console.log('brand',w,h,'doc',dims.docHeight,'buttons',dims.boxes.map(x=>[x.w,x.h,x.inside]),'image sizes',dims.images.map(x=>[Math.round(x.w),Math.round(x.h)]));
+ assert.equal(dims.logos,1);assert.equal(dims.headerIcon,0);assert.equal(dims.images.length,18);assert.equal(new Set(dims.images.map(x=>x.id)).size,18);assert.ok(dims.images.every(i=>i.loaded&&i.src.startsWith('../bodojan/plus/art/')&&Math.abs(i.ratio/i.natural-1)<.035),JSON.stringify(dims.images));
+ assert.ok(dims.overflow<=2);assert.ok(dims.boxes.every(x=>x.inside&&x.w>=40&&x.h>=36),JSON.stringify(dims.boxes));
+ }finally{await ctx.close()}
+ }
+});
+test('v19 three type tabs, six visible cards per type, details preserves selected tab; rules closes',async()=>{
+ for(const [w,h] of [[390,700],[815,348]]){
+ const ctx=await browser.newContext({viewport:{width:w,height:h}}),p=await ctx.newPage();
+ try{
+ await start(p);await p.locator('[data-act=catalog]').click();
+ for(const [index,type] of ['attack','guard','trick'].entries()){
+ const tab=p.locator('[data-catalog-tab="'+type+'"]');await tab.click();
+ assert.equal(await tab.getAttribute('aria-selected'),'true');assert.equal(await p.locator('[data-catalog-card]:visible').count(),6);assert.equal(await p.locator('[data-catalog-group="'+type+'"] [data-catalog-card]:visible').count(),6);
+ const rects=await p.locator('[data-catalog-tab]').evaluateAll(xs=>xs.map(x=>({x:x.offsetLeft,y:x.offsetTop,h:x.offsetHeight})));assert.ok(rects.every(x=>x.y===rects[0].y&&x.h>=36));
+ await p.locator('[data-catalog-card]:visible').first().click();await p.locator('#card-detail-dialog').waitFor({state:'visible'});assert.ok(await p.locator('#card-detail-body [data-detail-card]').count());await p.locator('#card-detail-dialog [data-close-detail]').last().click();assert.equal(await tab.getAttribute('aria-selected'),'true');assert.equal(await p.locator('[data-catalog-card]:visible').count(),6);
+ }
+ await p.locator('[data-close-catalog]').click();await p.locator('[data-act=home-rules]').click();const button=p.locator('#rules-dialog .primary[data-close-rules]');assert.equal(await button.textContent(),'閉じる');await button.click();assert.equal(await p.locator('#rules-dialog').isVisible(),false);assert.equal(await p.locator('.brand-v19').isVisible(),true);
+ }finally{await ctx.close()}
+ }
+});
+test('v19 18 skill and 6 trump effects: stance before vector, synchronized sound, delayed result, skip cancels pending cue',async()=>{
+ const ctx=await browser.newContext({viewport:{width:390,height:700}}),p=await ctx.newPage();
+ try{
+ await p.addInitScript(()=>{window.__fxStarts=[];const original=OscillatorNode.prototype.start;OscillatorNode.prototype.start=function(...args){window.__fxStarts.push({at:performance.now(),stage:document.querySelector('#battle-cutin')?.dataset.fxStage});return original.apply(this,args)}});
+ await start(p);await p.locator('[data-act=effects]').click();const cards=await p.locator('[data-sample-card]').count(),supports=await p.locator('[data-sample-support]:not([data-sample-state])').count();assert.equal(cards,18);assert.equal(supports,6);
+ for(const sel of ['[data-sample-card]','[data-sample-support]:not([data-sample-state])']){
+ const count=await p.locator(sel).count();
+ for(let i=0;i<count;i++){
+ const button=p.locator(sel).nth(i);await button.click();const t=await p.evaluate(()=>performance.now()),stance=p.locator('#battle-cutin[data-fx-stage=stance]:not([hidden])');await stance.waitFor({timeout:1500});
+ assert.equal(await stance.locator('.signature-vector').count(),0);assert.equal(await stance.locator('.cutin-sub').textContent(),'');const impact=p.locator('#battle-cutin[data-fx-stage=impact]:not([hidden])');await impact.waitFor({timeout:2500});const elapsed=await p.evaluate(()=>performance.now())-t;assert.ok(elapsed>=535&&elapsed<2400,'cue delay '+elapsed);assert.equal(await impact.locator('.signature-vector').count(),1);assert.ok((await impact.locator('.cutin-sub').textContent()).length>0);
+ await p.locator('#battle-cutin .cutin-skip').click();await p.locator('#battle-cutin').waitFor({state:'hidden'});
+ }
+ }
+ assert.ok(await p.evaluate(()=>window.__fxStarts.length>0&&window.__fxStarts.every(x=>x.stage==='impact')),'sound is emitted only in the impact stage');
+ await p.locator('[data-sample-card]').first().click();const n=await p.evaluate(()=>window.__fxStarts.length);await p.locator('#battle-cutin .cutin-skip').click();await p.waitForTimeout(850);assert.equal(await p.evaluate(()=>window.__fxStarts.length),n);assert.equal(await p.locator('#battle-cutin').isVisible(),false);
+ }finally{await ctx.close()}
+});
+test('v19 draft heading does not flash before or during turn band, current name appears afterward',async()=>{
+ for(const mode of ['cpu','local']){
+ const ctx=await browser.newContext({viewport:{width:390,height:700}}),p=await ctx.newPage();
+ try{
+ await p.addInitScript(()=>{window.__draftV19=[];let prior='';new MutationObserver(()=>{const h=document.querySelector('.draft-phase'),c=document.querySelector('#battle-cutin'),m=h?.querySelector('.draft-phase-main');if(!h||!m)return;const d={i:Number(h.dataset.draftIndex),hidden:h.dataset.turnHidden==='true',visible:getComputedStyle(m).visibility==='visible',cut:!c.hidden,kind:c.dataset.kind};const key=JSON.stringify(d);if(key!==prior){window.__draftV19.push(d);prior=key}}).observe(document,{subtree:true,attributes:true,childList:true})});
+ await start(p);await p.locator('[data-act=start-'+mode+']').click();await p.locator('.draft-phase').waitFor();await p.locator('#battle-cutin .cutin-skip').click();await p.locator('#battle-cutin[data-chapter="2"]:not([hidden])').waitFor();await p.locator('#battle-cutin .cutin-skip').click();
+ for(let n=0;n<12;n++){
+ const draft=p.locator('.draft-phase[data-draft-index="'+n+'"]');await draft.waitFor({timeout:15000});await p.locator('#battle-cutin').waitFor({state:'hidden',timeout:10000});
+ const buttons=p.locator('#app [data-card]:not([disabled])');if(await buttons.count()){await buttons.first().click();await p.locator('#detail-confirm').click();}
+ }
+ await p.locator('.support-phase,.handover').first().waitFor();const rows=await p.evaluate(()=>window.__draftV19);
+ for(let i=0;i<12;i++){const r=rows.filter(x=>x.i===i);assert.ok(r.some(x=>x.cut&&x.kind==='draft-turn'&&x.hidden&&!x.visible),JSON.stringify(r));assert.ok(r.some(x=>!x.cut&&!x.hidden&&x.visible),JSON.stringify(r));assert.ok(r.every(x=>!x.cut||!x.visible),JSON.stringify(r));assert.equal(r[0].visible,false);}
+ }finally{await ctx.close()}
+ }
+});

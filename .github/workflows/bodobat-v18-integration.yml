@@ -1,7 +1,7 @@
 name: BODOBAT v18 integration gate
 on:
   push:
-    branches: [core-lab-bodobat-v18-integration]
+    branches: [core-lab-bodobat-v18-integration, core-lab-bodobat-v19-ui]
   workflow_dispatch:
 jobs:
   worker:
@@ -22,7 +22,7 @@ jobs:
           node-version: '22'
       - run: npm install --no-save --no-package-lock playwright
       - run: npx playwright install --with-deps chromium
-      - run: node --test tests/bodo-battle-entry.test.mjs tests/bodo-battle-v3-online-browser.test.mjs
+      - run: node --test tests/bodo-battle-entry.test.mjs tests/bodo-battle-v3-online-browser.test.mjs tests/bodo-battle-v19-ui.test.mjs
   real-local-worker:
     runs-on: ubuntu-latest
     steps:

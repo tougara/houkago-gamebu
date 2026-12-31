@@ -1,6 +1,6 @@
-import {CARDS,TYPES,SUPPORTS,MATCH_PATTERNS,DRAFT_PATTERN,createGame,applyAction,viewFor,chooseCpu} from './engine.mjs?v=18';
-import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from './presentation.mjs?v=18';
-import {characterFx,supportFx,vectorMarkup,unlockFxAudio,playFx} from './effects.mjs?v=18';
+import {CARDS,TYPES,SUPPORTS,MATCH_PATTERNS,DRAFT_PATTERN,createGame,applyAction,viewFor,chooseCpu} from './engine.mjs?v=19';
+import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from './presentation.mjs?v=19';
+import {characterFx,supportFx,vectorMarkup,unlockFxAudio,playFx} from './effects.mjs?v=19';
 function bootstrap(){
 'use strict';
 const $=id=>document.getElementById(id), app=$('app'), dialog=$('rules-dialog'), catalogDialog=$('catalog-dialog'), detailDialog=$('card-detail-dialog'), supportDetailDialog=$('support-detail-dialog');
@@ -9,7 +9,7 @@ const byId=new Map(CARDS.map(c=>[c.id,c]));
 const oldBalance=()=>!!game&&game.balanceVersion!==2;
 const cc=id=>{const c=byId.get(id);return c?.id===2&&oldBalance()?{...c,amount:3,description:'直前に攻めタイプを出すと＋3'}:c;};
 // CHAPI GUILD supplied the original brand bundle. Keep the responsive assets unchanged.
-const BRAND_ASSETS=Object.freeze({titleLogo:'./brand/title-logo.png',heroPortrait:'./brand/hero-portrait.png',heroLandscape:'./brand/hero-landscape.png'});
+const BRAND_ASSETS=Object.freeze({titleLogo:'./brand/title-logo.png'});
 const typeInfo=c=>TYPES[c?.type]||TYPES.trick;
 const TYPE_RIMS={attack:'#ff807b',guard:'#72c5ff',trick:'#c69cff'};
 const typeColor=c=>TYPE_RIMS[c?.type]||TYPE_RIMS.trick;
@@ -20,7 +20,7 @@ const name=i=>names[i]||('プレイヤー'+(i+1));
 let mode=null, difficulty='normal', local=null, game=null, seat=0, names=['プレイヤー1','プレイヤー2'];
 let selected=null,selectedSupport=[],useSupport=null,handover=false,reveal=null,cpuTimer=null,notice='';
 let detailState=null,draftTurnShown=-1,supportRosterOpen=false;
-let roundIntro=-1,revealSeq=null,revealTimer=null,cutinTimer=null,teamTimers=[];
+let roundIntro=-1,revealSeq=null,revealTimer=null,cutinTimer=null,fxTimer=null,teamTimers=[];
 let stageShown=0,stageSequence=null;
 let onlineClient=null,onlineReady=false,onlinePending=false,onlineOpponent=false,onlineMatchId=null,onlineRematchReady=[false,false],onlineLeaving=false,onlineGeneration=0;
 let homeDifficulty='normal';try{const v=localStorage.getItem('bodo-battle.difficulty');if(['easy','normal','hard'].includes(v))homeDifficulty=v}catch{}
@@ -33,10 +33,10 @@ function resetCpu(){if(cpuTimer!==null)clearTimeout(cpuTimer);cpuTimer=null}
 function home(){
  if($('result-detail-dialog').open)$('result-detail-dialog').close();closeDetail();if(supportDetailDialog.open)supportDetailDialog.close();supportRosterOpen=false;draftTurnShown=-1;resetPresentation();
  resetCpu();local=null;game=null;mode=null;selected=null;handover=false;reveal=null;notice='';selectedSupport=[];useSupport=null;badge('オフライン');
- const cast=BRAND_ASSETS.heroPortrait&&BRAND_ASSETS.heroLandscape?`<picture class="brand-hero-picture"><source media="(orientation: landscape)" srcset="${esc(BRAND_ASSETS.heroLandscape)}"><img class="brand-cast-asset" src="${esc(BRAND_ASSETS.heroPortrait)}" alt="ボドバト · 攻め、守り、技巧 各6人、全18キャラクター" draggable="false" fetchpriority="high"></picture>`:`<div class="brand-cast-grid" aria-label="全18キャラクター">${Object.keys(TYPES).flatMap(type=>CARDS.filter(c=>c.type===type)).map(c=>`<div class="brand-cast-card ${esc(c.type)}" data-brand-cast="${c.id}" style="--cast-rim:${typeColor(c)}" title="${esc(c.name+' · '+typeInfo(c).name)}"><img src="${esc(c.art)}" alt="${esc(c.name)}" draggable="false"></div>`).join('')}</div>`;
- setScreen(`<section class="home brand-home brand-integrated" aria-label="ボドバトのトップ">
+ const cast=`<div class="hero-cast-stage" role="img" aria-label="攻め、守り、技巧 各6人、全18キャラクター">${Object.keys(TYPES).flatMap((type,row)=>CARDS.filter(c=>c.type===type).map((c,col)=>`<div class="hero-cast-figure ${esc(c.type)}" data-brand-cast="${c.id}" data-cast-row="${row}" data-cast-col="${col}" style="--cast-rim:${typeColor(c)};--cast-depth:${row*6+col};--cast-tilt:${(col-2.5)*1.6}deg" title="${esc(c.name+' · '+typeInfo(c).name)}">${portrait(c)}</div>`)).join('')}</div>`;
+ setScreen(`<section class="home brand-home brand-integrated brand-v19" aria-label="ボドバトのトップ">
  <div class="brand-hero">
-   <div class="brand-hero-label"><h1 class="brand-sr-only">ボドバト</h1><div class="brand-edition">BODO BATTLE <span>公式版</span></div></div>
+   <div class="brand-hero-label"><h1 class="brand-title-logo"><img src="${esc(BRAND_ASSETS.titleLogo)}" alt="ボドバト" draggable="false"></h1></div>
    ${cast}
    <div class="brand-hero-facts"><span><strong>2人</strong>対戦</span><span><strong>5戦</strong>勝負</span><span><strong>6枚</strong>編成</span><span><strong>2枚</strong>切り札</span></div>
  </div>
@@ -64,13 +64,13 @@ function showEffects(){
  setScreen(`<section class="effects-gallery"><div class="eyebrow">SKILL &amp; SUPPORT SHOWCASE</div><h2>演出見本</h2><p>タップして技の演出と音を試せます。実際の対戦には影響しません。</p><label class="fx-mute"><input type="checkbox" id="fx-muted" ${fxMuted()?'checked':''}> 専用SEをミュート</label><div class="demo-cards"><div>基本戦力 <b>5</b></div><span>VS</span><div>基本戦力 <b>4</b></div></div><h3>固有技 · 全18キャラ</h3><div class="fx-grid">${CARDS.map(c=>`<button class="fx-choice ${esc(c.type)}" data-sample-card="${c.id}" style="--accent:${typeColor(c)}"><img src="${esc(c.art)}" alt=""><div><b>${esc(c.name)}</b><small>${esc(typeInfo(c).icon+' '+typeInfo(c).name)} · ${esc(c.skill)}</small></div></button>`).join('')}</div><h3>切り札 · 全6種</h3><div class="fx-grid">${SUPPORTS.map(s=>`<button class="fx-choice fx-support" data-sample-support="${s.id}"><span>${supportIcon[s.id]}</span><div><b>${esc(s.name)}</b><small>再生</small></div></button>`).join('')}</div><h3>特殊な発動・不発</h3><div class="fx-grid"><button class="secondary" data-sample-support="counter" data-sample-state="mutual">切り返し同士の相殺</button><button class="secondary" data-sample-support="counter" data-sample-state="fail">切り返し：不発</button><button class="secondary" data-sample-support="swap" data-sample-state="inactiveSkill">逆転の発想：能力不発</button></div><button class="secondary wide" data-act="go-home">タイトルへ戻る</button></section>`,'effects');
 }
 function sampleCard(id){
- const c=cc(id);if(!c)return;showCutin('ability','演出見本 · 固有技',c.skill,'戦力 ＋'+c.amount,2250,'p0','normal',[{seat:0,c}],characterFx(id)[0],()=>{},characterFx(id));
+ const c=cc(id);if(!c)return;showCutin('ability','演出見本 · 固有技',c.skill,'戦力 ＋'+c.amount,2600,'p0','normal',[{seat:0,c}],characterFx(id)[0],()=>{},characterFx(id));
 }
 function sampleSupport(id,state='active'){
  const s=supportInfo(id);if(!s)return;
  const c=id==='swap'?cc(4):cc(0),fx=supportFx(id,state==='inactiveSkill'?'active':state);
- function scene(label,sub,visual,heroes=[{seat:0,c}],ms=2250,done=()=>{}){showCutin('support','演出見本 · 切り札',label,sub,ms,'','normal',heroes,visual[0],done,visual)}
- if(id==='counter'&&state==='active'){scene('全力投入','相手が切り札を使用 → 効果判定',supportFx('boost'),[{seat:1,c:cc(5)}],1300,()=>scene(s.name,'相手切り札無効・戦力＋1',fx));return}
+ function scene(label,sub,visual,heroes=[{seat:0,c}],ms=2600,done=()=>{}){showCutin('support','演出見本 · 切り札',label,sub,ms,'','normal',heroes,visual[0],done,visual)}
+ if(id==='counter'&&state==='active'){scene('全力投入','相手が切り札を使用 → 効果判定',supportFx('boost'),[{seat:1,c:cc(5)}],2200,()=>scene(s.name,'相手切り札無効・戦力＋1',fx));return}
  const labels={boost:'戦力 ＋2',rally:'戦力 ＋3',seal:'相手の固有能力 −2',wall:'戦力差2 → 引き分け',swap:'基本 2→6、能力 6→2',counter:'相手切り札無効・戦力＋1'};
  scene(s.name,state==='mutual'?'双方の切り返しが相殺・加点なし':state==='fail'?'相手切り札なし：不発（使用済み）':state==='inactiveSkill'?'基本 2→6、能力不発でも戦力6':labels[id],fx,state==='mutual'?[{seat:0,c},{seat:1,c:cc(5)}]:[{seat:0,c}]);
 }
@@ -156,10 +156,18 @@ function cardMarkup(id,enabled=true,ready=false){
  const active=enabled&&selected===id;
  return `<button type="button" class="card tcard ${esc(c.type)}${active?' selected':''}${enabled?'':' preview-only'}${ready?' condition-ready':''}" style="--accent:${typeColor(c)}" ${enabled?'data-card':'data-view-card'}="${id}" aria-label="${esc(c.name+'、'+typeInfo(c).name+'タイプ、強さ'+c.power+'、'+c.skill+'：'+c.description+(enabled?'':'（詳細のみ）')+(ready?'（発動条件OK：公開情報のみ）':''))}" ${enabled?'aria-pressed="'+active+'"':''}>${cardContent(c,true,ready)}</button>`
 }
-function showCatalog(){
- $('catalog-list').innerHTML=Object.entries(TYPES).map(([type,info])=>`<section class="catalog-group"><h3>${esc(info.icon)} ${esc(info.name)} <small>${CARDS.filter(c=>c.type===type).length}キャラ</small></h3><div class="cardgrid catalog-grid">${CARDS.filter(c=>c.type===type).map(c=>cc(c.id)).map(c=>`<button type="button" class="card tcard catalog-card ${esc(c.type)}" style="--accent:${typeColor(c)}" data-catalog-card="${c.id}" aria-label="${esc(c.name+'のカード詳細')}">${cardContent(c)}</button>`).join('')}</div></section>`).join('');
- catalogDialog.showModal();
+let catalogType='attack';
+function selectCatalog(type,focus=false){
+ if(!Object.hasOwn(TYPES,type))return;
+ catalogType=type;
+ for(const tab of catalogDialog.querySelectorAll('[data-catalog-tab]')){const active=tab.dataset.catalogTab===type;tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;if(active&&focus)tab.focus()}
+ for(const group of catalogDialog.querySelectorAll('[data-catalog-group]'))group.hidden=group.dataset.catalogGroup!==type;
  catalogDialog.querySelector('.catalog-body').scrollTop=0;
+}
+function showCatalog(){
+ $('catalog-tabs').innerHTML=Object.entries(TYPES).map(([type,info])=>`<button type="button" class="catalog-tab ${esc(type)}" data-catalog-tab="${type}" role="tab" id="catalog-tab-${type}" aria-controls="catalog-panel-${type}" aria-selected="false" tabindex="-1"><span>${esc(info.icon)} ${esc(info.name)}</span><small>6枚</small></button>`).join('');
+ $('catalog-list').innerHTML=Object.entries(TYPES).map(([type,info])=>`<section class="catalog-group" data-catalog-group="${type}" id="catalog-panel-${type}" role="tabpanel" aria-labelledby="catalog-tab-${type}" hidden><div class="cardgrid catalog-grid">${CARDS.filter(c=>c.type===type).map(c=>cc(c.id)).map(c=>`<button type="button" class="card tcard catalog-card ${esc(c.type)}" style="--accent:${typeColor(c)}" data-catalog-card="${c.id}" aria-label="${esc(c.name+'のカード詳細')}">${cardContent(c)}</button>`).join('')}</div></section>`).join('');
+ catalogDialog.showModal();selectCatalog(catalogType);
 }
 function closeDetail(){
  detailState=null;if(detailDialog.open)detailDialog.close();
@@ -225,10 +233,10 @@ function showDraftNotice(g){
 function renderDraft(g,suppressNotice=false){
  const allowed=isActionable(g),actor=g.draftTurn,cpuThinking=mode==='cpu'&&actor===1;
  const heading=cpuThinking?'CPUが考え中…':mode==='local'?name(actor)+'の番':actor===seat?'あなたの番':name(actor)+'の番';
- const start=g.draftIndex===0,animate=!suppressNotice&&claimDraftNotice(g);
+ const start=g.draftIndex===0,animate=!suppressNotice&&claimDraftNotice(g),liveCutin=$('battle-cutin'),turnHidden=!!(suppressNotice||animate||!liveCutin.hidden&&liveCutin.dataset.kind==='draft-turn'&&liveCutin.dataset.draftIndex===String(g.draftIndex)),turnLabel=(start?'ドラフト開始':'ドラフト中')+'・'+heading;
  let consecutive=1;while(g.draftIndex+consecutive<DRAFT_PATTERN.length&&(DRAFT_PATTERN[g.draftIndex+consecutive]^g.draftFirst)===actor)consecutive++;
- setScreen(`<section class="phase-head draft-phase p${actor}${animate?' draft-opening':''}" data-draft-seat="${actor}" data-draft-index="${g.draftIndex}" aria-label="${start?'ドラフト開始':'ドラフト中'}・${esc(heading)}">
- <div class="draft-phase-main"><div class="draft-kicker"><span class="draft-state">${start?'ドラフト開始':'ドラフト中'}</span><span class="draft-order">${actor===g.draftFirst?'先攻':'後攻'}</span></div>
+ setScreen(`<section class="phase-head draft-phase p${actor}${animate?' draft-opening':''}" data-draft-seat="${actor}" data-draft-index="${g.draftIndex}" data-turn-hidden="${turnHidden}" data-turn-label="${esc(turnLabel)}" aria-label="${turnHidden?'ドラフト':esc(turnLabel)}">
+ <div class="draft-phase-main" aria-hidden="${turnHidden}"><div class="draft-kicker"><span class="draft-state">${start?'ドラフト開始':'ドラフト中'}</span><span class="draft-order">${actor===g.draftFirst?'先攻':'後攻'}</span></div>
  <h2>${esc(heading)}${cpuThinking?'<span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span>':''}</h2></div>
  <div class="draft-progress"><span class="phase-tag">${g.draftIndex}/12 枚</span><strong>1枚選択</strong><div class="draft-meter" aria-hidden="true"><i style="width:${g.draftIndex/12*100}%"></i></div></div></section>
  <div class="draft-plan"><span>${esc(matchTitle(g))}</span>${pointsbar(g)}</div>${candidateBar(g)}${rosters(g,actor)}<div class="cardgrid">${g.pool.map(id=>cardMarkup(id,allowed)).join('')}</div>${statusLine()}`,'draft');
@@ -304,21 +312,24 @@ function maybeChapter(g){
  }
  return false;
 }
+function revealDraftHeading(index){const header=app.querySelector('.draft-phase');if(!header||header.dataset.draftIndex!==String(index))return;header.dataset.turnHidden='false';header.setAttribute('aria-label',header.dataset.turnLabel);header.querySelector('.draft-phase-main')?.setAttribute('aria-hidden','false')}
 function clearCutin(){
+ if(fxTimer!==null)clearTimeout(fxTimer);fxTimer=null;
  if(cutinTimer!==null)clearTimeout(cutinTimer);cutinTimer=null;teamTimers.forEach(clearTimeout);teamTimers=[];
- const cutin=$('battle-cutin');cutin.hidden=true;const roster=cutin.querySelector('.cutin-team-rosters');roster.hidden=true;roster.replaceChildren();delete cutin.dataset.teamReady;app.inert=false;
+ const cutin=$('battle-cutin');cutin.hidden=true;const roster=cutin.querySelector('.cutin-team-rosters');roster.hidden=true;roster.replaceChildren();delete cutin.dataset.teamReady;delete cutin.dataset.fxStage;app.inert=false;
 }
 function showCutin(kind,kicker,title,sub,ms,side='',highlight='normal',heroes=[],effect='normal',onClose=null,fx=null){
  clearCutin();
- const node=$('battle-cutin');node.className='battle-cutin '+kind+(side?' '+side:'')+(heroes.length?((kind==='ability'||kind==='support'&&fx)?' ability-band':' hero-scene'):'');node.dataset.kind=kind;delete node.dataset.draftIndex;delete node.dataset.draftSeat;delete node.dataset.chapter;const points=node.querySelector('.cutin-points');points.hidden=true;points.replaceChildren();node.dataset.highlight=highlight;node.dataset.effect=effect;const backdrop=node.querySelector('.cutin-hero-backdrop');backdrop.innerHTML=fx?vectorMarkup(fx):'';if(fx){node.dataset.signature=fx[0];node.style.setProperty('--ability-rim',fx[1]);node.style.setProperty('--ability-deep',fx[2]);node.style.setProperty('--ability-glow',fx[1]+'66');playFx(fx)}else{delete node.dataset.signature;['--ability-rim','--ability-deep','--ability-glow'].forEach(p=>node.style.removeProperty(p))}
+ const node=$('battle-cutin');node.className='battle-cutin '+kind+(side?' '+side:'')+(heroes.length?((kind==='ability'||kind==='support'&&fx)?' ability-band':' hero-scene'):'');node.dataset.kind=kind;delete node.dataset.draftIndex;delete node.dataset.draftSeat;delete node.dataset.chapter;const points=node.querySelector('.cutin-points');points.hidden=true;points.replaceChildren();node.dataset.highlight=fx?'normal':highlight;node.dataset.effect=fx?'normal':effect;const backdrop=node.querySelector('.cutin-hero-backdrop');backdrop.replaceChildren();if(fx){node.dataset.signature=fx[0];node.dataset.fxStage='stance';node.style.setProperty('--ability-rim',fx[1]);node.style.setProperty('--ability-deep',fx[2]);node.style.setProperty('--ability-glow',fx[1]+'66')}else{delete node.dataset.signature;['--ability-rim','--ability-deep','--ability-glow'].forEach(p=>node.style.removeProperty(p))}
  const portraits=node.querySelector('.cutin-hero-portraits');portraits.innerHTML=heroes.map(({seat,c,active,effect:heroEffect,label})=>`<div class="cutin-hero-portrait p${seat}" data-hero-seat="${seat}"${active===undefined?'':` data-support-active="${active}"`}${heroEffect?` data-effect="${esc(heroEffect)}"`:''}><img src="${esc(c.art)}" alt="${esc(c.name)}" draggable="false"><span class="cutin-hero-character">${esc(c.name)}${label?`<small class="cutin-hero-effect">${esc(label)}</small>`:''}</span></div>`).join('');
  portraits.hidden=!heroes.length;node.querySelector('.cutin-hero-backdrop').hidden=!heroes.length;node.querySelector('.cutin-skip').hidden=!heroes.length&&!onClose;
- node.querySelector('.cutin-kicker').textContent=kicker;
+ node.querySelector('.cutin-kicker').textContent=fx?(kind==='ability'?'固有技 · 構え':'切り札 · 構え'):kicker;
  node.querySelector('.cutin-title').textContent=title;
- node.querySelector('.cutin-sub').textContent=sub;
+ node.querySelector('.cutin-sub').textContent=fx?'':sub;
  node.hidden=false;node.style.setProperty('--cutin-duration',ms+'ms');
  const blocking=kind==='round'||kind==='draft'||kind==='draft-turn'||!!onClose;app.inert=blocking;
- cutinTimer=setTimeout(()=>{cutinTimer=null;node.hidden=true;app.inert=false;if(onClose)onClose();else if(blocking)scheduleCPU()},ms);
+ if(fx){const hold=700;fxTimer=setTimeout(()=>{fxTimer=null;if(node.hidden||node.dataset.fxStage!=='stance')return;node.dataset.fxStage='impact';node.dataset.highlight=highlight;node.dataset.effect=effect;node.querySelector('.cutin-kicker').textContent=kicker;node.querySelector('.cutin-sub').textContent=sub;backdrop.innerHTML=vectorMarkup(fx);playFx(fx);if(reveal&&revealSeq){revealSeq.lastRendered=null;render()}},hold)}
+ cutinTimer=setTimeout(()=>{cutinTimer=null;node.hidden=true;delete node.dataset.fxStage;app.inert=false;if(kind==='draft-turn')revealDraftHeading(node.dataset.draftIndex);if(onClose)onClose();else if(blocking)scheduleCPU()},ms);
 }
 function clearRevealSequence(){
  if(revealTimer!==null)clearTimeout(revealTimer);revealTimer=null;revealSeq=null;
@@ -334,7 +345,7 @@ function maybeRoundIntro(g){
 // The sequence is presentation-only; score and choices remain concealed until verdict.
 // Keep motion and rest distinct: each strike animates for roughly one second,
 // then holds the settled cards for half a second before the next phase.
-const REVEAL_DELAYS={locked:400,first:1100,second:1000,'base-strike-first':1500,'base-strike-second':1500,ability:500,'skill-strike':1600,support:2300,final:1000,decision:900,verdict:2500};
+const REVEAL_DELAYS={locked:400,first:1100,second:1000,'base-strike-first':1500,'base-strike-second':1500,ability:500,'skill-strike':1600,support:2800,final:1000,decision:900,verdict:2500};
 function abilitySeats(h,first){return [first,1-first].filter(i=>h.bonus[i]>0)}
 function supportSeats(h,first){
  if(h.mutualCounter)return ['mutual'];
@@ -344,9 +355,9 @@ function supportSeat(seq){return seq.supportSeats[seq.phases.slice(0,seq.index+1
 function sequencePhases(h,first){const actors=abilitySeats(h,first);return ['locked','first','second','base-strike-first','base-strike-second',...(actors.length?actors.flatMap(()=>['ability','skill-strike']):['ability']),...supportSeats(h,first).map(()=> 'support'),'final','decision','verdict','done']}
 function abilitySeat(seq){if(!['ability','skill-strike'].includes(seq.phases[seq.index]))return null;return seq.abilitySeats[seq.phases.slice(0,seq.index+1).filter(p=>p==='ability').length-1]??null}
 function strikeSeat(seq){const phase=seq.phases[seq.index];return phase==='base-strike-first'?seq.first:phase==='base-strike-second'?1-seq.first:phase==='skill-strike'?abilitySeat(seq):null}
-function phaseHighlight(seq,phase){const m=seq.highlight;if(['ability','skill-strike'].includes(phase)&&m.abilityReverse&&abilitySeat(seq)===seq.result.preSupportWinner)return 'ability';if(phase==='support'&&m.supportReverse)return 'support';if(phase==='support'&&m.wallSave)return 'wall';if(phase==='final'&&m.wallSave)return 'wall';if(['decision','verdict','done'].includes(phase))return m.tier;return 'normal'}
+function phaseHighlight(seq,phase){const m=seq.highlight,moreAbility=seq.phases.slice(seq.index+1).includes('ability'),moreSupport=seq.phases.slice(seq.index+1).includes('support');if(['ability','skill-strike'].includes(phase)&&!moreAbility&&m.abilityReverse&&abilitySeat(seq)===seq.result.preSupportWinner)return 'ability';if(phase==='support'&&!moreSupport&&m.supportReverse)return 'support';if(phase==='support'&&!moreSupport&&m.wallSave)return 'wall';if(phase==='final'&&m.wallSave)return 'wall';if(['decision','verdict','done'].includes(phase))return m.tier;return 'normal'}
 function hHasSeal(h){return h.supportIds.some((id,i)=>id==='seal'&&h.supportActive[i])}
-function phaseDuration(seq,phase){const m=seq.highlight;if(phase==='ability'&&abilitySeat(seq)!==null)return phaseHighlight(seq,phase)==='ability'?2500:2300;if(phase==='support'&&(m.supportReverse||m.wallSave))return 2500;if(phase==='final'&&(m.wallSave||hHasSeal(seq.result)))return 1200;if(phase==='verdict'&&m.finalReverse)return 2800;if(phase==='verdict'&&(m.wallSave||m.supportReverse))return 2700;return REVEAL_DELAYS[phase]}
+function phaseDuration(seq,phase){const m=seq.highlight;if(phase==='ability'&&abilitySeat(seq)!==null)return phaseHighlight(seq,phase)==='ability'?3000:2800;if(phase==='support'&&['support','wall'].includes(phaseHighlight(seq,phase)))return 3000;if(phase==='final'&&(m.wallSave||hHasSeal(seq.result)))return 1200;if(phase==='verdict'&&m.finalReverse)return 2800;if(phase==='verdict'&&(m.wallSave||m.supportReverse))return 2700;return REVEAL_DELAYS[phase]}
 // Leave half a second to see the changed power after an ability/support band
 // has faded, before the next strike or final power comparison begins.
 function actionCutinDuration(seq,phase){return phaseDuration(seq,phase)-500}
@@ -367,7 +378,7 @@ function advanceReveal(seq,skip=false){
    const title=mutual?'最後の切り返し ×2':supportInfo(id)?.name;
    const sub=mutual?'双方の切り返しが相殺・加点なし':state==='cancelled'?'相手が切り札を使用 → 効果判定':supportResult(h,i);
    const heroes=mutual?[hero(0),hero(1)]:[hero(i)];
-   showCutin('support',`第${h.round+1}戦　切り札${state==='fail'?' 不発':state==='mutual'?' 相殺':state==='cancelled'?' 判定待ち':' 発動！'}`,title,sub,actionCutinDuration(seq,phase),mutual?'':'p'+i,m.supportReverse?'support':m.wallSave?'wall':'normal',heroes,visual[0],null,visual);
+   showCutin('support',`第${h.round+1}戦　切り札${state==='fail'?' 不発':state==='mutual'?' 相殺':state==='cancelled'?' 判定待ち':' 発動！'}`,title,sub,actionCutinDuration(seq,phase),mutual?'':'p'+i,phaseHighlight(seq,phase),heroes,visual[0],null,visual);
  }
  if(phase==='verdict'){
   const title=tie?(m.wallSave?'鉄壁で拮抗！':'互角！'):cc(h.cards[h.winner]).name+'の勝利！';
@@ -403,21 +414,21 @@ function renderBattle(g){
 }
 function supportResult(h,i){const id=h.supportIds[i];if(h.mutualCounter)return '相殺・加点なし（使用済み）';if(h.cancelled[i])return '無効化（使用済み）';if(!h.supportActive[i])return '不発（使用済み）';if(id==='swap')return `基本 ${h.base[i]}→${h.finalBase[i]}、能力 ${h.bonus[i]}→${h.finalBonus[i]}`;if(id==='counter')return '相手切り札無効・戦力＋1';if(id==='seal')return '相手の固有能力 −'+h.supportReduction[1-i];if(id==='wall')return '戦力差1〜2を引き分けに';return '戦力 ＋'+h.supportBoost[i]}
 function renderReveal(g,h){
- const seq=revealPresentation(g,h),phase=seq.phases[seq.index],m=seq.highlight,verdict=['decision','verdict','done'].includes(phase),final=verdict||phase==='final',ability=final||phase==='ability'||phase==='skill-strike'||phase==='support',shownSupport=final||phase==='support'&&seq.phases.slice(seq.index+1).indexOf('support')===-1,tie=h.winner===null;
+ const seq=revealPresentation(g,h),phase=seq.phases[seq.index],m=seq.highlight,verdict=['decision','verdict','done'].includes(phase),final=verdict||phase==='final',ability=final||phase==='ability'||phase==='skill-strike'||phase==='support',stance=!$('battle-cutin').hidden&&$('battle-cutin').dataset.fxStage==='stance',shownSupport=final||phase==='support'&&!stance&&seq.phases.slice(seq.index+1).indexOf('support')===-1,tie=h.winner===null;
  const first=seq.first,second=1-first,fresh=seq.lastRendered!==seq.index;
  seq.lastRendered=seq.index;
- const abilityIndex=seq.phases.slice(0,seq.index+1).filter(p=>p==='ability').length;
- const shownBonus=i=>final||shownSupport||['ability','skill-strike'].includes(phase)&&seq.abilitySeats.slice(0,abilityIndex).includes(i)?h.bonus[i]:0;
+ const abilityIndex=seq.phases.slice(0,seq.index+1).filter(p=>p==='ability').length-(stance&&phase==='ability'?1:0);
+ const shownBonus=i=>final||shownSupport||phase==='support'||['ability','skill-strike'].includes(phase)&&seq.abilitySeats.slice(0,abilityIndex).includes(i)?h.bonus[i]:0;
  const striker=strikeSeat(seq),strike=phase==='skill-strike'?'skill':striker!==null?'base':'none';
  const visible=i=>!['locked','first'].includes(phase)||(phase==='first'&&i===first);
- const title=verdict?(phase==='done'?(tie?'引き分け！':name(h.winner)+'の勝利！'):'勝敗確定'):({locked:'両者のカード確定！',first:name(first)+' カードオープン！',second:name(second)+' カードオープン！','base-strike-first':cc(h.cards[first]).name+'の攻撃！','base-strike-second':cc(h.cards[second]).name+'の攻撃！','skill-strike':cc(h.cards[abilitySeat(seq)])?.skill+' 強攻撃！',ability:phaseHighlight(seq,phase)==='ability'?'能力で形勢逆転！':abilitySeat(seq)!==null?cc(h.cards[abilitySeat(seq)]).skill+' 発動！':'固有能力 判定',support:m.supportReverse?'切り札で逆転！':m.wallSave?'鉄壁発動！':m.allSupportFailed?'切り札 不発':'切り札 判定',final:m.wallSave?'鉄壁で防御！':hHasSeal(h)?'能力封じ・最終戦力':'最終戦力 比較'})[phase];
+ const title=verdict?(phase==='done'?(tie?'引き分け！':name(h.winner)+'の勝利！'):'勝敗確定'):({locked:'両者のカード確定！',first:name(first)+' カードオープン！',second:name(second)+' カードオープン！','base-strike-first':cc(h.cards[first]).name+'の攻撃！','base-strike-second':cc(h.cards[second]).name+'の攻撃！','skill-strike':cc(h.cards[abilitySeat(seq)])?.skill+' 強攻撃！',ability:phaseHighlight(seq,phase)==='ability'?'能力で形勢逆転！':abilitySeat(seq)!==null?cc(h.cards[abilitySeat(seq)]).skill+' 発動！':'固有能力 判定',support:phaseHighlight(seq,phase)==='support'?'切り札で逆転！':phaseHighlight(seq,phase)==='wall'?'鉄壁発動！':m.allSupportFailed&&shownSupport?'切り札 不発':'切り札 判定',final:m.wallSave?'鉄壁で防御！':hHasSeal(h)?'能力封じ・最終戦力':'最終戦力 比較'})[phase];
  const relation=h.tieBreak!==null&&h.tieBreak!==undefined?`${typeInfo(cc(h.cards[h.tieBreak])).name} ＞ ${typeInfo(cc(h.cards[1-h.tieBreak])).name}`:'';
  const finalNote=h.ironWall!==null&&h.ironWall!==undefined?`鉄壁発動！ 戦力差${Math.abs(h.power[0]-h.power[1])}のため引き分け。`:relation?`同戦力：${relation} の相性で判定。`:tie?'同戦力・同タイプ。両者0点。':'最終戦力の高い方が勝利。';
  const note=final?(phase==='done'&&m.finalReverse?`最終戦で総合逆転！ ${finalNote}`:finalNote):({locked:'相手のカードはまだ伏せたままです。',first:'もう片方のカードは…？',second:'両者の基本戦力が公開された！','base-strike-first':'基本の力で先制攻撃！','base-strike-second':'基本の力で反撃！','skill-strike':'固有能力の力で強攻撃！',ability:abilitySeat(seq)!==null?'条件を満たす固有能力が発動！':'今回は固有能力の発動なし。',support:'切り札を加算・減算し、最終戦力を計算。'})[phase];
  const shown=phase==='done'?{...g,round:h.round,phase:'battle'}:concealedScoreView(g,h);
  const openCount=phase==='locked'?0:phase==='first'?1:2;
  const obscuredHeading=(phase==='verdict'||phase==='support'||phase==='ability'&&abilitySeat(seq)!==null);
- setScreen(`<div class="duel-hud">${scorebar(shown)}${pointsbar(shown)}</div><section class="reveal staged-reveal" data-reveal-stage="${seq.index}" data-reveal-phase="${phase}" data-ability-seat="${abilitySeat(seq)??'none'}" data-strike="${strike}" data-strike-seat="${striker??'none'}" data-highlight="${phaseHighlight(seq,phase)}" data-reveal-round="${h.round+1}" data-open-count="${openCount}" data-first-seat="${first}">
+ setScreen(`<div class="duel-hud">${scorebar(shown)}${pointsbar(shown)}</div><section class="reveal staged-reveal" data-reveal-stage="${seq.index}" data-reveal-phase="${phase}" data-ability-seat="${abilitySeat(seq)??'none'}" data-strike="${strike}" data-strike-seat="${striker??'none'}" data-highlight="${stance?'normal':phaseHighlight(seq,phase)}" data-reveal-round="${h.round+1}" data-open-count="${openCount}" data-first-seat="${first}">
  <div class="reveal-round">第${h.round+1}戦 <span>勝利で ${h.point}点</span></div><h2 class="reveal-heading${obscuredHeading?' cutin-underlay':''}">${esc(title)}${phase==='done'&&!tie?'　+'+h.point+'点':''}</h2>
  <div class="duel">${[0,1].map(i=>{
   const c=cc(h.cards[i]),open=visible(i),flip=fresh&&((phase==='first'&&i===first)||(phase==='second'&&i===second));
@@ -507,7 +518,7 @@ function onlineState(state){
 async function startOnline(){
  resetCpu();resetPresentation();mode='online';game=null;local=null;handover=false;onlineReady=false;onlineOpponent=false;onlinePending=false;onlineLeaving=false;onlineMatchId=null;onlineRematchReady=[false,false];notice='オンライン接続中…';render();
  const gen=++onlineGeneration;
- try{const {connectOnline}=await import('./online.mjs?v=18');if(mode!=='online'||gen!==onlineGeneration)return;
+ try{const {connectOnline}=await import('./online.mjs?v=19');if(mode!=='online'||gen!==onlineGeneration)return;
   onlineClient=connectOnline({onState:state=>{if(gen===onlineGeneration)onlineState(state)},onStatus:status=>{if(mode!=='online'||gen!==onlineGeneration)return;notice=String(status?.message||'');onlineReady=!!status?.connected;onlinePending=!!status?.pending;if(reveal)refreshOnlineStatus();else render()}});
  }catch(e){notice='接続できませんでした。ロビーへ戻ってやり直してください。';onlineReady=false;render()}
 }
@@ -566,7 +577,8 @@ $('battle-cutin').querySelector('.cutin-skip').addEventListener('click',()=>app.
 $('home').addEventListener('click',leaveHome);
 $('rules').addEventListener('click',()=>{if(!stageSequence){$('wall-rule-text').textContent=`最終戦力が${oldBalance()?'1':'1〜2'}差で負けたら引き分け`;$('wall-rule-note').textContent=`同タイプなら引き分け。鉄壁は数値で${oldBalance()?'1':'1〜2'}差のときだけ（相性負けには不発）。`;dialog.showModal()}});
 dialog.addEventListener('click',e=>{if(e.target.closest('[data-close-rules]')||e.target===dialog)dialog.close()});
-catalogDialog.addEventListener('click',e=>{const card=e.target.closest('[data-catalog-card]');if(card)openCardDetail(Number(card.dataset.catalogCard));else if(e.target.closest('[data-close-catalog]')||e.target===catalogDialog)catalogDialog.close()});
+catalogDialog.addEventListener('click',e=>{const tab=e.target.closest('[data-catalog-tab]');if(tab){selectCatalog(tab.dataset.catalogTab,true);return}const card=e.target.closest('[data-catalog-card]');if(card)openCardDetail(Number(card.dataset.catalogCard));else if(e.target.closest('[data-close-catalog]')||e.target===catalogDialog)catalogDialog.close()});
+$('catalog-tabs').addEventListener('keydown',e=>{const tabs=Object.keys(TYPES),i=tabs.indexOf(catalogType);let next;if(e.key==='ArrowRight')next=(i+1)%tabs.length;else if(e.key==='ArrowLeft')next=(i+tabs.length-1)%tabs.length;else if(e.key==='Home')next=0;else if(e.key==='End')next=tabs.length-1;else return;e.preventDefault();selectCatalog(tabs[next],true)});
 detailDialog.addEventListener('click',e=>{if(e.target.closest('[data-close-detail]')||e.target===detailDialog)closeDetail();});
 detailDialog.addEventListener('cancel',()=>{detailState=null});
 supportDetailDialog.addEventListener('click',e=>{if(e.target.closest('[data-close-support-detail]')||e.target===supportDetailDialog)supportDetailDialog.close()});

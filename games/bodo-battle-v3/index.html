@@ -4,13 +4,13 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#121b30"><meta name="description" content="カード6枚、5ラウンド。キャラクターの力と読み合いで勝負する2人対戦ゲーム。">
 <title>ボドバト | 放課後ゲーム部</title>
-<link rel="stylesheet" href="./style.css?v=18">
+<link rel="stylesheet" href="./style.css?v=19">
 <link rel="icon" href="./brand/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="16x16" href="./brand/favicon-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="./brand/favicon-32.png">
 <link rel="icon" type="image/png" sizes="48x48" href="./brand/favicon-48.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./brand/apple-touch-icon.png">
-<link rel="manifest" href="./manifest.webmanifest?v=18">
+<link rel="manifest" href="./manifest.webmanifest?v=19">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ボドバト | 放課後ゲーム部">
 <meta property="og:description" content="選べ。読め。切り札を切れ。仲間たちの5番勝負！">
@@ -24,7 +24,7 @@
 <body>
 <div class="shell">
 <header class="topbar">
-<button id="home" class="brand" aria-label="タイトルへ戻る"><img class="brand-app-icon" src="./brand/game-icon.png" alt="" draggable="false"><img class="brand-mini-logo" src="./brand/title-logo.png" alt="ボドバト" draggable="false"></button>
+<button id="home" class="brand" aria-label="タイトルへ戻る"><img class="brand-mini-logo" src="./brand/title-logo.png" alt="ボドバト" draggable="false"></button>
 <span id="mode-badge" class="mode-badge">オフライン</span>
 <button id="rules" class="mini" aria-label="遊び方を開く">遊び方</button>
 </header>
@@ -40,11 +40,11 @@
 <section><b>3. カードと切り札を秘密に決める</b><p>毎戦キャラを1枚選び、必要なら切り札を同時に確定。基本戦力に固有能力・切り札の効果を加えて、最終戦力が高い方が勝利します。いちかの「ここ一番」は同点または1点差なら発動（優勢・劣勢どちらでも＋1）。「発動条件OK」は公開情報だけで条件を満たすカードの目印です。切り札によって最終戦力は変わります。</p><div class="rule-matchup"><b>同戦力なら相性で決着</b><span>🔥攻め ＞ ✨技巧 ＞ 🛡守り ＞ 🔥攻め</span><small id="wall-rule-note">同タイプなら引き分け。鉄壁は数値で1〜2差のときだけ（相性負けには不発）。</small></div></section>
 <section><b>4. 5戦で合計点を競う</b><p>配点は順に1・2・2・2・3点。使ったカードは戻りません。5戦終了時点で合計点が高い方の勝ち。同点は引き分けです。</p></section>
 </div><div class="rule-tip">💡 相手の残りカードと公開された切り札を見て、どこで勝負するか考えよう。</div>
-<button class="primary wide" data-close-rules>わかった！</button>
+<button class="primary wide" data-close-rules>閉じる</button>
 </dialog>
 <dialog id="catalog-dialog" class="catalog-dialog" aria-labelledby="catalog-heading">
 <div class="dialog-head"><div><div class="eyebrow">CHARACTER COLLECTION</div><h2 id="catalog-heading">キャラ一覧</h2></div><button class="mini" data-close-catalog aria-label="キャラ一覧を閉じる">閉じる ×</button></div>
-<div class="catalog-body"><p class="catalog-intro">全18キャラの基本の強さ・タイプ・固有能力を確認できます。</p><div id="catalog-list"></div></div>
+<div id="catalog-tabs" class="catalog-tabs" role="tablist" aria-label="キャラクタータイプ"></div><div class="catalog-body"><p class="catalog-intro">全18キャラの基本の強さ・タイプ・固有能力を確認できます。</p><div id="catalog-list"></div></div>
 </dialog>
 <dialog id="card-detail-dialog" class="card-detail-dialog" aria-labelledby="card-detail-heading">
 <div class="dialog-head"><div><div class="eyebrow">CARD DETAILS</div><h2 id="card-detail-heading">カード詳細</h2></div><button class="mini" data-close-detail aria-label="カード詳細を閉じる">閉じる ×</button></div>
@@ -58,6 +58,6 @@
 <dialog id="result-detail-dialog" class="result-detail-dialog" aria-labelledby="result-detail-title"><div class="dialog-head"><div><div class="eyebrow">MATCH HISTORY</div><h2 id="result-detail-title">対戦詳細</h2></div><button type="button" class="mini" data-close-result-detail>閉じる ×</button></div><div id="result-detail-rows" class="results"></div><button type="button" class="primary wide" data-close-result-detail>戻る</button></dialog>
 <div id="battle-cutin" class="battle-cutin" hidden role="status" aria-live="polite"><div class="cutin-hero-backdrop" hidden></div><div class="cutin-hero-portraits" hidden></div><div class="cutin-band"><div class="cutin-kicker"></div><div class="cutin-title"></div><div class="cutin-sub"></div><div class="cutin-points" hidden aria-label="今回の配点"></div><div class="cutin-team-rosters" hidden aria-label="両チームの編成"></div></div><button class="cutin-skip" type="button" hidden aria-label="演出を早送り">早送り ››</button></div>
 <noscript>このゲームを遊ぶにはJavaScriptを有効にしてください。</noscript>
-<script type="module" src="./app.mjs?v=18"></script>
+<script type="module" src="./app.mjs?v=19"></script>
 </body>
 </html>
