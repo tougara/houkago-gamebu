@@ -49,9 +49,9 @@ async function open(width,height,seed=null,stretch=true){
    return schedule(callback,ms,...args);
   };
  });
- await page.goto(base+(official?'/games/bodo-battle/?v=official4':'/games/bodo-battle-lab/?v=4'),{waitUntil:'load'});
+ await page.goto(base+(official?'/games/bodo-battle-offline/?v=17-legacy':'/games/bodo-battle-lab/?v=4'),{waitUntil:'load'});
  await page.locator('[data-act=start-local]').waitFor();
- assert.equal(await page.locator('[data-act=start-online]').count(),official?1:0);
+ assert.equal(await page.locator('[data-act=start-online]').count(),0);
  assert.match(await page.title(),/ボドバト/);
  return{context,page,errors,requests};
 }
@@ -351,7 +351,7 @@ for(const [w,h] of [[320,568],[390,844],[640,360],[844,390],[768,1024],[1280,800
   }
   await checkVictoryPage(page);
   await assertChapterRows(page);
-  if(w===320){await page.locator('[data-act=go-home]').click();await page.locator('[data-act=start-local]').waitFor();if(official)assert.equal(new URL(page.url()).pathname,'/games/bodo-battle/');}
+  if(w===320){await page.locator('[data-act=go-home]').click();await page.locator('[data-act=start-local]').waitFor();if(official)assert.equal(new URL(page.url()).pathname,'/games/bodo-battle-v3/');}
   await widthCheck(page);
   assert.deepEqual(errors,[]);
   assert.ok(requests.every(url=>url.startsWith(base+'/')),'preview must not connect to any network backend');
@@ -481,10 +481,11 @@ test('draw shows both art portraits, no winner, and cut-in skip changes presenta
 test('official home online entry routes to new lobby; legacy direct path stays separate',{skip:!official},async()=>{
  const {context,page}=await open(390,844);
  try{
+  await page.goto(base+'/games/bodo-battle/?v=18',{waitUntil:'load'});
   // Verify only the user-facing link target. The mock response prevents network matchmaking.
   await page.route('**/online/?game=bodo-battle**',route=>route.fulfill({status:200,contentType:'text/html',body:'<h1>new lobby route</h1>'}));
   await page.locator('[data-act=start-online]').click();
-  await page.waitForURL(u=>u.pathname==='/online/'&&u.searchParams.get('game')==='bodo-battle-v2');
-  const u=new URL(page.url());assert.equal(u.pathname,'/online/');assert.equal(u.searchParams.get('game'),'bodo-battle-v2');
+  await page.waitForURL(u=>u.pathname==='/online/'&&u.searchParams.get('game')==='bodo-battle-v3');
+  const u=new URL(page.url());assert.equal(u.pathname,'/online/');assert.equal(u.searchParams.get('game'),'bodo-battle-v3');
  }finally{await context.close()}
 });

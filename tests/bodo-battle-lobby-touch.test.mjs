@@ -27,8 +27,8 @@ before(async()=>{
 });
 after(async()=>{await Promise.all(browsers.map(b=>b.close()));await new Promise(r=>server?.close(r))});
 const engines=[['chromium',chromium],...(process.env.BODO_TEST_WEBKIT==='1'?[['webkit',webkit]]:[])];
-const snapshots=(code='1234',name='タブレット',id='host',gameId='bodo-battle-v2')=>({code,gameId,phase:'lobby',hostId:id,maxPlayers:2,allReady:false,members:[{id,name,icon:'🐶',connected:true,ready:false}],spectators:[]});
-const health={ok:true,bodoBattle:true,bodoBattleV2:true,bodoBattleV2Rules:2};
+const snapshots=(code='1234',name='タブレット',id='host',gameId='bodo-battle-v3')=>({code,gameId,phase:'lobby',hostId:id,maxPlayers:2,allReady:false,members:[{id,name,icon:'🐶',connected:true,ready:false}],spectators:[]});
+const health={ok:true,bodoBattle:true,bodoBattleV2:true,bodoBattleV2Rules:2,bodoBattleV3:true,bodoBattleV3Rules:3};
 const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, GET, OPTIONS','Access-Control-Allow-Headers':'content-type'};
 async function fixture(browser,w,h,{saved=null,slow=null,blockedStorage=false}={}){
  const context=await browser.newContext({viewport:{width:w,height:h},isMobile:true,hasTouch:true,deviceScaleFactor:2});
@@ -52,7 +52,7 @@ async function fixture(browser,w,h,{saved=null,slow=null,blockedStorage=false}={
   if(state.slow==='health'&&path==='/api/health'||state.slow==='post'&&path.includes('/api/rooms'))return;
   if(path==='/api/health')return route.fulfill({json:health,headers});
   const code=path.endsWith('/join')?path.split('/')[3]:'1234';
-  state.room=snapshots(code,body?.name);
+  state.room=snapshots(code,body?.name,'host',body?.gameId||new URL(page.url()).searchParams.get('game')||'bodo-battle-v3');
   return route.fulfill({json:{ok:true,code,id:'host',token,room:state.room},headers});
  });
  await page.routeWebSocket(/\/api\/rooms\/[^/]+\/ws\?/,route=>{
@@ -68,11 +68,11 @@ async function fixture(browser,w,h,{saved=null,slow=null,blockedStorage=false}={
  });
  return {page,context,state,errors,requests,messages,sockets};
 }
-async function lobby(page,{title=true,query='?game=bodo-battle-v2&v=210-bodo-v2'}={}){
+async function lobby(page,{title=true,query='?game=bodo-battle-v3&v=220-bodo-v3'}={}){
  if(title){
-  await page.goto(base+'/games/bodo-battle/?v=16',{waitUntil:'load'});
+  await page.goto(base+'/games/bodo-battle/?v=18',{waitUntil:'load'});
   await page.locator('[data-act=start-online]').tap();
-  await page.waitForURL(u=>u.pathname==='/online/'&&u.searchParams.get('game')==='bodo-battle-v2');
+  await page.waitForURL(u=>u.pathname==='/online/'&&u.searchParams.get('game')==='bodo-battle-v3');
  }else await page.goto(base+'/online/'+query,{waitUntil:'load'});
  await page.locator('#entry').waitFor({state:'attached'});await page.locator('#entry-loader').waitFor({state:'hidden'});
 }
@@ -103,7 +103,7 @@ for(const [engineName,engine] of engines)test(engineName+' real touch: BODOBAT t
   const f=await fixture(browser,w,h);
   try{
    const {page}=f;await lobby(page);
-   assert.equal(await page.locator('#game').inputValue(),'bodo-battle-v2');
+   assert.equal(await page.locator('#game').inputValue(),'bodo-battle-v3');
    assert.equal(await page.locator('main').evaluate(el=>el.inert),false);
    assert.equal(await page.locator('#create').isEnabled(),true);
    await typeName(page,'タブレット');
@@ -123,7 +123,7 @@ for(const [engineName,engine] of engines)test(engineName+' real touch: BODOBAT t
    await page.locator('#create').tap();
    await finishEntry(f,'#room-panel');
    assert.equal(f.requests.find(r=>r.path==='/api/rooms').body.name,'タブレット日本語');
-   assert.equal(f.requests.find(r=>r.path==='/api/rooms').body.gameId,'bodo-battle-v2');
+   assert.equal(f.requests.find(r=>r.path==='/api/rooms').body.gameId,'bodo-battle-v3');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
   }finally{await f.context.close()}
  }
