@@ -1,4 +1,4 @@
-import {assertDraft} from './bodo-battle-v21-assertions.mjs';
+import {assertDraft,assertDraftDeal} from './bodo-battle-v21-assertions.mjs';
 import {test,before,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -20,7 +20,7 @@ before(async()=>{
 });
 after(async()=>{await browser?.close();await new Promise(r=>server?.close(r))});
 
-async function start(page){await page.goto(base+'/games/bodo-battle/?v=24');await page.locator('.brand-v21').waitFor();}
+async function start(page){await page.goto(base+'/games/bodo-battle/?v=25');await page.locator('.brand-v21').waitFor();}
 test('v19 brand: 18 original images, proportional face crops, exactly one visible logo, all play/guide controls fit',async()=>{
  for(const [w,h] of [[390,700],[815,348],[320,568],[640,360],[768,1024],[1280,800]]){
  const ctx=await browser.newContext({viewport:{width:w,height:h}}),p=await ctx.newPage();
@@ -71,7 +71,7 @@ test('v19 draft heading does not flash before or during turn band, current name 
  const ctx=await browser.newContext({viewport:{width:w,height:h}}),p=await ctx.newPage();
  try{
  await p.addInitScript(()=>{window.__draftV19=[];let prior='';new MutationObserver(()=>{const h=document.querySelector('.draft-phase'),c=document.querySelector('#battle-cutin'),m=h?.querySelector('.draft-phase-main');if(!h||!m)return;const d={i:Number(h.dataset.draftIndex),hidden:h.dataset.turnHidden==='true',visible:getComputedStyle(m).visibility==='visible',cut:!c.hidden,kind:c.dataset.kind,geom:[h,m,h.querySelector('.draft-progress'),document.querySelector('.draft-plan')].map(e=>{const r=e.getBoundingClientRect();return [r.x+scrollX,r.y+scrollY,r.width,r.height]})};const key=JSON.stringify(d);if(key!==prior){window.__draftV19.push(d);prior=key}}).observe(document,{subtree:true,attributes:true,childList:true})});
- await start(p);await p.locator('[data-act=start-'+mode+']').click();await p.locator('.draft-phase').waitFor();await p.locator('#battle-cutin .cutin-skip').click();await p.locator('#battle-cutin[data-chapter="2"]:not([hidden])').waitFor();await p.locator('#battle-cutin .cutin-skip').click();
+ await start(p);await p.locator('[data-act=start-'+mode+']').click();await p.locator('.draft-phase').waitFor();await p.locator('#battle-cutin .cutin-skip').click();await assertDraftDeal(p);
  for(let n=0;n<12;n++){
  const draft=p.locator('.draft-phase[data-draft-index="'+n+'"]');await draft.waitFor({timeout:15000});await p.locator('#battle-cutin').waitFor({state:'hidden',timeout:10000});
  await assertDraft(p,n);const buttons=p.locator('#app [data-card]:not([disabled])');if(await buttons.count()){await buttons.first().click();await p.locator('#detail-confirm').click();}
@@ -81,3 +81,4 @@ test('v19 draft heading does not flash before or during turn band, current name 
  }finally{await ctx.close()}
  }
 });
+test('v25 deal preview fits tablet and small phone viewports without changing pool order',async()=>{for(const [w,h] of [[320,568],[640,360],[768,1024],[1280,800]]){const ctx=await browser.newContext({viewport:{width:w,height:h},reducedMotion:'no-preference'}),p=await ctx.newPage();try{await start(p);await p.locator('[data-act=start-local]').click();await p.locator('.draft-phase').waitFor();await p.locator('#battle-cutin .cutin-skip').click();await assertDraftDeal(p);await assertDraft(p,0);}finally{await ctx.close()}}});
