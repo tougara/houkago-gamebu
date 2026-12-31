@@ -1065,3 +1065,36 @@ body:has(#app[data-phase=brand-home]) .topbar .home-control{visibility:hidden}
 @keyframes start-strip-in{from{opacity:0;transform:translateX(-12%) scaleY(.7)}to{opacity:1;transform:none}}
 @media(orientation:landscape) and (max-height:500px){.start-band strong{font-size:clamp(33px,11dvh,55px)}.start-band span{font-size:12px}.start-band{padding:8px 4px}.battle-start-cutin .cutin-skip{min-height:32px}}
 @media(prefers-reduced-motion:reduce){.start-band{animation:none!important}}
+
+/* v23 themed exit confirmation. Native dialog gives focus and pointer isolation. */
+#home-confirm-dialog{width:min(92vw,440px);padding:20px 17px;border:2px solid #c9a86a;border-radius:15px;background:radial-gradient(ellipse at 50% 0,#435071,#171f35 55%,#121a2b);box-shadow:0 20px 65px #000a,inset 0 0 28px #a88a3b1e;text-align:center;color:#fff1d0;gap:10px}
+#home-confirm-dialog[open]{display:grid;justify-items:stretch}
+#home-confirm-dialog::backdrop{background:#080d19b8;backdrop-filter:blur(2px)}
+.home-confirm-emblem{margin:0 auto;display:grid;place-items:center;width:42px;height:42px;border:1px solid #e7c783;border-radius:50%;background:#2b3146;color:#f7deb0;font-size:29px;line-height:1;box-shadow:0 0 14px #ccaa6a44}
+#home-confirm-heading{font-size:clamp(20px,5.4vw,25px);line-height:1.22;color:#fff1cb;letter-spacing:.035em}
+#home-confirm-message{font-size:14px;line-height:1.65;color:#d9e2f3;padding:0 3px}
+.home-confirm-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px}
+.home-confirm-actions button{min-height:48px;white-space:normal;font-size:14px;padding:7px 4px}
+.home-confirm-actions [data-home-cancel]{background:linear-gradient(145deg,#eecb86,#c9984b);border-color:#ffdf9d;color:#1c2436}
+.home-confirm-actions [data-home-confirm]{background:linear-gradient(145deg,#354862,#19273e);border-color:#c3a476;color:#ffefd1}
+.home-confirm-actions button:focus-visible{outline:2px solid #fff1c6;outline-offset:2px}
+.home-exit-progress{display:none;color:#e6d6b3;font-weight:700;font-size:12px}#home-confirm-dialog[aria-busy=true] .home-exit-progress{display:block}
+@media(orientation:landscape) and (max-height:500px){#home-confirm-dialog{padding:12px 14px;gap:6px}.home-confirm-emblem{width:31px;height:31px;font-size:21px}#home-confirm-heading{font-size:20px}#home-confirm-message{font-size:12px;line-height:1.45}.home-confirm-actions button{min-height:42px}}
+
+/* v23: maximize the lineup, no stage/subtitle text. */
+.battle-cutin.chapter.battle-start{--intro-row:clamp(32px,calc((100dvh - 180px)/6),80px);--intro-image:calc(var(--intro-row) - 8px)}
+.battle-cutin.chapter.battle-start .cutin-kicker,.battle-cutin.chapter.battle-start .cutin-sub{display:none!important}
+.battle-cutin.chapter.battle-start .cutin-band{padding:7px 9px;gap:4px;max-height:calc(100dvh - 64px);overflow-y:auto}
+.battle-cutin.chapter.battle-start .cutin-title{font-size:clamp(42px,17vw,76px);line-height:1;margin:0;font-weight:1000}
+.battle-cutin.chapter.battle-start .cutin-team-rosters{gap:6px;margin-top:0}
+.battle-cutin.chapter.battle-start .intro-team{grid-template-rows:auto minmax(0,1fr);gap:3px}
+.battle-cutin.chapter.battle-start .intro-team h3{line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(16px,4.6vw,23px)}
+.battle-cutin.chapter.battle-start .intro-roster{grid-template-rows:repeat(6,var(--intro-row));gap:3px}
+.battle-cutin.chapter.battle-start .team-intro-card{height:var(--intro-row);min-height:0;grid-template-columns:var(--intro-image) minmax(0,1fr);padding:3px 5px;gap:5px;overflow:hidden}
+.battle-cutin.chapter.battle-start .team-intro-card .portrait{width:var(--intro-image);height:var(--intro-image);--portrait-size:var(--intro-image);overflow:hidden}
+.battle-cutin.chapter.battle-start .team-intro-card .portrait-crop{width:100%;height:100%;aspect-ratio:1}
+.battle-cutin.chapter.battle-start .team-intro-card .portrait-crop img{width:var(--art-w);height:var(--art-h);left:var(--art-x);top:var(--art-y);object-fit:fill;filter:drop-shadow(0 1px 2px #0008)}
+.battle-cutin.chapter.battle-start .team-intro-card b{font-size:clamp(14px,4.2vw,20px);line-height:1.1;overflow-wrap:anywhere}
+.battle-cutin.chapter.battle-start .team-intro-card .card-type{font-size:11px;line-height:1.1}
+@media(max-width:350px){.battle-cutin.chapter.battle-start{--intro-image:calc(var(--intro-row) - 12px)}.battle-cutin.chapter.battle-start .team-intro-card{gap:3px;padding:2px 3px}.battle-cutin.chapter.battle-start .team-intro-card b{font-size:12px}.battle-cutin.chapter.battle-start .team-intro-card .card-type{font-size:9px}}
+@media(orientation:landscape) and (max-height:500px){.battle-cutin.chapter.battle-start{padding:3px max(8px,env(safe-area-inset-right)) calc(44px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));--intro-row:clamp(25px,calc((100dvh - 135px)/6),57px);--intro-image:calc(var(--intro-row) - 4px)}.battle-cutin.chapter.battle-start .cutin-band{padding:4px 9px;gap:3px;max-height:calc(100dvh - 49px - env(safe-area-inset-bottom))}.battle-cutin.chapter.battle-start .cutin-title{font-size:clamp(32px,11.5dvh,60px)}.battle-cutin.chapter.battle-start .intro-team h3{font-size:15px;line-height:1.1}.battle-cutin.chapter.battle-start .intro-roster{gap:2px}.battle-cutin.chapter.battle-start .team-intro-card{padding:1px 4px;gap:5px}.battle-cutin.chapter.battle-start .team-intro-card b{font-size:13px}.battle-cutin.chapter.battle-start .team-intro-card .card-type{font-size:10px}.battle-cutin.chapter.battle-start .team-intro-card>div{min-width:0;display:flex;align-items:center;justify-content:space-between;gap:3px}}

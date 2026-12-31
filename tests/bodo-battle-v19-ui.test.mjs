@@ -20,7 +20,7 @@ before(async()=>{
 });
 after(async()=>{await browser?.close();await new Promise(r=>server?.close(r))});
 
-async function start(page){await page.goto(base+'/games/bodo-battle/?v=22');await page.locator('.brand-v21').waitFor();}
+async function start(page){await page.goto(base+'/games/bodo-battle/?v=23');await page.locator('.brand-v21').waitFor();}
 test('v19 brand: 18 original images, proportional face crops, exactly one visible logo, all play/guide controls fit',async()=>{
  for(const [w,h] of [[390,700],[815,348],[320,568],[640,360],[768,1024],[1280,800]]){
  const ctx=await browser.newContext({viewport:{width:w,height:h}}),p=await ctx.newPage();

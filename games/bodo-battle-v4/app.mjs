@@ -1,9 +1,11 @@
-import {CARDS,TYPES,SUPPORTS,FORMATS,MATCH_PATTERNS,DRAFT_PATTERN,createGame,applyAction,viewFor,chooseCpu} from './engine.mjs?v=22';
-import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from './presentation.mjs?v=22';
-import {characterFx,supportFx,vectorMarkup,unlockFxAudio,playFx} from './effects.mjs?v=22';
+import {CARDS,TYPES,SUPPORTS,FORMATS,MATCH_PATTERNS,DRAFT_PATTERN,createGame,applyAction,viewFor,chooseCpu} from './engine.mjs?v=23';
+import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from './presentation.mjs?v=23';
+import {characterFx,supportFx,vectorMarkup,unlockFxAudio,playFx} from './effects.mjs?v=23';
 function bootstrap(){
 'use strict';
 const $=id=>document.getElementById(id), app=$('app'), dialog=$('rules-dialog'), catalogDialog=$('catalog-dialog'), detailDialog=$('card-detail-dialog'), supportDetailDialog=$('support-detail-dialog');
+const homeConfirmDialog=$('home-confirm-dialog');
+let homeExitRequest=null,homeExitPending=false,homeExitFocus=null;
 const esc=x=>String(x??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const byId=new Map(CARDS.map(c=>[c.id,c]));
 const oldBalance=()=>!!game&&game.balanceVersion!==2;
@@ -32,6 +34,7 @@ function setScreen(html,phase=''){if(phase!=='battle')closeBattleInfo();app.data
 function badge(text){$('mode-badge').textContent=text}
 function resetCpu(){if(cpuTimer!==null)clearTimeout(cpuTimer);cpuTimer=null}
 function home(){
+ if(homeConfirmDialog.open)closeHomeConfirm(false);
  if($('result-detail-dialog').open)$('result-detail-dialog').close();closeDetail();if(supportDetailDialog.open)supportDetailDialog.close();supportRosterOpen=false;draftTurnShown=-1;resetPresentation();
  resetCpu();local=null;game=null;mode=null;selected=null;handover=false;reveal=null;notice='';selectedSupport=[];useSupport=null;badge(formatName(homeFormat));
  const cast=`<div class="hero-cast-stage" role="img" aria-label="攻め、守り、技巧 各6人、全18キャラクター">${Object.keys(TYPES).flatMap((type,row)=>CARDS.filter(c=>c.type===type).map((c,col)=>`<div class="hero-cast-figure ${esc(c.type)}" data-brand-cast="${c.id}" data-cast-row="${row}" data-cast-col="${col}" style="--cast-rim:${typeColor(c)};--cast-depth:${row*6+col}" title="${esc(c.name+' · '+typeInfo(c).name)}">${portrait(c)}</div>`)).join('')}</div>`;
@@ -204,7 +207,7 @@ function renderSupport(g){
  if(handover){renderHandover(g);return}
  const currentRoster=$('support-rosters');if(currentRoster)supportRosterOpen=currentRoster.open;
  const chosen=g.supportCommitted[seat],allowed=isActionable(g);
- setScreen(`<section class="support-phase phase-head"><div><div class="battle-kicker">STEP 2 / 切り札選択</div><h2>${chosen?'相手の選択待ち':mode==='local'?esc(name(seat))+'の番':'切り札を'+g.supportCount+'枚選ぼう'}</h2><p>両者が確定すると公開します。</p></div><span class="phase-tag">1人${g.supportCount}枚</span></section><details id="support-rosters" class="support-rosters" ${supportRosterOpen?'open':''}><summary>両者の手札を確認 <span>各6枚</span></summary>${rosters(g,seat)}</details>${chosen?`<section class="waiting"><b>切り札を確定しました</b><p>相手が選ぶまで非公開</p><div class="dots"><i></i><i></i><i></i></div></section>`:`<div class="support-grid">${g.supportCandidates.map(id=>supportCard(supportInfo(id),selectedSupport.includes(id))).join('')}</div><div class="support-help">${g.supportCount===1?'1種類':'異なる2種類'}（${selectedSupport.length}/${g.supportCount}）を選択。各1回・1戦1枚まで。不発でも消費。</div><button type="button" class="primary support-confirm" data-act="confirm-support" ${selectedSupport.length===g.supportCount&&allowed?'':'disabled'}>切り札${g.supportCount}枚を確定する</button>`}${statusLine()}`,'support');
+ setScreen(`<section class="support-phase phase-head"><div><div class="battle-kicker">切り札選択</div><h2>${chosen?'相手の選択待ち':mode==='local'?esc(name(seat))+'の番':'切り札を'+g.supportCount+'枚選ぼう'}</h2><p>両者が確定すると公開します。</p></div><span class="phase-tag">1人${g.supportCount}枚</span></section><details id="support-rosters" class="support-rosters" ${supportRosterOpen?'open':''}><summary>両者の手札を確認 <span>各6枚</span></summary>${rosters(g,seat)}</details>${chosen?`<section class="waiting"><b>切り札を確定しました</b><p>相手が選ぶまで非公開</p><div class="dots"><i></i><i></i><i></i></div></section>`:`<div class="support-grid">${g.supportCandidates.map(id=>supportCard(supportInfo(id),selectedSupport.includes(id))).join('')}</div><div class="support-help">${g.supportCount===1?'1種類':'異なる2種類'}（${selectedSupport.length}/${g.supportCount}）を選択。各1回・1戦1枚まで。不発でも消費。</div><button type="button" class="primary support-confirm" data-act="confirm-support" ${selectedSupport.length===g.supportCount&&allowed?'':'disabled'}>切り札${g.supportCount}枚を確定する</button>`}${statusLine()}`,'support');
 }
 function supportBar(g){return `<section class="support-strip trial-support-strip" data-support-count="${g.supportCount}" aria-label="両者の公開切り札">${[0,1].flatMap(i=>g.supports[i].map(id=>{const x=supportInfo(id),used=g.supportUsed[i].includes(id),usedRound=g.history.find(h=>h.supportIds?.[i]===id)?.round;return `<button type="button" class="support-mini p${i}${used?' spent':''}" data-support-detail="${esc(id)}" data-support-owner="${i}" data-support-used="${used}" aria-label="${esc(name(i)+'の切り札 '+x.name+' '+(used?'使用済み':'未使用')+'、詳細を確認')}"><small>${esc(name(i))}</small><b>${supportIcon[id]} ${esc(x.name)}</b><span class="support-status">${used?(usedRound!==undefined?`${usedRound+1}戦使用`:'使用済'):'未使用'}</span><span class="support-chevron" aria-hidden="true">›</span></button>`})).join('')}</section>`}
 function candidateBar(g){return `<details class="candidate-supports" open><summary>${g.format==='standard'?'固定の切り札・4種類':'今回の切り札候補・4種類'}</summary><div>${g.supportCandidates.map(id=>`<button type="button" class="support-mini" data-support-detail="${id}"><b>${supportIcon[id]} ${esc(supportInfo(id).name)}</b></button>`).join('')}</div></details>`}
@@ -262,10 +265,10 @@ function claimStage(n){
 }
 function showStage(g,n,then=null){
  const definitions={
-  1:['match-plan','1 / 4 · 対戦形式',matchTitle(g), '今回の勝利点',4500],
-  2:['draft','2 / 4 · チーム編成','ドラフト開始', '交互に1枚ずつ、6枚を選ぶ',1800],
-  3:['battle-start','3 / 4 · 5番勝負','勝負', '選ばれた2チームが激突！',3300],
-  4:['result-start','4 / 4 · 最終結果','結果発表', '5戦の決着、その勝者は…',2000]
+  1:['match-plan','対戦形式',matchTitle(g), '今回の勝利点',4500],
+  2:['draft','チーム編成','ドラフト開始', '交互に1枚ずつ、6枚を選ぶ',1800],
+  3:['battle-start','','勝負','',3300],
+  4:['result-start','最終結果','結果発表', '5戦の決着、その勝者は…',2000]
  };
  const [kind,kicker,title,sub,ms]=definitions[n];
  const sequence={n,finish:()=>{
@@ -282,7 +285,7 @@ function showStage(g,n,then=null){
   roundIntro=Math.max(roundIntro,0);rememberStage();
   const roster=node.querySelector('.cutin-team-rosters');
   roster.hidden=false;
-  roster.innerHTML=[0,1].map(i=>`<section class="intro-team p${i}"><h3>${esc(name(i))}</h3><div class="intro-roster">${g.hands[i].map((id,row)=>{const c=cc(id);return `<div class="team-intro-card tcard ${esc(c.type)}" data-intro-row="${row+1}" data-intro-seat="${i}" data-intro-card="${id}" style="--entry-delay:${650+row*290}ms;--accent:${typeColor(c)}"><img src="${esc(c.art)}" alt="" draggable="false"><div><b>${esc(c.name)}</b>${typeBadge(c)}</div></div>`}).join('')}</div></section>`).join('');
+  roster.innerHTML=[0,1].map(i=>`<section class="intro-team p${i}"><h3>${esc(name(i))}</h3><div class="intro-roster">${g.hands[i].map((id,row)=>{const c=cc(id);return `<div class="team-intro-card tcard ${esc(c.type)}" data-intro-row="${row+1}" data-intro-seat="${i}" data-intro-card="${id}" style="--entry-delay:${650+row*290}ms;--accent:${typeColor(c)}">${portrait(c)}<div><b>${esc(c.name)}</b>${typeBadge(c)}</div></div>`}).join('')}</div></section>`).join('');
   for(let row=0;row<6;row++)teamTimers.push(setTimeout(()=>{if(stageSequence===sequence)playFx(['team-tick','#ffe5ac','#694426','',[185+row*22]])},650+row*290));
  }
  if(n===1){
@@ -353,7 +356,7 @@ function maybeRoundIntro(g){
 // The sequence is presentation-only; score and choices remain concealed until verdict.
 // Keep motion and rest distinct: each strike animates for roughly one second,
 // then holds the settled cards for half a second before the next phase.
-const REVEAL_DELAYS={locked:400,first:1100,second:1000,'base-strike-first':1500,'base-strike-second':1500,ability:500,'skill-strike':1600,support:2800,final:1000,decision:900,verdict:2500};
+const REVEAL_DELAYS={locked:400,first:1300,second:1200,'base-strike-first':1500,'base-strike-second':1500,ability:500,'skill-strike':1600,support:2800,final:1000,decision:900,verdict:2500};
 function abilitySeats(h,first){return [first,1-first].filter(i=>h.bonus[i]>0)}
 function supportSeats(h,first){
  if(h.mutualCounter)return ['mutual'];
@@ -371,6 +374,7 @@ function phaseDuration(seq,phase){const m=seq.highlight;if(phase==='ability'&&ab
 function actionCutinDuration(seq,phase){return phaseDuration(seq,phase)-500}
 function advanceReveal(seq,skip=false){
  if(revealSeq!==seq||!reveal||seq.result!==reveal)return;
+ if(homeConfirmDialog.open&&!skip){clearTimeout(revealTimer);revealTimer=setTimeout(()=>advanceReveal(seq),150);return}
  clearTimeout(revealTimer);revealTimer=null;clearCutin();
  seq.index=skip?seq.phases.length-1:Math.min(seq.index+1,seq.phases.length-1);
  const phase=seq.phases[seq.index],h=seq.result,m=seq.highlight,tie=h.winner===null,hero=i=>({seat:i,c:cc(h.cards[i])});
@@ -482,6 +486,7 @@ function render(){
  if(reveal)renderReveal(game,reveal);else if(game.phase==='draft')renderDraft(game);else if(game.phase==='support')renderSupport(game);else if(game.phase==='battle'){if(!handover)maybeRoundIntro(game);renderBattle(game)}else renderEnd(game)
 }
 function scheduleCPU(){
+ if(homeConfirmDialog.open)return;
  if(mode!=='cpu'||!local||reveal||stageSequence||app.inert||cpuTimer!==null||local.phase==='end')return;
  const can=local.phase==='draft'?local.draftTurn===1:local.phase==='support'?!local.supportCommitted[1]:!local.committed[1];
  if(!can)return;
@@ -536,7 +541,7 @@ function onlineState(state){
 async function startOnline(){
  resetCpu();resetPresentation();mode='online';game=null;local=null;handover=false;onlineReady=false;onlineOpponent=false;onlinePending=false;onlineLeaving=false;onlineMatchId=null;onlineRematchReady=[false,false];notice='オンライン接続中…';render();
  const gen=++onlineGeneration;
- try{const {connectOnline}=await import('./online.mjs?v=22');if(mode!=='online'||gen!==onlineGeneration)return;
+ try{const {connectOnline}=await import('./online.mjs?v=23');if(mode!=='online'||gen!==onlineGeneration)return;
   onlineClient=connectOnline({format:homeFormat,onState:state=>{if(gen===onlineGeneration)onlineState(state)},onStatus:status=>{if(mode!=='online'||gen!==onlineGeneration)return;notice=String(status?.message||'');onlineReady=!!status?.connected;onlinePending=!!status?.pending;if(reveal)refreshOnlineStatus();else render()}});
  }catch(e){notice='接続できませんでした。ロビーへ戻ってやり直してください。';onlineReady=false;render()}
 }
@@ -554,18 +559,40 @@ function confirmCard(){
  if(game.phase==='battle'){if(!available(game,seat).includes(selected)||useSupport&&!game.supports[seat].includes(useSupport)||useSupport&&game.supportUsed[seat].includes(useSupport))return;act.support=useSupport;}
  applyPlayerAction(game.phase==='draft'?game.draftTurn:seat,act);
 }
-async function leaveHome(){
+function closeHomeConfirm(resume=true){
+ const focus=homeExitFocus;homeExitRequest=null;homeExitPending=false;homeExitFocus=null;homeConfirmDialog.removeAttribute('aria-busy');
+ for(const b of homeConfirmDialog.querySelectorAll('button'))b.disabled=false;
+ if(homeConfirmDialog.open)homeConfirmDialog.close();
+ if(resume){if(focus?.isConnected)focus.focus({preventScroll:true});else $('home').focus({preventScroll:true});scheduleCPU()}
+}
+function leaveHome(){
+ if(onlineLeaving||homeExitPending||homeConfirmDialog.open)return;
+ if(!game&&mode!=='online'){resetCpu();resetPresentation();home();return}
+ // The native dialog top layer blocks input without modifying the game, card
+ // selection, history, information panels, or presentation's own inert state.
+ homeExitRequest={mode,matchId:onlineMatchId,local};homeExitFocus=document.activeElement;
+ $('home-confirm-heading').textContent='ホームへ戻りますか？';
+ $('home-confirm-message').textContent=mode==='online'?(game?'オンライン対戦から退出してロビーへ戻ります。対戦相手も対戦終了となります。':'接続を中止してオンラインロビーへ戻ります。'):game?.phase==='end'?'対戦結果を閉じ、タイトルに戻ります。':'現在の対戦を終了してタイトルに戻ります。対戦の途中経過は保存されません。';
+ resetCpu();homeConfirmDialog.showModal();homeConfirmDialog.querySelector('[data-home-cancel]').focus({preventScroll:true});
+}
+async function confirmHome(){
+ const request=homeExitRequest;
+ if(!request||homeExitPending||!homeConfirmDialog.open)return;
+ if(request.mode!==mode||request.matchId!==onlineMatchId||request.local!==local){closeHomeConfirm(true);return}
+ homeExitPending=true;homeConfirmDialog.setAttribute('aria-busy','true');for(const b of homeConfirmDialog.querySelectorAll('button'))b.disabled=true;
  if(mode==='online'){
   if(onlineLeaving)return;
-  if(game&&!confirm('オンライン対戦を退出しますか？'))return;
   if(!onlineClient){++onlineGeneration;location.href='../../online/?game='+gameIdFor(homeFormat)+'&v=230-bodo-v4';return}
   onlineLeaving=true;render();
-  try{if(await onlineClient.leave()===false){onlineLeaving=false;render()}}catch(e){onlineLeaving=false;notice='退出できませんでした。もう一度お試しください。';render()}
+  try{if(await onlineClient.leave()===false){onlineLeaving=false;notice=notice||'退出できませんでした。もう一度お試しください。';render();closeHomeConfirm(true)}}catch(e){onlineLeaving=false;notice='退出できませんでした。もう一度お試しください。';render();closeHomeConfirm(true)}
   return;
  }
- if(game&&!confirm(game.phase==='end'?'タイトルに戻りますか？':'現在の対戦を終了してタイトルに戻りますか？'))return;
- resetCpu();resetPresentation();home();
+ closeHomeConfirm(false);resetCpu();resetPresentation();home();
 }
+homeConfirmDialog.addEventListener('click',e=>{if(homeExitPending)return;const b=e.target.closest('button');if(b?.hasAttribute('data-home-cancel'))closeHomeConfirm(true);else if(b?.hasAttribute('data-home-confirm'))confirmHome();else if(e.target===homeConfirmDialog){const r=homeConfirmDialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeHomeConfirm(true)}});
+homeConfirmDialog.addEventListener('cancel',e=>{e.preventDefault();if(!homeExitPending)closeHomeConfirm(true)});
+homeConfirmDialog.addEventListener('close',()=>{if(!homeConfirmDialog.open&&homeExitRequest&&!homeExitPending)closeHomeConfirm(true)});
+
 function act(action){
  switch(action){
  case 'home-rules':$('rules').click();break;
