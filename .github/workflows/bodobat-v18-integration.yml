@@ -22,3 +22,22 @@ jobs:
       - run: npm install --no-save --no-package-lock playwright
       - run: npx playwright install --with-deps chromium
       - run: node --test tests/bodo-battle-entry.test.mjs tests/bodo-battle-v3-online-browser.test.mjs
+  real-local-worker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npm --prefix worker install
+      - run: npx playwright install --with-deps chromium
+      - name: Real local Worker and two browser contexts
+        run: |
+          cd worker
+          npx wrangler dev --local --port 8787 --ip 127.0.0.1 --var ALLOWED_ORIGIN:http://localhost:8788 > /tmp/bodobat-worker.log 2>&1 &
+          WORKER_PID=$!
+          trap 'kill $WORKER_PID || true; tail -100 /tmp/bodobat-worker.log' EXIT
+          cd ..
+          for i in $(seq 1 60); do curl -fsS http://localhost:8787/api/health && break; sleep 2; done
+          node --test tests/bodo-battle-v3-local-worker-browser.test.mjs
