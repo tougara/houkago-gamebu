@@ -1,4 +1,4 @@
-import {assertDraft,assertRoster,exerciseBattleInfo,assertRevealRows} from './bodo-battle-v21-assertions.mjs';
+import {assertDraft,assertRoster,exerciseBattleInfo,assertRevealRows,assertBattleIntro} from './bodo-battle-v21-assertions.mjs';
 
 import {test,before,after} from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,7 +22,7 @@ async function wait(fn,label,ms=30000){const start=Date.now();while(Date.now()-s
 async function side(w,h){const ctx=await browser.newContext({viewport:{width:w,height:h},isMobile:w<600,hasTouch:true,reducedMotion:'reduce'}),page=await ctx.newPage(),frames=[],errors=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('websocket',ws=>ws.on('framereceived',f=>{try{const x=JSON.parse(f.payload.toString());if(x.room)frames.push(x.room)}catch{}}));await page.addInitScript(()=>{window.__draftGeom=[];let prior='';new MutationObserver(()=>{const h=document.querySelector('.draft-phase'),c=document.querySelector('#battle-cutin'),m=h?.querySelector('.draft-phase-main'),p=h?.querySelector('.draft-progress'),plan=document.querySelector('.draft-plan');if(!h||!m||!p||!plan)return;const d={i:Number(h.dataset.draftIndex),hidden:h.dataset.turnHidden==='true',visible:getComputedStyle(m).visibility==='visible',cut:!c.hidden,kind:c.dataset.kind,geom:[h,m,p,plan].map(e=>{const r=e.getBoundingClientRect();return [r.x+scrollX,r.y+scrollY,r.width,r.height]})};const key=JSON.stringify(d);if(key!==prior){window.__draftGeom.push(d);prior=key}}).observe(document,{subtree:true,attributes:true,childList:true})});return{ctx,page,frames,errors}}
 const game=s=>s.frames.at(-1)?.bodoBattle?.game;
-const cutin=async p=>{await p.locator('#battle-cutin').waitFor({state:'hidden',timeout:35000})};
+const cutin=async p=>{await p.locator('#battle-cutin').waitFor({state:'hidden',timeout:35000});await p.locator('#battle-start-cutin').waitFor({state:'hidden',timeout:35000})};
 const points=async p=>(await p.locator('.score-number').allTextContents()).map(s=>parseInt(s,10));
 for(const format of ['standard','advance'])test('real localhost Wrangler Worker and actual lobby: v4 '+format+' two devices, five rounds, reload, rematch, leave',async()=>{const count=format==='standard'?1:2;
  const a=await side(390,700),b=await side(815,348),sides=[a,b],pages=sides.map(s=>s.page);
@@ -38,7 +38,7 @@ for(const format of ['standard','advance'])test('real localhost Wrangler Worker 
  await wait(()=>game(a)?.phase==='support'&&game(b)?.phase==='support','support');for(const p of pages){await cutin(p);const rows=await p.evaluate(()=>window.__draftGeom);for(let i=0;i<12;i++){const r=rows.filter(x=>x.i===i);assert.ok(r.some(x=>x.cut&&x.kind==='draft-turn'&&x.hidden&&!x.visible),JSON.stringify(r));assert.ok(r.some(x=>!x.cut&&!x.hidden&&x.visible),JSON.stringify(r));const g=r[0].geom;assert.ok(r.every(x=>x.geom.every((q,k)=>q.every((v,j)=>Math.abs(v-g[k][j])<=1))),JSON.stringify(r));}await assertRoster(p);}
  const candidates=game(a).supportCandidates;for(const id of candidates.slice(0,count))await a.page.locator('[data-support="'+id+'"]').click();await a.page.locator('[data-act=confirm-support]').click();await wait(()=>game(b).supportCommitted[0],'secret receipt');assert.deepEqual(game(b).supportChoices,[null,null]);assert.deepEqual(game(b).supports,[[],[]]);
  await b.page.reload();await b.page.locator('#app[data-online-state=connected]').waitFor();assert.deepEqual(game(b).supportChoices,[null,null]);
- for(const id of candidates.slice(0,count))await b.page.locator('[data-support="'+id+'"]').click();await b.page.locator('[data-act=confirm-support]').click();await wait(()=>game(a)?.phase==='battle'&&game(b)?.phase==='battle','support reveal');
+ for(const id of candidates.slice(0,count))await b.page.locator('[data-support="'+id+'"]').click();await b.page.locator('[data-act=confirm-support]').click();await wait(()=>game(a)?.phase==='battle'&&game(b)?.phase==='battle','support reveal');await Promise.all(pages.map(p=>assertBattleIntro(p)));
  for(let r=0;r<5;r++){
  const g=game(a),ids=g.hands.map((h,i)=>h.find(x=>!g.used[i].includes(x))),supports=count===1?(r===0?[candidates[0],null]:r===1?[null,candidates[0]]:[null,null]):r===0?[candidates[0],candidates[0]]:r===1?[candidates[1],null]:r===2?[null,candidates[1]]:[null,null],expected=evaluateDuel(g,ids,supports);
  for(let i=0;i<2;i++){const p=pages[i];await cutin(p);await p.locator('[data-card="'+ids[i]+'"]').click();await exerciseBattleInfo(p,String(ids[i]),supports[i],r);await p.locator('[data-act=confirm]').click();if(i===0){await wait(()=>game(b)?.committed[0],'sealed play');assert.equal(game(b).choices[0],null);assert.equal(game(b).supportPending[0],null);}}

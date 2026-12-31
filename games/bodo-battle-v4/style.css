@@ -1038,3 +1038,30 @@ body:has(#app[data-phase=brand-home]) .topbar .home-control{visibility:hidden}
 #app[data-phase=battle] .battle-actionbar{display:block;padding:3px;border:0;background:transparent;box-shadow:none}#app[data-phase=battle] .battle-actionbar .primary{min-height:44px;width:100%;font-size:14px;white-space:normal}
 #app[data-phase=battle] .hand .card.used{position:relative;opacity:1!important;filter:none!important;border-color:#727988!important;background:linear-gradient(135deg,#343a48,#242b36)!important;box-shadow:inset 2px 0 var(--type-color)!important}#app[data-phase=battle] .hand .card.used .portrait,#app[data-phase=battle] .hand .card.used .card-meta .card-power{filter:grayscale(1);opacity:.69}#app[data-phase=battle] .hand .card.used :is(.card-name,.card-skill,.card-desc){color:#c3c8d1;text-shadow:none}#app[data-phase=battle] .hand .card.used .used-hand-label{font-size:10px;line-height:1.15;padding:2px 3px;background:#252b35;border:1px solid #7d8493;border-radius:5px;color:#e3e8ef;font-weight:900}
 @media(orientation:landscape) and (max-height:500px){.battle-info-controls button{min-height:36px;padding:3px 2px}.battle-info-controls b{font-size:12px}.battle-info-controls small{font-size:10px}#battle-info-dialog[open]{max-height:75dvh;padding:6px;gap:4px}#battle-info-dialog .dialog-head h2{font-size:15px}#battle-info-dialog .chiplane{grid-template-columns:repeat(3,minmax(0,1fr))}#app[data-phase=battle] .battle-actionbar .primary{min-height:36px;font-size:13px}#app[data-phase=battle] .hand .card.used .used-hand-label{font-size:9px;padding:1px 2px}}
+
+/* v22: a single packed type-ordered draft grid, and fixed two-column inventory. */
+#app[data-phase=draft] .draft-pool-grid{grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;grid-auto-flow:row;gap:5px}
+#app[data-phase=draft] .rosters{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;--draft-roster-row:22px;--draft-roster-gap:2px}
+#app[data-phase=draft] .chiplane{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(6,var(--draft-roster-row));gap:var(--draft-roster-gap);height:calc(6 * var(--draft-roster-row) + 5 * var(--draft-roster-gap));min-height:calc(6 * var(--draft-roster-row) + 5 * var(--draft-roster-gap));align-content:start;overflow:hidden}
+#app[data-phase=draft] .chiplane button.chip{width:100%;height:var(--draft-roster-row);min-width:0;min-height:0;justify-content:start;text-align:left;padding:0 5px}
+#app[data-phase=draft] .chiplane button.chip span{flex:1;min-width:0}
+#app[data-phase=draft] .chiplane button.chip img{width:16px;height:16px}
+@media(min-width:650px){#app[data-phase=draft] .draft-pool-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(orientation:landscape) and (max-height:500px){#app[data-phase=draft] .draft-pool-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}#app[data-phase=draft] .rosters{--draft-roster-row:18px;--draft-roster-gap:1px}#app[data-phase=draft] .chiplane button.chip img{width:13px;height:13px}}
+/* Available trump is visually distinct even before selection. Exhausted returns
+   to the same ordinary navy control as its neighbours. No flashing. */
+.battle-info-controls [data-battle-info=support].has-support{border-color:#efd17b;background:linear-gradient(145deg,#61482a,#302c39 75%);color:#fff0b3;box-shadow:inset 0 0 0 1px #e3b75a66,0 0 8px #e1b15a40}
+.battle-info-controls [data-battle-info=support].has-support small{color:#ffe3a3}
+.battle-info-controls [data-battle-info=support].has-support.selected{border-color:#ffe097;background:linear-gradient(145deg,#795633,#41323f);box-shadow:inset 0 0 0 1px #efce7a,0 0 8px #e1b15a44}
+/* Standalone page-transition band. Never reuse the lineup layer. */
+.battle-start-cutin[hidden]{display:none!important}
+.battle-start-cutin{position:fixed;inset:0;z-index:1800;display:grid;align-content:center;justify-items:center;background:#08101b69;pointer-events:auto;isolation:isolate;overflow:hidden}
+.start-band{position:relative;width:100%;padding:clamp(10px,3dvh,21px) 8px;border-block:2px solid #ffe8ac;background:radial-gradient(ellipse at center,#d88f383f,transparent 78%),linear-gradient(110deg,#262c43e8,#774828f5 50%,#283149e8);box-shadow:0 0 30px #e7ac5866,inset 0 0 22px #e7ac5859;text-align:center;display:grid;gap:3px;animation:start-strip-in .32s cubic-bezier(.15,.85,.2,1) both}
+.start-band:before,.start-band:after{content:"";position:absolute;inset:3px 0;border-block:1px solid #f4ca7380;pointer-events:none}
+.start-band:after{inset:auto 0 0;height:4px;background:linear-gradient(90deg,transparent,#fff1bf,transparent);filter:blur(2px)}
+.start-band strong{display:block;font-size:clamp(34px,10vw,75px);line-height:1.03;letter-spacing:.1em;font-weight:1000;color:#fff4d2;text-shadow:0 0 10px #f6d08c,0 4px 2px #292031}
+.start-band span{font-size:clamp(10px,2.8vw,16px);letter-spacing:.12em;font-weight:850;color:#ffe7b0;line-height:1.25}
+.battle-start-cutin .cutin-skip{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:2;min-height:38px}
+@keyframes start-strip-in{from{opacity:0;transform:translateX(-12%) scaleY(.7)}to{opacity:1;transform:none}}
+@media(orientation:landscape) and (max-height:500px){.start-band strong{font-size:clamp(33px,11dvh,55px)}.start-band span{font-size:12px}.start-band{padding:8px 4px}.battle-start-cutin .cutin-skip{min-height:32px}}
+@media(prefers-reduced-motion:reduce){.start-band{animation:none!important}}

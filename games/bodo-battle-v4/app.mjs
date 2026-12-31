@@ -1,6 +1,6 @@
-import {CARDS,TYPES,SUPPORTS,FORMATS,MATCH_PATTERNS,DRAFT_PATTERN,createGame,applyAction,viewFor,chooseCpu} from './engine.mjs?v=21';
-import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from './presentation.mjs?v=21';
-import {characterFx,supportFx,vectorMarkup,unlockFxAudio,playFx} from './effects.mjs?v=21';
+import {CARDS,TYPES,SUPPORTS,FORMATS,MATCH_PATTERNS,DRAFT_PATTERN,createGame,applyAction,viewFor,chooseCpu} from './engine.mjs?v=22';
+import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from './presentation.mjs?v=22';
+import {characterFx,supportFx,vectorMarkup,unlockFxAudio,playFx} from './effects.mjs?v=22';
 function bootstrap(){
 'use strict';
 const $=id=>document.getElementById(id), app=$('app'), dialog=$('rules-dialog'), catalogDialog=$('catalog-dialog'), detailDialog=$('card-detail-dialog'), supportDetailDialog=$('support-detail-dialog');
@@ -238,7 +238,7 @@ function renderDraft(g,suppressNotice=false){
  <div class="draft-phase-main" aria-hidden="${turnHidden}"><div class="draft-kicker"><span class="draft-state">${start?'ドラフト開始':'ドラフト中'}</span><span class="draft-order">${actor===g.draftFirst?'先攻':'後攻'}</span></div>
  <h2>${esc(heading)}${cpuThinking?'<span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span>':''}</h2></div>
  <div class="draft-progress"><span class="phase-tag">${g.draftIndex}/12 枚</span><strong>1枚選択</strong><div class="draft-meter" aria-hidden="true"><i style="width:${g.draftIndex/12*100}%"></i></div></div></section>
- <div class="draft-plan"><span>${esc(matchTitle(g))}</span>${pointsbar(g)}</div>${candidateBar(g)}${rosters(g,actor)}<div class="draft-type-groups" aria-label="タイプ別ドラフト候補">${Object.entries(TYPES).map(([type,t])=>{const ids=g.pool.filter(id=>cc(id)?.type===type);return ids.length?`<section class="draft-type-group ${esc(type)}" data-draft-type="${esc(type)}" style="--draft-rim:${TYPE_RIMS[type]};--group-cols:${Math.min(ids.length,4)};--wide-cols:${Math.ceil(ids.length/2)}"><h3>${esc(t.icon+' '+t.name)}<span>${ids.length}枚</span></h3><div class="cardgrid draft-group-cards">${ids.map(id=>cardMarkup(id,allowed)).join('')}</div></section>`:''}).join('')}</div>${statusLine()}`,'draft');
+ <div class="draft-plan"><span>${esc(matchTitle(g))}</span>${pointsbar(g)}</div>${candidateBar(g)}${rosters(g,actor)}<div class="cardgrid draft-pool-grid" aria-label="攻め・守り・技巧の順のドラフト候補">${Object.keys(TYPES).flatMap(type=>g.pool.filter(id=>cc(id)?.type===type)).map(id=>cardMarkup(id,allowed)).join('')}</div>${statusLine()}`,'draft');
  if(animate)showDraftNotice(g);
 }
 // Presentation only: both cards are already locked before any face is shown.
@@ -264,13 +264,14 @@ function showStage(g,n,then=null){
  const definitions={
   1:['match-plan','1 / 4 · 対戦形式',matchTitle(g), '今回の勝利点',4500],
   2:['draft','2 / 4 · チーム編成','ドラフト開始', '交互に1枚ずつ、6枚を選ぶ',1800],
-  3:['battle-start','3 / 4 · 5番勝負','勝負', '選ばれた2チームが激突！',4200],
+  3:['battle-start','3 / 4 · 5番勝負','勝負', '選ばれた2チームが激突！',3300],
   4:['result-start','4 / 4 · 最終結果','結果発表', '5戦の決着、その勝者は…',2000]
  };
  const [kind,kicker,title,sub,ms]=definitions[n];
  const sequence={n,finish:()=>{
   if(stageSequence!==sequence)return;
   stageSequence=null;clearCutin();
+  if(n===3&&game?.phase==='battle'&&game.history.length===0){renderBattle(game);showBattleStart();return}
   if(then)then();else{render();scheduleCPU()}
  }};
  stageSequence=sequence;
@@ -283,11 +284,19 @@ function showStage(g,n,then=null){
   roster.hidden=false;
   roster.innerHTML=[0,1].map(i=>`<section class="intro-team p${i}"><h3>${esc(name(i))}</h3><div class="intro-roster">${g.hands[i].map((id,row)=>{const c=cc(id);return `<div class="team-intro-card tcard ${esc(c.type)}" data-intro-row="${row+1}" data-intro-seat="${i}" data-intro-card="${id}" style="--entry-delay:${650+row*290}ms;--accent:${typeColor(c)}"><img src="${esc(c.art)}" alt="" draggable="false"><div><b>${esc(c.name)}</b>${typeBadge(c)}</div></div>`}).join('')}</div></section>`).join('');
   for(let row=0;row<6;row++)teamTimers.push(setTimeout(()=>{if(stageSequence===sequence)playFx(['team-tick','#ffe5ac','#694426','',[185+row*22]])},650+row*290));
-  teamTimers.push(setTimeout(()=>{if(stageSequence!==sequence)return;node.querySelector('.cutin-title').textContent='対戦開始';node.querySelector('.cutin-sub').textContent='第1戦 · 勝利で '+g.roundPoints[0]+'点';node.dataset.teamReady='true';playFx(['team-ready','#ffe5ac','#694426','',[270,410,580]])},2600));
  }
  if(n===1){
   const points=node.querySelector('.cutin-points');points.innerHTML=g.roundPoints.map((p,i)=>`<div class="cutin-point" style="--point-delay:${850+i*400}ms" data-round="${i+1}" data-point="${p}"><span>${i+1}戦目</span><strong>${p}<small>点</small></strong></div>`).join('');points.hidden=false;
  }
+}
+// The lineup is completely closed before the separate start band is shown.
+// It never contains private current selections; both player lineups are public.
+function showBattleStart(){
+ const sequence={n:3,finish:()=>{if(stageSequence!==sequence)return;stageSequence=null;clearCutin();render();scheduleCPU()}};
+ const banner=$('battle-start-cutin');
+ stageSequence=sequence;app.inert=true;
+ // Leave a short, visible beat on the actual board, then animate the start band.
+ cutinTimer=setTimeout(()=>{if(stageSequence!==sequence)return;banner.hidden=false;banner.dataset.active='true';playFx(['team-ready','#ffe5ac','#694426','',[270,410,580]]);cutinTimer=setTimeout(sequence.finish,2100)},220);
 }
 function maybeChapter(g){
  if(stageSequence)return true;
@@ -315,7 +324,7 @@ function revealDraftHeading(index){const header=app.querySelector('.draft-phase'
 function clearCutin(){
  if(fxTimer!==null)clearTimeout(fxTimer);fxTimer=null;
  if(cutinTimer!==null)clearTimeout(cutinTimer);cutinTimer=null;teamTimers.forEach(clearTimeout);teamTimers=[];
- const cutin=$('battle-cutin');cutin.hidden=true;const roster=cutin.querySelector('.cutin-team-rosters');roster.hidden=true;roster.replaceChildren();delete cutin.dataset.teamReady;delete cutin.dataset.fxStage;app.inert=false;
+ const cutin=$('battle-cutin');cutin.hidden=true;const roster=cutin.querySelector('.cutin-team-rosters');roster.hidden=true;roster.replaceChildren();delete cutin.dataset.teamReady;delete cutin.dataset.fxStage;const start=$('battle-start-cutin');start.hidden=true;delete start.dataset.active;app.inert=false;
 }
 function showCutin(kind,kicker,title,sub,ms,side='',highlight='normal',heroes=[],effect='normal',onClose=null,fx=null){
  clearCutin();
@@ -407,7 +416,7 @@ const battleInfoDialog=document.createElement('dialog');battleInfoDialog.id='bat
 let battleInfoKind=null,battleInfoKey=null,battleInfoSignature='';
 function closeBattleInfo(){const kind=battleInfoKind;if(battleInfoDialog.open)battleInfoDialog.close();battleInfoKind=null;battleInfoKey=null;battleInfoSignature='';if(kind&&app.dataset.phase==='battle')app.querySelector(`[data-battle-info="${kind}"]`)?.focus({preventScroll:true})}
 function currentBattleInfoKey(){return game?.phase==='battle'&&!reveal&&!handover?`${mode}:${onlineMatchId??''}:${game.round}:${seat}`:null}
-function battleInfoButtons(g){const h=g.history.at(-1),remaining=g.supports[seat].filter(id=>!g.supportUsed[seat].includes(id)).length;return `<nav class="battle-info-controls" aria-label="対戦情報"><button type="button" data-battle-info="history"><b>戦績確認</b><small>${h?'前戦 '+historyResult(h,seat):'前戦なし'} · ${g.history.length}/5</small></button><button type="button" data-battle-info="opponent"><b>相手のカード</b><small>残り${available(g,1-seat).length}枚</small></button><button type="button" data-battle-info="support" class="${useSupport?'selected':''}"><b>切り札</b><small>未使用${remaining}枚${useSupport?' · 選択中':''}</small></button></nav>`}
+function battleInfoButtons(g){const h=g.history.at(-1),remaining=g.supports[seat].filter(id=>!g.supportUsed[seat].includes(id)).length;return `<nav class="battle-info-controls" aria-label="対戦情報"><button type="button" data-battle-info="history"><b>戦績確認</b><small>${h?'前戦 '+historyResult(h,seat):'前戦なし'} · ${g.history.length}/5</small></button><button type="button" data-battle-info="opponent"><b>相手のカード</b><small>残り${available(g,1-seat).length}枚</small></button><button type="button" data-battle-info="support" data-support-remaining="${remaining}" class="${remaining?'has-support':''}${useSupport?' selected':''}"><b>切り札</b><small>未使用${remaining}枚${useSupport?' · 選択中':''}</small></button></nav>`}
 function battleSupportEntry(g,i,id){const s=supportInfo(id),used=g.supportUsed[i].includes(id),own=i===seat,canChoose=own&&!used&&isActionable(g),chosen=canChoose&&useSupport===id,round=g.history.find(h=>h.supportIds?.[i]===id)?.round;const status=used?(round!==undefined?`${round+1}戦使用済`:'使用済'):chosen?'選択中':'未使用';return `<div class="battle-support-entry${used?' spent':''}${chosen?' selected':''}">${canChoose?`<button type="button" class="battle-support-toggle" data-battle-support="${esc(id)}" aria-pressed="${chosen}"><b>${supportIcon[id]} ${esc(s.name)}</b><small>${status}</small></button>`:`<span class="battle-support-readonly"><b>${supportIcon[id]} ${esc(s.name)}</b><small>${status}</small></span>`}<button type="button" class="battle-support-detail" data-support-detail="${esc(id)}" aria-label="${esc(s.name+'の詳細')}">詳細</button></div>`}
 function refreshBattleInfo(){if(!battleInfoDialog.open&&!battleInfoKind)return;const key=currentBattleInfoKey();if(!key||key!==battleInfoKey){closeBattleInfo();return}const g=game,body=$('battle-info-body');$('battle-info-title').textContent={history:'戦績確認',opponent:'相手のカード',support:'切り札'}[battleInfoKind];let html='';if(battleInfoKind==='history'){html=previousBattle(g)}else if(battleInfoKind==='opponent'){const i=1-seat;html=`<section class="opponent-roster card-tracker"><div class="roster-head"><b>${esc(name(i))}</b><span>残り${available(g,i).length}枚</span></div><div class="chiplane">${[...available(g,i),...g.hands[i].filter(id=>g.used[i].includes(id))].map(id=>chip(id,roundUsed(g,i,id))).join('')}</div></section>`}else{html=`<p class="battle-support-hint">切り札名をタップして選択・解除。1戦1枚まで。</p><div class="battle-support-columns">${[seat,1-seat].map(i=>`<section><h3>${i===seat?'自分':esc(name(i))}の切り札</h3>${g.supports[i].map(id=>battleSupportEntry(g,i,id)).join('')}</section>`).join('')}</div>`}if(html!==battleInfoSignature){const oldFocus=document.activeElement,focusId=oldFocus?.dataset?.battleSupport,scroll=body.scrollTop;body.innerHTML=html;body.scrollTop=scroll;battleInfoSignature=html;if(focusId)body.querySelector(`[data-battle-support="${focusId}"]`)?.focus({preventScroll:true})}}
 function openBattleInfo(kind){const key=currentBattleInfoKey();if(!key||!['history','opponent','support'].includes(kind))return;battleInfoKind=kind;battleInfoKey=key;battleInfoSignature='';refreshBattleInfo();if(!battleInfoDialog.open)battleInfoDialog.showModal()}
@@ -527,7 +536,7 @@ function onlineState(state){
 async function startOnline(){
  resetCpu();resetPresentation();mode='online';game=null;local=null;handover=false;onlineReady=false;onlineOpponent=false;onlinePending=false;onlineLeaving=false;onlineMatchId=null;onlineRematchReady=[false,false];notice='オンライン接続中…';render();
  const gen=++onlineGeneration;
- try{const {connectOnline}=await import('./online.mjs?v=21');if(mode!=='online'||gen!==onlineGeneration)return;
+ try{const {connectOnline}=await import('./online.mjs?v=22');if(mode!=='online'||gen!==onlineGeneration)return;
   onlineClient=connectOnline({format:homeFormat,onState:state=>{if(gen===onlineGeneration)onlineState(state)},onStatus:status=>{if(mode!=='online'||gen!==onlineGeneration)return;notice=String(status?.message||'');onlineReady=!!status?.connected;onlinePending=!!status?.pending;if(reveal)refreshOnlineStatus();else render()}});
  }catch(e){notice='接続できませんでした。ロビーへ戻ってやり直してください。';onlineReady=false;render()}
 }
@@ -582,6 +591,7 @@ app.addEventListener('click',e=>{
 });
 document.addEventListener('pointerdown',unlockFxAudio,{passive:true});document.addEventListener('keydown',unlockFxAudio);
 app.addEventListener('change',e=>{if(e.target.id==='fx-muted'){try{localStorage.setItem('bodo-battle.fx-muted',e.target.checked?'1':'0')}catch{}return}if(e.target.id==='difficulty'){homeDifficulty=e.target.value;try{localStorage.setItem('bodo-battle.difficulty',homeDifficulty)}catch{}}});
+$('battle-start-cutin').querySelector('[data-start-skip]').addEventListener('click',()=>{if(stageSequence?.n===3)stageSequence.finish()});
 $('battle-cutin').querySelector('.cutin-skip').addEventListener('click',()=>app.dataset.phase==='effects'?clearCutin():stageSequence?stageSequence.finish():act('skip-reveal'));
 $('home').addEventListener('click',leaveHome);
 $('rules').addEventListener('click',()=>{if(!stageSequence){const count=formatSupportCount(),advanced=count===2;$('rule-mode-title').textContent='2. '+formatName(activeFormat())+'：切り札を'+count+'枚選ぶ';$('rule-mode-description').textContent=advanced?'全6種類から試合ごとに共通4種類をドラフト前に抽選。各自異なる2種類を秘密に選び、両者確定後に公開。相手と同じ種類でもOK。各1回・1戦1枚まで。不発・無効化でも消費。':'固定4種類から各自1種類を秘密に選び、両者確定後に公開。相手と同じ種類でもOK。5戦のうち1回、条件不発でも消費。';for(const x of dialog.querySelectorAll('[data-advanced-only]'))x.hidden=!advanced;$('wall-rule-text').textContent=`最終戦力が${oldBalance()?'1':'1〜2'}差で負けたら引き分け`;$('wall-rule-note').textContent=`同タイプなら引き分け。鉄壁は数値で${oldBalance()?'1':'1〜2'}差のときだけ（相性負けには不発）。`;dialog.showModal()}});

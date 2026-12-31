@@ -1,4 +1,4 @@
-import {assertDraft,assertRoster,exerciseBattleInfo,assertRevealRows} from './bodo-battle-v21-assertions.mjs';
+import {assertDraft,assertRoster,exerciseBattleInfo,assertRevealRows,assertBattleIntro} from './bodo-battle-v21-assertions.mjs';
 import {test,before,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -40,9 +40,10 @@ test('official title branded routes v4, all local choices and legacy direct onli
 for(const format of ['standard','advance'])for(const [mode,w,h] of [['cpu',390,700],['local',815,348]])test('v4 '+format+' '+mode+' offline all five rounds; portrait/landscape',async()=>{const count=format==='standard'?1:2;
  const ctx=await browser.newContext({viewport:{width:w,height:h},reducedMotion:'reduce'}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  try{
- await page.goto(base+'/games/bodo-battle/?v=21');await page.locator('[data-format="'+format+'"]').click();await page.locator('[data-act=start-'+mode+']').click();const app=page.locator('#app');let n=0;
+ await page.goto(base+'/games/bodo-battle/?v=22');await page.locator('[data-format="'+format+'"]').click();await page.locator('[data-act=start-'+mode+']').click();const app=page.locator('#app');let n=0,introChecked=false;
  while(n++<220){
   const phase=await app.getAttribute('data-phase');
+  if(await page.locator('#battle-cutin[data-chapter="3"]:not([hidden])').isVisible()){await assertBattleIntro(page,format==='advance'&&mode==='cpu');introChecked=true;continue;}
   const cutin=page.locator('#battle-cutin:not([hidden]) .cutin-skip');if(await cutin.isVisible()){await cutin.click();continue;}
   if(phase==='end')break;
   if(phase==='draft'){
@@ -63,7 +64,7 @@ for(const format of ['standard','advance'])for(const [mode,w,h] of [['cpu',390,7
   }
   await page.waitForTimeout(250);
  }
- await page.locator('.victory-page').waitFor({timeout:10000});
+ assert.equal(introChecked,true);await page.locator('.victory-page').waitFor({timeout:10000});
  await app.locator('[data-act=end-detail]').click();assert.equal(await page.locator('[data-history-card]').count(),10);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=2);
  assert.deepEqual(errors,[]);
@@ -72,7 +73,7 @@ for(const format of ['standard','advance'])for(const [mode,w,h] of [['cpu',390,7
 
 test('v20 standard is default, advance rules and home selection are explicit, mode is locked in a game',async()=>{
  const c=await browser.newContext({viewport:{width:390,height:700}}),p=await c.newPage();
- try{await p.goto(base+'/games/bodo-battle/?v=21');await p.locator('[data-format=standard]').waitFor();assert.equal(await p.locator('[data-format=standard]').getAttribute('aria-pressed'),'true');assert.equal(await p.locator('.brand-hero-facts').count(),0);assert.match(await p.locator('[data-format=standard] small').textContent(),/固定4種・1枚/);
+ try{await p.goto(base+'/games/bodo-battle/?v=22');await p.locator('[data-format=standard]').waitFor();assert.equal(await p.locator('[data-format=standard]').getAttribute('aria-pressed'),'true');assert.equal(await p.locator('.brand-hero-facts').count(),0);assert.match(await p.locator('[data-format=standard] small').textContent(),/固定4種・1枚/);
  await p.locator('[data-act=home-rules]').click();assert.match(await p.locator('#rule-mode-title').textContent(),/スタンダード.*1枚/);assert.equal(await p.locator('[data-advanced-only]:visible').count(),0);await p.locator('#rules-dialog .primary').click();
  await p.locator('[data-format=advance]').click();assert.equal(await p.locator('[data-format=advance]').getAttribute('aria-pressed'),'true');assert.equal(await p.locator('.brand-hero-facts').count(),0);assert.match(await p.locator('[data-format=advance] small').textContent(),/抽選4種・2枚/);await p.locator('[data-act=home-rules]').click();assert.match(await p.locator('#rule-mode-title').textContent(),/アドバンス.*2枚/);assert.equal(await p.locator('[data-advanced-only]:visible').count(),2);await p.locator('#rules-dialog .primary').click();
  await p.locator('[data-act=start-cpu]').click();await p.locator('.draft-phase').waitFor();assert.equal(await p.locator('[data-format]').count(),0);
