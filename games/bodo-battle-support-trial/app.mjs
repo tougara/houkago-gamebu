@@ -8,6 +8,8 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&
 const byId=new Map(CARDS.map(c=>[c.id,c]));
 const oldBalance=()=>!!game&&game.balanceVersion!==2;
 const cc=id=>{const c=byId.get(id);return c?.id===2&&oldBalance()?{...c,amount:3,description:'直前に攻めタイプを出すと＋3'}:c;};
+// Official title and team art may be plugged in when supplied. Keep null until the exact files exist.
+const BRAND_ASSETS=Object.freeze({titleLogo:null,heroGroup:null});
 const typeInfo=c=>TYPES[c?.type]||TYPES.trick;
 const TYPE_RIMS={attack:'#ff807b',guard:'#72c5ff',trick:'#c69cff'};
 const typeColor=c=>TYPE_RIMS[c?.type]||TYPE_RIMS.trick;
@@ -31,18 +33,33 @@ function resetCpu(){if(cpuTimer!==null)clearTimeout(cpuTimer);cpuTimer=null}
 function home(){
  if($('result-detail-dialog').open)$('result-detail-dialog').close();closeDetail();if(supportDetailDialog.open)supportDetailDialog.close();supportRosterOpen=false;draftTurnShown=-1;resetPresentation();
  resetCpu();local=null;game=null;mode=null;selected=null;handover=false;reveal=null;notice='';selectedSupport=[];useSupport=null;badge('オフライン');
- setScreen(`<section class="home">
- <div class="hero"><div class="eyebrow">BODO CARD DUEL</div><h1>ボド<span>バト</span></h1><p class="hero-tag">選ぶ。読む。切り札を出す。<br>仲間たちの5番勝負！<br>独立試遊版：切り札2枚で勝負！</p><div class="hero-art" aria-hidden="true">${[2,0,16].map(id=>`<img src="${esc(cc(id)?.art)}" alt="">`).join('')}</div></div>
- <div class="feature-bar"><div><strong>2人</strong>読み合い</div><div><strong>5戦</strong>短期決戦</div><div><strong>6枚</strong>キャラ選択</div></div>
- <div class="mode-stack">
- <button class="mode-btn cpu" data-act="start-cpu"><span class="mode-icon" aria-hidden="true">🤖</span><span><b>CPU対戦</b><small>1人で練習・腕試し</small></span></button>
- <button class="mode-btn local" data-act="start-local"><span class="mode-icon" aria-hidden="true">🤝</span><span><b>スマホ1台で対戦</b><small>交代で秘密にカードを選択</small></span></button>
- <button class="catalog-open fx-open" data-act="effects"><span aria-hidden="true">✨</span> 演出見本 <small>全24種類</small><span aria-hidden="true">›</span></button>
- <button class="catalog-open" data-act="catalog"><span aria-hidden="true">🃏</span> キャラ一覧 <small>全${CARDS.length}キャラ</small><span aria-hidden="true">›</span></button>
+ const mark=BRAND_ASSETS.titleLogo?`<img class="brand-title-asset" src="${esc(BRAND_ASSETS.titleLogo)}" alt="ボドバト">`:'<h1 class="brand-wordmark">ボド<span>バト</span></h1>';
+ const cast=BRAND_ASSETS.heroGroup?`<img class="brand-cast-asset" src="${esc(BRAND_ASSETS.heroGroup)}" alt="ボドバトの全18キャラクター">`:`<div class="brand-cast-grid" aria-label="全18キャラクター">${Object.keys(TYPES).flatMap(type=>CARDS.filter(c=>c.type===type)).map(c=>`<div class="brand-cast-card ${esc(c.type)}" data-brand-cast="${c.id}" style="--cast-rim:${typeColor(c)}" title="${esc(c.name+' · '+typeInfo(c).name)}"><img src="${esc(c.art)}" alt="${esc(c.name)}" draggable="false"></div>`).join('')}</div>`;
+ setScreen(`<section class="home brand-home" aria-label="ボドバトのトップ">
+ <div class="brand-hero">
+   <div class="brand-hero-head"><div class="brand-edition">BODO CARD DUEL <span>独立試遊版</span></div>${mark}
+     <p class="brand-tag">選ぶ。読む。切り札を出す。</p>
+     <div class="brand-divider" aria-hidden="true"><i></i><span>⚔</span><i></i></div>
+   </div>
+   <div class="brand-cast-block"><div class="brand-cast-caption"><span>18 CHARACTERS</span><span>3 TYPES</span></div>${cast}</div>
+   <div class="brand-hero-facts"><span><strong>2人</strong>対戦</span><span><strong>5戦</strong>勝負</span><span><strong>6枚</strong>編成</span><span><strong>2枚</strong>切り札</span></div>
  </div>
- <label class="difficulty">CPUの難易度<select id="difficulty"><option value="easy"${homeDifficulty==='easy'?' selected':''}>やさしい</option><option value="normal"${homeDifficulty==='normal'?' selected':''}>ふつう</option><option value="hard"${homeDifficulty==='hard'?' selected':''}>むずかしい</option></select></label>
- <p class="home-foot">目安：約5〜8分　・　オフライン独立試遊版　・　<a href="../bodo-battle/?v=support2">タイトルへ戻る</a></p>
- </section>`);
+ <div class="brand-play">
+   <div class="brand-section-title"><span>PLAY</span><h2>対戦を始める</h2></div>
+   <div class="brand-mode-grid">
+   <button class="mode-btn cpu" data-act="start-cpu"><span class="brand-mode-emblem" aria-hidden="true">⚔</span><span><b>CPU対戦</b><small>1人で練習・腕試し</small></span><span class="brand-arrow" aria-hidden="true">›</span></button>
+   <button class="mode-btn local" data-act="start-local"><span class="brand-mode-emblem" aria-hidden="true">VS</span><span><b>スマホ1台で対戦</b><small>交代で秘密にカードを選択</small></span><span class="brand-arrow" aria-hidden="true">›</span></button>
+   </div>
+   <label class="difficulty brand-difficulty">CPUの難易度<select id="difficulty"><option value="easy"${homeDifficulty==='easy'?' selected':''}>やさしい</option><option value="normal"${homeDifficulty==='normal'?' selected':''}>ふつう</option><option value="hard"${homeDifficulty==='hard'?' selected':''}>むずかしい</option></select></label>
+   <div class="brand-section-title brand-guide-title"><span>GUIDE</span><h2>ゲームを知る</h2></div>
+   <div class="brand-guide-grid">
+   <button class="brand-guide" data-act="home-rules"><span aria-hidden="true">📖</span><b>遊び方</b><small>ルール</small></button>
+   <button class="brand-guide" data-act="catalog"><span aria-hidden="true">🃏</span><b>キャラ一覧</b><small>全${CARDS.length}キャラ</small></button>
+   <button class="brand-guide" data-act="effects"><span aria-hidden="true">✨</span><b>演出見本</b><small>全27種類</small></button>
+   </div>
+   <p class="brand-foot">オフライン独立試遊版 · 目安 約5〜8分 <br><a href="../bodo-battle/?v=support2">正式版へ戻る ›</a></p>
+ </div>
+ </section>`,'brand-home');
 }
 function fxMuted(){try{return localStorage.getItem('bodo-battle-support-trial.fx-muted')==='1'}catch{return false}}
 function showEffects(){
@@ -518,6 +535,7 @@ async function leaveHome(){
 }
 function act(action){
  switch(action){
+ case 'home-rules':$('rules').click();break;
  case 'catalog':showCatalog();break;
  case 'effects':showEffects();break;
  case 'start-cpu':startLocal('cpu');break;
