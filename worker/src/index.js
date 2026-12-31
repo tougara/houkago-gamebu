@@ -15,15 +15,17 @@ import {BODO_DX_ID,createBodojanDX,bodojanDXView,bodojanDXAction,advanceBodojanD
 import {routeGuild,guildRoomRequest} from './chapi-guild-room.js';
 import {createGame as createBodoBattle,applyAction as applyBodoBattle,viewFor as viewBodoBattle} from '../../games/bodo-battle/engine.mjs';
 import {createGame as createBodoBattleV2,applyAction as applyBodoBattleV2,viewFor as viewBodoBattleV2,RULE_VERSION as BATTLE_V2_VERSION,BALANCE_VERSION as BATTLE_V2_BALANCE} from '../../games/bodo-battle-offline/engine.mjs';
-const BATTLE_ID='bodo-battle', BATTLE_V2_ID='bodo-battle-v2';
-const isBattle=id=>id===BATTLE_ID||id===BATTLE_V2_ID;
+import {createGame as createBodoBattleV3,applyAction as applyBodoBattleV3,viewFor as viewBodoBattleV3,RULE_VERSION as BATTLE_V3_VERSION} from '../../games/bodo-battle-v3/engine.mjs';
+const BATTLE_ID='bodo-battle', BATTLE_V2_ID='bodo-battle-v2', BATTLE_V3_ID='bodo-battle-v3';
+const isBattle=id=>id===BATTLE_ID||id===BATTLE_V2_ID||id===BATTLE_V3_ID;
 const isBattleV2=room=>room.gameId===BATTLE_V2_ID;
-const battleEngine=room=>isBattleV2(room)?{create:createBodoBattleV2,apply:applyBodoBattleV2,view:viewBodoBattleV2,version:BATTLE_V2_VERSION}:{create:createBodoBattle,apply:applyBodoBattle,view:viewBodoBattle,version:1};
+const isBattleV3=room=>room.gameId===BATTLE_V3_ID;
+const battleEngine=room=>isBattleV3(room)?{create:createBodoBattleV3,apply:applyBodoBattleV3,view:viewBodoBattleV3,version:BATTLE_V3_VERSION}:isBattleV2(room)?{create:createBodoBattleV2,apply:applyBodoBattleV2,view:viewBodoBattleV2,version:BATTLE_V2_VERSION}:{create:createBodoBattle,apply:applyBodoBattle,view:viewBodoBattle,version:1};
 function battleRoomView(room,id){
  const b=room.bodoBattle,seat=room.members.findIndex(m=>m.id===id);
  if(!isBattle(room.gameId)||!b||seat<0||seat>1||room.members.length!==2)return null;
  const engine=battleEngine(room);
- if(isBattleV2(room)&&b.game.ruleVersion!==engine.version)return null;
+ if((isBattleV2(room)||isBattleV3(room))&&b.game.ruleVersion!==engine.version)return null;
  return {game:engine.view(b.game,seat),seat,names:room.members.map(m=>m.name),matchId:b.matchId,rematchReady:b.rematchReady.slice()};
 }
 const isBodo=id=>id===BODO_ID||id===BODO_PLUS_ID||id===BODO_DX_ID;
@@ -114,7 +116,7 @@ const categoriesFor=g=>g.mode==='battle'?BATTLE_CATEGORIES:CATEGORIES;
 const defaultCategoriesFor=mode=>mode==='battle'?[...BATTLE_CATEGORIES]:[...DEFAULT_CATEGORIES];
 const CODE=/^(?:[0-9]{4}|[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8})$/;
 const TOKEN=/^[a-f0-9]{64}$/;
-const GAMES=new Set(['minna-wa-docchi','kyokasho-tower','kankaku-meter','pitadome-challenge','link-burst','nise-transfer-student','gesture-battle','word-wolf','sabotage',RISE_ID,BODO_ID,BODO_PLUS_ID,BODO_DX_ID,BATTLE_ID,BATTLE_V2_ID]);
+const GAMES=new Set(['minna-wa-docchi','kyokasho-tower','kankaku-meter','pitadome-challenge','link-burst','nise-transfer-student','gesture-battle','word-wolf','sabotage',RISE_ID,BODO_ID,BODO_PLUS_ID,BODO_DX_ID,BATTLE_ID,BATTLE_V2_ID,BATTLE_V3_ID]);
 const ICONS=new Set(['🐶','🐱','🐰','🐼','🦊','🐸','🐧','🐯','🐨','🐵','🦁','🐹','🦍','🦄','👻']);
 const response=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json;charset=utf-8','cache-control':'no-store',...headers}});
 const err=(text,status=400)=>response({ok:false,error:text},status);
@@ -185,7 +187,7 @@ export default {
     const url=new URL(request.url),origin=request.headers.get('Origin');
     const allowed=[env.ALLOWED_ORIGIN,'http://localhost:8788','http://127.0.0.1:8788'].filter(Boolean);
     if(request.method==='GET'&&url.pathname==='/api/health')
-      return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage-rise-bodojan-bodo-battle',version:53,bodoBattle:true,bodoBattleV2:true,bodoBattleV2Rules:BATTLE_V2_VERSION,bodoBattleV2Balance:BATTLE_V2_BALANCE,bodojanSpectator:true,bodojanRoleSwap:true,bodojanLobbyObserver:true,bodojanDX:true,bodojanDXRules:1,bodojanDXCallRules:2,bodojanTempo:800,bodojanNegativeBust:true,bodojanRoleRules:3,bodojanPlus:true,bodojanPlusRules:13,bodojanPlusRoleRules:15},200,allowed.includes(origin)?cors(origin):{});
+      return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage-rise-bodojan-bodo-battle',version:53,bodoBattle:true,bodoBattleV2:true,bodoBattleV2Rules:BATTLE_V2_VERSION,bodoBattleV2Balance:BATTLE_V2_BALANCE,bodoBattleV3:true,bodoBattleV3Rules:BATTLE_V3_VERSION,bodojanSpectator:true,bodojanRoleSwap:true,bodojanLobbyObserver:true,bodojanDX:true,bodojanDXRules:1,bodojanDXCallRules:2,bodojanTempo:800,bodojanNegativeBust:true,bodojanRoleRules:3,bodojanPlus:true,bodojanPlusRules:13,bodojanPlusRoleRules:15},200,allowed.includes(origin)?cors(origin):{});
     if(!allowed.includes(origin))return err('許可されていないアクセスです',403);
     const headers=cors(origin),reply=(data,status=200)=>response(data,status,headers);
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
@@ -565,8 +567,9 @@ export class OnlineRoom{
       const b=this.room.bodoBattle,seat=this.room.members.findIndex(m=>m.id===id);
       if(!isBattle(this.room.gameId)||!b||seat<0||seat>1||this.room.members.length!==2)return;
       if(data.matchId!==b.matchId){this.send(ws,{type:'error',error:'対戦情報が変わりました。画面を確認してね。'});return;}
-      const g=b.game,engine=battleEngine(this.room),v2=isBattleV2(this.room);
-      if(v2&&g.ruleVersion!==engine.version)return;
+      const g=b.game,engine=battleEngine(this.room),v2=isBattleV2(this.room),v3=isBattleV3(this.room);
+      if((v2||v3)&&g.ruleVersion!==engine.version)return;
+      if(v3&&data.ruleVersion!==BATTLE_V3_VERSION){this.send(ws,{type:'error',error:'新ルールの画面へ再読み込みしてください'});return;}
       if(data.type==='bodo-battle-rematch'){
         if(g.phase!=='end'||b.rematchReady[seat])return;
         b.rematchReady[seat]=true;
@@ -574,14 +577,14 @@ export class OnlineRoom{
         await this.saveAndBroadcast();return;
       }
       const a=data.action;
-      const validPhase=g.phase==='draft'||g.phase==='battle'||(v2&&g.phase==='support');
+      const validPhase=g.phase==='draft'||g.phase==='battle'||((v2||v3)&&g.phase==='support');
       const turn=g.phase==='draft'?g.draftIndex:g.phase==='support'?0:g.round;
       // New rules are isolated by gameId. Keep legacy packets and engine unchanged;
       // v2 accepts only the explicitly supported fields, never browser-computed scores.
       const expected=g.phase==='draft'?'draft':g.phase==='support'?'support':'play';
-      const safeAction=a&&typeof a==='object'?(expected==='support'?{type:a.type,support:a.support}:v2&&expected==='play'?{type:a.type,card:a.card,useSupport:a.useSupport}:{type:a.type,card:a.card}):null;
+      const safeAction=a&&typeof a==='object'?(v3&&expected==='support'?{type:a.type,supports:a.supports}:v3&&expected==='play'?{type:a.type,card:a.card,support:a.support}:expected==='support'?{type:a.type,support:a.support}:v2&&expected==='play'?{type:a.type,card:a.card,useSupport:a.useSupport}:{type:a.type,card:a.card}):null;
       if(!validPhase||data.phase!==g.phase||data.turn!==turn||!safeAction||safeAction.type!==expected||
-         (v2&&expected==='play'&&typeof safeAction.useSupport!=='boolean')||!engine.apply(g,seat,safeAction)){
+         (v3&&expected==='play'&&safeAction.support!==null&&typeof safeAction.support!=='string')||(v2&&expected==='play'&&typeof safeAction.useSupport!=='boolean')||!engine.apply(g,seat,safeAction)){
         this.send(ws,{type:'error',error:'現在はその操作ができません。最新の画面を確認してね。'});return;
       }
       await this.saveAndBroadcast();return;
