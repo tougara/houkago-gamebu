@@ -668,3 +668,84 @@ button.chip.used span{text-decoration:line-through;color:#ccd4df}
 /* Make the actual control (not a pseudo-element) a reliable touch target. */
 .previous-battle .history-open:not(:disabled){min-height:44px;min-width:92px; padding:5px 9px;font-size:11px;touch-action:manipulation;line-height:1.15}
 @media(orientation:landscape) and (max-height:500px){#app[data-phase=battle] .card-desc .ability-ready{font-size:9px;margin:1px auto;line-height:1.1;padding:1px 3px}.previous-battle .history-open:not(:disabled){min-height:44px;font-size:10px}}
+
+/* Support 6: a single type palette across every character surface.
+   Seat colors belong to names and scores, never character cards. */
+:is(.tcard,.chip,.history-side,.fx-choice,.duel-side,.card-type).attack{--type-color:#ff807b;--type-deep:#852f39;--type-light:#ffe4e1;--type-surface:#572932;--type-end:#301b25;--accent:#ff807b}
+:is(.tcard,.chip,.history-side,.fx-choice,.duel-side,.card-type).guard{--type-color:#72c5ff;--type-deep:#235f95;--type-light:#e0f3ff;--type-surface:#204a6b;--type-end:#14283f;--accent:#72c5ff}
+:is(.tcard,.chip,.history-side,.fx-choice,.duel-side,.card-type).trick{--type-color:#c69cff;--type-deep:#6842a0;--type-light:#f4e8ff;--type-surface:#48316c;--type-end:#292040;--accent:#c69cff}
+:is(.roster,.card-tracker) button.chip:not(.used){border-color:var(--type-color)!important;background:linear-gradient(135deg,var(--type-surface),var(--type-end))!important;color:var(--type-light)}
+:is(.roster,.card-tracker) button.chip.used{border-color:#697080!important;background:#303644!important;box-shadow:inset 2px 0 var(--type-color);color:var(--type-light)}
+button.chip.used span{color:var(--type-light)}
+.card-type:is(.attack,.guard,.trick){border-color:var(--type-color)!important;color:var(--type-light)!important;background:var(--type-end)!important}
+.staged-reveal .duel-side.open-card:is(.attack,.guard,.trick):not([data-defeated=true]){background:linear-gradient(145deg,var(--type-deep),var(--type-end))!important;border-color:var(--type-color)!important}
+.staged-reveal .duel-side.open-card.win:not([data-defeated=true]){border-color:#ffe29b!important;box-shadow:0 0 24px #ffe29b60,inset 0 0 0 1px var(--type-color)}
+.staged-reveal:is([data-reveal-phase=decision],[data-reveal-phase=verdict],[data-reveal-phase=done]) .duel-side[data-defeated=true]{filter:none;background:linear-gradient(145deg,#465061,#242b3a)!important;border-color:#9aa6bb!important}
+.staged-reveal .duel-side[data-defeated=true] :is(.portrait,.duel-number,.character){filter:grayscale(1)}
+.staged-reveal .duel-side[data-defeated=true] .card-type{filter:none}
+.staged-reveal .duel-side.open-card .portrait{background:radial-gradient(ellipse,var(--type-surface),var(--type-end))}
+.detail-card.tcard .detail-art{background:radial-gradient(ellipse at 50% 35%,var(--type-deep),var(--type-end))}
+button.history-side{width:100%;text-align:left;cursor:pointer;touch-action:manipulation;border-color:var(--type-color)!important;background:linear-gradient(135deg,var(--type-surface),var(--type-end))!important}
+button.history-side:focus-visible{outline:2px solid #ffedaf;outline-offset:2px}
+.history-detail-round button.history-side{min-height:55px;padding:6px;gap:4px}
+.history-detail-round button.history-side img{width:32px;height:38px}
+.history-detail-round .history-card-info b{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+.history-detail-round .history-type{display:block;white-space:normal;color:var(--type-light)}
+/* During single-character cut-ins, don't repeat a headline underneath.
+   The scoreboard and player victory are revealed on the restored board. */
+body:has(#battle-cutin:not([hidden])) .reveal-heading.cutin-underlay{visibility:hidden}
+.cutin-team-rosters[hidden]{display:none!important}
+.battle-cutin.chapter.battle-start .cutin-band{position:relative;width:min(96vw,850px);padding:10px 12px;display:grid;gap:4px;max-height:calc(100dvh - 64px);overflow-y:auto;color:#fff}
+.battle-cutin.chapter.battle-start .cutin-title{font-size:clamp(33px,10vw,70px);line-height:1.05;text-shadow:0 0 18px #fcce83,0 4px 3px #000}
+.battle-cutin.chapter.battle-start .cutin-sub{font-size:clamp(12px,3.2vw,18px);line-height:1.1;margin:0}
+.cutin-team-rosters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;margin-top:7px;text-align:left}
+.intro-team{min-width:0;display:grid;gap:3px}
+.intro-team h3{font-size:clamp(13px,4vw,22px);text-align:center;overflow-wrap:anywhere;line-height:1.1;color:#c9e8ff;text-shadow:0 2px 2px #000}
+.intro-team.p1 h3{color:#ffd5e3}
+.intro-roster{display:grid;grid-template-rows:repeat(6,minmax(0,1fr));gap:4px;min-width:0}
+.team-intro-card{display:grid;grid-template-columns:42px minmax(0,1fr);gap:6px;align-items:center;min-width:0;padding:3px 5px;border:1px solid var(--type-color);border-radius:7px;background:linear-gradient(135deg,var(--type-deep),var(--type-end));box-shadow:inset 2px 0 var(--type-color);animation:team-slide .25s var(--entry-delay) both;--team-slide:-28px}
+.intro-team.p1 .team-intro-card{--team-slide:28px}
+.team-intro-card img{width:42px;height:40px;object-fit:contain;filter:drop-shadow(0 2px 3px #0009)}
+.team-intro-card b{display:block;line-height:1.15;font-size:clamp(11px,3.6vw,18px);white-space:normal;overflow-wrap:anywhere}
+.team-intro-card .card-type{line-height:1;max-width:100%;padding:1px 3px;font-size:9px}
+.battle-cutin.chapter.battle-start[data-team-ready=true] .cutin-title{animation:team-ready .35s ease-out both;color:#ffefb7}
+@keyframes team-slide{from{opacity:0;transform:translateX(var(--team-slide))}to{opacity:1;transform:none}}
+@keyframes team-ready{from{transform:scale(.88);opacity:.75}to{transform:none;opacity:1}}
+@media(max-height:600px) and (orientation:portrait){.team-intro-card img{height:31px;width:36px}.team-intro-card{grid-template-columns:36px minmax(0,1fr);padding:2px 3px}.intro-roster{gap:2px}.battle-cutin.chapter.battle-start .cutin-title{font-size:32px}.battle-cutin.chapter.battle-start .cutin-kicker{font-size:12px}}
+@media(orientation:landscape) and (max-height:500px){
+ .battle-cutin.chapter.battle-start{padding:3px 8px 49px}
+ .battle-cutin.chapter.battle-start .cutin-band{padding:5px 10px;gap:2px;max-height:calc(100dvh - 54px)}
+ .battle-cutin.chapter.battle-start .cutin-title{font-size:29px}
+ .battle-cutin.chapter.battle-start .cutin-kicker{font-size:10px}
+ .battle-cutin.chapter.battle-start .cutin-sub{font-size:11px}
+ .cutin-team-rosters{gap:10px;margin-top:2px}
+ .intro-team h3{font-size:12px}
+ .intro-roster{gap:2px}
+ .team-intro-card{grid-template-columns:30px minmax(0,1fr);gap:4px;padding:1px 4px;min-height:25px}
+ .team-intro-card img{width:30px;height:21px}
+ .team-intro-card>div{display:flex;align-items:center;justify-content:space-between;gap:3px}
+ .team-intro-card b{font-size:12px}
+ .team-intro-card .card-type{font-size:9px}
+ .battle-cutin.chapter .cutin-skip:not([hidden]){min-height:44px;bottom:3px}
+}
+@media(prefers-reduced-motion:reduce){.team-intro-card,.battle-cutin.chapter.battle-start[data-team-ready=true] .cutin-title{animation:none!important;opacity:1;transform:none}}
+
+/* A gold championship podium, with the six actual draft members. */
+.victory-page:not(.victory-draw){border:2px solid #ffe196;box-shadow:0 0 30px #ffe19b45,0 10px 36px #0009}
+.victory-page:not(.victory-draw) .victory-backdrop{background:radial-gradient(ellipse at 50% 7%,#ffdc8eac 0%,#9b651e42 35%,transparent 65%),linear-gradient(145deg,#472b42,#1c2336 53%,#20160d)!important}
+.victory-page:not(.victory-draw) .victory-backdrop::before{background:repeating-conic-gradient(from 0deg at 50% 9%,#ffe0a332 0deg 8deg,transparent 8deg 24deg);mask-image:linear-gradient(#000,transparent 94%)}
+.victory-confetti{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.victory-confetti i{position:absolute;top:-12px;left:var(--x);width:6px;height:12px;background:var(--confetti);border-radius:2px;opacity:0;animation:confetti-fall 2.7s var(--d) ease-out both;box-shadow:0 0 5px var(--confetti)}
+@keyframes confetti-fall{0%{transform:translateY(0) rotate(0);opacity:0}15%{opacity:.95}100%{transform:translate(18px,70dvh) rotate(var(--r));opacity:0}}
+.victory-banner{position:relative}
+.victory-crown{font-size:clamp(25px,10vw,46px);line-height:1;color:#ffdf7e;text-shadow:0 0 13px #ffd371,0 3px 3px #4f290c;animation:crown-in .65s ease-out both}
+@keyframes crown-in{from{transform:translateY(-9px) scale(.6);opacity:0}to{transform:none;opacity:1}}
+.victory-page:not(.victory-draw) .victory-banner{background:radial-gradient(ellipse at 50% 0%,#8f5c304d,#181b2bea 80%);border:1px solid #ffdb8d}
+.victory-page:not(.victory-draw) .victory-banner h2{font-size:clamp(35px,10vw,60px);color:#fff4c4;text-shadow:0 0 12px #ffc86b,0 3px 5px #48290f}
+.victory-page:not(.victory-draw) .victory-team{background:#191c2aaa;border-color:#f8d88a;box-shadow:0 0 18px #fbc77135}
+.victory-card.tcard{border-color:var(--type-color)!important;background:linear-gradient(155deg,var(--type-surface),var(--type-deep),var(--type-end));animation:champion-rise .4s var(--win-delay) both}
+.victory-card.tcard .portrait{--portrait-size:clamp(76px,22vw,136px);filter:drop-shadow(0 3px 6px #000a)}
+.victory-card .card-type{font-size:9px;padding:1px 4px;margin-top:1px}
+@keyframes champion-rise{from{transform:translateY(12px) scale(.93);opacity:0}to{transform:none;opacity:1}}
+@media(orientation:landscape) and (max-height:500px){.victory-crown{font-size:20px}.victory-page:not(.victory-draw) .victory-banner h2{font-size:28px}.victory-card.tcard .portrait{--portrait-size:clamp(40px,14dvh,65px)}.victory-page{overflow:visible}.victory-confetti{overflow:hidden}.victory-card .card-type{font-size:8px}}
+@media(prefers-reduced-motion:reduce){.victory-crown,.victory-card.tcard{animation:none!important;opacity:1}.victory-confetti{display:none}}
