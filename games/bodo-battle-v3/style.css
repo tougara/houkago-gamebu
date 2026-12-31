@@ -940,7 +940,7 @@ body:has(#app[data-phase=brand-home]) .topbar .brand {visibility:hidden}
 @media(orientation:landscape) and (max-height:500px){
  .brand-v19 .brand-hero{padding:3px 5px;gap:2px}
  .brand-v19 .brand-title-logo img{height:clamp(36px,15dvh,56px)}
- .brand-v19 .hero-cast-stage{--cast-h:clamp(82px,min(31vw,calc(100dvh - 125px)),256px);padding:1px 6px}
+ .brand-v19 .hero-cast-stage{--cast-h:clamp(82px,min(31vw,calc(100dvh - 145px)),256px);padding:1px 6px}
  .brand-v19 .brand-mode-grid .mode-btn{min-height:52px;padding:3px 2px;gap:2px}
  .brand-v19 .brand-mode-grid .mode-btn b{font-size:11px}
  .brand-v19 .brand-mode-grid .mode-btn small{font-size:8px}
@@ -963,3 +963,6 @@ body:has(#app[data-phase=brand-home]) .topbar .brand {visibility:hidden}
 body:has(#battle-cutin[data-fx-stage="stance"]:not([hidden])) .staged-reveal .reveal-note{visibility:hidden}
 /* Reserve the full header height before the turn announcement. */
 .draft-phase[data-turn-hidden="true"] .draft-phase-main{visibility:hidden}
+
+/* Keep the compact landscape difficulty control touchable and all menu actions on screen. */
+@media(orientation:landscape) and (max-height:500px){.brand-v19 .brand-difficulty select{min-height:36px}.brand-v19 .brand-play{padding:5px;gap:3px}.brand-v19 .brand-section-title h2{line-height:1.1}}
