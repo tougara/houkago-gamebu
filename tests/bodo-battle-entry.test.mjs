@@ -18,7 +18,7 @@ before(async()=>{
  browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE}:{})});
 });
 after(async()=>{await browser?.close();await new Promise(r=>server?.close(r))});
-test('official branded title routes v3, all local choices and legacy direct online',async()=>{
+test('official title branded routes v3, all local choices and legacy direct online',async()=>{
  const context=await browser.newContext({viewport:{width:390,height:700}}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  try{
  await page.goto(base+'/games/bodo-battle/');await page.locator('[data-act=start-cpu]').waitFor();assert.match(page.url(),/bodo-battle-v3/);
