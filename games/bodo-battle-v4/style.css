@@ -1110,3 +1110,28 @@ body:has(#app[data-phase=brand-home]) .topbar .home-control{visibility:hidden}
 .battle-info-controls [data-battle-info=support].has-support{animation:trump-available-glow 1.6s ease-in-out infinite}
 @keyframes trump-available-glow{0%,100%{border-color:#d5ad5f;box-shadow:inset 0 0 0 1px #e3b75a66,0 0 3px #e1b15a26}50%{border-color:#ffe8a3;box-shadow:inset 0 0 0 1px #ffe0a69c,0 0 12px #e1b15a72}}
 @media(prefers-reduced-motion:reduce){.battle-info-controls [data-battle-info=support].has-support{animation:none!important}}
+
+/* v25: cosmetic shuffle and deal of the already-public draft pool. */
+.draft-deal-panel[hidden]{display:none!important}
+.battle-cutin.chapter.draft .cutin-band{width:min(96vw,670px);padding:8px 10px 12px;clip-path:none;border:1px solid #b4d7ef;border-radius:13px;background:radial-gradient(ellipse at 50% 15%,#405b8499,#182b45 65%,#111d31);box-shadow:0 0 25px #8ecfff50;animation:none!important}
+.battle-cutin.chapter.draft .cutin-kicker,.battle-cutin.chapter.draft .cutin-sub{display:none}
+.battle-cutin.chapter.draft .cutin-title{font-size:clamp(26px,8vw,40px);line-height:1.1;margin:0 0 3px}
+.draft-deal-panel{display:grid;justify-items:center;gap:5px;width:100%;min-width:0}
+.draft-deck{position:relative;display:block;width:min(100%,260px);height:clamp(53px,10dvh,74px);isolation:isolate}
+.draft-back{display:grid;place-items:center;position:absolute;left:calc(50% - 16px + (var(--deck-x) - 4) * 13px);top:calc(3px + var(--deck-y) * 7px);width:32px;height:47px;border:1px solid #f1d298;border-radius:5px;background:repeating-linear-gradient(45deg,#263447,#263447 4px,#354158 5px,#354158 8px);color:#f7d695;font-weight:bold;box-shadow:0 2px 3px #0009;transform:rotate(calc((var(--deck-x) - 4) * 4deg));transition:transform .28s ease,opacity .28s ease}
+.draft-deal-panel[data-deal-phase=shuffle] .draft-back{animation:draft-shuffle .65s ease-in-out both;animation-delay:calc(var(--deck-y) * 36ms)}
+@keyframes draft-shuffle{0%,100%{transform:translateX(0) rotate(calc((var(--deck-x) - 4) * 4deg))}40%{transform:translateX(calc((4 - var(--deck-x)) * 21px + (var(--deck-y) - .5) * 120px)) translateY(-3px) rotate(calc((var(--deck-y) - .5) * 18deg))}75%{transform:translateX(calc((var(--deck-x) - 4) * 8px)) rotate(calc((var(--deck-y) - .5) * -18deg))}}
+.draft-deal-panel[data-deal-phase=ready] .draft-back{opacity:.65;transform:translateY(5px) scale(.8)}
+.draft-deal-label{color:#ffe9bb;font-size:12px;font-weight:800;line-height:1.15;text-align:center}
+.draft-deal-grid{width:min(100%,500px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;min-width:0}
+.draft-dealt-card{display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;height:clamp(54px,13dvh,99px);min-width:0;padding:3px 2px;border:1px solid var(--deal-rim);border-radius:6px;background:linear-gradient(160deg,color-mix(in srgb,var(--deal-rim) 27%,#121a2d),#111a2c);color:#f5f6ff;overflow:hidden;box-shadow:inset 0 0 5px #0004}
+.draft-dealt-card img{display:block;width:100%;height:100%;min-height:0;object-fit:contain;object-position:center}
+.draft-dealt-card span{font-size:clamp(9px,2.8vw,12px);font-weight:850;white-space:nowrap;max-width:100%;line-height:1.15;text-align:center;overflow:hidden;text-overflow:ellipsis}
+.draft-dealt-card[data-revealed=false]{visibility:hidden}
+.draft-dealt-card[data-revealed=true]{animation:draft-dealt .23s cubic-bezier(.2,.8,.25,1) both}
+@keyframes draft-dealt{from{opacity:0;transform:translateY(-16px) rotate(-5deg) scale(.83)}to{opacity:1;transform:none}}
+@media(min-width:650px){.draft-deal-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(orientation:landscape) and (max-height:500px){.battle-cutin.chapter.draft .cutin-band{padding:5px 8px 7px;width:min(90vw,650px)}.battle-cutin.chapter.draft .cutin-title{font-size:clamp(24px,8dvh,35px)}.draft-deal-panel{gap:2px}.draft-deck{height:39px;transform:scale(.72);transform-origin:center top}.draft-deal-label{font-size:11px}.draft-deal-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}.draft-dealt-card{height:clamp(44px,18dvh,74px);padding:1px}.draft-dealt-card span{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.draft-back,.draft-dealt-card{animation:none!important;transition:none!important}}
+
+.draft-deal-panel .draft-back.drawn{opacity:0;transform:translateY(24px) scale(.8)}
