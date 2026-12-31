@@ -34,6 +34,7 @@ async function attachPage(st,members,seat,w,h,queue){
  await installDraftQa(page);
  await installChapterQa(page);
  await installTempoQa(page);
+ await page.addInitScript(()=>{window.__draftV19=[];let prior='';new MutationObserver(()=>{const h=document.querySelector('.draft-phase'),c=document.querySelector('#battle-cutin'),m=h?.querySelector('.draft-phase-main');if(!h||!m)return;const d={i:Number(h.dataset.draftIndex),hidden:h.dataset.turnHidden==='true',visible:getComputedStyle(m).visibility==='visible',cut:!c.hidden,kind:c.dataset.kind};const key=JSON.stringify(d);if(key!==prior){window.__draftV19.push(d);prior=key}}).observe(document,{subtree:true,attributes:true,childList:true})});
  page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(session=>{
   if(location.pathname.includes('/bodo-battle-v3/')&&!sessionStorage.getItem('houkago-online-session-v1'))sessionStorage.setItem('houkago-online-session-v1',JSON.stringify(session));
@@ -99,6 +100,7 @@ test('v3: two real browser contexts, Worker handler, secret selections, restorat
  sides.push(await attachPage(st,members,0,390,700,queue));sides.push(await attachPage(st,members,1,815,348,queue));const pages=sides.map(s=>s.page);
  for(const p of pages)await p.locator('#app[data-online-state=connected]').waitFor();
  for(let i=0;i<12;i++){const g=game(st),seat=g.draftTurn;for(const p of pages)await waitCutin(p);await pickDraft(pages[seat],g.pool[0]);await until(()=>game(st).draftIndex===i+1,'draft');}
+ for(const page of pages){const rows=await page.evaluate(()=>window.__draftV19);for(let i=0;i<12;i++){const r=rows.filter(x=>x.i===i);assert.ok(r.some(x=>x.cut&&x.kind==='draft-turn'&&x.hidden&&!x.visible),JSON.stringify(r));assert.ok(r.some(x=>!x.cut&&!x.hidden&&x.visible),JSON.stringify(r));assert.ok(r.every(x=>!x.cut||!x.visible),JSON.stringify(r));assert.equal(r[0].visible,false);}}
  const other=game(st).supportCandidates.find(id=>!['counter','swap'].includes(id)),view=()=>last(sides[1].routes.at(-1).ws).bodoBattle.game;
  await pickSupport(pages[0],['counter','swap']);await until(()=>game(st).supportCommitted[0],'support secret');
  assert.deepEqual(view().supportChoices,[null,null]);assert.deepEqual(view().supports,[[],[]]);

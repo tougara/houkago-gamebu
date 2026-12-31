@@ -47,12 +47,13 @@ test('v19 three type tabs, six visible cards per type, details preserves selecte
  }finally{await ctx.close()}
  }
 });
-test('v19 18 skill and 6 trump effects: stance before vector, synchronized sound, delayed result, skip cancels pending cue',async()=>{
+test('v19 all 27 effect examples: stance before vector, synchronized sound, delayed result, skip cancels pending cue',async()=>{
  const ctx=await browser.newContext({viewport:{width:390,height:700}}),p=await ctx.newPage();
  try{
  await p.addInitScript(()=>{window.__fxStarts=[];const original=OscillatorNode.prototype.start;OscillatorNode.prototype.start=function(...args){window.__fxStarts.push({at:performance.now(),stage:document.querySelector('#battle-cutin')?.dataset.fxStage});return original.apply(this,args)}});
  await start(p);await p.locator('[data-act=effects]').click();const cards=await p.locator('[data-sample-card]').count(),supports=await p.locator('[data-sample-support]:not([data-sample-state])').count();assert.equal(cards,18);assert.equal(supports,6);
- for(const sel of ['[data-sample-card]','[data-sample-support]:not([data-sample-state])']){
+ assert.equal(await p.locator('[data-sample-support][data-sample-state]').count(),3);
+ for(const sel of ['[data-sample-card]','[data-sample-support]:not([data-sample-state])','[data-sample-support][data-sample-state]']){
  const count=await p.locator(sel).count();
  for(let i=0;i<count;i++){
  const button=p.locator(sel).nth(i);await button.click();const t=await p.evaluate(()=>performance.now()),stance=p.locator('#battle-cutin[data-fx-stage=stance]:not([hidden])');await stance.waitFor({timeout:1500});
