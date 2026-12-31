@@ -567,3 +567,6 @@ button.chip:hover{border-color:var(--gold)}
 @media(orientation:landscape){.battle-cutin[data-signature].ability-band{--ability-height:clamp(112px,42dvh,196px)}.battle-cutin[data-signature] .cutin-title{font-size:clamp(20px,7dvh,38px)}.battle-cutin[data-signature] .cutin-sub{font-size:clamp(14px,5.4dvh,24px)}}
 @media(max-width:350px){.battle-cutin[data-signature] .cutin-title{font-size:19px}.battle-cutin[data-signature] .cutin-sub{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.battle-cutin[data-signature],.signature-vector *{animation:none!important;opacity:.65;stroke-dashoffset:0}.signature-vector .dark,.signature-vector .breaking{opacity:0}.battle-cutin[data-signature]{opacity:1}}
+
+/* Reserve a clear gutter between portrait box and text, even with classic scrollbars. */
+@media(orientation:portrait){.battle-cutin[data-signature] .cutin-hero-portraits{width:36%}.battle-cutin[data-signature] .cutin-band{left:41%}}
