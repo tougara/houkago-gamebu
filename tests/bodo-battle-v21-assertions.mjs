@@ -13,7 +13,7 @@ export async function assertDraftDeal(p,{reduce=false,skip=false}={}){
  const panel=p.locator('#battle-cutin[data-chapter="2"]:not([hidden]) .draft-deal-panel'),app=p.locator('#app');
  await panel.waitFor({state:'visible',timeout:12000});
  const measure=()=>panel.evaluate(e=>{const r=e.getBoundingClientRect(),tiles=[...e.querySelectorAll('[data-dealt-card]')];return {phase:e.dataset.dealPhase,backs:e.querySelectorAll('.draft-back').length,ids:tiles.map(c=>c.dataset.dealtCard),pool:[...document.querySelectorAll('.draft-pool-grid .card')].map(c=>c.dataset.card??c.dataset.viewCard),shown:tiles.filter(c=>c.dataset.revealed==='true').length,tiles:tiles.map(c=>{const x=c.getBoundingClientRect();return [x.left,x.top,x.right,x.bottom]}),box:[r.left,r.top,r.right,r.bottom],w:innerWidth,h:innerHeight,inert:document.querySelector('#app').inert}});
- const first=await measure();assert.equal(first.backs,18);assert.equal(first.ids.length,12);assert.equal(new Set(first.ids).size,12);assert.deepEqual(first.ids,first.pool);assert.equal(first.inert,true);
+ const first=await measure();assert.equal(first.backs,0);assert.equal(await panel.locator('.draft-deck,.draft-deal-label').count(),0);assert.equal(first.ids.length,12);assert.equal(new Set(first.ids).size,12);assert.deepEqual(first.ids,first.pool);assert.equal(first.inert,true);
  if(reduce){assert.equal(first.shown,12);assert.equal(first.phase,'ready');}
  else if(!skip){
   await p.waitForFunction(()=>{const e=document.querySelector('#battle-cutin:not([hidden]) .draft-deal-panel');if(!e)return false;const n=e.querySelectorAll('[data-dealt-card][data-revealed="true"]').length;return e.dataset.dealPhase==='dealing'&&n>0&&n<12},null,{timeout:2600});

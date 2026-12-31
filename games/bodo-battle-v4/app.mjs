@@ -1,6 +1,6 @@
-import {CARDS,TYPES,SUPPORTS,FORMATS,MATCH_PATTERNS,DRAFT_PATTERN,createGame,applyAction,viewFor,chooseCpu} from './engine.mjs?v=25';
-import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from './presentation.mjs?v=25';
-import {characterFx,supportFx,vectorMarkup,unlockFxAudio,playFx} from './effects.mjs?v=25';
+import {CARDS,TYPES,SUPPORTS,FORMATS,MATCH_PATTERNS,DRAFT_PATTERN,createGame,applyAction,viewFor,chooseCpu} from './engine.mjs?v=26';
+import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from './presentation.mjs?v=26';
+import {characterFx,supportFx,vectorMarkup,unlockFxAudio,playFx} from './effects.mjs?v=26';
 function bootstrap(){
 'use strict';
 const $=id=>document.getElementById(id), app=$('app'), dialog=$('rules-dialog'), catalogDialog=$('catalog-dialog'), detailDialog=$('card-detail-dialog'), supportDetailDialog=$('support-detail-dialog');
@@ -270,7 +270,7 @@ function showStage(g,n,then=null){
   3:['battle-start','','勝負','',4300],
   4:['result-start','最終結果','結果発表', '5戦の決着、その勝者は…',2000]
  };
- const [kind,kicker,title,sub,baseMs]=definitions[n], reducedDeal=n===2&&matchMedia('(prefers-reduced-motion: reduce)').matches, ms=n===2?(reducedDeal?900:3600):baseMs;
+ const [kind,kicker,title,sub,baseMs]=definitions[n], reducedDeal=n===2&&matchMedia('(prefers-reduced-motion: reduce)').matches, ms=n===2?(reducedDeal?900:4200):baseMs;
  const sequence={n,finish:()=>{
   if(stageSequence!==sequence)return;
   stageSequence=null;clearCutin();
@@ -285,12 +285,11 @@ function showStage(g,n,then=null){
   // never samples randomness, changes the pool, or sends network actions.
   const panel=node.querySelector('.draft-deal-panel');
   const ordered=Object.keys(TYPES).flatMap(type=>g.pool.filter(id=>cc(id)?.type===type));
-  panel.hidden=false;panel.dataset.dealPhase=reducedDeal?'ready':'shuffle';
-  panel.innerHTML='<div class="draft-deck" aria-hidden="true">'+CARDS.map((_,i)=>`<span class="draft-back" style="--deck-index:${i};--deck-x:${i%9};--deck-y:${Math.floor(i/9)}">✦</span>`).join('')+'</div><div class="draft-deal-label" aria-live="off">'+(reducedDeal?'候補カード12枚を準備':'山札をシャッフル…')+'</div><div class="draft-deal-grid" aria-label="今回の候補カード">'+ordered.map(id=>{const c=cc(id);return `<div class="draft-dealt-card ${esc(c.type)}" data-dealt-card="${id}" data-revealed="${reducedDeal}" style="--deal-rim:${typeColor(c)}" aria-hidden="${!reducedDeal}"><img src="${esc(c.art)}" alt="" draggable="false"><span>${esc(typeInfo(c).icon+' '+c.name)}</span></div>`}).join('')+'</div>';
+  panel.hidden=false;panel.dataset.dealPhase=reducedDeal?'ready':'dealing';
+  panel.innerHTML='<div class="draft-deal-grid" aria-label="今回の候補カード">'+ordered.map(id=>{const c=cc(id);return `<div class="draft-dealt-card ${esc(c.type)}" data-dealt-card="${id}" data-revealed="${reducedDeal}" style="--deal-rim:${typeColor(c)}" aria-hidden="${!reducedDeal}"><img src="${esc(c.art)}" alt="" draggable="false"><span>${esc(typeInfo(c).icon+' '+c.name)}</span></div>`}).join('')+'</div>';
   if(!reducedDeal){
-   const label=panel.querySelector('.draft-deal-label'),tiles=Array.from(panel.querySelectorAll('[data-dealt-card]')),backs=Array.from(panel.querySelectorAll('.draft-back'));
-   teamTimers.push(setTimeout(()=>{if(stageSequence!==sequence)return;panel.dataset.dealPhase='dealing';label.textContent='候補カードを配る…';playFx(['deal-shuffle','#ffe5ac','#694426','',[125,170,220]])},650));
-   tiles.forEach((tile,i)=>teamTimers.push(setTimeout(()=>{if(stageSequence!==sequence)return;backs.at(-1-i)?.classList.add('drawn');tile.dataset.revealed='true';tile.setAttribute('aria-hidden','false');playFx(['deal-tick','#ffe5ac','#694426','',[230+i*12]]);if(i===tiles.length-1){panel.dataset.dealPhase='ready';label.textContent='候補カード12枚を準備'}},850+i*180)));
+   const tiles=Array.from(panel.querySelectorAll('[data-dealt-card]'));
+   tiles.forEach((tile,i)=>teamTimers.push(setTimeout(()=>{if(stageSequence!==sequence)return;tile.dataset.revealed='true';tile.setAttribute('aria-hidden','false');playFx(['deal-tick','#ffe5ac','#694426','',[230+i*12]]);if(i===tiles.length-1)panel.dataset.dealPhase='ready'},150+i*300)));
   }
  }
  if(n===3){
@@ -559,7 +558,7 @@ function onlineState(state){
 async function startOnline(){
  resetCpu();resetPresentation();mode='online';game=null;local=null;handover=false;onlineReady=false;onlineOpponent=false;onlinePending=false;onlineLeaving=false;onlineMatchId=null;onlineRematchReady=[false,false];notice='オンライン接続中…';render();
  const gen=++onlineGeneration;
- try{const {connectOnline}=await import('./online.mjs?v=25');if(mode!=='online'||gen!==onlineGeneration)return;
+ try{const {connectOnline}=await import('./online.mjs?v=26');if(mode!=='online'||gen!==onlineGeneration)return;
   onlineClient=connectOnline({format:homeFormat,onState:state=>{if(gen===onlineGeneration)onlineState(state)},onStatus:status=>{if(mode!=='online'||gen!==onlineGeneration)return;notice=String(status?.message||'');onlineReady=!!status?.connected;onlinePending=!!status?.pending;if(reveal)refreshOnlineStatus();else render()}});
  }catch(e){notice='接続できませんでした。ロビーへ戻ってやり直してください。';onlineReady=false;render()}
 }
