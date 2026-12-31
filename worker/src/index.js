@@ -508,7 +508,7 @@ export class OnlineRoom{
       if(!isBodo(data.gameId)&&observers(this.room).length){
         this.send(ws,{type:'error',error:'神視点の参加者が退出してから別のゲームを選んでね'});return;
       }
-      if(isBattleV4(this.room)&&data.gameId!==this.room.gameId){this.send(ws,{type:'error',error:'ボドバトのモードは部屋作成時に確定します。変更には新しい部屋を作ってください'});return;}
+      if((isBattleV4(this.room)||isBattleV4Id(data.gameId))&&data.gameId!==this.room.gameId){this.send(ws,{type:'error',error:'ボドバトのモードは部屋作成時に確定します。変更には新しい部屋を作ってください'});return;}
       if(data.gameId==='link-burst'&&this.room.members.length!==2)return;
       if(isBattle(data.gameId)&&this.room.members.length>2){this.send(ws,{type:'error',error:'ボドバトは2人専用です'});return;}
       if(data.gameId===RISE_ID&&this.room.members.length>RISE_MAX_PLAYERS)return;

@@ -423,6 +423,7 @@ $('change-game').addEventListener('click',()=>{$('game-change').hidden=!$('game-
 $('apply-game').addEventListener('click',async()=>{
  const gameId=$('game-in-room').value;
  if(room?.phase!=='lobby'||room.hostId!==session?.id)return;
+ if((isBattleV4(room.gameId)||isBattleV4(gameId))&&gameId!==room.gameId){notice('ボドバトのモードは新しい部屋の作成時に選んでね。');return;}
  if(observers().length&&!isBodojan(gameId)){notice('神視点の人が退出してから別ゲームに変更してね。');return}
  if(isBattle(gameId)&&room.members.length>2){notice('ボドバトは2人までだよ。人数を調整してね。');return}
  if(isBattle(gameId)){try{const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(!supportsBattleServer(health,gameId)){notice('ボドバトの通信サーバー更新待ちだよ。');return}}catch{notice('通信サーバーを確認できないよ。');return}}
