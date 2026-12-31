@@ -24,7 +24,7 @@
      <option value="nise-transfer-student">ニセ転校生を探せ！</option>
      <option value="word-wolf">ことばのオオカミ</option>
      <option value="sabotage">サボタージュ</option>
-     <option value="bodo-battle-v3">ボドバト（2人・切り札2枚）</option><option value="bodo-battle-v2" hidden>ボドバト（2人・旧切り札1枚）</option><option value="bodo-battle">ボドバト（2人・旧ルール）</option>
+     <option value="bodo-battle-v4-standard">ボドバト（スタンダード・切り札1枚）</option><option value="bodo-battle-v4-advance">ボドバト（アドバンス・切り札2枚）</option><option value="bodo-battle-v3" hidden>ボドバト（旧アドバンス）</option><option value="bodo-battle-v2" hidden>ボドバト（2人・旧切り札1枚）</option><option value="bodo-battle">ボドバト（2人・旧ルール）</option>
      <optgroup label="ボド雀シリーズ"><option value="bodojan" aria-label="ボド雀／ブラックリスト雀（2〜4人）">ボド雀／BL雀</option><option value="bodojan-plus">ボド雀＋（8枚）</option><option value="bodojan-dx">ボド雀DX（11枚）</option></optgroup>
     </select><div id="entry-edition" hidden><label for="board-edition">自分の作品表示</label><select id="board-edition"><option value="classic">ボド雀</option><option value="blacklist">ブラックリスト雀</option></select></div><button id="create" type="button" class="primary" disabled>部屋をつくる</button></div>
    <div class="entry-part"><h2>友達の部屋に参加する</h2><label for="code">4桁の招待コード</label>
@@ -39,7 +39,7 @@
   <div class="room-commands"><button id="copy" type="button">招待URLをコピー</button><button id="share" type="button">友達に共有</button></div>
   <div class="room-game"><div><small>選択中のゲーム</small><strong id="game-name">みんなはどっち？</strong></div>
    <button id="change-game" type="button" hidden>変更</button></div>
-  <div id="game-change" class="game-change" hidden><label for="game-in-room">ゲームを選び直す（準備完了は解除されるよ）</label><select id="game-in-room"></select>
+  <p id="battle-format-locked" class="hint" hidden>モードは部屋作成時に確定します。変更する場合は新しい部屋を作ってね。</p><div id="game-change" class="game-change" hidden><label for="game-in-room">ゲームを選び直す（準備完了は解除されるよ）</label><select id="game-in-room"></select>
    <button type="button" id="apply-game">変更する</button></div>
   <div id="room-edition" hidden><label for="room-board-edition">自分の作品表示（対局ルールは共通）</label><select id="room-board-edition"><option value="classic">ボド雀</option><option value="blacklist">ブラックリスト雀</option></select></div><div id="sabotage-settings" class="sab-lobby-settings" hidden></div>
   </div><div class="room-players"><div class="member-head"><h2>参加メンバー</h2><span id="member-count">0 / 10人</span></div>
@@ -54,5 +54,5 @@
 <script src="../player-registry.js?v=20261024-sabtitle1"></script><script src="./config.js"></script>
 <script src="./shared-ui.js?v=20261018-shared2"></script>
 <link rel="stylesheet" href="../games/bodojan/spectator-board.css?v=3"><script src="../games/bodojan/spectator-board.js?v=3"></script>
-<script type="module" src="./lobby.js?v=220-bodo-v3"></script>
+<script type="module" src="./lobby.js?v=230-bodo-v4"></script>
 </body></html>

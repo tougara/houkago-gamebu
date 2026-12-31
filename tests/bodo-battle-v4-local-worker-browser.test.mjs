@@ -1,0 +1,51 @@
+
+import {test,before,after} from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {resolve,sep,extname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {chromium} from 'playwright';
+import {evaluateDuel} from '../games/bodo-battle-v4/engine.mjs';
+const root=resolve(fileURLToPath(new URL('../',import.meta.url))),base='http://localhost:8788';
+let server,browser;
+before(async()=>{
+ server=createServer(async(req,res)=>{
+ const path=decodeURIComponent(new URL(req.url,base).pathname);if(path==='/online/config.js')return res.writeHead(200,{'Content-Type':'text/javascript'}).end("window.HOUKAGO_ONLINE_API_URL='http://localhost:8787';");
+ let file=resolve(root,'.'+path);if(!file.startsWith(root+sep)&&file!==root)return res.writeHead(403).end();if(path.endsWith('/'))file=resolve(file,'index.html');
+ try{const bytes=await readFile(file),mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.webp':'image/webp','.png':'image/png'}[extname(file)]||'application/octet-stream';res.writeHead(200,{'Content-Type':mime}).end(bytes)}catch{res.writeHead(404).end()}
+ });await new Promise(r=>server.listen(8788,r));browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+});
+after(async()=>{await browser?.close();await new Promise(r=>server?.close(r))});
+async function wait(fn,label,ms=30000){const start=Date.now();while(Date.now()-start<ms){if(await fn())return;await new Promise(r=>setTimeout(r,50))}throw Error(label)}
+async function side(w,h){const ctx=await browser.newContext({viewport:{width:w,height:h},isMobile:w<600,hasTouch:true}),page=await ctx.newPage(),frames=[],errors=[];
+ page.on('pageerror',e=>errors.push(e.message));page.on('websocket',ws=>ws.on('framereceived',f=>{try{const x=JSON.parse(f.payload.toString());if(x.room)frames.push(x.room)}catch{}}));return{ctx,page,frames,errors}}
+const game=s=>s.frames.at(-1)?.bodoBattle?.game;
+const cutin=async p=>{await p.locator('#battle-cutin').waitFor({state:'hidden',timeout:35000})};
+const points=async p=>(await p.locator('.score-number').allTextContents()).map(s=>parseInt(s,10));
+for(const format of ['standard','advance'])test('real localhost Wrangler Worker and actual lobby: v4 '+format+' two devices, five rounds, reload, rematch, leave',async()=>{const count=format==='standard'?1:2;
+ const a=await side(390,700),b=await side(815,348),sides=[a,b],pages=sides.map(s=>s.page);
+ try{
+ await a.page.goto(base+'/games/bodo-battle/?v=20');await a.page.locator('[data-format="'+format+'"]').click();await a.page.locator('[data-act=start-online]').click();await a.page.locator('#nickname').fill('試験A');await a.page.locator('#create').click();
+ await a.page.locator('#room-panel').waitFor({state:'visible'});await wait(()=>/^[0-9]{4}$/.test(a.frames.at(-1)?.code||''),'room code');
+ const code=a.frames.at(-1).code;await b.page.goto(base+'/online/?game=bodo-battle-v4-'+format+'&room='+code);await b.page.locator('#nickname').fill('試験B');await b.page.locator('#code').fill(code);await b.page.locator('#join').click();await b.page.locator('#notice').filter({hasText:'の部屋です'}).waitFor();assert.match(await b.page.locator('#join').textContent(),format==='standard'?/スタンダード/:/アドバンス/);assert.equal(a.frames.at(-1).members.length,1);await b.page.locator('#join').click();
+ await wait(()=>a.frames.at(-1)?.members.length===2&&b.frames.at(-1)?.members.length===2,'join room');
+ for(const p of pages)await p.locator('#ready').click();await a.page.locator('#start-secret').click();
+ for(const p of pages){await p.waitForURL(/bodo-battle-v4\/\?mode=online/);await p.locator('#app[data-online-state=connected]').waitFor()}
+ await wait(()=>game(a)&&game(b),'v3 start');assert.equal(game(a).ruleVersion,4);assert.equal(game(a).format,format);assert.equal(game(a).supportCount,count);assert.deepEqual(game(a).supportCandidates,game(b).supportCandidates);
+ for(let d=0;d<12;d++){await wait(()=>game(a)?.draftIndex===d&&game(b)?.draftIndex===d,'draft sync');const g=game(a),p=pages[g.draftTurn];await cutin(p);await p.locator('[data-card="'+g.pool[0]+'"]').click();await p.locator('#detail-confirm').click();}
+ await wait(()=>game(a)?.phase==='support'&&game(b)?.phase==='support','support');for(const p of pages)await cutin(p);
+ const candidates=game(a).supportCandidates;for(const id of candidates.slice(0,count))await a.page.locator('[data-support="'+id+'"]').click();await a.page.locator('[data-act=confirm-support]').click();await wait(()=>game(b).supportCommitted[0],'secret receipt');assert.deepEqual(game(b).supportChoices,[null,null]);assert.deepEqual(game(b).supports,[[],[]]);
+ await b.page.reload();await b.page.locator('#app[data-online-state=connected]').waitFor();assert.deepEqual(game(b).supportChoices,[null,null]);
+ for(const id of candidates.slice(0,count))await b.page.locator('[data-support="'+id+'"]').click();await b.page.locator('[data-act=confirm-support]').click();await wait(()=>game(a)?.phase==='battle'&&game(b)?.phase==='battle','support reveal');
+ for(let r=0;r<5;r++){
+ const g=game(a),ids=g.hands.map((h,i)=>h.find(x=>!g.used[i].includes(x))),support=r<count?candidates[r]:null,expected=evaluateDuel(g,ids,[support,support]);
+ for(let i=0;i<2;i++){const p=pages[i];await cutin(p);await p.locator('[data-card="'+ids[i]+'"]').click();if(support)await p.locator('#battle-support').selectOption(support);await p.locator('[data-act=confirm]').click();if(i===0){await wait(()=>game(b)?.committed[0],'sealed play');assert.equal(game(b).choices[0],null);assert.equal(game(b).supportPending[0],null);}}
+ await wait(()=>game(a)?.round===r+1&&game(b)?.round===r+1,'round sync');assert.deepEqual(game(a).history.at(-1),expected);assert.deepEqual(game(a).history,game(b).history);
+ for(const p of pages){await p.locator('.staged-reveal').waitFor();const skip=p.locator('[data-act=skip-reveal]');if(await skip.isVisible())await skip.click();await p.locator('.staged-reveal[data-reveal-phase=done]').waitFor();assert.deepEqual(await points(p),game(a).scores);await p.locator('[data-act=reveal-next]').click();}
+ }
+ const match=a.frames.at(-1).bodoBattle.matchId;for(const p of pages){await p.locator('.victory-page').waitFor();await p.locator('[data-act=replay]').click();}
+ await wait(()=>a.frames.at(-1)?.bodoBattle?.matchId!==match&&game(a)?.phase==='draft'&&game(b)?.phase==='draft','rematch');assert.equal(game(a).format,format);assert.equal(game(b).format,format);
+ b.page.on('dialog',d=>d.accept());await cutin(b.page);await b.page.locator('#home').click();await b.page.waitForURL(/\/online\/\?/);await wait(()=>a.page.url().includes('/online/'),'remaining peer returns to lobby');assert.deepEqual(a.errors,[]);assert.deepEqual(b.errors,[]);
+ }finally{await a.ctx.close();await b.ctx.close()}
+});

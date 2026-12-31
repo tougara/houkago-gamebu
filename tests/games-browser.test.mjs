@@ -807,7 +807,7 @@ test('online lobby offers only playable titles and keeps offline gesture unavail
   const expectedChoices=[
    'minna-wa-docchi','kyokasho-tower','kankaku-meter','pitadome-challenge',
    'link-burst','nise-transfer-student','word-wolf','sabotage',
-   'bodojan','bodojan-plus','bodojan-dx','bodo-battle','bodo-battle-v2','bodo-battle-v3'
+   'bodojan','bodojan-plus','bodojan-dx','bodo-battle','bodo-battle-v2','bodo-battle-v3','bodo-battle-v4-standard','bodo-battle-v4-advance'
   ];
   assert.deepEqual([...choices].sort(),[...expectedChoices].sort());
   assert.deepEqual([...changeChoices].sort(),[...expectedChoices].sort());

@@ -18,10 +18,10 @@ before(async()=>{
  browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE}:{})});
 });
 after(async()=>{await browser?.close();await new Promise(r=>server?.close(r))});
-test('official title branded routes v3, all local choices and legacy direct online',async()=>{
+test('official title branded routes v4, all local choices and legacy direct online',async()=>{
  const context=await browser.newContext({viewport:{width:390,height:700}}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  try{
- await page.goto(base+'/games/bodo-battle/');await page.locator('[data-act=start-cpu]').waitFor();assert.match(page.url(),/bodo-battle-v3/);
+ await page.goto(base+'/games/bodo-battle/');await page.locator('[data-act=start-cpu]').waitFor();assert.match(page.url(),/bodo-battle-v4/);
  assert.equal(await page.locator('.hero-cast-figure').count(),18);await page.locator('.hero-cast-figure img').first().evaluate(el=>el.decode());assert.equal(await page.locator('.brand-title-logo img').evaluate(el=>el.complete&&el.naturalWidth>0),true);
  await page.locator('#rules').click();await page.locator('#rules-dialog').waitFor({state:'visible'});await page.locator('[data-close-rules]').first().click();
  await page.locator('#difficulty').selectOption('hard');await page.locator('[data-act=start-cpu]').click();await page.locator('.draft-phase').waitFor();
@@ -31,15 +31,15 @@ test('official title branded routes v3, all local choices and legacy direct onli
  await page.locator('[data-act=catalog]').click();await page.locator('#catalog-dialog').waitFor({state:'visible'});assert.equal(await page.locator('[data-catalog-card]').count(),18);await page.locator('[data-close-catalog]').click();
  await page.locator('[data-act=effects]').click();await page.locator('.effects-gallery').waitFor();await page.locator('[data-act=go-home]').click();
  await page.route(/\/online\/\?game=bodo-battle/,route=>route.fulfill({status:200,contentType:'text/html',body:'<h1>lobby intercepted</h1>'}));
- await page.locator('[data-act=start-online]').click();await page.waitForURL(u=>u.pathname==='/online/'&&u.searchParams.get('game')==='bodo-battle-v3');
+ await page.locator('[data-act=start-online]').click();await page.waitForURL(u=>u.pathname==='/online/'&&u.searchParams.get('game')==='bodo-battle-v4-standard');
  await page.goto(base+'/games/bodo-battle/?online=1&room=ABCD2345');await page.waitForURL(u=>u.pathname==='/online/'&&u.searchParams.get('game')==='bodo-battle');assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });
 
-for(const [mode,w,h] of [['cpu',390,700],['local',815,348]])test('v3 '+mode+' offline all five rounds; portrait/landscape',async()=>{
+for(const format of ['standard','advance'])for(const [mode,w,h] of [['cpu',390,700],['local',815,348]])test('v4 '+format+' '+mode+' offline all five rounds; portrait/landscape',async()=>{const count=format==='standard'?1:2;
  const ctx=await browser.newContext({viewport:{width:w,height:h},reducedMotion:'reduce'}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  try{
- await page.goto(base+'/games/bodo-battle/?v=18');await page.locator('[data-act=start-'+mode+']').click();const app=page.locator('#app');let n=0;
+ await page.goto(base+'/games/bodo-battle/?v=20');await page.locator('[data-format="'+format+'"]').click();await page.locator('[data-act=start-'+mode+']').click();const app=page.locator('#app');let n=0;
  while(n++<220){
   const phase=await app.getAttribute('data-phase');
   const cutin=page.locator('#battle-cutin:not([hidden]) .cutin-skip');if(await cutin.isVisible()){await cutin.click();continue;}
@@ -51,7 +51,7 @@ for(const [mode,w,h] of [['cpu',390,700],['local',815,348]])test('v3 '+mode+' of
   if(phase==='handover'){const hand=app.locator('[data-act=handover]');if(await hand.isEnabled()){await hand.click();continue}}
   if(phase==='support'){
     const choices=app.locator('[data-support]:not([disabled])');
-    if(await choices.count()>=2){await choices.nth(0).click();await choices.nth(1).click();await app.locator('[data-act=confirm-support]').click();continue}
+    if(await choices.count()>=2){for(let i=0;i<count;i++)await choices.nth(i).click();await app.locator('[data-act=confirm-support]').click();continue}
   }
   if(phase==='battle'){
     const pick=app.locator('[data-card]:not([disabled])').first();if(await pick.isVisible()&&!(await app.evaluate(e=>e.inert))){await pick.click();const sel=app.locator('#battle-support');if(await sel.count()&&await sel.locator('option').count()>1)await sel.selectOption({index:1});await app.locator('[data-act=confirm]').click();continue}
@@ -67,4 +67,13 @@ for(const [mode,w,h] of [['cpu',390,700],['local',815,348]])test('v3 '+mode+' of
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=2);
  assert.deepEqual(errors,[]);
  }finally{await ctx.close()}
+});
+
+test('v20 standard is default, advance rules and home selection are explicit, mode is locked in a game',async()=>{
+ const c=await browser.newContext({viewport:{width:390,height:700}}),p=await c.newPage();
+ try{await p.goto(base+'/games/bodo-battle/?v=20');await p.locator('[data-format=standard]').waitFor();assert.equal(await p.locator('[data-format=standard]').getAttribute('aria-pressed'),'true');assert.match(await p.locator('.brand-hero-facts').textContent(),/1枚切り札/);
+ await p.locator('[data-act=home-rules]').click();assert.match(await p.locator('#rule-mode-title').textContent(),/スタンダード.*1枚/);assert.equal(await p.locator('[data-advanced-only]:visible').count(),0);await p.locator('#rules-dialog .primary').click();
+ await p.locator('[data-format=advance]').click();assert.equal(await p.locator('[data-format=advance]').getAttribute('aria-pressed'),'true');assert.match(await p.locator('.brand-hero-facts').textContent(),/2枚切り札/);await p.locator('[data-act=home-rules]').click();assert.match(await p.locator('#rule-mode-title').textContent(),/アドバンス.*2枚/);assert.equal(await p.locator('[data-advanced-only]:visible').count(),2);await p.locator('#rules-dialog .primary').click();
+ await p.locator('[data-act=start-cpu]').click();await p.locator('.draft-phase').waitFor();assert.equal(await p.locator('[data-format]').count(),0);
+ }finally{await c.close()}
 });
