@@ -650,3 +650,21 @@ button.chip.used span{text-decoration:line-through;color:#ccd4df}
  #app[data-phase=battle] .trial-support-select select{width:150px}
 }
 @media(orientation:portrait) and (max-width:350px){#app[data-phase=battle] .trial-support-select select{width:92px}}
+
+/* Support trial 5: mark only public, already-satisfied character conditions.
+   Type colors and card dimensions remain untouched. The ready tag is an
+   explanation, not a promise of final bonus after either player spends a support. */
+#app[data-phase=battle] .card.tcard.condition-ready{box-shadow:inset 0 0 0 2px #c5f8b7a6,0 0 7px #9ced8550;border-color:var(--type-color)}
+#app[data-phase=battle] .card.tcard.condition-ready.selected{outline:2px solid var(--gold);box-shadow:inset 0 0 0 2px #c5f8b7a6,0 0 7px #ffd47770}
+.ability-ready{display:inline-block;background:#203b2d;border:1px solid #99e6a6;color:#d7ffe0;font-weight:900;font-size:10px;line-height:1.15;border-radius:4px;padding:1px 4px;white-space:nowrap}
+#app[data-phase=battle] .card-desc .ability-ready{display:table;max-width:100%;margin:1px auto 2px}
+.detail-ready{color:#d1f8d5!important;font-size:11px!important;line-height:1.3}
+.history-support{line-height:1.35}
+.history-support-state{display:inline-block;padding:1px 4px;margin-top:1px;border:1px solid #8dadcf;border-radius:4px;color:#e6edf9;font-size:10px;white-space:nowrap;font-weight:850}
+.history-support-state.active{background:#253e2f;border-color:#a7e2b4;color:#d6ffe0}
+.history-support-state.inactive{background:#333947;border-color:#a1a9b8;color:#f1f4fa}
+.history-support-state.cancelled{background:#4a2834;border-color:#ef9ba6;color:#ffdadf}
+.history-support-state.mutual{background:#493d62;border-color:#d2b8ff;color:#f4eaff}
+/* Make the actual control (not a pseudo-element) a reliable touch target. */
+.previous-battle .history-open:not(:disabled){min-height:44px;min-width:92px; padding:5px 9px;font-size:11px;touch-action:manipulation;line-height:1.15}
+@media(orientation:landscape) and (max-height:500px){#app[data-phase=battle] .card-desc .ability-ready{font-size:9px;margin:1px auto;line-height:1.1;padding:1px 3px}.previous-battle .history-open:not(:disabled){min-height:44px;font-size:10px}}

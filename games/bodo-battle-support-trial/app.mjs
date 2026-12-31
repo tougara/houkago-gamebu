@@ -76,7 +76,15 @@ function opponentRoster(g){
  return `<section class="opponent-roster card-tracker" aria-label="相手の全カードと自分の使用済みカード"><div class="tracker-line"><div class="roster-head"><b>${esc(name(i))}のカード</b><span>残り${available(g,i).length}枚${g.committed[i]?' ・確定済':''}</span></div><div class="chiplane">${g.hands[i].map(id=>chip(id,roundUsed(g,i,id))).join('')}</div></div>${used.length?`<div class="tracker-line self-used"><div class="roster-head"><b>${esc(name(seat))}の使用済み</b><span>${used.length}枚</span></div><div class="chiplane">${used.map(id=>chip(id,roundUsed(g,seat,id))).join('')}</div></div>`:''}</section>`
 }
 function historyResult(h,i){return h.winner===null?'引分 0点':h.winner===i?`勝利 +${h.point}点`:'敗北 0点'}
-function historySide(h,i,detailed=false){const c=cc(h.cards[i]);if(!c)return '';const t=typeInfo(c),out=h.winner===null?'draw':h.winner===i?'won':'lost',s=detailed?supportInfo(h.supportIds?.[i]):null;return `<div class="history-side ${esc(c.type)} ${out}" data-history-seat="${i}" data-history-card="${c.id}"><img src="${esc(c.art)}" alt="" loading="lazy"><div class="history-card-info"><b>${esc(c.name)}</b><small class="history-type">${esc(t.icon+' '+t.name)}${detailed?' · 戦力'+h.power[i]:''}</small>${s?`<small>切り札：${esc(s.name)}</small>`:''}</div><div class="history-outcome">${historyResult(h,i)}</div></div>`}
+// History uses the public, resolved round record, never a private pending choice.
+function historySupportState(h,i){
+ if(!h.supportIds?.[i])return null;
+ if(h.mutualCounter&&h.supportIds[0]==='counter'&&h.supportIds[1]==='counter')return {key:'mutual',label:'相殺'};
+ if(h.cancelled?.[i])return {key:'cancelled',label:'無効化'};
+ if(h.supportActive?.[i])return {key:'active',label:'発動'};
+ return {key:'inactive',label:'不発'};
+}
+function historySide(h,i,detailed=false){const c=cc(h.cards[i]);if(!c)return '';const t=typeInfo(c),out=h.winner===null?'draw':h.winner===i?'won':'lost',s=detailed?supportInfo(h.supportIds?.[i]):null,state=s?historySupportState(h,i):null;return `<div class="history-side ${esc(c.type)} ${out}" data-history-seat="${i}" data-history-card="${c.id}"><img src="${esc(c.art)}" alt="" loading="lazy"><div class="history-card-info"><b>${esc(c.name)}</b><small class="history-type">${esc(t.icon+' '+t.name)}${detailed?' · 戦力'+h.power[i]:''}</small>${s&&state?`<small class="history-support">切り札：${esc(s.name)} <span class="history-support-state ${state.key}" data-history-support-state="${state.key}">${state.label}</span></small>`:''}</div><div class="history-outcome">${historyResult(h,i)}</div></div>`}
 function previousBattle(g){const h=g.history.at(-1);return `<section class="previous-battle" aria-label="前の試合と履歴"><div class="history-top"><b>${h?'前の試合 · 第'+(h.round+1)+'戦':'前の試合なし（初戦）'}</b><button type="button" class="history-open" data-act="history" ${h?'':'disabled'}>全履歴 ${g.history.length}/5 ›</button></div>${h?`<div class="history-pair">${[0,1].map(i=>`<div class="history-player"><span class="history-player-name">${esc(name(i))}</span>${historySide(h,i)}</div>`).join('')}</div>`:''}</section>`}
 
 function typeBadge(c){return `<span class="card-type ${esc(c.type)}" title="${esc(typeInfo(c).name)}タイプ">${esc(typeInfo(c).icon)} ${esc(typeInfo(c).name)}</span>`}
@@ -109,11 +117,28 @@ function portrait(c,reveal=false){
  return `<span class="portrait" data-portrait-id="${c.id}" data-face-box="${[x1/w,y1/h,x2/w,y2/h].join(',')}"><span class="portrait-crop"><img class="${reveal?'duel-art':'card-art'}" src="${esc(c.art)}" style="--art-w:${pct(w)};--art-h:${pct(h)};--art-x:${pct(-x)};--art-y:${pct(-y)}" alt="" draggable="false"></span></span>`
 }
 function shortAbility(c){return c.description.replace(/直前に/g,'前回').replace(/タイプ/g,'').replace(/基本の強さ/g,'基本').replace(/ラウンド/g,'戦').replace(/なら/g,'で').replace(/のとき/g,'時').replace(/とき/g,'時')}
-function cardContent(c,compact=false){return `<span class="card-meta"><span class="card-power">${c.power}</span>${typeBadge(c)}</span>${portrait(c)}<b class="card-name">${esc(c.name)}</b><span class="card-skill">${esc(c.skill)}</span><span class="card-desc">${esc(compact?shortAbility(c):c.description)}</span>`}
-function cardMarkup(id,enabled=true){
+// Only conditions fixed by public round/score/history can be pre-highlighted.
+// Do not touch committed cards, supportPending, choices, the opponent's remaining roster,
+// or any unknown information about the card/support soon to be revealed.
+function publicAbilityReady(c,g,i){
+ if(!c||!g||!(i===0||i===1))return false;
+ const h=g.history.at(-1),diff=g.scores[i]-g.scores[1-i],link={linkAttack:'attack',linkGuard:'guard',linkTrick:'trick'}[c.effect];
+ if(link)return h?.cards?.[i]!=null&&cc(h.cards[i])?.type===link;
+ switch(c.effect){
+ case 'big':return g.roundPoints[g.round]>=3;
+ case 'midPoint':return g.roundPoints[g.round]>=2;
+ case 'behindTwo':return diff<=-2;
+ case 'even':return Math.abs(diff)<=1;
+ case 'late':return g.round>=3;
+ case 'prevLoss':return h?.winner===1-i;
+ default:return false; // Opponent-type/base conditions remain deliberately unknown.
+ }
+}
+function cardContent(c,compact=false,ready=false){return `<span class="card-meta"><span class="card-power">${c.power}</span>${typeBadge(c)}</span>${portrait(c)}<b class="card-name">${esc(c.name)}</b><span class="card-skill">${esc(c.skill)}</span><span class="card-desc">${ready?`<span class="ability-ready" title="公開情報で条件成立。切り札で最終戦力は変化します。">発動条件OK</span>`:''}${esc(compact?shortAbility(c):c.description)}</span>`}
+function cardMarkup(id,enabled=true,ready=false){
  const c=cc(id);if(!c)return '';
  const active=enabled&&selected===id;
- return `<button type="button" class="card tcard ${esc(c.type)}${active?' selected':''}${enabled?'':' preview-only'}" style="--accent:${hex(c.color)}" ${enabled?'data-card':'data-view-card'}="${id}" aria-label="${esc(c.name+'、'+typeInfo(c).name+'タイプ、強さ'+c.power+'、'+c.skill+'：'+c.description+(enabled?'':'（詳細のみ）'))}" ${enabled?'aria-pressed="'+active+'"':''}>${cardContent(c,true)}</button>`
+ return `<button type="button" class="card tcard ${esc(c.type)}${active?' selected':''}${enabled?'':' preview-only'}${ready?' condition-ready':''}" style="--accent:${hex(c.color)}" ${enabled?'data-card':'data-view-card'}="${id}" aria-label="${esc(c.name+'、'+typeInfo(c).name+'タイプ、強さ'+c.power+'、'+c.skill+'：'+c.description+(enabled?'':'（詳細のみ）')+(ready?'（発動条件OK：公開情報のみ）':''))}" ${enabled?'aria-pressed="'+active+'"':''}>${cardContent(c,true,ready)}</button>`
 }
 function showCatalog(){
  $('catalog-list').innerHTML=Object.entries(TYPES).map(([type,info])=>`<section class="catalog-group"><h3>${esc(info.icon)} ${esc(info.name)} <small>${CARDS.filter(c=>c.type===type).length}キャラ</small></h3><div class="cardgrid catalog-grid">${CARDS.filter(c=>c.type===type).map(c=>cc(c.id)).map(c=>`<button type="button" class="card tcard catalog-card ${esc(c.type)}" style="--accent:${hex(c.color)}" data-catalog-card="${c.id}" aria-label="${esc(c.name+'のカード詳細')}">${cardContent(c)}</button>`).join('')}</div></section>`).join('');
@@ -135,7 +160,7 @@ function openCardDetail(id,pick=false){
  $('card-detail-body').innerHTML=`<article class="detail-card tcard ${esc(c.type)}" style="--accent:${hex(c.color)}" data-detail-card="${c.id}">
  <div class="detail-card-header"><span class="detail-power"><small>基本</small><b>${c.power}</b></span><div class="detail-title"><div class="detail-series">BODO CARD DUEL</div><h3>${esc(c.name)}</h3></div>${typeBadge(c)}</div>
  <div class="detail-art"><div class="art-rays" aria-hidden="true"></div><img src="${esc(c.art)}" alt="${esc(c.name)}" draggable="false"><span class="art-serial">No.${serial} / ${CARDS.length}</span></div>
- <div class="detail-info"><div class="detail-ability-label">固有能力 <span>ABILITY</span></div><h4>${esc(c.skill)}</h4><p>${esc(c.description)}</p>
+ <div class="detail-info"><div class="detail-ability-label">固有能力 <span>ABILITY</span></div>${game?.phase==='battle'&&!reveal&&!handover&&!game.committed[seat]&&available(game,seat).includes(c.id)&&publicAbilityReady(c,game,seat)?`<p class="detail-ready"><span class="ability-ready">発動条件OK</span> 公開情報のみ。切り札で最終戦力は変化します。</p>`:''}<h4>${esc(c.skill)}</h4><p>${esc(c.description)}</p>
  <div class="detail-stats"><div><small>基本の強さ</small><b>${c.power}</b></div><div><small>能力ボーナス</small><b>＋${c.amount}</b></div><div><small>発動時の強さ</small><b>${c.power+c.amount}</b></div></div></div></article>`;
  const confirm=$('detail-confirm');
  confirm.hidden=!pick;confirm.disabled=pick&&!canChooseDetail();
@@ -349,7 +374,7 @@ function renderBattle(g){
  const waiting=g.committed[seat];
  const heading=waiting?'相手の選択待ち':mode==='online'&&onlinePending?'送信中…':mode==='online'&&!onlineReady?'再接続を待っています':mode==='local'?name(seat)+'の番':'カードを選ぼう';
  setScreen(`<div class="phase-head battle-phase ${current===3?'high-stakes':''}"><div><div class="battle-kicker">第${g.round+1}戦 / 全5戦${g.round===4?' · 最終決戦':''}</div><h2>${esc(heading)}</h2></div><span class="stake"><small>勝利で</small><b>${current}</b>点</span></div>${scorebar(g)}${pointsbar(g)}${previousBattle(g)}${opponentRoster(g)}${supportBar(g)}
- ${waiting?`<section class="waiting"><b>カード確定</b><p>相手が選ぶまで非公開</p><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div></section>`:`<div class="cardgrid hand">${available(g,seat).map(id=>cardMarkup(id,allowed)).join('')}</div><div class="actionbar battle-actionbar"><div><strong>${selected===null?'カードを1枚選択':esc(cc(selected)?.name)+' を出す'}</strong><small>${selected!==null?`<button type="button" class="inline-detail" data-view-card="${selected}">カード詳細</button>`:'出すカードを選択'}</small></div>${supportControl(g)}<button class="primary" data-act="confirm" ${selected===null||!allowed?'disabled':''}>確定する</button></div>`}${statusLine()}`,'battle');
+ ${waiting?`<section class="waiting"><b>カード確定</b><p>相手が選ぶまで非公開</p><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div></section>`:`<div class="cardgrid hand">${available(g,seat).map(id=>cardMarkup(id,allowed,publicAbilityReady(cc(id),g,seat))).join('')}</div><div class="actionbar battle-actionbar"><div><strong>${selected===null?'カードを1枚選択':esc(cc(selected)?.name)+' を出す'}</strong><small>${selected!==null?`<button type="button" class="inline-detail" data-view-card="${selected}">カード詳細</button>`:'出すカードを選択'}</small></div>${supportControl(g)}<button class="primary" data-act="confirm" ${selected===null||!allowed?'disabled':''}>確定する</button></div>`}${statusLine()}`,'battle');
 }
 function supportResult(h,i){const id=h.supportIds[i];if(h.mutualCounter)return '相殺・加点なし（使用済み）';if(h.cancelled[i])return '無効化（使用済み）';if(!h.supportActive[i])return '不発（使用済み）';if(id==='swap')return `基本 ${h.base[i]}→${h.finalBase[i]}、能力 ${h.bonus[i]}→${h.finalBonus[i]}`;if(id==='counter')return '相手切り札無効・戦力＋1';if(id==='seal')return '相手の固有能力 −'+h.supportReduction[1-i];if(id==='wall')return '戦力差1〜2を引き分けに';return '戦力 ＋'+h.supportBoost[i]}
 function renderReveal(g,h){
