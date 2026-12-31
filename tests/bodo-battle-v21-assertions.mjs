@@ -9,22 +9,15 @@ export async function assertBattleIntro(p,skip=false){const team=p.locator('#bat
 
 export async function assertHomeCancel(p){const home=p.locator('#home'),modal=p.locator('#home-confirm-dialog'),app=p.locator('#app');const snapshot=()=>app.evaluate(e=>({phase:e.dataset.phase,card:[...e.querySelectorAll('.cardgrid.hand [data-card][aria-pressed="true"]')].map(c=>c.dataset.card),scores:[...e.querySelectorAll('.score-number')].map(x=>x.textContent),support:e.querySelector('[data-battle-info="support"]')?.textContent,history:e.querySelector('[data-battle-info=history]')?.textContent,confirm:e.querySelector('[data-act=confirm]')?.disabled}));const before=await snapshot();assert.equal(before.phase,'battle');assert.equal(before.card.length,1);assert.equal(before.confirm,false);for(const via of ['button','escape']){await home.click();await modal.waitFor({state:'visible'});assert.ok(await modal.locator('[data-home-cancel]').isVisible());assert.ok(await modal.locator('[data-home-confirm]').isVisible());assert.ok(await modal.evaluate(e=>e.matches(':modal')));assert.ok(await modal.evaluate(e=>{const r=e.getBoundingClientRect();return r.x>=0&&r.y>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1}));assert.deepEqual(await snapshot(),before);if(via==='button')await modal.locator('[data-home-cancel]').click();else await p.keyboard.press('Escape');await modal.waitFor({state:'hidden'});assert.deepEqual(await snapshot(),before);assert.ok(await home.evaluate(e=>document.activeElement===e),'home focus restored');}}
 
-export async function assertDraftDeal(p,{reduce=false,skip=false}={}){
- const panel=p.locator('#battle-cutin[data-chapter="2"]:not([hidden]) .draft-deal-panel'),app=p.locator('#app');
- await panel.waitFor({state:'visible',timeout:12000});
- const measure=()=>panel.evaluate(e=>{const r=e.getBoundingClientRect(),tiles=[...e.querySelectorAll('[data-dealt-card]')];return {phase:e.dataset.dealPhase,backs:e.querySelectorAll('.draft-back').length,ids:tiles.map(c=>c.dataset.dealtCard),pool:[...document.querySelectorAll('.draft-pool-grid .card')].map(c=>c.dataset.card??c.dataset.viewCard),shown:tiles.filter(c=>c.dataset.revealed==='true').length,tiles:tiles.map(c=>{const x=c.getBoundingClientRect();return [x.left,x.top,x.right,x.bottom]}),box:[r.left,r.top,r.right,r.bottom],w:innerWidth,h:innerHeight,inert:document.querySelector('#app').inert}});
- const first=await measure();assert.equal(first.backs,0);assert.equal(await panel.locator('.draft-deck,.draft-deal-label').count(),0);assert.equal(first.ids.length,12);assert.equal(new Set(first.ids).size,12);assert.deepEqual(first.ids,first.pool);assert.equal(first.inert,true);
- if(reduce){assert.equal(first.shown,12);assert.equal(first.phase,'ready');}
- else if(!skip){
-  await p.waitForFunction(()=>{const e=document.querySelector('#battle-cutin:not([hidden]) .draft-deal-panel');if(!e)return false;const n=e.querySelectorAll('[data-dealt-card][data-revealed="true"]').length;return e.dataset.dealPhase==='dealing'&&n>0&&n<12},null,{timeout:2600});
-  const middle=await measure();assert.ok(middle.shown>0&&middle.shown<12);assert.equal(middle.inert,true);
-  await p.waitForFunction(()=>document.querySelector('#battle-cutin:not([hidden]) .draft-deal-panel')?.dataset.dealPhase==='ready',null,{timeout:4000});
- }
- if(!skip){
-  const ready=reduce?first:await measure();assert.equal(ready.shown,12);assert.deepEqual(ready.ids,ready.pool);assert.equal(ready.inert,true);
-  assert.ok(ready.tiles.every(t=>t[0]>=-1&&t[1]>=-1&&t[2]<=ready.w+1&&t[3]<=ready.h+1&&t[2]>t[0]&&t[3]>t[1]),JSON.stringify(ready));
- }
- if(skip)await p.locator('#battle-cutin .cutin-skip').click();
- await panel.waitFor({state:'hidden',timeout:6000});
- assert.equal(await app.locator('.draft-pool-grid .card').count(),12);
+export async function assertDraftReady(p,{skip=false}={}){
+ const app=p.locator('#app'),grid=p.locator('.draft-pool-grid');
+ await grid.waitFor({state:'visible',timeout:15000});
+ const first=await grid.evaluate(e=>({items:[...e.querySelectorAll('.card')].map(c=>c.dataset.card??c.dataset.viewCard),visible:[...e.querySelectorAll('.card')].every(c=>getComputedStyle(c).visibility==='visible'&&getComputedStyle(c).display!=='none'&&getComputedStyle(c).opacity!=='0'),overlay:document.querySelectorAll('.draft-deal-panel,.draft-back,[data-dealt-card]').length}));
+ assert.equal(first.items.length,12);assert.equal(new Set(first.items).size,12);assert.equal(first.visible,true);assert.equal(first.overlay,0);
+ const stage=p.locator('#battle-cutin[data-chapter="2"]:not([hidden])');
+ await stage.waitFor({state:'visible',timeout:12000});assert.equal(await app.evaluate(e=>e.inert),true);assert.equal(await grid.locator('.card').count(),12);
+ if(skip)await stage.locator('.cutin-skip').click();
+ await stage.waitFor({state:'hidden',timeout:6000});
+ assert.equal(await grid.locator('.card').count(),12);
+ assert.equal(await p.locator('.draft-deal-panel,.draft-back,[data-dealt-card]').count(),0);
 }
