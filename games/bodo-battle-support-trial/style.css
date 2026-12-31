@@ -841,3 +841,22 @@ body:has(#battle-cutin:not([hidden])) .reveal-heading.cutin-underlay{visibility:
  .brand-foot{font-size:9px;margin:0}
 }
 @media(max-width:350px){.brand-hero{padding:9px 7px 7px}.brand-play{padding:7px}.brand-mode-grid .mode-btn b{font-size:12px}.brand-mode-grid .mode-btn small{font-size:9px}.brand-guide b{font-size:11px}}
+
+/* Prevent the legacy landscape difficulty selector from introducing a second
+   implicit column in the new menu. Keep each heading above its own controls. */
+.brand-play{grid-template-columns:minmax(0,1fr)}
+.brand-play .brand-difficulty{grid-column:1;grid-row:auto}
+@media(orientation:portrait) and (max-height:820px){
+ .home.brand-home{gap:7px;padding-top:0;padding-bottom:3px}
+ .brand-hero{padding:9px 10px 7px;gap:4px}
+ .brand-wordmark{margin:1px 0;font-size:clamp(40px,11vw,64px)}
+ .brand-tag{margin:3px 0}
+ .brand-cast-card{height:clamp(37px,10vw,55px)}
+ .brand-play{padding:7px;gap:4px}
+ .brand-foot{font-size:9px;margin:0}
+}
+@media(orientation:landscape) and (max-height:500px){
+ .brand-play{gap:4px}
+ .brand-mode-grid .mode-btn{min-height:60px}
+ .brand-mode-grid .mode-btn b{font-size:13px}
+}
