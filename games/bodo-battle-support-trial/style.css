@@ -628,3 +628,25 @@ button.chip.used span{text-decoration:line-through;color:#ccd4df}
 @media(min-width:650px){.history-top b{font-size:12px}.history-player-name{font-size:11px}.history-side img{width:28px;height:32px}.history-card-info b{font-size:13px}.history-card-info small,.history-outcome{font-size:11px}.card-tracker .tracker-line{grid-template-columns:100px minmax(0,1fr);align-items:center;gap:5px}.card-tracker .roster-head{flex-direction:column;align-items:flex-start;gap:0}.card-tracker .tracker-line+.tracker-line{margin-top:2px;padding-top:2px}}
 @media(orientation:landscape) and (max-height:500px){.previous-battle{grid-template-columns:minmax(90px,auto) minmax(0,1fr);align-items:center;gap:5px;padding:2px 4px}.history-top{flex-direction:column;align-items:flex-start;gap:2px}.history-top b{font-size:10px}.history-open{min-height:16px;font-size:9px;padding:1px 4px}.history-side{padding:1px 4px;gap:4px}.history-side img{width:19px;height:22px}.history-card-info b{font-size:11px}.history-card-info small,.history-outcome,.history-player-name{font-size:9px}.history-player{gap:1px}.card-tracker .tracker-line+.tracker-line{margin-top:1px;padding-top:1px}}
 @media(max-width:350px){.history-side{grid-template-columns:auto minmax(0,1fr);gap:2px}.history-side img{grid-row:span 2;width:19px;height:25px}.history-outcome{grid-column:2}.history-card-info b{font-size:10px}.history-card-info small,.history-outcome{font-size:9px}}
+
+/* The extra public information must never be covered by the action bar.
+   In short landscape move existing HUD elements into two rows side by side,
+   keeping the original six-column hand and only compressing surrounding controls. */
+#app[data-phase=battle] .battle-actionbar{position:static;bottom:auto}
+#app[data-phase=battle] .trial-support-select{max-width:none;min-width:0;white-space:nowrap}
+#app[data-phase=battle] .trial-support-select select{width:clamp(94px,25vw,158px)}
+@media(orientation:landscape) and (max-height:500px){
+ #app[data-phase=battle]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;align-items:stretch}
+ #app[data-phase=battle]>.battle-phase{grid-column:1;min-height:36px}
+ #app[data-phase=battle]>.scorebar{grid-column:2;margin:0;align-self:center}
+ #app[data-phase=battle]>.pointsbar,#app[data-phase=battle]>.support-strip,#app[data-phase=battle]>.cardgrid,#app[data-phase=battle]>.battle-actionbar,#app[data-phase=battle]>.waiting,#app[data-phase=battle]>.statusline,#app[data-phase=battle]>.online-status-strip{grid-column:1/-1}
+ #app[data-phase=battle]>.previous-battle{grid-column:1;grid-template-columns:minmax(0,1fr);align-content:center;padding:3px}
+ #app[data-phase=battle]>.previous-battle .history-top{flex-direction:row;align-items:center}
+ #app[data-phase=battle]>.card-tracker{grid-column:2;min-width:0}
+ #app[data-phase=battle]>.card-tracker .tracker-line{display:flex;flex-direction:column;gap:1px;align-items:stretch}
+ #app[data-phase=battle]>.card-tracker .roster-head{flex-direction:row;align-items:center}
+ #app[data-phase=battle]>.card-tracker .tracker-line+.tracker-line{padding-top:1px;margin-top:1px}
+ #app[data-phase=battle] .trial-support-select{gap:1px}
+ #app[data-phase=battle] .trial-support-select select{width:150px}
+}
+@media(orientation:portrait) and (max-width:350px){#app[data-phase=battle] .trial-support-select select{width:92px}}
