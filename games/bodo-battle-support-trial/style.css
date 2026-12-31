@@ -885,3 +885,13 @@ body:has(#battle-cutin:not([hidden])) .reveal-heading.cutin-underlay{visibility:
  .brand-integrated .brand-hero-picture .brand-cast-asset{max-height:clamp(115px,calc(100dvh - 100px),300px)}
  .brand-integrated .brand-hero-facts{padding:0}
 }
+
+/* Compact only the menu chrome on phones; preserve the full supplied poster. */
+@media(orientation:portrait) and (max-height:820px){
+ .brand-integrated .brand-hero-picture .brand-cast-asset{max-height:clamp(150px,calc(100dvh - 390px),385px)}
+ .brand-integrated .brand-hero-facts span{font-size:10px}
+ .brand-integrated .brand-hero-facts strong{display:inline;font-size:15px;margin:0 2px 0 0}
+ .brand-integrated .brand-guide{min-height:56px}
+ .brand-integrated .brand-foot br{display:none}
+ .brand-integrated .brand-foot a{padding:2px 4px;white-space:nowrap}
+}
