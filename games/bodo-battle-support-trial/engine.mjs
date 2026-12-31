@@ -18,7 +18,7 @@ const roster=[
  [12,'舞',5,'連続攻撃','linkAttack',1,'直前に攻めタイプを出すと＋1','#8c2748'],
  [13,'みおりん',3,'技巧のバトン','linkTrick',3,'直前に技巧タイプを出すと＋3','#8c2748'],
  [15,'きほ',4,'突破口','opGuard',3,'相手が守りなら＋3','#79c8ef'],
- [16,'いちか',5,'ここ一番','even',1,'得点が同点なら＋1','#db4a8d'],
+ [16,'いちか',5,'ここ一番','even',1,'得点差が1以内なら＋1','#db4a8d'],
  [17,'からっぴぃ',5,'最後のとさか','late',1,'第4・5戦で＋1','#a87343'],
  [18,'コア',2,'技巧の封殺','opTrick',6,'相手が技巧なら＋6','#7e858d']
 ];
@@ -75,7 +75,7 @@ function active(c,context,seat,opp){
   case 'big':return points>=3;
   case 'midPoint':return points>=2;
   case 'behindTwo':return scores[1-seat]-scores[seat]>=2;
-  case 'even':return scores[seat]===scores[1-seat];
+  case 'even':return Math.abs(scores[seat]-scores[1-seat])<=1;
   case 'late':return round>=3;
   case 'prevLoss':return previous===1-seat;
   case 'opStrong':return opp.power>=4;

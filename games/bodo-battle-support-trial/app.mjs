@@ -1,4 +1,4 @@
-import {CARDS,TYPES,SUPPORTS,MATCH_PATTERNS,DRAFT_PATTERN,createGame,applyAction,viewFor,chooseCpu} from './engine.mjs?v=support2';
+import {CARDS,TYPES,SUPPORTS,MATCH_PATTERNS,DRAFT_PATTERN,createGame,applyAction,viewFor,chooseCpu} from './engine.mjs?v=support4';
 import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from './presentation.mjs?v=support2';
 import {characterFx,supportFx,vectorMarkup,unlockFxAudio,playFx} from './effects.mjs?v=support2';
 function bootstrap(){
