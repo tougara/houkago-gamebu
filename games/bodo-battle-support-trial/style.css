@@ -749,3 +749,12 @@ body:has(#battle-cutin:not([hidden])) .reveal-heading.cutin-underlay{visibility:
 @keyframes champion-rise{from{transform:translateY(12px) scale(.93);opacity:0}to{transform:none;opacity:1}}
 @media(orientation:landscape) and (max-height:500px){.victory-crown{font-size:20px}.victory-page:not(.victory-draw) .victory-banner h2{font-size:28px}.victory-card.tcard .portrait{--portrait-size:clamp(40px,14dvh,65px)}.victory-page{overflow:visible}.victory-confetti{overflow:hidden}.victory-card .card-type{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.victory-crown,.victory-card.tcard{animation:none!important;opacity:1}.victory-confetti{display:none}}
+
+/* Preserve readable text against the type-tinted detail panel. */
+.detail-card.tcard .detail-info{color:#f7f4ff;border-color:var(--type-color)}
+.detail-card.tcard .detail-ability-label,.detail-card.tcard .detail-ability-label span{color:var(--type-light)}
+.detail-card.tcard .detail-info h4{color:#fff4be}
+.detail-card.tcard .detail-info p{color:#f5f1ff}
+.detail-card.tcard .detail-stats div:not(:last-child){background:var(--type-surface);border-color:var(--type-color)}
+.detail-card.tcard .detail-stats div:not(:last-child) :is(small,b){color:#fff}
+.detail-card.tcard .detail-ready{color:#d1f8d5!important}

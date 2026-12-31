@@ -356,7 +356,7 @@ function advanceReveal(seq,skip=false){
    showCutin('support',`第${h.round+1}戦　切り札${state==='fail'?' 不発':state==='mutual'?' 相殺':state==='cancelled'?' 判定待ち':' 発動！'}`,title,sub,actionCutinDuration(seq,phase),mutual?'':'p'+i,m.supportReverse?'support':m.wallSave?'wall':'normal',heroes,visual[0],null,visual);
  }
  if(phase==='verdict'){
-  const title=tie?(m.wallSave?'鉄壁で引き分け！':'引き分け！'):cc(h.cards[h.winner]).name+'の勝利！';
+  const title=tie?(m.wallSave?'鉄壁で拮抗！':'互角！'):cc(h.cards[h.winner]).name+'の勝利！';
   const relation=h.tieBreak!==null?`・相性 ${typeInfo(cc(h.cards[h.tieBreak])).name} ＞ ${typeInfo(cc(h.cards[1-h.tieBreak])).name}`:'';
   showCutin('verdict',`第${h.round+1}戦 勝利判定`,title,tie?'':m.finalReverse?'最終戦・逆転！':relation?relation.slice(1):'WINNER',phaseDuration(seq,phase),(tie?'tie':'p'+h.winner)+(h.point===3||m.finalReverse?' high-stakes':''),m.tier,tie?[hero(0),hero(1)]:[hero(h.winner)],verdictEffect(h,m));
  }
@@ -399,7 +399,7 @@ function renderReveal(g,h){
  const title=verdict?(phase==='done'?(tie?'引き分け！':name(h.winner)+'の勝利！'):'勝敗確定'):({locked:'両者のカード確定！',first:name(first)+' カードオープン！',second:name(second)+' カードオープン！','base-strike-first':cc(h.cards[first]).name+'の攻撃！','base-strike-second':cc(h.cards[second]).name+'の攻撃！','skill-strike':cc(h.cards[abilitySeat(seq)])?.skill+' 強攻撃！',ability:phaseHighlight(seq,phase)==='ability'?'能力で形勢逆転！':abilitySeat(seq)!==null?cc(h.cards[abilitySeat(seq)]).skill+' 発動！':'固有能力 判定',support:m.supportReverse?'切り札で逆転！':m.wallSave?'鉄壁発動！':m.allSupportFailed?'切り札 不発':'切り札 判定',final:m.wallSave?'鉄壁で防御！':hHasSeal(h)?'能力封じ・最終戦力':'最終戦力 比較'})[phase];
  const relation=h.tieBreak!==null&&h.tieBreak!==undefined?`${typeInfo(cc(h.cards[h.tieBreak])).name} ＞ ${typeInfo(cc(h.cards[1-h.tieBreak])).name}`:'';
  const finalNote=h.ironWall!==null&&h.ironWall!==undefined?`鉄壁発動！ 戦力差${Math.abs(h.power[0]-h.power[1])}のため引き分け。`:relation?`同戦力：${relation} の相性で判定。`:tie?'同戦力・同タイプ。両者0点。':'最終戦力の高い方が勝利。';
- const note=final?(phase==='done'&&m.finalReverse?`${name(h.winner)}が最終戦で逆転勝利！ ${finalNote}`:finalNote):({locked:'相手のカードはまだ伏せたままです。',first:'もう片方のカードは…？',second:'両者の基本戦力が公開された！','base-strike-first':'基本の力で先制攻撃！','base-strike-second':'基本の力で反撃！','skill-strike':'固有能力の力で強攻撃！',ability:abilitySeat(seq)!==null?'条件を満たす固有能力が発動！':'今回は固有能力の発動なし。',support:'切り札を加算・減算し、最終戦力を計算。'})[phase];
+ const note=final?(phase==='done'&&m.finalReverse?`最終戦で総合逆転！ ${finalNote}`:finalNote):({locked:'相手のカードはまだ伏せたままです。',first:'もう片方のカードは…？',second:'両者の基本戦力が公開された！','base-strike-first':'基本の力で先制攻撃！','base-strike-second':'基本の力で反撃！','skill-strike':'固有能力の力で強攻撃！',ability:abilitySeat(seq)!==null?'条件を満たす固有能力が発動！':'今回は固有能力の発動なし。',support:'切り札を加算・減算し、最終戦力を計算。'})[phase];
  const shown=phase==='done'?{...g,round:h.round,phase:'battle'}:concealedScoreView(g,h);
  const openCount=phase==='locked'?0:phase==='first'?1:2;
  const obscuredHeading=(phase==='verdict'||phase==='support'||phase==='ability'&&abilitySeat(seq)!==null);
