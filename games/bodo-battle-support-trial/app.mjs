@@ -8,8 +8,8 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&
 const byId=new Map(CARDS.map(c=>[c.id,c]));
 const oldBalance=()=>!!game&&game.balanceVersion!==2;
 const cc=id=>{const c=byId.get(id);return c?.id===2&&oldBalance()?{...c,amount:3,description:'直前に攻めタイプを出すと＋3'}:c;};
-// Official title and team art may be plugged in when supplied. Keep null until the exact files exist.
-const BRAND_ASSETS=Object.freeze({titleLogo:null,heroGroup:null});
+// CHAPI GUILD supplied the original brand bundle. Keep the responsive assets unchanged.
+const BRAND_ASSETS=Object.freeze({titleLogo:'./brand/title-logo.png',heroPortrait:'./brand/hero-portrait.png',heroLandscape:'./brand/hero-landscape.png'});
 const typeInfo=c=>TYPES[c?.type]||TYPES.trick;
 const TYPE_RIMS={attack:'#ff807b',guard:'#72c5ff',trick:'#c69cff'};
 const typeColor=c=>TYPE_RIMS[c?.type]||TYPE_RIMS.trick;
@@ -33,15 +33,11 @@ function resetCpu(){if(cpuTimer!==null)clearTimeout(cpuTimer);cpuTimer=null}
 function home(){
  if($('result-detail-dialog').open)$('result-detail-dialog').close();closeDetail();if(supportDetailDialog.open)supportDetailDialog.close();supportRosterOpen=false;draftTurnShown=-1;resetPresentation();
  resetCpu();local=null;game=null;mode=null;selected=null;handover=false;reveal=null;notice='';selectedSupport=[];useSupport=null;badge('オフライン');
- const mark=BRAND_ASSETS.titleLogo?`<img class="brand-title-asset" src="${esc(BRAND_ASSETS.titleLogo)}" alt="ボドバト">`:'<h1 class="brand-wordmark">ボド<span>バト</span></h1>';
- const cast=BRAND_ASSETS.heroGroup?`<img class="brand-cast-asset" src="${esc(BRAND_ASSETS.heroGroup)}" alt="ボドバトの全18キャラクター">`:`<div class="brand-cast-grid" aria-label="全18キャラクター">${Object.keys(TYPES).flatMap(type=>CARDS.filter(c=>c.type===type)).map(c=>`<div class="brand-cast-card ${esc(c.type)}" data-brand-cast="${c.id}" style="--cast-rim:${typeColor(c)}" title="${esc(c.name+' · '+typeInfo(c).name)}"><img src="${esc(c.art)}" alt="${esc(c.name)}" draggable="false"></div>`).join('')}</div>`;
- setScreen(`<section class="home brand-home" aria-label="ボドバトのトップ">
+ const cast=BRAND_ASSETS.heroPortrait&&BRAND_ASSETS.heroLandscape?`<picture class="brand-hero-picture"><source media="(orientation: landscape)" srcset="${esc(BRAND_ASSETS.heroLandscape)}"><img class="brand-cast-asset" src="${esc(BRAND_ASSETS.heroPortrait)}" alt="ボドバト · 攻め、守り、技巧 各6人、全18キャラクター" draggable="false" fetchpriority="high"></picture>`:`<div class="brand-cast-grid" aria-label="全18キャラクター">${Object.keys(TYPES).flatMap(type=>CARDS.filter(c=>c.type===type)).map(c=>`<div class="brand-cast-card ${esc(c.type)}" data-brand-cast="${c.id}" style="--cast-rim:${typeColor(c)}" title="${esc(c.name+' · '+typeInfo(c).name)}"><img src="${esc(c.art)}" alt="${esc(c.name)}" draggable="false"></div>`).join('')}</div>`;
+ setScreen(`<section class="home brand-home brand-integrated" aria-label="ボドバトのトップ">
  <div class="brand-hero">
-   <div class="brand-hero-head"><div class="brand-edition">BODO CARD DUEL <span>独立試遊版</span></div>${mark}
-     <p class="brand-tag">選ぶ。読む。切り札を出す。</p>
-     <div class="brand-divider" aria-hidden="true"><i></i><span>⚔</span><i></i></div>
-   </div>
-   <div class="brand-cast-block"><div class="brand-cast-caption"><span>18 CHARACTERS</span><span>3 TYPES</span></div>${cast}</div>
+   <div class="brand-hero-label"><h1 class="brand-sr-only">ボドバト</h1><div class="brand-edition">BODO BATTLE <span>独立試遊版</span></div></div>
+   ${cast}
    <div class="brand-hero-facts"><span><strong>2人</strong>対戦</span><span><strong>5戦</strong>勝負</span><span><strong>6枚</strong>編成</span><span><strong>2枚</strong>切り札</span></div>
  </div>
  <div class="brand-play">
