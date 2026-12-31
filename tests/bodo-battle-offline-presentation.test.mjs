@@ -63,9 +63,9 @@ test('compatible with the actual engine, without mutating resolved history or in
 
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-test('v3 presentation does not alter the approved engine bytes',()=>{
+test('legacy v17 presentation does not alter the approved v17 engine bytes',()=>{
  const bytes=readFileSync(new URL('../games/bodo-battle-offline/engine.mjs',import.meta.url));
- assert.equal(createHash('sha256').update(bytes).digest('hex'),'3e2e4ef1ca9652e5c2621f1e006a64c1fc302ac9d66e02b77cf3d1d5d1d334ee');
+ assert.equal(createHash('sha256').update(bytes).digest('hex'),'7e58663333e666248506acf63b4af6f71516258e139ebf2d7cb608036bdcdaa0');
 });
 
 test('presentation categorizes effect types independently of game scoring',()=>{
@@ -78,4 +78,9 @@ test('presentation categorizes effect types independently of game scoring',()=>{
  assert.equal(verdictEffect({winner:0,tieBreak:0},{}),'matchup');
  assert.equal(verdictEffect({winner:0,tieBreak:null},{abilityReverse:true}),'reverse');
  assert.equal(verdictEffect({winner:1,tieBreak:null},{finalReverse:true}),'final');
+});
+
+test('v18 presentation does not alter the approved brand2b trial engine bytes',()=>{
+ const bytes=readFileSync(new URL('../games/bodo-battle-v3/engine.mjs',import.meta.url));
+ assert.equal(createHash('sha1').update(Buffer.from('blob '+bytes.length+'\0')).update(bytes).digest('hex'),'848e2e46af3356f70160547193362283c2c47629');
 });

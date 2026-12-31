@@ -35,3 +35,36 @@ test('official branded title routes v3, all local choices and legacy direct onli
  await page.goto(base+'/games/bodo-battle/?online=1&room=ABCD2345');await page.waitForURL(u=>u.pathname==='/online/'&&u.searchParams.get('game')==='bodo-battle');assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });
+
+for(const [mode,w,h] of [['cpu',390,700],['local',815,348]])test('v3 '+mode+' offline all five rounds; portrait/landscape',async()=>{
+ const ctx=await browser.newContext({viewport:{width:w,height:h},reducedMotion:'reduce'}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ try{
+ await page.goto(base+'/games/bodo-battle/?v=18');await page.locator('[data-act=start-'+mode+']').click();const app=page.locator('#app');let n=0;
+ while(n++<220){
+  const phase=await app.getAttribute('data-phase');
+  const cutin=page.locator('#battle-cutin:not([hidden]) .cutin-skip');if(await cutin.isVisible()){await cutin.click();continue;}
+  if(phase==='end')break;
+  if(phase==='draft'){
+    const pick=app.locator('[data-card]:not([disabled])').first();
+    if(await pick.isVisible()&&!(await app.evaluate(e=>e.inert))){await pick.click();await page.locator('#detail-confirm').click();continue}
+  }
+  if(phase==='handover'){const hand=app.locator('[data-act=handover]');if(await hand.isEnabled()){await hand.click();continue}}
+  if(phase==='support'){
+    const choices=app.locator('[data-support]:not([disabled])');
+    if(await choices.count()>=2){await choices.nth(0).click();await choices.nth(1).click();await app.locator('[data-act=confirm-support]').click();continue}
+  }
+  if(phase==='battle'){
+    const pick=app.locator('[data-card]:not([disabled])').first();if(await pick.isVisible()&&!(await app.evaluate(e=>e.inert))){await pick.click();const sel=app.locator('#battle-support');if(await sel.count()&&await sel.locator('option').count()>1)await sel.selectOption({index:1});await app.locator('[data-act=confirm]').click();continue}
+  }
+  if(phase==='reveal'){
+    const skip=app.locator('[data-act=skip-reveal]');if(await skip.isVisible()){await skip.click();continue}
+    const next=app.locator('[data-act=reveal-next]');if(await next.isVisible()&&await next.isEnabled()){await next.click();continue}
+  }
+  await page.waitForTimeout(250);
+ }
+ await page.locator('.victory-page').waitFor({timeout:10000});
+ await app.locator('[data-act=end-detail]').click();assert.equal(await page.locator('[data-history-card]').count(),10);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=2);
+ assert.deepEqual(errors,[]);
+ }finally{await ctx.close()}
+});

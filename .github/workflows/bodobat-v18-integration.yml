@@ -12,6 +12,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm --prefix worker test
+      - run: node --test tests/bodo-battle-offline-{engine,presentation,protection}.test.mjs tests/bodo-battle-v2-independent.test.mjs
   browser:
     runs-on: ubuntu-latest
     steps:
