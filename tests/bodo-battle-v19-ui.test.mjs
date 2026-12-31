@@ -1,3 +1,4 @@
+import {assertDraft} from './bodo-battle-v21-assertions.mjs';
 import {test,before,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -19,7 +20,7 @@ before(async()=>{
 });
 after(async()=>{await browser?.close();await new Promise(r=>server?.close(r))});
 
-async function start(page){await page.goto(base+'/games/bodo-battle/?v=20');await page.locator('.brand-v19').waitFor();}
+async function start(page){await page.goto(base+'/games/bodo-battle/?v=21');await page.locator('.brand-v21').waitFor();}
 test('v19 brand: 18 original images, proportional face crops, exactly one visible logo, all play/guide controls fit',async()=>{
  for(const [w,h] of [[390,700],[815,348],[320,568],[640,360],[768,1024],[1280,800]]){
  const ctx=await browser.newContext({viewport:{width:w,height:h}}),p=await ctx.newPage();
@@ -28,7 +29,7 @@ test('v19 brand: 18 original images, proportional face crops, exactly one visibl
  const dims=await p.evaluate(()=>{const boxes=[...document.querySelectorAll('.brand-mode-grid button,.brand-guide-grid button,#difficulty,.match-format-picker button')].map(e=>{const r=e.getBoundingClientRect();return {label:e.textContent.trim(),w:r.width,h:r.height,inside:r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1}});const images=[...document.querySelectorAll('.hero-cast-figure img')].map(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return {id:e.closest('[data-brand-cast]').dataset.brandCast,src:e.getAttribute('src'),loaded:e.naturalWidth>0,ratio:parseFloat(s.width)/parseFloat(s.height),natural:e.naturalWidth/e.naturalHeight,w:r.width,h:r.height}});return {boxes,images,overflow:document.documentElement.scrollWidth-innerWidth,docHeight:document.documentElement.scrollHeight,logos:[...document.querySelectorAll('img[src$="title-logo.png"]')].filter(e=>getComputedStyle(e).visibility==='visible'&&e.getClientRects().length).length,headerIcon:document.querySelectorAll('.brand-app-icon').length}});
  console.log('brand',w,h,'doc',dims.docHeight,'buttons',dims.boxes.map(x=>[x.w,x.h,x.inside]),'image sizes',dims.images.map(x=>[Math.round(x.w),Math.round(x.h)]));
  assert.equal(dims.logos,1);assert.equal(dims.headerIcon,0);assert.equal(dims.images.length,18);assert.equal(new Set(dims.images.map(x=>x.id)).size,18);assert.ok(dims.images.every(i=>i.loaded&&i.src.startsWith('../bodojan/plus/art/')&&Math.abs(i.ratio/i.natural-1)<.035),JSON.stringify(dims.images));
- assert.ok(dims.overflow<=2);assert.ok(dims.boxes.every(x=>x.inside&&x.w>=40&&x.h>=36),JSON.stringify(dims.boxes));
+ assert.ok(dims.overflow<=2);const cast=await p.evaluate(()=>{const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom}};return {logo:rect(document.querySelector('.brand-title-logo img')),grid:rect(document.querySelector('.hero-cast-stage')),figures:[...document.querySelectorAll('.hero-cast-figure')].map(e=>({...rect(e),row:Number(e.dataset.castRow),col:Number(e.dataset.castCol),tr:getComputedStyle(e).transform})),facts:document.querySelectorAll('.brand-hero-facts').length}});assert.equal(cast.facts,0);assert.ok(Math.abs(cast.logo.w/cast.grid.w-1)<.16,JSON.stringify(cast));for(let r=0;r<3;r++){const f=cast.figures.filter(x=>x.row===r);assert.equal(f.length,6);assert.ok(f.every((x,i)=>x.tr==='none'&&Math.abs(x.y-f[0].y)<1&&(!i||x.x>=f[i-1].right-1)),JSON.stringify(f));if(r)assert.ok(f[0].y>=cast.figures.find(x=>x.row===r-1).bottom-1);}assert.ok(dims.boxes.every(x=>x.inside&&x.w>=40&&x.h>=36),JSON.stringify(dims.boxes));
  }finally{await ctx.close()}
  }
 });
@@ -43,7 +44,7 @@ test('v19 three type tabs, six visible cards per type, details preserves selecte
  const rects=await p.locator('[data-catalog-tab]').evaluateAll(xs=>xs.map(x=>({x:x.offsetLeft,y:x.offsetTop,h:x.offsetHeight})));assert.ok(rects.every(x=>x.y===rects[0].y&&x.h>=36));
  await p.locator('[data-catalog-card]:visible').first().click();await p.locator('#card-detail-dialog').waitFor({state:'visible'});assert.ok(await p.locator('#card-detail-body [data-detail-card]').count());await p.locator('#card-detail-dialog [data-close-detail]').last().click();assert.equal(await tab.getAttribute('aria-selected'),'true');assert.equal(await p.locator('[data-catalog-card]:visible').count(),6);
  }
- await p.locator('[data-close-catalog]').click();await p.locator('[data-act=home-rules]').click();const button=p.locator('#rules-dialog .primary[data-close-rules]');assert.equal(await button.textContent(),'閉じる');await button.click();assert.equal(await p.locator('#rules-dialog').isVisible(),false);assert.equal(await p.locator('.brand-v19').isVisible(),true);
+ await p.locator('[data-close-catalog]').click();await p.locator('[data-act=home-rules]').click();const button=p.locator('#rules-dialog .primary[data-close-rules]');assert.equal(await button.textContent(),'閉じる');await button.click();assert.equal(await p.locator('#rules-dialog').isVisible(),false);assert.equal(await p.locator('.brand-v21').isVisible(),true);
  }finally{await ctx.close()}
  }
 });
@@ -66,17 +67,17 @@ test('v19 all 27 effect examples: stance before vector, synchronized sound, dela
  }finally{await ctx.close()}
 });
 test('v19 draft heading does not flash before or during turn band, current name appears afterward',async()=>{
- for(const mode of ['cpu','local']){
- const ctx=await browser.newContext({viewport:{width:390,height:700}}),p=await ctx.newPage();
+ for(const [mode,w,h] of [['cpu',390,700],['local',815,348]]){
+ const ctx=await browser.newContext({viewport:{width:w,height:h}}),p=await ctx.newPage();
  try{
- await p.addInitScript(()=>{window.__draftV19=[];let prior='';new MutationObserver(()=>{const h=document.querySelector('.draft-phase'),c=document.querySelector('#battle-cutin'),m=h?.querySelector('.draft-phase-main');if(!h||!m)return;const d={i:Number(h.dataset.draftIndex),hidden:h.dataset.turnHidden==='true',visible:getComputedStyle(m).visibility==='visible',cut:!c.hidden,kind:c.dataset.kind};const key=JSON.stringify(d);if(key!==prior){window.__draftV19.push(d);prior=key}}).observe(document,{subtree:true,attributes:true,childList:true})});
+ await p.addInitScript(()=>{window.__draftV19=[];let prior='';new MutationObserver(()=>{const h=document.querySelector('.draft-phase'),c=document.querySelector('#battle-cutin'),m=h?.querySelector('.draft-phase-main');if(!h||!m)return;const d={i:Number(h.dataset.draftIndex),hidden:h.dataset.turnHidden==='true',visible:getComputedStyle(m).visibility==='visible',cut:!c.hidden,kind:c.dataset.kind,geom:[h,m,h.querySelector('.draft-progress'),document.querySelector('.draft-plan')].map(e=>{const r=e.getBoundingClientRect();return [r.x+scrollX,r.y+scrollY,r.width,r.height]})};const key=JSON.stringify(d);if(key!==prior){window.__draftV19.push(d);prior=key}}).observe(document,{subtree:true,attributes:true,childList:true})});
  await start(p);await p.locator('[data-act=start-'+mode+']').click();await p.locator('.draft-phase').waitFor();await p.locator('#battle-cutin .cutin-skip').click();await p.locator('#battle-cutin[data-chapter="2"]:not([hidden])').waitFor();await p.locator('#battle-cutin .cutin-skip').click();
  for(let n=0;n<12;n++){
  const draft=p.locator('.draft-phase[data-draft-index="'+n+'"]');await draft.waitFor({timeout:15000});await p.locator('#battle-cutin').waitFor({state:'hidden',timeout:10000});
- const buttons=p.locator('#app [data-card]:not([disabled])');if(await buttons.count()){await buttons.first().click();await p.locator('#detail-confirm').click();}
+ await assertDraft(p,n);const buttons=p.locator('#app [data-card]:not([disabled])');if(await buttons.count()){await buttons.first().click();await p.locator('#detail-confirm').click();}
  }
  await p.locator('.support-phase,.handover').first().waitFor();const rows=await p.evaluate(()=>window.__draftV19);
- for(let i=0;i<12;i++){const r=rows.filter(x=>x.i===i);assert.ok(r.some(x=>x.cut&&x.kind==='draft-turn'&&x.hidden&&!x.visible),JSON.stringify(r));assert.ok(r.some(x=>!x.cut&&!x.hidden&&x.visible),JSON.stringify(r));assert.ok(r.every(x=>!x.cut||!x.visible),JSON.stringify(r));assert.equal(r[0].visible,false);}
+ for(let i=0;i<12;i++){const r=rows.filter(x=>x.i===i);assert.ok(r.some(x=>x.cut&&x.kind==='draft-turn'&&x.hidden&&!x.visible),JSON.stringify(r));assert.ok(r.some(x=>!x.cut&&!x.hidden&&x.visible),JSON.stringify(r));assert.ok(r.every(x=>!x.cut||!x.visible),JSON.stringify(r));assert.equal(r[0].visible,false);const geometry=r[0].geom;assert.ok(r.every(x=>x.geom.every((q,k)=>q.every((v,j)=>Math.abs(v-geometry[k][j])<=1))),JSON.stringify(r));}
  }finally{await ctx.close()}
  }
 });

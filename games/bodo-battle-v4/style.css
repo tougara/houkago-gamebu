@@ -977,3 +977,64 @@ body:has(#battle-cutin[data-fx-stage="stance"]:not([hidden])) .staged-reveal .re
 .trial-support-strip[data-support-count="1"]{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(orientation:portrait) and (max-height:820px){.brand-v19 .hero-cast-stage{--cast-h:clamp(104px,min(54vw,calc(100dvh - 433px)),330px)}.format-option{min-height:44px;font-size:13px}.format-option small{font-size:10px}}
 @media(orientation:landscape) and (max-height:500px){.format-option{min-height:38px;font-size:12px;padding:3px}.format-option small{font-size:9px}.brand-v19 .brand-play{gap:3px}.brand-v19 .hero-cast-stage{--cast-h:clamp(76px,min(31vw,calc(100dvh - 142px)),248px)}}
+
+/* v21: stable draft header, grouped pool, one-per-line rosters and straight title cast */
+#app[data-phase=draft] .draft-phase{height:76px;min-height:76px;max-height:76px;flex:0 0 76px;grid-template-columns:minmax(0,1fr) 90px;animation:none!important;transform:none!important;align-items:center}
+.draft-phase .draft-phase-main{display:grid;grid-template-rows:16px 30px;align-content:center;gap:3px;min-width:0;min-height:0}
+.draft-phase .draft-kicker{height:16px;overflow:hidden}
+.draft-phase h2{display:block;line-height:30px;height:30px;font-size:clamp(17px,5vw,23px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.draft-phase .draft-progress{width:100%;min-width:0;grid-template-rows:20px 13px 4px;gap:2px;align-items:center}
+.draft-phase .draft-progress .phase-tag{height:20px;padding:1px 4px;line-height:16px}
+.draft-phase .draft-progress strong{height:13px;line-height:13px}
+.draft-phase .draft-meter{height:4px}
+.draft-type-groups{display:grid;gap:5px;width:100%;min-width:0;align-items:start}
+.draft-type-group{min-width:0;padding:4px;border:1px solid var(--draft-rim);border-radius:9px;background:color-mix(in srgb,var(--draft-rim) 9%,#172032)}
+.draft-type-group h3{display:flex;align-items:center;justify-content:space-between;color:var(--draft-rim);font-size:12px;font-weight:1000;margin:0 1px 3px;line-height:1.25}
+.draft-type-group h3 span{font-size:10px;color:#dae3f3}
+#app[data-phase=draft] .draft-group-cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;align-items:stretch}
+.support-rosters .rosters{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.support-rosters .chiplane{display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
+.support-rosters button.chip{width:100%;min-width:0;min-height:25px;justify-content:flex-start;text-align:left}
+.support-rosters button.chip span{flex:1;min-width:0}
+.home-control{display:inline-flex;align-items:center;justify-content:center;gap:3px;color:#ffebc0;border-color:#9f895f;background:linear-gradient(155deg,#394661,#1e2a3f);min-width:70px;flex:none}
+.home-control span{font-size:16px;line-height:1}
+body:has(#app[data-phase=brand-home]) .topbar .home-control{visibility:hidden}
+.brand-v21 .brand-hero{grid-template-rows:auto auto;align-content:center;container-type:inline-size}
+.brand-v21 .brand-title-logo img{display:block;width:100%;max-width:none;height:auto;max-height:none;aspect-ratio:1600/550}
+.brand-v21 .hero-cast-stage{width:100%;height:var(--cast-h);--cast-h:clamp(95px,min(52vw,calc(100dvh - 450px)),350px);grid-template-rows:repeat(3,minmax(0,1fr));gap:3px;padding:2px}
+.brand-v21 .hero-cast-figure,.brand-v21 .hero-cast-figure[data-cast-row]{width:100%;transform:none;z-index:auto;overflow:hidden;border-radius:5px;filter:none}
+.brand-v21 .hero-cast-figure::before{inset:0;transform:none;border-radius:5px;box-shadow:inset 0 0 9px #0b1427}
+.brand-v21 .hero-cast-figure .portrait{height:100%;overflow:hidden;align-items:center}
+.brand-v21 .hero-cast-figure .portrait-crop{max-height:100%;width:min(100%,calc((var(--cast-h) - 10px) / 3));height:auto;aspect-ratio:1;mask-image:none}
+@media(min-width:700px) and (min-height:501px){.brand-v21 .hero-cast-stage{--cast-h:clamp(160px,min(52cqw,calc(100dvh - 100px - 34.375cqw)),430px)}}
+@media(orientation:landscape) and (max-height:500px){#app[data-phase=draft] .draft-phase{height:48px;min-height:48px;max-height:48px;flex-basis:48px;grid-template-columns:minmax(0,1fr) 82px;padding:3px 7px;gap:6px}.draft-phase .draft-phase-main{grid-template-rows:13px 20px;gap:1px}.draft-phase .draft-kicker{height:13px}.draft-phase h2{height:20px;line-height:20px;font-size:16px}.draft-phase .draft-progress{grid-template-rows:16px 10px 3px;gap:1px}.draft-phase .draft-progress .phase-tag{height:16px;line-height:12px}.draft-phase .draft-progress strong{line-height:10px;height:10px}.draft-phase .draft-meter{height:3px}.draft-type-groups{display:flex;align-items:stretch;gap:5px}.draft-type-group{flex:var(--wide-cols) 1 0;padding:3px}.draft-type-group h3{font-size:10px;margin-bottom:2px}.draft-type-group h3 span{font-size:9px}#app[data-phase=draft] .draft-group-cards{grid-template-columns:repeat(var(--wide-cols),minmax(0,1fr));gap:3px}.support-rosters button.chip{min-height:21px}.brand-v21 .hero-cast-stage{padding:2px;--cast-h:clamp(60px,min(52cqw,calc(100dvh - 55px - 34.375cqw)),250px)}.home-control{min-height:28px}}
+
+/* v21: shared reveal track alignment. No hidden card data in placeholders. */
+.staged-reveal .duel{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;gap:4px 8px;grid-template-rows:repeat(8,auto)}
+.staged-reveal .duel-side{grid-row:1 / 9;grid-template-rows:subgrid;gap:inherit;align-self:stretch;min-height:0}
+.staged-reveal .duel-side.p0{grid-column:1}.staged-reveal .duel-side.p1{grid-column:3}.staged-reveal .duel>.vs{grid-column:2;grid-row:1 / 9;align-self:center}
+.staged-reveal .duel-side .name{grid-row:1;display:flex;justify-content:center;align-items:center;gap:4px;min-width:0;min-height:1.5em;line-height:1.25}.duel-player-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.defeated-label{flex:none}
+.staged-reveal .reveal-face{grid-row:2 / 5;display:grid;grid-template-rows:subgrid;justify-items:center;align-items:center;justify-content:stretch;height:auto;gap:inherit;min-width:0}
+.staged-reveal .reveal-face>.card-type{grid-row:1;margin:0 auto}.staged-reveal .reveal-face>.portrait{grid-row:2;width:100%}.staged-reveal .reveal-face>.character{grid-row:3;line-height:1.25}.staged-reveal .reveal-face>.card-cover{grid-row:1 / 4;min-height:clamp(115px,31vw,205px);height:100%}
+.staged-reveal .reveal-calculation{grid-row:5 / 9;display:grid;grid-template-rows:subgrid;gap:inherit;align-items:start;justify-content:stretch;min-height:0;min-width:0}
+.staged-reveal .reveal-calculation>:is(.duel-number,.pending-power){grid-row:1;line-height:1.08;min-height:1.08em}
+.staged-reveal .reveal-calculation>:is(.calc,.pending-skill){grid-row:2;line-height:1.35;min-height:1.35em}
+.staged-reveal .reveal-calculation>.bonus:not(.support-result){grid-row:3;line-height:1.25;min-height:1.25em}
+.staged-reveal .reveal-calculation>.support-result{grid-row:4;line-height:1.3;min-height:1.3em;margin:0;padding:2px;align-self:stretch}.staged-reveal .support-result.support-empty{visibility:hidden}
+@media(orientation:landscape) and (max-height:500px){.staged-reveal .duel{row-gap:2px}.staged-reveal .reveal-face>.card-cover{min-height:76px}.staged-reveal .reveal-calculation>.support-result{padding:1px}.staged-reveal .duel-side .name{min-height:1.25em}}
+@supports not (grid-template-rows:subgrid){.staged-reveal .duel-side{grid-template-rows:1.5em 1fr auto}.staged-reveal .reveal-face{grid-row:2;grid-template-rows:1.5em auto 1.5em}.staged-reveal .reveal-calculation{grid-row:3;grid-template-rows:auto 2.8em 2.7em 4em}}
+
+/* v21 battle information: dialog occupies its own top layer; no hand reflow. */
+.battle-info-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;min-width:0}
+.battle-info-controls button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;min-height:46px;padding:4px 2px;text-align:center;min-width:0;border-radius:8px;background:linear-gradient(145deg,#293b58,#1d263e);border-color:#6582a6;line-height:1.15}
+.battle-info-controls b{font-size:clamp(12px,3.2vw,15px);white-space:nowrap}.battle-info-controls small{font-size:clamp(9px,2.5vw,11px);font-weight:700;color:#d2dff2;overflow-wrap:anywhere}.battle-info-controls button.selected{border:2px solid #ffd477;background:linear-gradient(145deg,#684e30,#322a40);box-shadow:0 0 0 1px #e9be6c}
+#app[data-phase=battle]>.battle-info-controls{grid-column:1/-1}
+#battle-info-dialog[open]{display:flex;flex-direction:column;gap:7px;position:fixed;inset:max(8px,env(safe-area-inset-top)) 0 auto; margin:0 auto;width:min(94vw,690px);max-width:none;max-height:min(66dvh,460px);padding:9px;overflow:hidden;border-color:#b99b68;background:#1e2941;box-shadow:0 12px 44px #000b}
+#battle-info-dialog::backdrop{background:#080b1a77;backdrop-filter:none}#battle-info-dialog>.dialog-head{flex:none;padding-bottom:4px;border-bottom:1px solid #627696}#battle-info-dialog .dialog-head h2{font-size:18px}#battle-info-dialog [data-close-battle-info]{min-height:44px;padding:7px 12px}
+#battle-info-body{overflow:auto;min-height:0;overscroll-behavior:contain;display:grid;gap:5px}
+#battle-info-dialog .previous-battle{grid-template-columns:1fr;gap:4px}#battle-info-dialog .history-top{flex-direction:row;align-items:center}#battle-info-dialog .history-open{min-height:44px!important}
+#battle-info-dialog .chiplane{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}#battle-info-dialog .chip{min-height:40px;justify-content:start;min-width:0}#battle-info-dialog .chip span{flex:1;text-align:left;overflow-wrap:anywhere}#battle-info-dialog .chip img{width:26px;height:26px;object-fit:contain}
+.battle-support-hint{font-size:11px;line-height:1.35;color:#d4dcee}.battle-support-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.battle-support-columns section{min-width:0;display:grid;align-content:start;gap:5px;padding:5px;background:#141c30;border:1px solid #506487;border-radius:8px}.battle-support-columns h3{font-size:12px;overflow-wrap:anywhere;color:#f5d591}.battle-support-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px;min-width:0;border:1px solid #67729a;border-radius:7px;padding:3px;align-items:stretch;background:#313550}.battle-support-entry.selected{border:2px solid #ffd477;box-shadow:inset 0 0 0 1px #eab74e22;background:#4d3c32}.battle-support-entry.spent{background:#292e3a;border-color:#727988}.battle-support-entry.spent b{text-decoration:line-through;color:#b3b6c2}.battle-support-toggle,.battle-support-readonly{display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0;min-height:44px;padding:4px 3px;text-align:left;border:0;background:transparent;line-height:1.2;overflow-wrap:anywhere}.battle-support-toggle b,.battle-support-readonly b{font-size:12px;color:#fff1c9}.battle-support-toggle small,.battle-support-readonly small{font-size:10px;color:#d3dff4}.battle-support-entry.selected small{color:#ffde89;font-weight:900}.battle-support-detail{min-height:44px;padding:4px 5px;font-size:10px;white-space:nowrap;border-radius:5px}
+#app[data-phase=battle] .battle-actionbar{display:block;padding:3px;border:0;background:transparent;box-shadow:none}#app[data-phase=battle] .battle-actionbar .primary{min-height:44px;width:100%;font-size:14px;white-space:normal}
+#app[data-phase=battle] .hand .card.used{position:relative;opacity:1!important;filter:none!important;border-color:#727988!important;background:linear-gradient(135deg,#343a48,#242b36)!important;box-shadow:inset 2px 0 var(--type-color)!important}#app[data-phase=battle] .hand .card.used .portrait,#app[data-phase=battle] .hand .card.used .card-meta .card-power{filter:grayscale(1);opacity:.69}#app[data-phase=battle] .hand .card.used :is(.card-name,.card-skill,.card-desc){color:#c3c8d1;text-shadow:none}#app[data-phase=battle] .hand .card.used .used-hand-label{font-size:10px;line-height:1.15;padding:2px 3px;background:#252b35;border:1px solid #7d8493;border-radius:5px;color:#e3e8ef;font-weight:900}
+@media(orientation:landscape) and (max-height:500px){.battle-info-controls button{min-height:36px;padding:3px 2px}.battle-info-controls b{font-size:12px}.battle-info-controls small{font-size:10px}#battle-info-dialog[open]{max-height:75dvh;padding:6px;gap:4px}#battle-info-dialog .dialog-head h2{font-size:15px}#battle-info-dialog .chiplane{grid-template-columns:repeat(3,minmax(0,1fr))}#app[data-phase=battle] .battle-actionbar .primary{min-height:36px;font-size:13px}#app[data-phase=battle] .hand .card.used .used-hand-label{font-size:9px;padding:1px 2px}}

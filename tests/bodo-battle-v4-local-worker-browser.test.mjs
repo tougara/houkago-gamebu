@@ -1,3 +1,4 @@
+import {assertDraft,assertRoster,exerciseBattleInfo,assertRevealRows} from './bodo-battle-v21-assertions.mjs';
 
 import {test,before,after} from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,8 +19,8 @@ before(async()=>{
 });
 after(async()=>{await browser?.close();await new Promise(r=>server?.close(r))});
 async function wait(fn,label,ms=30000){const start=Date.now();while(Date.now()-start<ms){if(await fn())return;await new Promise(r=>setTimeout(r,50))}throw Error(label)}
-async function side(w,h){const ctx=await browser.newContext({viewport:{width:w,height:h},isMobile:w<600,hasTouch:true}),page=await ctx.newPage(),frames=[],errors=[];
- page.on('pageerror',e=>errors.push(e.message));page.on('websocket',ws=>ws.on('framereceived',f=>{try{const x=JSON.parse(f.payload.toString());if(x.room)frames.push(x.room)}catch{}}));return{ctx,page,frames,errors}}
+async function side(w,h){const ctx=await browser.newContext({viewport:{width:w,height:h},isMobile:w<600,hasTouch:true,reducedMotion:'reduce'}),page=await ctx.newPage(),frames=[],errors=[];
+ page.on('pageerror',e=>errors.push(e.message));page.on('websocket',ws=>ws.on('framereceived',f=>{try{const x=JSON.parse(f.payload.toString());if(x.room)frames.push(x.room)}catch{}}));await page.addInitScript(()=>{window.__draftGeom=[];let prior='';new MutationObserver(()=>{const h=document.querySelector('.draft-phase'),c=document.querySelector('#battle-cutin'),m=h?.querySelector('.draft-phase-main'),p=h?.querySelector('.draft-progress'),plan=document.querySelector('.draft-plan');if(!h||!m||!p||!plan)return;const d={i:Number(h.dataset.draftIndex),hidden:h.dataset.turnHidden==='true',visible:getComputedStyle(m).visibility==='visible',cut:!c.hidden,kind:c.dataset.kind,geom:[h,m,p,plan].map(e=>{const r=e.getBoundingClientRect();return [r.x+scrollX,r.y+scrollY,r.width,r.height]})};const key=JSON.stringify(d);if(key!==prior){window.__draftGeom.push(d);prior=key}}).observe(document,{subtree:true,attributes:true,childList:true})});return{ctx,page,frames,errors}}
 const game=s=>s.frames.at(-1)?.bodoBattle?.game;
 const cutin=async p=>{await p.locator('#battle-cutin').waitFor({state:'hidden',timeout:35000})};
 const points=async p=>(await p.locator('.score-number').allTextContents()).map(s=>parseInt(s,10));
@@ -33,16 +34,16 @@ for(const format of ['standard','advance'])test('real localhost Wrangler Worker 
  for(const p of pages)await p.locator('#ready').click();await a.page.locator('#start-secret').click();
  for(const p of pages){await p.waitForURL(/bodo-battle-v4\/\?mode=online/);await p.locator('#app[data-online-state=connected]').waitFor()}
  await wait(()=>game(a)&&game(b),'v3 start');assert.equal(game(a).ruleVersion,4);assert.equal(game(a).format,format);assert.equal(game(a).supportCount,count);assert.deepEqual(game(a).supportCandidates,game(b).supportCandidates);
- for(let d=0;d<12;d++){await wait(()=>game(a)?.draftIndex===d&&game(b)?.draftIndex===d,'draft sync');const g=game(a),p=pages[g.draftTurn];await cutin(p);await p.locator('[data-card="'+g.pool[0]+'"]').click();await p.locator('#detail-confirm').click();}
- await wait(()=>game(a)?.phase==='support'&&game(b)?.phase==='support','support');for(const p of pages)await cutin(p);
+ for(let d=0;d<12;d++){await wait(()=>game(a)?.draftIndex===d&&game(b)?.draftIndex===d,'draft sync');const g=game(a),p=pages[g.draftTurn];for(const q of pages){await q.locator('.draft-phase[data-draft-index="'+d+'"]').waitFor();await cutin(q);await assertDraft(q,d);}await p.locator('[data-card="'+g.pool[0]+'"]').click();await p.locator('#detail-confirm').click();}
+ await wait(()=>game(a)?.phase==='support'&&game(b)?.phase==='support','support');for(const p of pages){await cutin(p);const rows=await p.evaluate(()=>window.__draftGeom);for(let i=0;i<12;i++){const r=rows.filter(x=>x.i===i);assert.ok(r.some(x=>x.cut&&x.kind==='draft-turn'&&x.hidden&&!x.visible),JSON.stringify(r));assert.ok(r.some(x=>!x.cut&&!x.hidden&&x.visible),JSON.stringify(r));const g=r[0].geom;assert.ok(r.every(x=>x.geom.every((q,k)=>q.every((v,j)=>Math.abs(v-g[k][j])<=1))),JSON.stringify(r));}await assertRoster(p);}
  const candidates=game(a).supportCandidates;for(const id of candidates.slice(0,count))await a.page.locator('[data-support="'+id+'"]').click();await a.page.locator('[data-act=confirm-support]').click();await wait(()=>game(b).supportCommitted[0],'secret receipt');assert.deepEqual(game(b).supportChoices,[null,null]);assert.deepEqual(game(b).supports,[[],[]]);
  await b.page.reload();await b.page.locator('#app[data-online-state=connected]').waitFor();assert.deepEqual(game(b).supportChoices,[null,null]);
  for(const id of candidates.slice(0,count))await b.page.locator('[data-support="'+id+'"]').click();await b.page.locator('[data-act=confirm-support]').click();await wait(()=>game(a)?.phase==='battle'&&game(b)?.phase==='battle','support reveal');
  for(let r=0;r<5;r++){
- const g=game(a),ids=g.hands.map((h,i)=>h.find(x=>!g.used[i].includes(x))),support=r<count?candidates[r]:null,expected=evaluateDuel(g,ids,[support,support]);
- for(let i=0;i<2;i++){const p=pages[i];await cutin(p);await p.locator('[data-card="'+ids[i]+'"]').click();if(support)await p.locator('#battle-support').selectOption(support);await p.locator('[data-act=confirm]').click();if(i===0){await wait(()=>game(b)?.committed[0],'sealed play');assert.equal(game(b).choices[0],null);assert.equal(game(b).supportPending[0],null);}}
+ const g=game(a),ids=g.hands.map((h,i)=>h.find(x=>!g.used[i].includes(x))),supports=count===1?(r===0?[candidates[0],null]:r===1?[null,candidates[0]]:[null,null]):r===0?[candidates[0],candidates[0]]:r===1?[candidates[1],null]:r===2?[null,candidates[1]]:[null,null],expected=evaluateDuel(g,ids,supports);
+ for(let i=0;i<2;i++){const p=pages[i];await cutin(p);await p.locator('[data-card="'+ids[i]+'"]').click();await exerciseBattleInfo(p,String(ids[i]),supports[i],r);await p.locator('[data-act=confirm]').click();if(i===0){await wait(()=>game(b)?.committed[0],'sealed play');assert.equal(game(b).choices[0],null);assert.equal(game(b).supportPending[0],null);}}
  await wait(()=>game(a)?.round===r+1&&game(b)?.round===r+1,'round sync');assert.deepEqual(game(a).history.at(-1),expected);assert.deepEqual(game(a).history,game(b).history);
- for(const p of pages){await p.locator('.staged-reveal').waitFor();const skip=p.locator('[data-act=skip-reveal]');if(await skip.isVisible())await skip.click();await p.locator('.staged-reveal[data-reveal-phase=done]').waitFor();assert.deepEqual(await points(p),game(a).scores);await p.locator('[data-act=reveal-next]').click();}
+ for(const p of pages){await p.locator('.staged-reveal').waitFor();const skip=p.locator('[data-act=skip-reveal]');if(await skip.isVisible())await skip.click();await p.locator('.staged-reveal[data-reveal-phase=done]').waitFor();assert.deepEqual(await points(p),game(a).scores);await assertRevealRows(p);await p.locator('[data-act=reveal-next]').click();}
  }
  const match=a.frames.at(-1).bodoBattle.matchId;for(const p of pages){await p.locator('.victory-page').waitFor();await p.locator('[data-act=replay]').click();}
  await wait(()=>a.frames.at(-1)?.bodoBattle?.matchId!==match&&game(a)?.phase==='draft'&&game(b)?.phase==='draft','rematch');assert.equal(game(a).format,format);assert.equal(game(b).format,format);

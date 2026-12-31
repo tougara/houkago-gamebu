@@ -1,3 +1,4 @@
+import {assertDraft,assertRoster,exerciseBattleInfo,assertRevealRows} from './bodo-battle-v21-assertions.mjs';
 import {test,before,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -39,7 +40,7 @@ test('official title branded routes v4, all local choices and legacy direct onli
 for(const format of ['standard','advance'])for(const [mode,w,h] of [['cpu',390,700],['local',815,348]])test('v4 '+format+' '+mode+' offline all five rounds; portrait/landscape',async()=>{const count=format==='standard'?1:2;
  const ctx=await browser.newContext({viewport:{width:w,height:h},reducedMotion:'reduce'}),page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  try{
- await page.goto(base+'/games/bodo-battle/?v=20');await page.locator('[data-format="'+format+'"]').click();await page.locator('[data-act=start-'+mode+']').click();const app=page.locator('#app');let n=0;
+ await page.goto(base+'/games/bodo-battle/?v=21');await page.locator('[data-format="'+format+'"]').click();await page.locator('[data-act=start-'+mode+']').click();const app=page.locator('#app');let n=0;
  while(n++<220){
   const phase=await app.getAttribute('data-phase');
   const cutin=page.locator('#battle-cutin:not([hidden]) .cutin-skip');if(await cutin.isVisible()){await cutin.click();continue;}
@@ -51,14 +52,14 @@ for(const format of ['standard','advance'])for(const [mode,w,h] of [['cpu',390,7
   if(phase==='handover'){const hand=app.locator('[data-act=handover]');if(await hand.isEnabled()){await hand.click();continue}}
   if(phase==='support'){
     const choices=app.locator('[data-support]:not([disabled])');
-    if(await choices.count()>=2){for(let i=0;i<count;i++)await choices.nth(i).click();await app.locator('[data-act=confirm-support]').click();continue}
+    if(await choices.count()>=2){await assertRoster(page);assert.ok(await page.locator('#home').isVisible());for(let i=0;i<count;i++)await choices.nth(i).click();await app.locator('[data-act=confirm-support]').click();continue}
   }
   if(phase==='battle'){
-    const pick=app.locator('[data-card]:not([disabled])').first();if(await pick.isVisible()&&!(await app.evaluate(e=>e.inert))){await pick.click();const sel=app.locator('#battle-support');if(await sel.count()&&await sel.locator('option').count()>1)await sel.selectOption({index:1});await app.locator('[data-act=confirm]').click();continue}
+    const pick=app.locator('[data-card]:not([disabled])').first();if(await pick.isVisible()&&!(await app.evaluate(e=>e.inert))){assert.equal(await app.locator('[data-act=confirm]').isEnabled(),false);const id=await pick.getAttribute('data-card');await pick.click();const round=Number((await app.locator('.battle-kicker').textContent()).match(/第(\d+)戦/)[1])-1;await exerciseBattleInfo(page,id,undefined,round);await app.locator('[data-act=confirm]').click();continue}
   }
   if(phase==='reveal'){
     const skip=app.locator('[data-act=skip-reveal]');if(await skip.isVisible()){await skip.click();continue}
-    const next=app.locator('[data-act=reveal-next]');if(await next.isVisible()&&await next.isEnabled()){await next.click();continue}
+    const next=app.locator('[data-act=reveal-next]');if(await next.isVisible()&&await next.isEnabled()){await assertRevealRows(page);await next.click();continue}
   }
   await page.waitForTimeout(250);
  }
@@ -71,9 +72,9 @@ for(const format of ['standard','advance'])for(const [mode,w,h] of [['cpu',390,7
 
 test('v20 standard is default, advance rules and home selection are explicit, mode is locked in a game',async()=>{
  const c=await browser.newContext({viewport:{width:390,height:700}}),p=await c.newPage();
- try{await p.goto(base+'/games/bodo-battle/?v=20');await p.locator('[data-format=standard]').waitFor();assert.equal(await p.locator('[data-format=standard]').getAttribute('aria-pressed'),'true');assert.match(await p.locator('.brand-hero-facts').textContent(),/1枚切り札/);
+ try{await p.goto(base+'/games/bodo-battle/?v=21');await p.locator('[data-format=standard]').waitFor();assert.equal(await p.locator('[data-format=standard]').getAttribute('aria-pressed'),'true');assert.equal(await p.locator('.brand-hero-facts').count(),0);assert.match(await p.locator('[data-format=standard] small').textContent(),/固定4種・1枚/);
  await p.locator('[data-act=home-rules]').click();assert.match(await p.locator('#rule-mode-title').textContent(),/スタンダード.*1枚/);assert.equal(await p.locator('[data-advanced-only]:visible').count(),0);await p.locator('#rules-dialog .primary').click();
- await p.locator('[data-format=advance]').click();assert.equal(await p.locator('[data-format=advance]').getAttribute('aria-pressed'),'true');assert.match(await p.locator('.brand-hero-facts').textContent(),/2枚切り札/);await p.locator('[data-act=home-rules]').click();assert.match(await p.locator('#rule-mode-title').textContent(),/アドバンス.*2枚/);assert.equal(await p.locator('[data-advanced-only]:visible').count(),2);await p.locator('#rules-dialog .primary').click();
+ await p.locator('[data-format=advance]').click();assert.equal(await p.locator('[data-format=advance]').getAttribute('aria-pressed'),'true');assert.equal(await p.locator('.brand-hero-facts').count(),0);assert.match(await p.locator('[data-format=advance] small').textContent(),/抽選4種・2枚/);await p.locator('[data-act=home-rules]').click();assert.match(await p.locator('#rule-mode-title').textContent(),/アドバンス.*2枚/);assert.equal(await p.locator('[data-advanced-only]:visible').count(),2);await p.locator('#rules-dialog .primary').click();
  await p.locator('[data-act=start-cpu]').click();await p.locator('.draft-phase').waitFor();assert.equal(await p.locator('[data-format]').count(),0);
  }finally{await c.close()}
 });

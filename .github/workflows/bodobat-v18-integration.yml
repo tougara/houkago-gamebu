@@ -1,7 +1,7 @@
 name: BODOBAT v18 integration gate
 on:
   push:
-    branches: [core-lab-bodobat-v18-integration, core-lab-bodobat-v19-ui, core-lab-bodobat-v20-modes]
+    branches: [core-lab-bodobat-v18-integration, core-lab-bodobat-v19-ui, core-lab-bodobat-v20-modes, core-lab-bodobat-v21-ui]
   workflow_dispatch:
 jobs:
   worker:
