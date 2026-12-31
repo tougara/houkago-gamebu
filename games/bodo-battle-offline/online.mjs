@@ -13,7 +13,7 @@ export function connectOnline({onState=()=>{},onStatus=()=>{}}={}){
   if(stopped)return;stopped=true;clearTimeout(timer);
   if(ws){ws.onclose=null;try{ws.close()}catch{}ws=null}
   if(!keep){try{const s=JSON.parse(sessionStorage.getItem(STORE)||'null');if(s?.token===session?.token)sessionStorage.removeItem(STORE)}catch{}}
-  const q=new URLSearchParams({game:GAME,v:'210-bodo-v2'});
+  const q=new URLSearchParams({game:keep?GAME:'bodo-battle-v3',v:keep?'210-bodo-v2':'220-bodo-v3'});
   const code=keep?session?.code:requested;
   if(keep&&CODE.test(code||''))q.set('room',code);
   location.replace('../../online/?'+q.toString());
