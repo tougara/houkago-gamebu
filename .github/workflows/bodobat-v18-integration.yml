@@ -41,4 +41,4 @@ jobs:
           trap 'kill $WORKER_PID || true; tail -100 /tmp/bodobat-worker.log' EXIT
           cd ..
           for i in $(seq 1 60); do curl -fsS http://localhost:8787/api/health && break; sleep 2; done
-          node --test tests/bodo-battle-v3-local-worker-browser.test.mjs tests/bodo-battle-v4-local-worker-browser.test.mjs
+          node --test --test-concurrency=1 tests/bodo-battle-v3-local-worker-browser.test.mjs tests/bodo-battle-v4-local-worker-browser.test.mjs
