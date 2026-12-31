@@ -1042,7 +1042,7 @@ body:has(#app[data-phase=brand-home]) .topbar .home-control{visibility:hidden}
 /* v22: a single packed type-ordered draft grid, and fixed two-column inventory. */
 #app[data-phase=draft] .draft-pool-grid{grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;grid-auto-flow:row;gap:5px}
 #app[data-phase=draft] .rosters{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;--draft-roster-row:22px;--draft-roster-gap:2px}
-#app[data-phase=draft] .chiplane{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(6,var(--draft-roster-row));gap:var(--draft-roster-gap);height:calc(6 * var(--draft-roster-row) + 5 * var(--draft-roster-gap));min-height:calc(6 * var(--draft-roster-row) + 5 * var(--draft-roster-gap));align-content:start;overflow:hidden}
+#app[data-phase=draft] .chiplane{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(var(--draft-roster-lines,1),var(--draft-roster-row));gap:var(--draft-roster-gap);height:calc(var(--draft-roster-lines,1) * var(--draft-roster-row) + (var(--draft-roster-lines,1) - 1) * var(--draft-roster-gap));min-height:calc(var(--draft-roster-lines,1) * var(--draft-roster-row) + (var(--draft-roster-lines,1) - 1) * var(--draft-roster-gap));align-content:start;overflow:hidden}
 #app[data-phase=draft] .chiplane button.chip{width:100%;height:var(--draft-roster-row);min-width:0;min-height:0;justify-content:start;text-align:left;padding:0 5px}
 #app[data-phase=draft] .chiplane button.chip span{flex:1;min-width:0}
 #app[data-phase=draft] .chiplane button.chip img{width:16px;height:16px}
