@@ -27,7 +27,7 @@ const points=async p=>(await p.locator('.score-number').allTextContents()).map(s
 for(const format of ['standard','advance'])test('real localhost Wrangler Worker and actual lobby: v4 '+format+' two devices, five rounds, reload, rematch, leave',async()=>{const count=format==='standard'?1:2;
  const a=await side(390,700),b=await side(815,348),sides=[a,b],pages=sides.map(s=>s.page);
  try{
- await a.page.goto(base+'/games/bodo-battle/?v=23');await a.page.locator('[data-format="'+format+'"]').click();await a.page.locator('[data-act=start-online]').click();await a.page.locator('#nickname').fill('試験A');await a.page.locator('#create').click();
+ await a.page.goto(base+'/games/bodo-battle/?v=24');await a.page.locator('[data-format="'+format+'"]').click();await a.page.locator('[data-act=start-online]').click();await a.page.locator('#nickname').fill('試験A');await a.page.locator('#create').click();
  await a.page.locator('#room-panel').waitFor({state:'visible'});await wait(()=>/^[0-9]{4}$/.test(a.frames.at(-1)?.code||''),'room code');
  const code=a.frames.at(-1).code;await b.page.goto(base+'/online/?game=bodo-battle-v4-'+format+'&room='+code);await b.page.locator('#nickname').fill('試験B');await b.page.locator('#code').fill(code);await b.page.locator('#join').click();await b.page.locator('#notice').filter({hasText:'の部屋です'}).waitFor();assert.match(await b.page.locator('#join').textContent(),format==='standard'?/スタンダード/:/アドバンス/);assert.equal(a.frames.at(-1).members.length,1);await b.page.locator('#join').click();
  await wait(()=>a.frames.at(-1)?.members.length===2&&b.frames.at(-1)?.members.length===2,'join room');

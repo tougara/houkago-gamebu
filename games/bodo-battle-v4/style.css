@@ -1098,3 +1098,15 @@ body:has(#app[data-phase=brand-home]) .topbar .home-control{visibility:hidden}
 .battle-cutin.chapter.battle-start .team-intro-card .card-type{font-size:11px;line-height:1.1}
 @media(max-width:350px){.battle-cutin.chapter.battle-start{--intro-image:calc(var(--intro-row) - 12px)}.battle-cutin.chapter.battle-start .team-intro-card{gap:3px;padding:2px 3px}.battle-cutin.chapter.battle-start .team-intro-card b{font-size:12px}.battle-cutin.chapter.battle-start .team-intro-card .card-type{font-size:9px}}
 @media(orientation:landscape) and (max-height:500px){.battle-cutin.chapter.battle-start{padding:3px max(8px,env(safe-area-inset-right)) calc(44px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));--intro-row:clamp(25px,calc((100dvh - 135px)/6),57px);--intro-image:calc(var(--intro-row) - 4px)}.battle-cutin.chapter.battle-start .cutin-band{padding:4px 9px;gap:3px;max-height:calc(100dvh - 49px - env(safe-area-inset-bottom))}.battle-cutin.chapter.battle-start .cutin-title{font-size:clamp(32px,11.5dvh,60px)}.battle-cutin.chapter.battle-start .intro-team h3{font-size:15px;line-height:1.1}.battle-cutin.chapter.battle-start .intro-roster{gap:2px}.battle-cutin.chapter.battle-start .team-intro-card{padding:1px 4px;gap:5px}.battle-cutin.chapter.battle-start .team-intro-card b{font-size:13px}.battle-cutin.chapter.battle-start .team-intro-card .card-type{font-size:10px}.battle-cutin.chapter.battle-start .team-intro-card>div{min-width:0;display:flex;align-items:center;justify-content:space-between;gap:3px}}
+
+/* v24: home cast shows the complete original artwork. The face crop used by
+   playable cards is intentionally not used here; every image is contained by
+   its own tile, with a small inset and no transform or clipping of the art. */
+.brand-v21 .hero-cast-figure{align-items:center;justify-content:center;padding:2px;overflow:hidden;isolation:isolate;transform:none}
+.brand-v21 .hero-cast-figure .hero-cast-art{position:relative;display:block;max-width:100%;max-height:100%;width:auto;height:auto;min-width:0;min-height:0;object-fit:contain;object-position:center;transform:none;filter:none;flex:none;z-index:1}
+@media(orientation:landscape) and (max-height:500px){.brand-v21 .hero-cast-figure{padding:1.5px}}
+/* A slow gold aura indicates that a trump remains. No full-screen flash, no
+   geometric movement, and no animation at all after the last trump is used. */
+.battle-info-controls [data-battle-info=support].has-support{animation:trump-available-glow 1.6s ease-in-out infinite}
+@keyframes trump-available-glow{0%,100%{border-color:#d5ad5f;box-shadow:inset 0 0 0 1px #e3b75a66,0 0 3px #e1b15a26}50%{border-color:#ffe8a3;box-shadow:inset 0 0 0 1px #ffe0a69c,0 0 12px #e1b15a72}}
+@media(prefers-reduced-motion:reduce){.battle-info-controls [data-battle-info=support].has-support{animation:none!important}}

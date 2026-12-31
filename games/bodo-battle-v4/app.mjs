@@ -1,6 +1,6 @@
-import {CARDS,TYPES,SUPPORTS,FORMATS,MATCH_PATTERNS,DRAFT_PATTERN,createGame,applyAction,viewFor,chooseCpu} from './engine.mjs?v=23';
-import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from './presentation.mjs?v=23';
-import {characterFx,supportFx,vectorMarkup,unlockFxAudio,playFx} from './effects.mjs?v=23';
+import {CARDS,TYPES,SUPPORTS,FORMATS,MATCH_PATTERNS,DRAFT_PATTERN,createGame,applyAction,viewFor,chooseCpu} from './engine.mjs?v=24';
+import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from './presentation.mjs?v=24';
+import {characterFx,supportFx,vectorMarkup,unlockFxAudio,playFx} from './effects.mjs?v=24';
 function bootstrap(){
 'use strict';
 const $=id=>document.getElementById(id), app=$('app'), dialog=$('rules-dialog'), catalogDialog=$('catalog-dialog'), detailDialog=$('card-detail-dialog'), supportDetailDialog=$('support-detail-dialog');
@@ -37,7 +37,7 @@ function home(){
  if(homeConfirmDialog.open)closeHomeConfirm(false);
  if($('result-detail-dialog').open)$('result-detail-dialog').close();closeDetail();if(supportDetailDialog.open)supportDetailDialog.close();supportRosterOpen=false;draftTurnShown=-1;resetPresentation();
  resetCpu();local=null;game=null;mode=null;selected=null;handover=false;reveal=null;notice='';selectedSupport=[];useSupport=null;badge(formatName(homeFormat));
- const cast=`<div class="hero-cast-stage" role="img" aria-label="攻め、守り、技巧 各6人、全18キャラクター">${Object.keys(TYPES).flatMap((type,row)=>CARDS.filter(c=>c.type===type).map((c,col)=>`<div class="hero-cast-figure ${esc(c.type)}" data-brand-cast="${c.id}" data-cast-row="${row}" data-cast-col="${col}" style="--cast-rim:${typeColor(c)};--cast-depth:${row*6+col}" title="${esc(c.name+' · '+typeInfo(c).name)}">${portrait(c)}</div>`)).join('')}</div>`;
+ const cast=`<div class="hero-cast-stage" role="img" aria-label="攻め、守り、技巧 各6人、全18キャラクター">${Object.keys(TYPES).flatMap((type,row)=>CARDS.filter(c=>c.type===type).map((c,col)=>`<div class="hero-cast-figure ${esc(c.type)}" data-brand-cast="${c.id}" data-cast-row="${row}" data-cast-col="${col}" style="--cast-rim:${typeColor(c)};--cast-depth:${row*6+col}" title="${esc(c.name+' · '+typeInfo(c).name)}"><img class="hero-cast-art" src="${esc(c.art)}" alt="" draggable="false"></div>`)).join('')}</div>`;
  setScreen(`<section class="home brand-home brand-integrated brand-v19 brand-v21" aria-label="ボドバトのトップ">
  <div class="brand-hero">
    <div class="brand-hero-label"><h1 class="brand-title-logo"><img src="${esc(BRAND_ASSETS.titleLogo)}" alt="ボドバト" draggable="false"></h1></div>
@@ -267,7 +267,7 @@ function showStage(g,n,then=null){
  const definitions={
   1:['match-plan','対戦形式',matchTitle(g), '今回の勝利点',4500],
   2:['draft','チーム編成','ドラフト開始', '交互に1枚ずつ、6枚を選ぶ',1800],
-  3:['battle-start','','勝負','',3300],
+  3:['battle-start','','勝負','',4300],
   4:['result-start','最終結果','結果発表', '5戦の決着、その勝者は…',2000]
  };
  const [kind,kicker,title,sub,ms]=definitions[n];
@@ -541,7 +541,7 @@ function onlineState(state){
 async function startOnline(){
  resetCpu();resetPresentation();mode='online';game=null;local=null;handover=false;onlineReady=false;onlineOpponent=false;onlinePending=false;onlineLeaving=false;onlineMatchId=null;onlineRematchReady=[false,false];notice='オンライン接続中…';render();
  const gen=++onlineGeneration;
- try{const {connectOnline}=await import('./online.mjs?v=23');if(mode!=='online'||gen!==onlineGeneration)return;
+ try{const {connectOnline}=await import('./online.mjs?v=24');if(mode!=='online'||gen!==onlineGeneration)return;
   onlineClient=connectOnline({format:homeFormat,onState:state=>{if(gen===onlineGeneration)onlineState(state)},onStatus:status=>{if(mode!=='online'||gen!==onlineGeneration)return;notice=String(status?.message||'');onlineReady=!!status?.connected;onlinePending=!!status?.pending;if(reveal)refreshOnlineStatus();else render()}});
  }catch(e){notice='接続できませんでした。ロビーへ戻ってやり直してください。';onlineReady=false;render()}
 }
