@@ -40,8 +40,8 @@ export const SUPPORTS=Object.freeze([
  {id:'rally',name:'逆転の一手',description:'試合前に得点で負けていれば戦力＋3'},
  {id:'seal',name:'能力封じ',description:'相手の固有能力加点を最大2減少'},
  {id:'wall',name:'鉄壁',description:'最終戦力が1〜2低くて負けた場合、引き分けにする（同戦力の相性負けは対象外）'},
- {id:'swap',name:'逆転の発想',description:'自分の基本戦力と固有能力の加点数をこの戦だけ交換。能力条件は元の基本戦力で判定'},
- {id:'counter',name:'最後の切り返し',description:'相手が切り札を使用したら無効化し、自分の戦力＋1。双方使用なら相殺・加点なし'}
+ {id:'swap',name:'逆転の発想',description:'自分の基本戦力と固有能力の加点数をこの戦だけ交換。能力条件は元の基本戦力で判定。例：ゆみは基本2→6、能力不発でも戦力6'},
+ {id:'counter',name:'最後の切り返し',description:'相手が切り札を使用したら無効化し、自分の戦力＋1。双方が最後の切り返しを使用した場合は相殺・加点なし'}
 ].map(Object.freeze));
 const supportValid=id=>SUPPORTS.some(s=>s.id===id);
 const BY_ID=new Map(CARDS.map(c=>[c.id,c]));

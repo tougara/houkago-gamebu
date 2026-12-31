@@ -490,3 +490,80 @@ button.chip:hover{border-color:var(--gold)}
 .trial-support-select.activated select{border-color:#ffe39e;box-shadow:0 0 10px #ffd47755}
 @media(min-width:650px){.trial-support-strip{grid-template-columns:repeat(4,minmax(0,1fr))}.trial-support-strip .support-mini{display:grid;grid-template-columns:minmax(0,1fr) auto auto}.candidate-supports .support-mini b{font-size:12px}}
 @media(orientation:landscape) and (max-height:500px){.candidate-supports{padding:1px 3px}.candidate-supports>div{margin-top:1px}.candidate-supports summary{font-size:9px}.candidate-supports .support-mini{padding:2px 3px}.trial-support-strip .support-mini{min-height:29px}.trial-support-select select{min-height:25px;font-size:11px;padding:2px}}
+
+/* Support trial 2 · isolated signature animation layer; no layout changes to the duel. */
+.effects-gallery{display:grid;gap:10px;max-width:820px;margin:auto;padding:12px;border:1px solid #8b7ca6;border-radius:14px;background:linear-gradient(140deg,#223047,#20203a)}
+.effects-gallery h2{font-size:26px;color:#ffe5a4}.effects-gallery h3{font-size:15px;color:#ddd6f6;margin:7px 0 0}.effects-gallery p{font-size:12px;color:#bac6de}
+.fx-mute{font-size:12px;color:#d9e4f5;display:flex;align-items:center;gap:8px}.fx-mute input{width:19px;height:19px}
+.demo-cards{display:flex;align-items:center;justify-content:center;gap:10px;padding:10px;background:#151b2c;border-radius:8px}.demo-cards>div{border:1px solid #8ca6c8;background:#31426b;padding:12px;border-radius:9px;font-size:13px}.demo-cards b{display:block;text-align:center;font-size:28px}
+.fx-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.fx-choice{display:flex;align-items:center;text-align:left;min-height:70px;gap:5px;border:1px solid var(--accent,#9f8cce);border-radius:8px;background:linear-gradient(135deg,#293953,#23233e);padding:4px;min-width:0;overflow:hidden}.fx-choice img{width:40%;height:65px;object-fit:contain;object-position:center bottom;flex:none}.fx-choice div{min-width:0}.fx-choice b,.fx-choice small{display:block;overflow-wrap:anywhere}.fx-choice b{font-size:14px;color:#fff}.fx-choice small{font-size:10px;color:#e3cdef}.fx-support span{font-size:24px;padding:4px}.fx-grid .secondary{font-size:12px;overflow-wrap:anywhere;min-height:44px}
+@media(min-width:650px){.fx-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.battle-cutin[data-signature].ability-band{--ability-height:clamp(150px,32dvh,218px);animation-name:signature-fade;animation-timing-function:ease-out}
+.battle-cutin[data-signature].ability-band .cutin-hero-backdrop{background:linear-gradient(90deg,#0d14262a,var(--ability-deep) 12%,#151b2de8 55%,var(--ability-deep) 96%);box-shadow:0 6px 20px #000b,0 0 26px var(--ability-glow)}
+.battle-cutin[data-signature].ability-band .cutin-hero-backdrop::before{opacity:.13}
+.battle-cutin[data-signature] .cutin-hero-portraits:has(.cutin-hero-portrait:nth-child(2)){grid-template-columns:repeat(2,minmax(0,1fr))}
+.battle-cutin[data-signature] .cutin-hero-portrait{filter:drop-shadow(0 0 9px var(--ability-glow))}
+.battle-cutin[data-signature] .cutin-band{background:linear-gradient(90deg,transparent,#151b2d75)!important;padding-right:8px}
+.battle-cutin[data-signature] .cutin-title{font-size:clamp(20px,5.5vw,39px);text-shadow:0 2px 3px #000,0 0 10px var(--ability-deep)}
+.battle-cutin[data-signature] .cutin-sub{font-size:clamp(14px,4.1vw,23px);color:#ffefc4;text-shadow:0 1px 4px #000}
+.battle-cutin[data-signature] .cutin-kicker{font-size:clamp(10px,2.7vw,15px)}
+.signature-vector{position:absolute;inset:0;width:100%;height:100%;color:var(--fx-rim);overflow:hidden;opacity:.8;pointer-events:none;filter:drop-shadow(0 0 5px var(--fx-rim))}
+.signature-vector *{transform-box:view-box;transform-origin:0 0;stroke:currentColor;stroke-width:3;stroke-linejoin:round;stroke-linecap:round;fill:none;vector-effect:non-scaling-stroke}
+.signature-vector :is(.shard,.spark,.star,.flame,.wing,.breaking,.giant,.wallbars,.baton){fill:currentColor;fill-opacity:.35}
+.signature-vector .burst{stroke-width:5;animation:fx-burst .85s cubic-bezier(.15,.8,.4,1) both}
+.signature-vector .pulse{animation:fx-pulse 1.3s ease-out both}
+.signature-vector .trace,.signature-vector .beam{stroke-dasharray:1100;stroke-dashoffset:1100;animation:fx-trace 1.15s ease-out both}
+.signature-vector .beam{stroke-width:9}
+.signature-vector .spark{animation:fx-spark .95s ease-out var(--d,0ms) both}
+.signature-vector .target{animation:fx-target .92s cubic-bezier(.1,.7,.1,1) both}
+.signature-vector .slash{stroke-width:12;stroke-dasharray:1100;stroke-dashoffset:1100;animation:fx-slash .8s .35s ease-out both}
+.signature-vector .illusion{animation:fx-illusion 1.3s ease-in-out both;fill:currentColor;fill-opacity:.22}
+.signature-vector .spin{animation:fx-spin 1.45s ease-out both;stroke-dasharray:16 8}
+.signature-vector .dark{fill:#050713;stroke-width:0;animation:fx-dark 1.4s ease-out both}
+.signature-vector .star{animation:fx-star 1.18s ease-out both;stroke-width:2;fill-opacity:.45}
+.signature-vector .focus{animation:fx-focus 1.1s ease-in-out both}
+.signature-vector .lightning{stroke-dasharray:1100;stroke-dashoffset:1100;stroke-width:7;animation:fx-lightning .9s ease-out both}
+.signature-vector .rise{animation:fx-rise 1.05s ease-out both}
+.signature-vector .breakshield{animation:fx-breakshield .85s ease-out both}
+.signature-vector .breaking{animation:fx-breaking .9s .35s ease-out both}
+.signature-vector .giant{fill:#0c101d;fill-opacity:.72;animation:fx-giant 1s ease-out both}
+.signature-vector .incoming{stroke-width:7;stroke-dasharray:900;stroke-dashoffset:900;animation:fx-trace .6s ease-out both}
+.signature-vector .outgoing{stroke-width:10;stroke-dasharray:900;stroke-dashoffset:900;animation:fx-trace .9s .45s ease-out both}
+.signature-vector .baton{animation:fx-baton 1.4s ease-in-out both}
+.signature-vector .wallbars{animation:fx-breaking .9s .4s ease-out both;--dx:70px;--dy:0px}
+.signature-vector .pierce{stroke-width:12;stroke-dasharray:900;stroke-dashoffset:900;animation:fx-trace .9s .18s ease-out both}
+.signature-vector .wing{animation:fx-wing .85s ease-out both;transform-box:fill-box;transform-origin:center}
+.signature-vector .flame{animation:fx-flame 1.2s ease-out both;transform-box:fill-box;transform-origin:bottom}
+.signature-vector .hex{fill:currentColor;fill-opacity:.11;animation:fx-hex 1.1s ease-out both}
+.signature-vector .cross{stroke-width:9;stroke-dasharray:120;stroke-dashoffset:120;animation:fx-slash .6s .28s ease-out both}
+.signature-vector text{fill:currentColor;stroke-width:0;font-size:34px;font-weight:900;text-anchor:middle;dominant-baseline:middle}
+.signature-vector .swap-left{animation:fx-swap-left 1.2s ease-in-out both}.signature-vector .swap-right{animation:fx-swap-right 1.2s ease-in-out both}
+.signature-vector .dim{opacity:.5;animation:fx-fade .7s ease-out both}
+.signature-vector .delay1{animation-delay:.25s}.signature-vector .delay2{animation-delay:.5s}
+@keyframes signature-fade{0%{opacity:.1}10%,90%{opacity:1}100%{opacity:0}}
+@keyframes fx-burst{0%{transform:scale(.15);opacity:0}40%{opacity:1}100%{transform:scale(1.6);opacity:.35}}
+@keyframes fx-pulse{0%{transform:scale(.25);opacity:.8}100%{transform:scale(2.1);opacity:0}}
+@keyframes fx-trace{to{stroke-dashoffset:0}}
+@keyframes fx-spark{0%{transform:scale(.2);opacity:0}45%{opacity:1}100%{transform:scale(1.35);opacity:0}}
+@keyframes fx-target{0%{transform:scale(2);opacity:0}70%,100%{transform:scale(1);opacity:.85}}
+@keyframes fx-slash{to{stroke-dashoffset:0;opacity:.7}}
+@keyframes fx-illusion{0%{opacity:0;transform:translateX(-40px) skewX(30deg)}48%{opacity:.75;transform:translateX(40px) skewX(-16deg)}100%{opacity:.35;transform:none}}
+@keyframes fx-spin{from{transform:rotate(-115deg);opacity:.2}to{transform:rotate(0);opacity:.9}}
+@keyframes fx-dark{0%{opacity:.8;transform:scale(1)}45%{transform:scale(9);opacity:.7}100%{opacity:0;transform:scale(12)}}
+@keyframes fx-star{0%{transform:scale(.1) rotate(-40deg);opacity:0}50%{transform:scale(1.8) rotate(0);opacity:.9}100%{transform:scale(1.4);opacity:.32}}
+@keyframes fx-focus{0%{opacity:0;transform:scaleX(.1)}65%{opacity:1;transform:scaleX(1)}100%{opacity:.35}}
+@keyframes fx-lightning{to{stroke-dashoffset:0;opacity:.74}}
+@keyframes fx-rise{0%{opacity:0;translate:0 48px}100%{opacity:.9;translate:0 0}}
+@keyframes fx-breakshield{0%,40%{opacity:.9;scale:1}100%{opacity:0;scale:1.2}}
+@keyframes fx-breaking{0%{opacity:0;translate:0 0}25%{opacity:1}100%{opacity:0;translate:var(--dx) var(--dy)}}
+@keyframes fx-giant{0%{opacity:0;scale:.7}40%{opacity:.75;scale:1.2}100%{opacity:0;scale:.85}}
+@keyframes fx-baton{0%{translate:-190px 35px;opacity:0}20%{opacity:1}100%{translate:190px -20px;opacity:.1}}
+@keyframes fx-wing{0%{scale:.55 .6;opacity:0}55%{scale:1.15 1;opacity:.9}100%{scale:1.05 1;opacity:.45}}
+@keyframes fx-flame{0%{scale:.5 .2;opacity:0}55%{scale:1.1 1.25;opacity:.9}100%{scale:1 1;opacity:.4}}
+@keyframes fx-hex{0%{scale:1.6;opacity:0}70%,100%{scale:1;opacity:.8}}
+@keyframes fx-swap-left{0%{translate:0 0}50%{translate:85px -55px}100%{translate:170px 0}}
+@keyframes fx-swap-right{0%{translate:0 0}50%{translate:-85px 55px}100%{translate:-170px 0}}
+@keyframes fx-fade{from{opacity:0}to{opacity:.55}}
+@media(orientation:landscape){.battle-cutin[data-signature].ability-band{--ability-height:clamp(112px,42dvh,196px)}.battle-cutin[data-signature] .cutin-title{font-size:clamp(20px,7dvh,38px)}.battle-cutin[data-signature] .cutin-sub{font-size:clamp(14px,5.4dvh,24px)}}
+@media(max-width:350px){.battle-cutin[data-signature] .cutin-title{font-size:19px}.battle-cutin[data-signature] .cutin-sub{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.battle-cutin[data-signature],.signature-vector *{animation:none!important;opacity:.65;stroke-dashoffset:0}.signature-vector .dark,.signature-vector .breaking{opacity:0}.battle-cutin[data-signature]{opacity:1}}
