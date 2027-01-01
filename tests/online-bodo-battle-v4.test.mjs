@@ -71,13 +71,13 @@ for(const format of ['standard','advance'])test('v4 '+format+' mode confirmation
  }
  await send(st,s[0],action(st,{type:'support',supports:a}));assert.deepEqual(last(s[1]).bodoBattle.game.supportChoices,[null,null]);assert.deepEqual(last(s[1]).bodoBattle.game.supports,[[],[]]);
  [st,s]=await restore(st,members);assert.deepEqual(last(s[1]).bodoBattle.game.supportChoices,[null,null]);assert.equal(game(st).supportCommitted[0],true);
- await send(st,s[1],action(st,{type:'support',supports:b}));assert.deepEqual(game(st).supports,[a,b]);assert.deepEqual(last(s[1]).bodoBattle.game.supports,[a,b]);
+ await send(st,s[1],action(st,{type:'support',supports:b}));assert.deepEqual(game(st).supports,[a,b]);assert.deepEqual(last(s[1]).bodoBattle.game.supports,format==='standard'?[[],b]:[a,b]);assert.deepEqual(last(s[0]).bodoBattle.game.supports,format==='standard'?[a,[]]:[a,b]);assert.equal(game(st).supportVisibility,format==='standard'?'hidden':'public');
  for(let round=0;round<5;round++){
   let g=game(st),ids=g.hands.map((h,i)=>h.find(id=>!g.used[i].includes(id))),supports=[a[round]||null,b[round]||null],expected=evaluateDuel(structuredClone(g),ids,supports);
   if(round>0){await send(st,s[0],action(st,{type:'play',card:ids[0],support:a[0]}));assert.equal(g.committed[0],false);}
   const cmd=action(st,{type:'play',card:ids[0],support:supports[0]});await send(st,s[0],cmd);assert.deepEqual(last(s[1]).bodoBattle.game.choices,[null,null]);assert.deepEqual(last(s[1]).bodoBattle.game.supportPending,[null,null]);
   if(round===1){[st,s]=await restore(st,members);assert.equal(game(st).committed[0],true);assert.equal(last(s[1]).bodoBattle.game.choices[0],null);}
-  await send(st,s[1],action(st,{type:'play',card:ids[1],support:supports[1]}));assert.deepEqual(game(st).history.at(-1),expected);assert.deepEqual(last(s[0]).bodoBattle.game.scores,last(s[1]).bodoBattle.game.scores);await send(st,s[0],cmd);assert.equal(game(st).round,round+1);
+  await send(st,s[1],action(st,{type:'play',card:ids[1],support:supports[1]}));assert.deepEqual(game(st).history.at(-1),expected);assert.deepEqual(last(s[0]).bodoBattle.game.scores,last(s[1]).bodoBattle.game.scores);if(format==='standard')for(let i=0;i<2;i++){const v=last(s[i]).bodoBattle.game;assert.deepEqual(v.supports[1-i],v.supportUsed[1-i]);assert.equal(v.supportHidden[1-i],v.supportUsed[1-i].length===0);}await send(st,s[0],cmd);assert.equal(game(st).round,round+1);
  }
  assert.equal(game(st).phase,'end');assert.deepEqual(game(st).supportUsed,[a,b]);
  const replay={type:'bodo-battle-rematch',matchId,ruleVersion:4,format};await send(st,s[0],replay);await send(st,s[1],replay);assert.equal(game(st).format,format);assert.equal(game(st).draftFirst,1-first);assert.notEqual(battle(st).matchId,matchId);assert.equal(game(st).supportCount,count);assert.deepEqual(game(st).supportUsed,[[],[]]);
