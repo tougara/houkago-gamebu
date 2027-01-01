@@ -396,3 +396,14 @@ body.hg-settings-open{overflow:hidden!important}
   -webkit-backdrop-filter:blur(9px);
   backdrop-filter:blur(9px);
 }
+
+
+/* Offline title only: Back and Game List have the same destination here.
+   Leave settings and all navigation handlers intact. */
+:is(#app.game-app.nise-title-screen,#app.docchi-app.screen-title,#app.meter-app.screen-title,#app.tower-app.screen-title,#app.gesture-app.screen-title,#app.pitadome-app.screen-title,#app.link-burst-app.screen-title,#app.word-wolf-app.screen-title) > .top-nav > button:is(#stepBack,[data-back],[data-nav-back]),
+#app.sab-app:not(.sab-online):has(> .sab-panel .sab-title-logo) > .sab-nav > button[data-nav="back"] {
+  display:none!important;
+}
+:is(#app.game-app.nise-title-screen,#app.docchi-app.screen-title,#app.meter-app.screen-title,#app.tower-app.screen-title,#app.gesture-app.screen-title,#app.pitadome-app.screen-title,#app.link-burst-app.screen-title,#app.word-wolf-app.screen-title) > .top-nav {
+  grid-template-columns:minmax(0,1fr) auto!important;
+}
