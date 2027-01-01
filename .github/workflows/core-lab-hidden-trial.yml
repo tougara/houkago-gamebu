@@ -47,7 +47,7 @@ jobs:
         with: {node-version: '22'}
       - name: Confirm separate worker name
         run: |
-          node -e "const c=JSON.parse(require('fs').readFileSync('worker/wrangler.jsonc','utf8'));if(c.name!=='houkago-bodobat-hidden-trial'||c.vars.ALLOWED_ORIGIN!=='https://core-lab-bodobat-hidden-trial.houkago-gamebu.pages.dev')process.exit(1)"
+          node -e "const c=JSON.parse(require('fs').readFileSync('worker/wrangler.jsonc','utf8'));if(c.name!=='houkago-bodobat-hidden-trial'||c.vars.ALLOWED_ORIGIN!=='https://core-lab-bodobat-hidden-tria.houkago-gamebu.pages.dev')process.exit(1)"
       - working-directory: worker
         run: npm install --no-audit --no-fund
       - name: Deploy only independent trial Worker
