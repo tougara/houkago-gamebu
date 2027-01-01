@@ -1,0 +1,18 @@
+name: CORE LAB v35 mobile SE validation
+on:
+  push:
+    branches: [core-lab-bodobat-se-mobile-fix]
+permissions:
+  contents: read
+jobs:
+  audio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: node --test tests/bodo-battle-se.test.mjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install chromium
+      - run: node --test tests/bodo-battle-se-browser.test.mjs
+      - run: node --test --test-name-pattern='all 22 effect' tests/bodo-battle-v19-ui.test.mjs

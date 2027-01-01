@@ -42,3 +42,23 @@ test('all 46 cues are reachable from approved UI, scene and signature hooks; tim
  for(const id of sound.SE_KEYS.filter(k=>!k.startsWith('skill-')&&!['trump-boost','trump-rally','trump-seal','trump-wall','trump-fail'].includes(k)))assert.ok(app.includes("'"+id+"'"),id);
  assert.match(app,/playGameSE\('hit',\.25\)/);assert.match(app,/playGameSE\('power-hit',\.28\)/);assert.match(app,/if\(skip\)stopGameSE\(\)/);assert.match(app,/if\(!endSoundPlayed\)/);
 });
+
+test('touch activation retries a stalled pointerdown and shares a single audio session with BGM',async()=>{
+ let constructed=0,resumes=0,played=0;
+ class TouchContext extends MockContext {
+  constructor(){super();this.state='suspended';constructed++}
+  resume(){resumes++;if(resumes===1)return new Promise(()=>{});this.state='running';return Promise.resolve()}
+  createBufferSource(){const x=super.createBufferSource();const start=x.start;x.start=t=>{played++;start(t)};return x}
+ }
+ globalThis.AudioContext=TouchContext;storage.clear();
+ const mobile=await import('../games/bodo-battle-v4/sound.mjs?v=touch-retry');
+ void mobile.unlockGameSE(); // pointerdown: the platform does not grant activation
+ const ctx=mobile.getGameSEContext();
+ assert.equal(ctx.state,'suspended');assert.equal(constructed,1);
+ assert.equal(await mobile.unlockGameSE(),true); // pointerup/click: valid activation
+ assert.equal(resumes,2);assert.equal(ctx.state,'running');
+ assert.equal(mobile.getGameSEContext(),ctx); // BGM contextFactory receives the same context
+ assert.equal(await mobile.playGameSE('hit',0,{allowLate:true}),true);
+ assert.equal(played,1);
+ assert.equal(constructed,1);
+});

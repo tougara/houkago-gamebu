@@ -1,13 +1,13 @@
 import {CARDS,TYPES,SUPPORTS,FORMATS,MATCH_PATTERNS,DRAFT_PATTERN,createGame,applyAction,viewFor,chooseCpu} from './engine.mjs?v=31';
 import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from './presentation.mjs?v=27';
 import {characterFx,supportFx,vectorMarkup} from './effects.mjs?v=27';
-import {unlockGameSE,playGameSE as rawGameSE,playSignatureSE as rawSignatureSE,stopGameSE,getSeVolume,setSeVolume,isSeMuted,setSeMuted} from './sound.mjs?v=1';
+import {getGameSEContext,unlockGameSE,playGameSE as rawGameSE,playSignatureSE as rawSignatureSE,stopGameSE,getSeVolume,setSeVolume,isSeMuted,setSeMuted} from './sound.mjs?v=2';
 import {createBgm,bgmTrack} from './bgm.mjs?v=1';
 function bootstrap(){
 'use strict';
- const bgm=createBgm();
- const prominent=new Set(['start','power-swing','power-hit','guard','power-up','power-down','defeat-card','reversal','final-win','final-loss','final-draw']);
- function playGameSE(id,delay=0){if(prominent.has(id)&&!isSeMuted()&&getSeVolume()>0)bgm.duck();return rawGameSE(id,delay)}
+ const bgm=createBgm({contextFactory:getGameSEContext});
+ const prominent=new Set(['start','reveal','hit','round-win','round-draw','power-swing','power-hit','guard','power-up','power-down','defeat-card','reversal','final-win','final-loss','final-draw']);
+ function playGameSE(id,delay=0,options){if(prominent.has(id)&&!isSeMuted()&&getSeVolume()>0)bgm.duck();return rawGameSE(id,delay,options)}
  function playSignatureSE(id){if(!isSeMuted()&&getSeVolume()>0)bgm.duck();return rawSignatureSE(id)}
  function unlockAudio(){void unlockGameSE();void bgm.unlock()}
 
@@ -691,7 +691,13 @@ app.addEventListener('click',e=>{
  const button=e.target.closest('button');if(app.inert||!button||button.disabled)return;
  if(button.hasAttribute('data-battle-info')){openBattleInfo(button.dataset.battleInfo);return}if(button.hasAttribute('data-formation')&&!game&&['draft','random'].includes(button.dataset.formation)){homeFormation=button.dataset.formation;home();return}if(button.hasAttribute('data-sample-card'))sampleCard(Number(button.dataset.sampleCard));else if(button.hasAttribute('data-sample-support'))sampleSupport(button.dataset.sampleSupport,button.dataset.sampleState);else if(button.hasAttribute('data-support-detail'))openSupportDetail(button.dataset.supportDetail);else if(button.hasAttribute('data-support')){if(game?.phase==='support'&&isActionable(game)&&game.supportCandidates.includes(button.dataset.support)){const id=button.dataset.support;if(selectedSupport.includes(id))selectedSupport=selectedSupport.filter(x=>x!==id);else if(game.supportCount===1)selectedSupport=[id];else if(selectedSupport.length<game.supportCount)selectedSupport=[...selectedSupport,id];render()}}else if(button.hasAttribute('data-card')){const id=Number(button.dataset.card);if(game?.phase==='battle'&&selected===id&&isActionable(game)){openCardDetail(id);return}if(choose(id)&&game.phase==='draft')openCardDetail(id,true)}else if(button.hasAttribute('data-view-card'))openCardDetail(Number(button.dataset.viewCard));else if(button.dataset.act)act(button.dataset.act)
 });
-document.addEventListener('pointerdown',unlockAudio,{passive:true});document.addEventListener('keydown',unlockAudio);
+document.addEventListener('pointerdown',unlockAudio,{passive:true});
+ document.addEventListener('pointerup',unlockAudio,{passive:true});
+ document.addEventListener('touchend',unlockAudio,{passive:true});
+ document.addEventListener('keydown',unlockAudio);
+ // click runs in the user activation itself, including native buttons, keyboard
+ // activation and touch-generated clicks. Do not defer resume to a microtask.
+ document.addEventListener('click',e=>{if(e.isTrusted)unlockAudio()},true);
 document.addEventListener('visibilitychange',()=>bgm.visibility(document.hidden));
 window.addEventListener('pagehide',()=>bgm.visibility(true));window.addEventListener('pageshow',()=>bgm.visibility(document.hidden));
  document.addEventListener('click',e=>{
@@ -709,7 +715,12 @@ window.addEventListener('pagehide',()=>bgm.visibility(true));window.addEventList
  $('se-settings').addEventListener('click',()=>{refreshSeSettings();if(!seDialog.open)seDialog.showModal()});
  seVolume.addEventListener('input',()=>{seOutput.value=setSeVolume(seVolume.value)+'%'});
  seMute.addEventListener('change',()=>{setSeMuted(seMute.checked);const m=$('fx-muted');if(m)m.checked=isSeMuted()});
- seDialog.addEventListener('click',e=>{const b=e.target.closest?.('button');if(b?.hasAttribute('data-se-test')){stopGameSE();playGameSE('hit')}else if(b?.hasAttribute('data-close-se')||e.target===seDialog)seDialog.close()});
+ seDialog.addEventListener('click',async e=>{const b=e.target.closest?.('button');if(b?.hasAttribute('data-se-test')){
+  if(isSeMuted()||getSeVolume()===0){$('se-test-status').textContent='SEミュート解除・音量を上げて試聴してください。';return}
+  $('se-test-status').textContent='試聴中…';stopGameSE();void unlockGameSE();
+  const played=await playGameSE('hit',0,{allowLate:true});
+  $('se-test-status').textContent=played?'攻撃音を再生しました。':'再生を開始できませんでした。もう一度タップしてください。';
+ }else if(b?.hasAttribute('data-close-se')||e.target===seDialog)seDialog.close()});
  seDialog.addEventListener('close',()=>{$('se-settings').focus({preventScroll:true})});
 app.addEventListener('change',e=>{if(e.target.id==='fx-muted'){setSeMuted(e.target.checked);return}if(e.target.id==='difficulty'){homeDifficulty=e.target.value;try{localStorage.setItem('bodo-battle.difficulty',homeDifficulty)}catch{}}});
 $('battle-start-cutin').querySelector('[data-start-skip]').addEventListener('click',()=>{if(stageSequence?.n===3){stopGameSE();stageSequence.finish()}});
