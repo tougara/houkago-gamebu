@@ -1385,3 +1385,17 @@ body:has(#app[data-phase=brand-home]) .topbar .home-control{visibility:hidden}
 @media(orientation:landscape), (min-width:600px){
   :is(.trump-choice-detail,.battle-support-entry .battle-support-detail,.candidate-supports .support-mini,.support-rosters button.chip,.battle-actionbar .inline-detail){min-height:28px}
 }
+
+/* Very short landscape: the roster remains available through its existing
+   disclosure; start folded for random formation so the four cards fit. */
+@media(orientation:landscape) and (max-height:500px){
+  #app[data-phase=support] .trump-choice-wrap{width:min(100%,clamp(91px,30vh,135px))}
+  #app[data-phase=support] .support-rosters summary{min-height:26px;display:flex;align-items:center;justify-content:space-between}
+  #app[data-phase=support] .support-rosters button.chip span{white-space:normal;line-height:1.1;overflow-wrap:anywhere}
+}
+@media(orientation:landscape) and (max-height:340px){
+  #app[data-phase=reveal] .staged-reveal{padding:4px;gap:2px 6px}
+  #app[data-phase=reveal] .duel{row-gap:1px}
+  #app[data-phase=reveal] .duel-side{padding:2px}
+  #app[data-phase=reveal] .duel-hud{gap:3px}
+}

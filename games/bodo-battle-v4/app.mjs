@@ -561,7 +561,7 @@ function localAction(actor,action){
  if(applyAction(local,actor,action)){if(action.type==='draft')playGameSE('draft');notice='';syncLocal(prev,round,len,actor)}
 }
 function startLocal(kind){
- resetCpu();resetPresentation();supportRosterOpen=false;draftTurnShown=-1;mode=kind;difficulty=homeDifficulty;names=kind==='cpu'?['あなた','CPU']:['プレイヤー1','プレイヤー2'];seat=0;selected=null;selectedSupport=[];useSupport=null;notice='';reveal=null;handover=false;local=createGame({format:'standard',formation:homeFormation});randomIntroPending=local.formation==='random';supportRosterOpen=randomIntroPending;syncLocal();
+ resetCpu();resetPresentation();supportRosterOpen=false;draftTurnShown=-1;mode=kind;difficulty=homeDifficulty;names=kind==='cpu'?['あなた','CPU']:['プレイヤー1','プレイヤー2'];seat=0;selected=null;selectedSupport=[];useSupport=null;notice='';reveal=null;handover=false;local=createGame({format:'standard',formation:homeFormation});randomIntroPending=local.formation==='random';supportRosterOpen=randomIntroPending&&!window.matchMedia('(orientation:landscape) and (max-height:500px)').matches;syncLocal();
 }
 function onlineAction(action){
  if(mode!=='online'||!isActionable(game)||!onlineClient)return false;
