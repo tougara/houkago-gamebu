@@ -41,7 +41,7 @@ let homeDifficulty='normal';try{const v=localStorage.getItem('bodo-battle.diffic
 function onlineStatusStrip(){if(mode!=='online'||!game)return '';return `<div class="online-status-strip" data-opponent-connected="${onlineOpponent}" role="status"><span><b>オンライン · ${esc(formatName(activeFormat()))}</b> <small>自分：${esc(name(seat))}</small></span><span class="online-connection ${onlineReady&&onlineOpponent?' connected':''}">${!onlineReady?'再接続中…':!onlineOpponent?'相手の再接続待ち':onlinePending?'送信中…':'相手：接続中'}</span></div>`}
 function setOnlineStatusAttribute(){if(mode==='online')app.dataset.onlineState=onlinePending?'sending':onlineReady?'connected':game?'reconnecting':'connecting';else delete app.dataset.onlineState}
 function refreshOnlineStatus(){setOnlineStatusAttribute();const strip=app.querySelector('.online-status-strip');if(strip)strip.outerHTML=onlineStatusStrip();const line=app.querySelector('.statusline');if(line)line.textContent=mode==='online'&&['オンライン接続済み','送信中…','相手の再接続を待っています'].includes(notice)?'':notice}
-function setScreen(html,phase=''){if(phase!=='battle')closeBattleInfo();app.dataset.phase=phase;setOnlineStatusAttribute();app.innerHTML=onlineStatusStrip()+html;bgm.select(bgmTrack(phase,game,reveal,mode,seat),phase==='result-pending')}
+function setScreen(html,phase=''){if(phase!=='battle')closeBattleInfo();app.dataset.phase=phase;document.body.dataset.nav=phase==='brand-home'?'title':phase==='loading'?'loading':'game';setOnlineStatusAttribute();app.innerHTML=onlineStatusStrip()+html;bgm.select(bgmTrack(phase,game,reveal,mode,seat),phase==='result-pending')}
 function badge(text){$('mode-badge').textContent=text}
 function resetCpu(){if(cpuTimer!==null)clearTimeout(cpuTimer);cpuTimer=null}
 function home(){

@@ -28,7 +28,7 @@ before(async()=>{
 after(async()=>{await Promise.all(browsers.map(b=>b.close()));await new Promise(r=>server?.close(r))});
 const engines=[['chromium',chromium],...(process.env.BODO_TEST_WEBKIT==='1'?[['webkit',webkit]]:[])];
 const snapshots=(code='1234',name='タブレット',id='host',gameId='bodo-battle-v4-standard')=>({code,gameId,phase:'lobby',hostId:id,maxPlayers:2,allReady:false,members:[{id,name,icon:'🐶',connected:true,ready:false}],spectators:[]});
-const health={ok:true,bodoBattle:true,bodoBattleV2:true,bodoBattleV2Rules:2,bodoBattleV3:true,bodoBattleV3Rules:3,bodoBattleV4:true,bodoBattleV4Rules:4};
+const health={ok:true,bodoBattleHiddenSupport:true,bodoBattle:true,bodoBattleV2:true,bodoBattleV2Rules:2,bodoBattleV3:true,bodoBattleV3Rules:3,bodoBattleV4:true,bodoBattleV4Rules:4};
 const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, GET, OPTIONS','Access-Control-Allow-Headers':'content-type'};
 async function fixture(browser,w,h,{saved=null,slow=null,blockedStorage=false}={}){
  const context=await browser.newContext({viewport:{width:w,height:h},isMobile:true,hasTouch:true,deviceScaleFactor:2});
