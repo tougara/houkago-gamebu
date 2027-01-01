@@ -1,5 +1,5 @@
-import '../../online/config.js';
-const STORE='houkago-online-session-v1';
+import '../../online/config.js?v=hidden1';
+const STORE='houkago-bodobat-hidden-session-v1';
 const CODE=/^(?:[0-9]{4}|[A-Z2-9]{8})$/;
 const TOKEN=/^[a-f0-9]{64}$/;
 export function connectOnline({format='standard',formation='draft',onState=()=>{},onStatus=()=>{}}={}){
@@ -67,7 +67,7 @@ export function connectOnline({format='standard',formation='draft',onState=()=>{
    const room=msg.room;
    if(!room||room.gameId!==GAME||room.phase!=='bodo-battle'){lobby(true);return}
    const next=room.bodoBattle;
-   if(!next||![0,1].includes(next.seat)||room.members?.[next.seat]?.id!==session.id||!next.game||next.game.ruleVersion!==4||next.game.format!==format||typeof next.matchId!=='string'){lobby(false);return}
+   if(!next||![0,1].includes(next.seat)||room.members?.[next.seat]?.id!==session.id||!next.game||next.game.ruleVersion!==4||next.game.supportVisibility!=='hidden'||next.game.format!==format||typeof next.matchId!=='string'){lobby(false);return}
    if((next.game.formation||'draft')!==formation){lobby(true);return}
    const g=next.game,p=latest?.game;
    if(!p||latest.matchId!==next.matchId||g.phase!==p.phase||g.draftIndex!==p.draftIndex||g.round!==p.round||g.committed?.[next.seat]||g.phase==='support'&&g.supportCommitted?.[next.seat]||next.rematchReady?.[next.seat])pending=false;

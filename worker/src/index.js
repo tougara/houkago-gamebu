@@ -123,7 +123,7 @@ const categoriesFor=g=>g.mode==='battle'?BATTLE_CATEGORIES:CATEGORIES;
 const defaultCategoriesFor=mode=>mode==='battle'?[...BATTLE_CATEGORIES]:[...DEFAULT_CATEGORIES];
 const CODE=/^(?:[0-9]{4}|[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8})$/;
 const TOKEN=/^[a-f0-9]{64}$/;
-const GAMES=new Set(['minna-wa-docchi','kyokasho-tower','kankaku-meter','pitadome-challenge','link-burst','nise-transfer-student','gesture-battle','word-wolf','sabotage',RISE_ID,BODO_ID,BODO_PLUS_ID,BODO_DX_ID,BATTLE_ID,BATTLE_V2_ID,BATTLE_V3_ID,BATTLE_V4_STANDARD,BATTLE_V4_ADVANCE]);
+const GAMES=new Set([BATTLE_V4_STANDARD]);
 const ICONS=new Set(['🐶','🐱','🐰','🐼','🦊','🐸','🐧','🐯','🐨','🐵','🦁','🐹','🦍','🦄','👻']);
 const response=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json;charset=utf-8','cache-control':'no-store',...headers}});
 const err=(text,status=400)=>response({ok:false,error:text},status);
@@ -195,11 +195,11 @@ export default {
     const url=new URL(request.url),origin=request.headers.get('Origin');
     const allowed=[env.ALLOWED_ORIGIN,'http://localhost:8788','http://127.0.0.1:8788'].filter(Boolean);
     if(request.method==='GET'&&url.pathname==='/api/health')
-      return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage-rise-bodojan-bodo-battle',version:54,bodoBattle:true,bodoBattleRandom:true,bodoBattleV2:true,bodoBattleV2Rules:BATTLE_V2_VERSION,bodoBattleV2Balance:BATTLE_V2_BALANCE,bodoBattleV3:true,bodoBattleV3Rules:BATTLE_V3_VERSION,bodoBattleV4:true,bodoBattleV4Rules:BATTLE_V4_VERSION,bodojanSpectator:true,bodojanRoleSwap:true,bodojanLobbyObserver:true,bodojanDX:true,bodojanDXRules:1,bodojanDXCallRules:2,bodojanTempo:800,bodojanNegativeBust:true,bodojanRoleRules:3,bodojanPlus:true,bodojanPlusRules:13,bodojanPlusRoleRules:15},200,allowed.includes(origin)?cors(origin):{});
+      return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage-rise-bodojan-bodo-battle',version:54,bodoBattleHiddenSupport:true,bodoBattle:true,bodoBattleRandom:true,bodoBattleV2:true,bodoBattleV2Rules:BATTLE_V2_VERSION,bodoBattleV2Balance:BATTLE_V2_BALANCE,bodoBattleV3:true,bodoBattleV3Rules:BATTLE_V3_VERSION,bodoBattleV4:true,bodoBattleV4Rules:BATTLE_V4_VERSION,bodojanSpectator:true,bodojanRoleSwap:true,bodojanLobbyObserver:true,bodojanDX:true,bodojanDXRules:1,bodojanDXCallRules:2,bodojanTempo:800,bodojanNegativeBust:true,bodojanRoleRules:3,bodojanPlus:true,bodojanPlusRules:13,bodojanPlusRoleRules:15},200,allowed.includes(origin)?cors(origin):{});
     if(!allowed.includes(origin))return err('許可されていないアクセスです',403);
     const headers=cors(origin),reply=(data,status=200)=>response(data,status,headers);
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
-    if(url.pathname.startsWith('/api/chapi-guild/'))return routeGuild(request,env,reply,admit);
+    if(url.pathname.startsWith('/api/chapi-guild/'))return reply({ok:false,error:'試遊版では利用できません'},404);
     if(request.method==='POST'&&url.pathname==='/api/rooms'){
       const body=await readBody(request),name=safeName(body?.name),gameId=body?.gameId||'minna-wa-docchi';
       if(!name||!GAMES.has(gameId))return reply({ok:false,error:'名前かゲームを確認してね'},400);

@@ -1,0 +1,62 @@
+name: CORE LAB hidden trump independent trial
+on:
+  push:
+    branches: [core-lab-bodobat-hidden-trial]
+permissions:
+  contents: read
+concurrency:
+  group: bodobat-hidden-trial
+  cancel-in-progress: true
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: node --test tests/core-lab-hidden-support.test.mjs tests/core-lab-hidden-worker.test.mjs
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install chromium
+      - working-directory: worker
+        run: npm install --no-audit --no-fund
+      - name: Start independent local Worker and test actual browser entry
+        run: |
+          cd worker
+          npx wrangler dev --local --port 8787 --ip 127.0.0.1 --var ALLOWED_ORIGIN:http://localhost:8788 > /tmp/hidden-worker.log 2>&1 &
+          cd ..
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8787/api/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8787/api/health | grep '"bodoBattleHiddenSupport":true'
+          node --test --test-concurrency=1 tests/core-lab-hidden-browser.test.mjs
+      - if: failure()
+        run: tail -n 60 /tmp/hidden-worker.log
+  deploy-trial-only:
+    needs: [unit,browser]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Confirm separate worker name
+        run: |
+          node -e "const c=JSON.parse(require('fs').readFileSync('worker/wrangler.jsonc','utf8'));if(c.name!=='houkago-bodobat-hidden-trial'||c.vars.ALLOWED_ORIGIN!=='https://core-lab-bodobat-hidden-trial.houkago-gamebu.pages.dev')process.exit(1)"
+      - working-directory: worker
+        run: npm install --no-audit --no-fund
+      - name: Deploy only independent trial Worker
+        working-directory: worker
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CF_TOKEN" | tr -d '[:space:]')"
+          export CLOUDFLARE_ACCOUNT_ID="$(printf '%s' "$CF_ACCOUNT_ID" | tr -d '[:space:]')"
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
+          npx wrangler deploy --config wrangler.jsonc

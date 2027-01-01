@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#121b30"><meta name="description" content="カード6枚、5戦の2人対戦。切り札1枚を使う戦略カードバトル。">
-<title>ボドバト | 放課後ゲーム部</title>
-<link rel="stylesheet" href="./style.css?v=38b">
+<title>ボドバト 非公開切り札試遊版 | 放課後ゲーム部</title>
+<link rel="stylesheet" href="./style.css?v=hidden1">
 <link rel="icon" href="./brand/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="16x16" href="./brand/favicon-16.png">
 <link rel="icon" type="image/png" sizes="32x32" href="./brand/favicon-32.png">
@@ -56,10 +56,10 @@
 <div class="dialog-head"><div><div class="eyebrow">HOW TO PLAY</div><h2 id="rules-heading">遊び方</h2></div><button class="mini" data-close-rules aria-label="遊び方を閉じる">閉じる ×</button></div>
 <div class="rule-list">
 <section><b>1. チームを編成する</b><p>ドラフト：場の12枚から交互に6枚ずつ選ぶ。ランダム：ドラフトせず、低戦力（2・3）と高戦力（4・5）から3枚ずつ計6枚を各自に自動配布。両者の手札は公開されます。</p></section>
-<section><b id="rule-mode-title">2. スタンダード：切り札を1枚選ぶ</b><p id="rule-mode-description">固定4種類から各自1種類を秘密に選び、両者確定後に公開。</p><div class="rule-supports"><div><b>⚡ 全力投入</b><span>無条件で＋2</span></div><div><b>🔥 逆転の一手</b><span>得点が負けていれば＋3</span></div><div><b>🔒 能力封じ</b><span>相手の固有能力の加点を最大2減らす</span></div><div><b>🛡 鉄壁</b><span id="wall-rule-text">最終戦力が1〜2差で負けたら引き分け</span></div><div data-advanced-only hidden><b>🔄 逆転の発想</b><span>基本戦力と能力の加点数をこの戦だけ交換。条件は元の基本戦力で判定。能力封じは交換後の固有加点に作用。例：ゆみは基本2→6。能力が不発でも戦力6。</span></div><div data-advanced-only hidden><b>↩ 最後の切り返し</b><span>相手が切り札を使った場合、その効果を無効にして自分＋1。双方が最後の切り返しを使用した場合は相殺・加点なし。</span></div></div></section>
+<section><b id="rule-mode-title">2. スタンダード：切り札を1枚選ぶ</b><p id="rule-mode-description">固定4種類から各自1種類を秘密に選び、使用時まで非公開。</p><div class="rule-supports"><div><b>⚡ 全力投入</b><span>無条件で＋2</span></div><div><b>🔥 逆転の一手</b><span>得点が負けていれば＋3</span></div><div><b>🔒 能力封じ</b><span>相手の固有能力の加点を最大2減らす</span></div><div><b>🛡 鉄壁</b><span id="wall-rule-text">最終戦力が1〜2差で負けたら引き分け</span></div><div data-advanced-only hidden><b>🔄 逆転の発想</b><span>基本戦力と能力の加点数をこの戦だけ交換。条件は元の基本戦力で判定。能力封じは交換後の固有加点に作用。例：ゆみは基本2→6。能力が不発でも戦力6。</span></div><div data-advanced-only hidden><b>↩ 最後の切り返し</b><span>相手が切り札を使った場合、その効果を無効にして自分＋1。双方が最後の切り返しを使用した場合は相殺・加点なし。</span></div></div></section>
 <section><b>3. カードと切り札を秘密に決める</b><p>毎戦キャラを1枚選び、必要なら切り札を同時に確定。基本戦力に固有能力・切り札の効果を加えて、最終戦力が高い方が勝利します。いちかの「ここ一番」は同点または1点差なら発動（優勢・劣勢どちらでも＋1）。「発動条件OK」は公開情報だけで条件を満たすカードの目印です。切り札によって最終戦力は変わります。</p><div class="rule-matchup"><b>同戦力なら相性で決着</b><span>🔥攻め ＞ ✨技巧 ＞ 🛡守り ＞ 🔥攻め</span><small id="wall-rule-note">同タイプなら引き分け。鉄壁は数値で1〜2差のときだけ（相性負けには不発）。</small></div></section>
 <section><b>4. 5戦で合計点を競う</b><p>配点は順に1・2・2・2・3点。使ったカードは戻りません。5戦終了時点で合計点が高い方の勝ち。同点は引き分けです。</p></section>
-</div><div class="rule-tip">💡 相手の残りカードと公開された切り札を見て、どこで勝負するか考えよう。</div>
+</div><div class="rule-tip">💡 相手の残りカードと隠された切り札を予想して、どこで勝負するか考えよう。</div>
 <button class="primary wide" data-close-rules>閉じる</button>
 </dialog>
 <dialog id="catalog-dialog" class="catalog-dialog" aria-labelledby="catalog-heading">
@@ -91,6 +91,6 @@
 <div id="battle-cutin" class="battle-cutin" hidden role="status" aria-live="polite"><div class="cutin-hero-backdrop" hidden></div><div class="cutin-hero-portraits" hidden></div><div class="cutin-band"><div class="cutin-kicker"></div><div class="cutin-title"></div><div class="cutin-sub"></div><div class="cutin-points" hidden aria-label="今回の配点"></div><div class="cutin-team-rosters" hidden aria-label="両チームの編成"></div></div><button class="cutin-skip" type="button" hidden aria-label="演出を早送り">早送り ››</button></div>
 <div id="battle-start-cutin" class="battle-start-cutin" hidden role="status" aria-live="polite"><div class="start-band"><span>THE DUEL BEGINS · 第1戦</span><strong>対戦開始！</strong><span>勝利で 1点</span></div><button type="button" class="cutin-skip" data-start-skip aria-label="対戦開始演出を早送り">早送り ››</button></div>
 <noscript>このゲームを遊ぶにはJavaScriptを有効にしてください。</noscript>
-<script type="module" src="./app.mjs?v=38-layout2"></script>
+<script type="module" src="./app.mjs?v=hidden1"></script>
 </body>
 </html>

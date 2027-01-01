@@ -158,7 +158,15 @@ export function viewFor(g,seat){
  const {phase,pool,hands,used,draftFirst,draftTurn,draftIndex,round,roundPoints,pattern,buchiBonus,scores,choices,committed,history,winner,supportCandidates,supportChoices,supports,supportUsed,supportCommitted,supportPending}=g;
  const ownChoices=[null,null],ownSupportChoices=[null,null],ownSupportPending=[null,null];
  ownChoices[seat]=choices[seat];ownSupportChoices[seat]=supportChoices[seat];ownSupportPending[seat]=supportPending[seat];
- return copy({ruleVersion:RULE_VERSION,format:g.format,formation:g.formation==="random"?"random":"draft",supportCount:g.supportCount,balanceVersion:g.balanceVersion===BALANCE_VERSION?BALANCE_VERSION:1,phase,pool,hands,used,draftFirst,draftTurn,draftIndex,round,roundPoints,pattern,buchiBonus,scores,choices:ownChoices,committed,history,winner,supportCandidates,supportChoices:ownSupportChoices,supports:supportCommitted.every(Boolean)?supports:[[],[]],supportUsed,supportCommitted,supportPending:ownSupportPending});
+ // Trial: opponent identity is derived ONLY from resolved public use history.
+ const allLocked=supportCommitted.every(Boolean),other=1-seat;
+ const visibleSupports=[[],[]],supportHidden=[false,false];
+ if(allLocked){
+  visibleSupports[seat]=supports[seat].slice();
+  visibleSupports[other]=supportUsed[other].slice();
+  supportHidden[other]=supportUsed[other].length<g.supportCount;
+ }
+ return copy({supportVisibility:'hidden',supportHidden,ruleVersion:RULE_VERSION,format:g.format,formation:g.formation==="random"?"random":"draft",supportCount:g.supportCount,balanceVersion:g.balanceVersion===BALANCE_VERSION?BALANCE_VERSION:1,phase,pool,hands,used,draftFirst,draftTurn,draftIndex,round,roundPoints,pattern,buchiBonus,scores,choices:ownChoices,committed,history,winner,supportCandidates,supportChoices:ownSupportChoices,supports:visibleSupports,supportUsed,supportCommitted,supportPending:ownSupportPending});
 }
 function potential(g,c,round,points){
  const a=amount(g,c);
@@ -193,7 +201,8 @@ function opportunity(g,id){
  const c=card(id);return Math.max(...g.roundPoints.slice(g.round+1).map((p,j)=>Math.max(0,potential(g,c,g.round+1+j,p)-3)*p));
 }
 function playOptions(g,seat,allowSupport=true){
- const options=allowSupport?g.supports[seat].filter(s=>!g.supportUsed[seat].includes(s)):[];
+ const hidden=g.supportHidden?.[seat]&&g.supportUsed[seat].length<g.supportCount;
+ const options=allowSupport?(hidden?g.supportCandidates:g.supports[seat]).filter(s=>!g.supportUsed[seat].includes(s)):[];
  return available(g,seat).flatMap(id=>[{id,support:null},...options.map(s=>({id,support:s}))]);
 }
 function hypothetical(g,seat,a,b){
@@ -205,7 +214,7 @@ function reserve(g,a){
  return .22*opportunity(g,a.id)+(a.support&&g.round<4?.28*Math.max(...g.roundPoints.slice(g.round+1)):0);
 }
 function simpleRanks(g,seat,own,other){
- const w=other.map(a=>a.support?.2+.15*g.round:1),total=w.reduce((a,b)=>a+b,0);
+ const w=other.map(a=>a.support?(.2+.15*g.round)/(g.supportHidden?.[1-seat]?g.supportCandidates.length:1):1),total=w.reduce((a,b)=>a+b,0);
  return own.map(a=>other.reduce((sum,b,i)=>sum+w[i]*diff(hypothetical(g,seat,a,b),seat),0)/total-reserve(g,a));
 }
 function supportRank(g,seat,s){
@@ -233,7 +242,7 @@ function mixedMatrixValue(m,its=35){let n=m.length,k=m[0].length,rs=Array(n).fil
 function chooseHardBattle(g,i,rng){
  const own=playOptions(g,i),opp=playOptions(g,1-i);if(!own.length||!opp.length)return null;
  const base=opp.map(b=>own.reduce((sum,a)=>sum-duelPointDiff(hypothetical(g,i,a,b),i),0)/own.length-(b.support?.45:0));
- const max=Math.max(...base),ow=base.map(v=>.25+Math.exp((v-max)*.7)),total=ow.reduce((a,b)=>a+b,0);
+ const max=Math.max(...base),ow=base.map((v,k)=>(.25+Math.exp((v-max)*.7))/(opp[k].support&&g.supportHidden?.[1-i]?g.supportCandidates.length:1)),total=ow.reduce((a,b)=>a+b,0);
  const mat=own.map(a=>opp.map(b=>{
   const r=hypothetical(g,i,a,b);if(g.round===4)return terminalUtility(g,r,i);
   const n=projectAfterDuel(g,r,a,b,i);let diff=n.scores[i]-n.scores[1-i],remaining=n.roundPoints.slice(n.round).reduce((x,y)=>x+y,0);
@@ -241,7 +250,7 @@ function chooseHardBattle(g,i,rng){
   const no=playOptions(n,i),ne=playOptions(n,1-i);
   if(g.round===3){const m=no.map(x=>ne.map(y=>terminalUtility(n,hypothetical(n,i,x,y),i)));return mixedMatrixValue(m,24).v;}
   // One round ahead: include remaining trump options and public chaining/defeat states.
-  const p=no.map(x=>ne.reduce((s,y)=>s+duelPointDiff(hypothetical(n,i,x,y),i)*(y.support?.4:1),0)/(ne.reduce((s,y)=>s+(y.support?.4:1),0))-.13*reserve(n,x));
+  const p=no.map(x=>ne.reduce((s,y)=>s+duelPointDiff(hypothetical(n,i,x,y),i)*(y.support?.4/(n.supportHidden?.[1-i]?n.supportCandidates.length:1):1),0)/(ne.reduce((s,y)=>s+(y.support?.4/(n.supportHidden?.[1-i]?n.supportCandidates.length:1):1),0))-.13*reserve(n,x));
   return duelPointDiff(r,i)+.68*Math.max(...p)-.55*reserve(g,a);
  }));
  let vals;
@@ -253,6 +262,8 @@ function chooseHardBattle(g,i,rng){
 // CPU never reads the opponent's hidden pending card, support choice, or support-use flag.
 export function chooseCpu(g,seat,level='normal',rng=Math.random){
  if(!g||!(seat===0||seat===1))return null;
+ // CPU receives the same filtered information as its player. Hypotheses, never actual secrets.
+ if(g.supportVisibility!=='hidden')g=viewFor(g,seat);
  if(g.phase==='draft'&&g.draftTurn===seat){
   const ids=g.pool;if(!ids.length)return null;
   if(level==='easy')return {type:'draft',card:ids[Math.floor(rng()*ids.length)]};
