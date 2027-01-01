@@ -481,7 +481,7 @@ test('draw shows both art portraits, no winner, and cut-in skip changes presenta
 test('official home online entry routes to new lobby; legacy direct path stays separate',{skip:!official},async()=>{
  const {context,page}=await open(390,844);
  try{
-  await page.goto(base+'/games/bodo-battle/?v=18',{waitUntil:'load'});
+  await page.goto(base+'/games/bodo-battle/?v=18',{waitUntil:'load'});await page.locator('#title-start').click();
   // Verify only the user-facing link target. The mock response prevents network matchmaking.
   await page.route('**/online/?game=bodo-battle**',route=>route.fulfill({status:200,contentType:'text/html',body:'<h1>new lobby route</h1>'}));
   await page.locator('[data-act=start-online]').click();

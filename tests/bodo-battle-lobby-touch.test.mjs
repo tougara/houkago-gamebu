@@ -70,7 +70,7 @@ async function fixture(browser,w,h,{saved=null,slow=null,blockedStorage=false}={
 }
 async function lobby(page,{title=true,query='?game=bodo-battle-v4-standard&v=220-bodo-v3'}={}){
  if(title){
-  await page.goto(base+'/games/bodo-battle/?v=18',{waitUntil:'load'});
+  await page.goto(base+'/games/bodo-battle/?v=18',{waitUntil:'load'});await page.locator('#title-start').tap();
   await page.locator('[data-act=start-online]').tap();
   await page.waitForURL(u=>u.pathname==='/online/'&&u.searchParams.get('game')==='bodo-battle-v4-standard');
  }else await page.goto(base+'/online/'+query,{waitUntil:'load'});
