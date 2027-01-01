@@ -1240,7 +1240,7 @@ body:has(#app[data-phase=brand-home]) .topbar .home-control{visibility:hidden}
 .trump-card,.trump-card:not(.trump-detail-card),#support-detail-text .trump-detail-card{
   width:min(100%,var(--trump-width));height:auto;max-width:none;min-height:0;aspect-ratio:3/4;
   display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(2.3em,auto) 3.7em;
-  align-items:center;justify-items:stretch;gap:3px;container-type:inline-size;overflow:hidden;
+  align-items:center;justify-items:stretch;gap:3px;font-size:11px;container-type:inline-size;overflow:hidden;
 }
 .trump-card .trump-art,.trump-detail-card .trump-art{min-height:0;height:100%;align-self:stretch}
 .trump-card b,.trump-card:not(.trump-detail-card) b,.trump-detail-card b,.battle-support-entry .battle-trump-card b{
@@ -1257,3 +1257,18 @@ body:has(#app[data-phase=brand-home]) .topbar .home-control{visibility:hidden}
 .trump-full-description{font-size:14px;line-height:1.5;color:#f8e8c6;background:#25273a;border:1px solid #8272a1;border-radius:7px;padding:8px;margin:0;width:100%;font-weight:600}
 .battle-support-entry .battle-trump-card{width:100%;grid-template-rows:minmax(0,1fr) minmax(2.3em,auto) 3.5em}
 @media(orientation:landscape) and (max-height:500px){:root{--trump-width:clamp(95px,15vw,126px)}.trump-card,.trump-card:not(.trump-detail-card),#support-detail-text .trump-detail-card{grid-template-rows:minmax(0,1fr) minmax(2.2em,auto) 3.4em;gap:2px;padding:4px}.support-detail-dialog #support-detail-text{gap:5px}.trump-full-description{font-size:12px;line-height:1.35;padding:5px}.battle-support-entry .battle-trump-card{width:100%}}
+
+/* v30: pixel geometry fallback for mobile/tablet engines with broken cq units. */
+:is(.card.tcard,.victory-card.tcard) .portrait .portrait-crop .card-art,
+.cardgrid.hand .card.tcard .portrait .portrait-crop .card-art,
+.staged-reveal .reveal-face .portrait .portrait-crop .duel-art,
+.brand-v21 .hero-cast-figure .portrait .portrait-crop .card-art {
+  width:var(--portrait-fit-w,var(--fit-width));left:var(--portrait-fit-x,clamp(1px,calc((100cqw - var(--portrait-unit))/2 + var(--portrait-unit)*var(--art-x-ratio)),max(1px,calc(100cqw - var(--fit-width) - 1px))));
+  top:var(--portrait-fit-y,calc(var(--portrait-unit)*var(--art-y-ratio)));
+}
+/* Do not require container queries for readable text on legacy browsers. */
+@supports not (font-size:1cqw){
+ .trump-card b,.trump-card:not(.trump-detail-card) b,.trump-detail-card b,.battle-support-entry .battle-trump-card b{font-size:16px}
+ .trump-card small,.trump-card:not(.trump-detail-card) small,.trump-detail-card small{font-size:11px}
+ @media(orientation:landscape) and (max-height:500px){.trump-card b,.trump-card:not(.trump-detail-card) b,.trump-detail-card b,.battle-support-entry .battle-trump-card b{font-size:12px}.trump-card small,.trump-card:not(.trump-detail-card) small,.trump-detail-card small{font-size:10px}}
+}

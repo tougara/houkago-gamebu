@@ -36,7 +36,7 @@ function resetCpu(){if(cpuTimer!==null)clearTimeout(cpuTimer);cpuTimer=null}
 function home(){
  if(homeConfirmDialog.open)closeHomeConfirm(false);
  if($('result-detail-dialog').open)$('result-detail-dialog').close();closeDetail();if(supportDetailDialog.open)supportDetailDialog.close();supportRosterOpen=false;draftTurnShown=-1;resetPresentation();
- resetCpu();local=null;game=null;mode=null;selected=null;handover=false;reveal=null;notice='';selectedSupport=[];useSupport=null;badge(formatName(homeFormat));
+ homeFormat='standard';resetCpu();local=null;game=null;mode=null;selected=null;handover=false;reveal=null;notice='';selectedSupport=[];useSupport=null;badge(formatName(homeFormat));
  const cast=`<div class="hero-cast-stage" role="img" aria-label="攻め、守り、技巧 各6人、全18キャラクター">${Object.keys(TYPES).flatMap((type,row)=>CARDS.filter(c=>c.type===type).map((c,col)=>`<div class="hero-cast-figure ${esc(c.type)}" data-brand-cast="${c.id}" data-cast-row="${row}" data-cast-col="${col}" style="--cast-rim:${typeColor(c)};--cast-depth:${row*6+col}" title="${esc(c.name+' · '+typeInfo(c).name)}">${portrait(c)}</div>`)).join('')}</div>`;
  setScreen(`<section class="home brand-home brand-integrated brand-v19 brand-v21" aria-label="ボドバトのトップ">
  <div class="brand-hero">
@@ -44,7 +44,6 @@ function home(){
    ${cast}
  </div>
  <div class="brand-play">
-   <div class="match-format-picker" role="group" aria-label="ゲームモードを選ぶ">${Object.entries(FORMATS).map(([id,f])=>`<button type="button" class="format-option ${id}" data-format="${id}" aria-pressed="${homeFormat===id}"><b>${esc(f.name)}</b><small>${id==='standard'?'固定4種・1枚':'抽選4種・2枚'}</small></button>`).join('')}</div>
    <div class="brand-mode-grid">
    <button class="mode-btn cpu" data-act="start-cpu"><span class="brand-mode-emblem" aria-hidden="true">⚔</span><span><b>CPU対戦</b><small>1人で練習・腕試し</small></span><span class="brand-arrow" aria-hidden="true">›</span></button>
    <button class="mode-btn local" data-act="start-local"><span class="brand-mode-emblem" aria-hidden="true">VS</span><span><b>スマホ1台で対戦</b><small>交代で秘密にカードを選択</small></span><span class="brand-arrow" aria-hidden="true">›</span></button>
@@ -55,7 +54,7 @@ function home(){
    <div class="brand-guide-grid">
    <button class="brand-guide" data-act="home-rules"><span aria-hidden="true">📖</span><b>遊び方</b><small>ルール</small></button>
    <button class="brand-guide" data-act="catalog"><span aria-hidden="true">🃏</span><b>キャラ一覧</b><small>全${CARDS.length}キャラ</small></button>
-   <button class="brand-guide" data-act="support-catalog"><span aria-hidden="true">✦</span><b>切り札一覧</b><small>全6種類</small></button>\n   <button class="brand-guide" data-act="effects"><span aria-hidden="true">✨</span><b>演出見本</b><small>全27種類</small></button>
+   <button class="brand-guide" data-act="support-catalog"><span aria-hidden="true">✦</span><b>切り札一覧</b><small>全4種類</small></button>\n   <button class="brand-guide" data-act="effects"><span aria-hidden="true">✨</span><b>演出見本</b><small>全22種類</small></button>
    </div>
    <p class="brand-foot">2人対戦 · 目安 約5〜8分 <br><a href="../">ゲーム一覧へ ›</a></p>
  </div>
@@ -64,7 +63,7 @@ function home(){
 function fxMuted(){try{return localStorage.getItem('bodo-battle.fx-muted')==='1'}catch{return false}}
 function showEffects(){
  clearCutin();badge('演出見本');
- setScreen(`<section class="effects-gallery"><div class="eyebrow">SKILL &amp; SUPPORT SHOWCASE</div><h2>演出見本</h2><p>タップして技の演出と音を試せます。実際の対戦には影響しません。</p><label class="fx-mute"><input type="checkbox" id="fx-muted" ${fxMuted()?'checked':''}> 専用SEをミュート</label><div class="demo-cards"><div>基本戦力 <b>5</b></div><span>VS</span><div>基本戦力 <b>4</b></div></div><h3>固有技 · 全18キャラ</h3><div class="fx-grid">${CARDS.map(c=>`<button class="fx-choice ${esc(c.type)}" data-sample-card="${c.id}" style="--accent:${typeColor(c)}"><img src="${esc(c.art)}" alt=""><div><b>${esc(c.name)}</b><small>${esc(typeInfo(c).icon+' '+typeInfo(c).name)} · ${esc(c.skill)}</small></div></button>`).join('')}</div><h3>切り札 · 共通4種＋アドバンス2種</h3><div class="fx-grid">${SUPPORTS.map(s=>`<button class="fx-choice fx-support" data-sample-support="${s.id}"><span>${supportIcon[s.id]}</span><div><b>${esc(s.name)}</b><small>${['swap','counter'].includes(s.id)?'アドバンス専用':'再生'}</small></div></button>`).join('')}</div><h3>特殊な発動・不発</h3><div class="fx-grid"><button class="secondary" data-sample-support="counter" data-sample-state="mutual">切り返し同士の相殺</button><button class="secondary" data-sample-support="counter" data-sample-state="fail">切り返し：不発</button><button class="secondary" data-sample-support="swap" data-sample-state="inactiveSkill">逆転の発想：能力不発</button></div><button class="secondary wide" data-act="go-home">タイトルへ戻る</button></section>`,'effects');
+ setScreen(`<section class="effects-gallery"><div class="eyebrow">SKILL &amp; SUPPORT SHOWCASE</div><h2>演出見本</h2><p>タップして技の演出と音を試せます。実際の対戦には影響しません。</p><label class="fx-mute"><input type="checkbox" id="fx-muted" ${fxMuted()?'checked':''}> 専用SEをミュート</label><div class="demo-cards"><div>基本戦力 <b>5</b></div><span>VS</span><div>基本戦力 <b>4</b></div></div><h3>固有技 · 全18キャラ</h3><div class="fx-grid">${CARDS.map(c=>`<button class="fx-choice ${esc(c.type)}" data-sample-card="${c.id}" style="--accent:${typeColor(c)}"><img src="${esc(c.art)}" alt=""><div><b>${esc(c.name)}</b><small>${esc(typeInfo(c).icon+' '+typeInfo(c).name)} · ${esc(c.skill)}</small></div></button>`).join('')}</div><h3>切り札 · 全4種類</h3><div class="fx-grid">${SUPPORTS.slice(0,4).map(s=>`<button class="fx-choice fx-support" data-sample-support="${s.id}"><span>${supportIcon[s.id]}</span><div><b>${esc(s.name)}</b><small>再生</small></div></button>`).join('')}</div><button class="secondary wide" data-act="go-home">タイトルへ戻る</button></section>`,'effects');
 }
 function sampleCard(id){
  const c=cc(id);if(!c)return;showCutin('ability','演出見本 · 固有技',c.skill,'戦力 ＋'+c.amount,2600,'p0','normal',[{seat:0,c}],characterFx(id)[0],()=>{},characterFx(id));
@@ -211,7 +210,7 @@ const trumpSummary={
 };
 function supportCardFace(s,full=false){return `${supportArt(s)}<b>${esc(s.name)}</b><small>${esc(full?s.description:(s.id==='wall'&&oldBalance()?'戦力差1の負けを引き分けに':trumpSummary[s.id]))}</small>`}
 function supportCard(s,checked=false){return `<div class="trump-choice-wrap"><button type="button" class="support-card trump-card${checked?' selected':''}" data-support="${esc(s.id)}" aria-pressed="${checked}">${supportCardFace(s)}${checked?'<span class="support-selected">選択中</span>':''}</button><button type="button" class="trump-choice-detail" data-support-detail="${esc(s.id)}" aria-label="${esc(s.name+'の詳細')}">詳しく ›</button></div>`}
-function showSupportCatalog(){const d=$('support-catalog-dialog');const sections=[{title:'基本の4枚',note:'スタンダード・アドバンス共通',cards:SUPPORTS.slice(0,4)},{title:'追加の2枚',note:'アドバンス専用',cards:SUPPORTS.slice(4)}];$('support-catalog-list').innerHTML=sections.map(group=>`<section class="trump-collection-group"><h3>${group.title}<small>${group.note}</small></h3><div class="trump-catalog-grid">${group.cards.map(s=>`<button type="button" class="support-card trump-card trump-preview" data-trump-preview="${esc(s.id)}" aria-label="${esc(s.name+'の詳細')}">${supportCardFace(s)}</button>`).join('')}</div></section>`).join('');d.showModal()}
+function showSupportCatalog(){const d=$('support-catalog-dialog');const sections=[{title:'全4種類',note:'各自1枚を選択',cards:SUPPORTS.slice(0,4)}];$('support-catalog-list').innerHTML=sections.map(group=>`<section class="trump-collection-group"><h3>${group.title}<small>${group.note}</small></h3><div class="trump-catalog-grid">${group.cards.map(s=>`<button type="button" class="support-card trump-card trump-preview" data-trump-preview="${esc(s.id)}" aria-label="${esc(s.name+'の詳細')}">${supportCardFace(s)}</button>`).join('')}</div></section>`).join('');d.showModal()}
 
 function renderSupport(g){
  if(handover){renderHandover(g);return}
@@ -531,7 +530,7 @@ function localAction(actor,action){
  if(applyAction(local,actor,action)){notice='';syncLocal(prev,round,len,actor)}
 }
 function startLocal(kind){
- resetCpu();resetPresentation();supportRosterOpen=false;draftTurnShown=-1;mode=kind;difficulty=homeDifficulty;names=kind==='cpu'?['あなた','CPU']:['プレイヤー1','プレイヤー2'];seat=0;selected=null;selectedSupport=[];useSupport=null;notice='';reveal=null;handover=false;local=createGame({format:homeFormat});syncLocal();
+ resetCpu();resetPresentation();supportRosterOpen=false;draftTurnShown=-1;mode=kind;difficulty=homeDifficulty;names=kind==='cpu'?['あなた','CPU']:['プレイヤー1','プレイヤー2'];seat=0;selected=null;selectedSupport=[];useSupport=null;notice='';reveal=null;handover=false;local=createGame({format:'standard'});syncLocal();
 }
 function onlineAction(action){
  if(mode!=='online'||!isActionable(game)||!onlineClient)return false;
@@ -615,7 +614,7 @@ function act(action){
  case 'catalog':showCatalog();break;
  case 'support-catalog':showSupportCatalog();break;
  case 'effects':showEffects();break;
- case 'start-online':location.href='../../online/?game='+gameIdFor(homeFormat)+'&v=230-bodo-v4';break;
+ case 'start-online':location.href='../../online/?game='+gameIdFor('standard')+'&v=230-bodo-v4';break;
  case 'start-cpu':startLocal('cpu');break;
  case 'start-local':startLocal('local');break;
  case 'go-home':leaveHome();break;
@@ -631,7 +630,7 @@ function act(action){
 }
 app.addEventListener('click',e=>{
  const button=e.target.closest('button');if(app.inert||!button||button.disabled)return;
- if(button.hasAttribute('data-battle-info')){openBattleInfo(button.dataset.battleInfo);return}if(button.hasAttribute('data-format')&&!game&&Object.hasOwn(FORMATS,button.dataset.format)){homeFormat=button.dataset.format;home();return}if(button.hasAttribute('data-sample-card'))sampleCard(Number(button.dataset.sampleCard));else if(button.hasAttribute('data-sample-support'))sampleSupport(button.dataset.sampleSupport,button.dataset.sampleState);else if(button.hasAttribute('data-support-detail'))openSupportDetail(button.dataset.supportDetail);else if(button.hasAttribute('data-support')){if(game?.phase==='support'&&isActionable(game)&&game.supportCandidates.includes(button.dataset.support)){const id=button.dataset.support;if(selectedSupport.includes(id))selectedSupport=selectedSupport.filter(x=>x!==id);else if(game.supportCount===1)selectedSupport=[id];else if(selectedSupport.length<game.supportCount)selectedSupport=[...selectedSupport,id];render()}}else if(button.hasAttribute('data-card')){const id=Number(button.dataset.card);if(game?.phase==='battle'&&selected===id&&isActionable(game)){openCardDetail(id);return}if(choose(id)&&game.phase==='draft')openCardDetail(id,true)}else if(button.hasAttribute('data-view-card'))openCardDetail(Number(button.dataset.viewCard));else if(button.dataset.act)act(button.dataset.act)
+ if(button.hasAttribute('data-battle-info')){openBattleInfo(button.dataset.battleInfo);return}if(button.hasAttribute('data-sample-card'))sampleCard(Number(button.dataset.sampleCard));else if(button.hasAttribute('data-sample-support'))sampleSupport(button.dataset.sampleSupport,button.dataset.sampleState);else if(button.hasAttribute('data-support-detail'))openSupportDetail(button.dataset.supportDetail);else if(button.hasAttribute('data-support')){if(game?.phase==='support'&&isActionable(game)&&game.supportCandidates.includes(button.dataset.support)){const id=button.dataset.support;if(selectedSupport.includes(id))selectedSupport=selectedSupport.filter(x=>x!==id);else if(game.supportCount===1)selectedSupport=[id];else if(selectedSupport.length<game.supportCount)selectedSupport=[...selectedSupport,id];render()}}else if(button.hasAttribute('data-card')){const id=Number(button.dataset.card);if(game?.phase==='battle'&&selected===id&&isActionable(game)){openCardDetail(id);return}if(choose(id)&&game.phase==='draft')openCardDetail(id,true)}else if(button.hasAttribute('data-view-card'))openCardDetail(Number(button.dataset.viewCard));else if(button.dataset.act)act(button.dataset.act)
 });
 document.addEventListener('pointerdown',unlockFxAudio,{passive:true});document.addEventListener('keydown',unlockFxAudio);
 app.addEventListener('change',e=>{if(e.target.id==='fx-muted'){try{localStorage.setItem('bodo-battle.fx-muted',e.target.checked?'1':'0')}catch{}return}if(e.target.id==='difficulty'){homeDifficulty=e.target.value;try{localStorage.setItem('bodo-battle.difficulty',homeDifficulty)}catch{}}});
@@ -648,8 +647,25 @@ $('support-catalog-dialog').addEventListener('click',e=>{const d=$('support-cata
 supportDetailDialog.addEventListener('click',e=>{if(e.target.closest('[data-close-support-detail]')||e.target===supportDetailDialog)supportDetailDialog.close()});
 $('result-detail-dialog').addEventListener('click',e=>{const d=$('result-detail-dialog'),card=e.target.closest('[data-view-card]');if(card){openCardDetail(Number(card.dataset.viewCard));return}if(e.target.closest('[data-close-result-detail]')||e.target===d)d.close()});
 $('detail-confirm').addEventListener('click',()=>{if(!canChooseDetail()){closeDetail();return}closeDetail();confirmCard()});
+// Match v28 cropping math with physical pixels. This avoids unsupported or misresolved
+// container-query units without changing the artwork, frame dimensions, or face crops.
+const portraitFitSelector=':is(.card.tcard,.victory-card.tcard) .portrait-crop,.staged-reveal .reveal-face .portrait-crop,.brand-v21 .hero-cast-figure .portrait-crop';
+const portraitFitNodes=new Set();
+function fitPortraitPixels(crop){
+ const img=crop.querySelector('img'),w=crop.clientWidth,h=crop.clientHeight;if(!img||w<1||h<1)return;
+ const computed=img.style,ratio=n=>Number.parseFloat(computed.getPropertyValue('--art-'+n+'-ratio')),u=Math.min(w,h);
+ const iw=Math.min(u*ratio('w'),Math.max(1,w-2)),ix=Math.min(Math.max(1,(w-u)/2+u*ratio('x')),Math.max(1,w-iw-1)),iy=u*ratio('y');
+ if(![iw,ix,iy].every(Number.isFinite))return;
+ for(const [key,value] of [['w',iw],['x',ix],['y',iy]]){const px=value+'px';if(computed.getPropertyValue('--portrait-fit-'+key)!==px)computed.setProperty('--portrait-fit-'+key,px)}
+}
+const portraitResize=typeof ResizeObserver==='function'?new ResizeObserver(entries=>{for(const e of entries)fitPortraitPixels(e.target)}):null;
+function refreshPortraitFits(){for(const node of portraitFitNodes){if(!node.isConnected){portraitResize?.unobserve(node);portraitFitNodes.delete(node)}}for(const crop of document.querySelectorAll(portraitFitSelector)){if(!portraitFitNodes.has(crop)){portraitFitNodes.add(crop);portraitResize?.observe(crop)}fitPortraitPixels(crop)}}
+let portraitFitFrame=0;function queuePortraitFits(){if(!portraitFitFrame)portraitFitFrame=requestAnimationFrame(()=>{portraitFitFrame=0;refreshPortraitFits()})}
+if(typeof MutationObserver==='function')new MutationObserver(queuePortraitFits).observe(document.body,{childList:true,subtree:true});
+window.addEventListener('resize',queuePortraitFits);
+queuePortraitFits();
 const entry=new URLSearchParams(location.search),entryDifficulty=entry.get('difficulty'),entryMode=entry.get('mode');
-if(entry.get('format')==='advance')homeFormat='advance';
+if(entryMode==='online'&&entry.get('format')==='advance')homeFormat='advance';
 if(['easy','normal','hard'].includes(entryDifficulty)){homeDifficulty=entryDifficulty;try{localStorage.setItem('bodo-battle.difficulty',homeDifficulty)}catch{}}
 if(entryMode&&entryMode!=='online'){const clean=new URL(location.href);clean.searchParams.delete('mode');clean.searchParams.delete('difficulty');clean.searchParams.set('format',homeFormat);history.replaceState(null,'',clean)}
 if(entryMode==='online')startOnline();else home();
