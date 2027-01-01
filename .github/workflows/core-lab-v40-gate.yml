@@ -25,3 +25,14 @@ jobs:
           CORE_REPRO_NAV_FLASH=1 node --test --test-concurrency=1 tests/core-lab-hidden-browser.test.mjs
       - if: failure()
         run: tail -n 60 /tmp/v40-worker.log
+
+  existing-entry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install chromium
+      - run: node --test --test-name-pattern='official title branded routes v4|chromium real touch' tests/bodo-battle-entry.test.mjs tests/bodo-battle-lobby-touch.test.mjs
