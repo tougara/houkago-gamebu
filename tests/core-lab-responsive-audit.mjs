@@ -72,7 +72,7 @@ async function scan(stage){
  }
 }
 try{
- await p.goto(base+'/games/bodo-battle-v4/?v=37');await until('.brand-v21');if(await visible('#title-start')){await scan('title-start');await tap('#title-start')}await scan('home');
+ await p.goto(base+'/games/bodo-battle-v4/?v=38');await until('.brand-v21');if(await visible('#title-start')){await scan('title-start');await tap('#title-start')}await scan('home');
  await tap('#se-settings');await scan('sound-settings');await close('[data-close-se]');
  await tap('#rules');await scan('rules');await close('#rules-dialog .primary[data-close-rules]');
  await tap('[data-act=catalog]');await scan('char-list');await tap('[data-catalog-card]:visible');await scan('char-detail');await close('#card-detail-dialog [data-close-detail]');await close('[data-close-catalog]');
@@ -99,6 +99,7 @@ try{
 finally{
  await writeFile(dir+'/report.json',JSON.stringify({group,sizes,stages:[...seen],reports,errors},null,2));
  console.log('AUDIT_SUMMARY',JSON.stringify({group,stages:[...seen],screens:reports.length,errors,horizontal:reports.filter(x=>x.horizontal>2).length,overlaps:reports.filter(x=>x.overlaps.length).length,unsafe:reports.filter(x=>x.unsafe.length).length,alignment:reports.filter(x=>x.alignment.length).length,clipped:reports.filter(x=>x.clipped.length).length,small:reports.filter(x=>x.small.length).length}));
+ for(const r of reports)if(['trump-select','reveal-done'].includes(r.stage))console.log('AUDIT_LAYOUT',JSON.stringify({stage:r.stage,size:r.width+'x'+r.height,overflow:r.heightOverflow,bounds:r.bounds,small:r.small})); 
  for(const r of reports)if(r.horizontal>2||r.overlaps.length||r.unsafe.length||r.alignment.length||r.clipped.length)console.log('AUDIT_FINDING',JSON.stringify({stage:r.stage,size:r.width+'x'+r.height,horizontal:r.horizontal,overlaps:r.overlaps.slice(0,3),unsafe:r.unsafe.slice(0,3),alignment:r.alignment,clipped:r.clipped.slice(0,3)}));
  await browser.close();await new Promise(r=>server.close(r));
 }

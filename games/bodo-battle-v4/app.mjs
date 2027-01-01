@@ -743,7 +743,7 @@ $('result-detail-dialog').addEventListener('click',e=>{const d=$('result-detail-
 $('detail-confirm').addEventListener('click',()=>{if(!canChooseDetail()){closeDetail();return}closeDetail();confirmCard()});
 // Match v28 cropping math with physical pixels. This avoids unsupported or misresolved
 // container-query units without changing the artwork, frame dimensions, or face crops.
-const portraitFitSelector=':is(.card.tcard,.victory-card.tcard) .portrait-crop,.staged-reveal .reveal-face .portrait-crop,.brand-v21 .hero-cast-figure .portrait-crop';
+const portraitFitSelector=':is(.card.tcard,.victory-card.tcard,.team-intro-card.tcard) .portrait-crop,.staged-reveal .reveal-face .portrait-crop,.brand-v21 .hero-cast-figure .portrait-crop';
 const portraitFitNodes=new Set();
 function fitPortraitPixels(crop){
  const img=crop.querySelector('img'),w=crop.clientWidth,h=crop.clientHeight;if(!img||w<1||h<1)return;
