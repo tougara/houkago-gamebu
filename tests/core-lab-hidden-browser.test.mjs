@@ -113,14 +113,14 @@ async function assertFooterLayout(p){const original=p.viewportSize();for(const [
 test('v38 cached client can complete a hidden-v39 round without secret data or exceptions',{skip:!process.env.CORE_LEGACY_CACHE_TEST},async()=>{
  const {execFileSync}=await import('node:child_process'),old='387827f2ce1685350157d07304641290fee532f0';
  const a=await side(390,700),b=await side(815,348),pages=[a.page,b.page];try{
- const cached=(path)=>execFileSync('git',['show',old+':'+path]);
+ b.page.on('websocket',ws=>console.log('legacy socket',new URL(ws.url()).origin,new URL(ws.url()).pathname));b.page.on('requestfailed',req=>{if(!req.url().includes('/bgm/'))console.log('legacy request failed',new URL(req.url()).origin,new URL(req.url()).pathname,req.failure()?.errorText)});const cached=(path)=>execFileSync('git',['show',old+':'+path]);
  for(const file of ['index.html','app.mjs','engine.mjs','online.mjs','style.css']){
   const body=cached('games/bodo-battle-v4/'+file);await b.page.route(u=>u.pathname==='/games/bodo-battle-v4/'+(file==='index.html'?'':file),route=>route.fulfill({body,contentType:file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.css')?'text/css':'text/javascript'}));
  }
  await a.page.goto(base+'/games/bodo-battle/?v=39');await a.page.locator('#title-start').click();await a.page.locator('[data-formation=random]').click();await a.page.locator('[data-act=start-online]').click();await a.page.locator('#nickname').fill('新');await a.page.locator('#create').click();await wait(()=>/^[0-9]{4}$/.test(a.frames.at(-1)?.code||''),'room code');
  const code=a.frames.at(-1).code;await b.page.goto(base+'/online/?game=bodo-battle-v4-standard&room='+code);await b.page.locator('#nickname').fill('旧');await b.page.locator('#code').fill(code);await b.page.locator('#join').click();await wait(()=>a.frames.at(-1)?.members.length===2,'join');
  for(const p of pages)await p.locator('#ready').click();await a.page.locator('#start-secret').click();
- for(let i=0;i<2;i++){const p=pages[i];try{await p.locator('.random-team').first().waitFor({timeout:8000});await p.locator('[data-act=random-next]').click();}catch(err){console.error('legacy diagnostic',i,p.url(),JSON.stringify([a.errors,b.errors]),(await p.locator('body').innerText()).slice(0,800));throw err;}}
+ for(let i=0;i<2;i++){const p=pages[i];try{await p.locator('.random-team').first().waitFor({timeout:8000});await p.locator('[data-act=random-next]').click();}catch(err){console.error('legacy diagnostic',i,p.url(),JSON.stringify([a.errors,b.errors]),await p.evaluate(()=>({url:window.HOUKAGO_ONLINE_API_URL,session:!!sessionStorage.getItem('houkago-online-session-v1')})),(await p.locator('body').innerText()).slice(0,800));throw err;}}
  for(let i=0;i<2;i++){await pages[i].locator('[data-support="'+(i===0?'boost':'wall')+'"]').click();await pages[i].locator('[data-act=confirm-support]').click();}
  await wait(()=>game(a)?.phase==='battle'&&game(b)?.phase==='battle','battle');assert.deepEqual(game(b).supports,[[],['wall']]);assert.equal(game(b).supportHidden[0],true);
  await Promise.all(pages.map(p=>assertBattleIntro(p)));
