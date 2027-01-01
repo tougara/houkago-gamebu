@@ -25,7 +25,7 @@ const isBattleV4=id=>['bodo-battle-v4-standard','bodo-battle-v4-advance'].includ
 const battleFormat=id=>id==='bodo-battle-v4-advance'?'advance':'standard';
 const battleFormation=r=>r?.formation==='random'?'random':'draft';
 const isBattle=id=>id==='bodo-battle'||id==='bodo-battle-v2'||id==='bodo-battle-v3'||isBattleV4(id);
-function supportsBattleServer(health,id,formation='draft'){return !!(health?.ok&&health.bodoBattle===true&&(id!=='bodo-battle-v2'||health.bodoBattleV2===true&&health.bodoBattleV2Rules===2)&&(id!=='bodo-battle-v3'||health.bodoBattleV3===true&&health.bodoBattleV3Rules===3)&&(!['bodo-battle-v4-standard','bodo-battle-v4-advance'].includes(id)||health.bodoBattleV4===true&&health.bodoBattleV4Rules===4)&&(formation!=='random'||health.bodoBattleRandom===true))}
+function supportsBattleServer(health,id,formation='draft'){return !!(health?.ok&&health.bodoBattle===true&&(id!=='bodo-battle-v4-standard'||health.bodoBattleHiddenSupport===true)&&(id!=='bodo-battle-v2'||health.bodoBattleV2===true&&health.bodoBattleV2Rules===2)&&(id!=='bodo-battle-v3'||health.bodoBattleV3===true&&health.bodoBattleV3Rules===3)&&(!['bodo-battle-v4-standard','bodo-battle-v4-advance'].includes(id)||health.bodoBattleV4===true&&health.bodoBattleV4Rules===4)&&(formation!=='random'||health.bodoBattleRandom===true))}
 const observers=()=>Array.isArray(room?.spectators)?room.spectators:[];
 const isObserver=()=>observers().some(m=>m.id===session?.id);
 // Plus scoreRules13 is the red-five protocol. Older compatible servers
@@ -270,7 +270,7 @@ function draw(){
  if((room.phase==='secret'||room.phase==='nise'||room.phase==='wolf'||room.phase==='pita'||room.phase==='meter'||room.phase==='tower'||room.phase==='link'||room.phase==='sabotage'||room.phase==='rise'||room.phase==='bodojan'||room.phase==='bodo-battle')&&session?.code){
    stopSocket();
    if(room.phase==='bodojan'){enterBoardGame();return}
-   if(room.phase==='bodo-battle'){location.replace(isBattleV4(room.gameId)?'../games/bodo-battle-v4/?mode=online&format='+battleFormat(room.gameId)+'&formation='+battleFormation(room)+'&room='+encodeURIComponent(session.code)+'&v=31':room.gameId==='bodo-battle-v3'?'../games/bodo-battle-v3/?mode=online&room='+encodeURIComponent(session.code)+'&v=18':room.gameId==='bodo-battle-v2'?'../games/bodo-battle-offline/?mode=online&room='+encodeURIComponent(session.code)+'&v=17':'../games/bodo-battle/?online=1&room='+encodeURIComponent(session.code));return}
+   if(room.phase==='bodo-battle'){location.replace(isBattleV4(room.gameId)?'../games/bodo-battle-v4/?mode=online&format='+battleFormat(room.gameId)+'&formation='+battleFormation(room)+'&room='+encodeURIComponent(session.code)+'&v=39':room.gameId==='bodo-battle-v3'?'../games/bodo-battle-v3/?mode=online&room='+encodeURIComponent(session.code)+'&v=18':room.gameId==='bodo-battle-v2'?'../games/bodo-battle-offline/?mode=online&room='+encodeURIComponent(session.code)+'&v=17':'../games/bodo-battle/?online=1&room='+encodeURIComponent(session.code));return}
    const page=room.phase==='rise'?'shusse-race':room.phase==='sabotage'?'sabotage':room.phase==='nise'?'nise-transfer-student':room.phase==='wolf'?'word-wolf':room.phase==='pita'?'pitadome-challenge':room.phase==='meter'?'kankaku-meter':room.phase==='tower'?'kyokasho-tower':room.phase==='link'?'link-burst':'minna-wa-docchi';
    location.replace('./'+page+'/?room='+encodeURIComponent(session.code));
    return;
