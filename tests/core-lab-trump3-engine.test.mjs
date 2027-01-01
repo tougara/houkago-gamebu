@@ -61,3 +61,16 @@ test('trial server health marker, explicit Origin and allowed game restrictions'
  const other=await service.fetch(new Request('https://trial/api/rooms',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({name:'Tester',gameId:'bodo-battle-v4-advance'})}),env);assert.equal(other.status,400);
  const guild=await service.fetch(new Request('https://trial/api/chapi-guild/test',{method:'GET',headers:{Origin:origin}}),env);assert.equal(guild.status,404);
 });
+
+test('display labels match actual wall difference and seal reduction; failed trump remains failed',async()=>{
+ const {readFile}=await import('node:fs/promises'),{runInNewContext}=await import('node:vm');
+ const app=await readFile(new URL('../games/bodo-battle-v4/app.mjs',import.meta.url),'utf8');
+ const html=await readFile(new URL('../games/bodo-battle-v4/index.html',import.meta.url),'utf8');
+ assert.doesNotMatch(app+html,/戦力差1〜2|最大2減|最大−2|1〜2差/);
+ const fn=app.match(/function supportResult\(h,i\)\{[^\n]+\}/)?.[0];assert(fn);
+ const label=runInNewContext('('+fn+')');
+ const base={supportIds:['wall','seal'],mutualCounter:false,cancelled:[false,false],supportActive:[true,true],supportReduction:[3,0],supportBoost:[0,0]};
+ for(let i=1;i<=3;i++)assert.equal(label({...base,power:[2,2+i]},0),'戦力差'+i+'を引き分けに');
+ for(let i=1;i<=3;i++)assert.equal(label({...base,supportReduction:[i,0]},1),'相手の固有能力 −'+i);
+ for(let i of [0,1])assert.equal(label({...base,supportActive:[false,false]},i),'不発（使用済み）');
+});

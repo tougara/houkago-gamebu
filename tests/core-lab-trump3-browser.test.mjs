@@ -112,7 +112,7 @@ async function assertFooterLayout(p){const original=p.viewportSize();for(const [
 test('trial version marker, initial navigation hidden, and revised rule/catalog descriptions',async()=>{
  const x=await side(390,844),p=x.page;let releaseApp;
  try{
-  await p.route(/\/app\.mjs\?v=trump3$/,async route=>{await new Promise(r=>releaseApp=r);await route.continue()});
+  await p.route(/\/app\.mjs\?v=trump3-ui2$/,async route=>{await new Promise(r=>releaseApp=r);await route.continue()});
   const go=p.goto(base+'/games/bodo-battle-v4/?v=trump3',{waitUntil:'commit'});
   await go;await p.locator('body[data-nav=loading]').waitFor();
   for(const old of ['#home','#mode-badge','#rules'])assert.equal(await p.locator(old).isVisible(),false);
@@ -134,4 +134,48 @@ test('trial version marker, initial navigation hidden, and revised rule/catalog 
   await catalog.locator('[data-close-support-catalog]').click();
   assert.deepEqual(x.errors,[]);
  }finally{if(releaseApp)releaseApp();await x.ctx.close()}
+});
+
+test('real local play: difference-3 iron wall and reduction-3 seal show exact cut-in, final result, and history',async()=>{
+ const x=await side(390,844),p=x.page;try{
+  // drawSeed() in production generates floor(Math.random()*4294967295), fixed at seed 1 for browser regression.
+  await p.addInitScript(()=>{Math.random=()=>1.25/4294967295});
+  await p.clock.install();await p.goto(base+'/games/bodo-battle/?v=trump3-ui2');await p.locator('#title-start').click();
+  await p.locator('[data-formation=random]').click();await p.locator('[data-act=start-local]').click();
+  async function step(target){
+   for(let k=0;k<120;k++){
+    if(await p.locator(target).first().isVisible())return;
+    for(const sel of ['#battle-cutin:not([hidden]) .cutin-skip','#battle-start-cutin:not([hidden]) .cutin-skip','[data-act=handover]']){let item=p.locator(sel).first();if(await item.isVisible())try{await item.click({force:true,timeout:500})}catch{}}
+    await p.clock.runFor(400);
+   }throw Error('missing '+target);
+  }
+  await step('[data-act=random-next]');await p.locator('[data-act=random-next]').click();
+  for(const support of ['wall','seal']){const selector='[data-support="'+support+'"]';await step(selector);await p.locator(selector).click();await p.locator('[data-act=confirm-support]').click();}
+  async function play(id,support){const selector='[data-card="'+id+'"]';await step(selector);await p.locator(selector).click();if(support){await p.locator('[data-battle-info=support]').click();await p.locator('[data-battle-support="'+support+'"]').click();await p.locator('[data-close-battle-info]').click();}await p.locator('[data-act=confirm]').click();}
+  async function inspectResult(cutinText,expected,finalNote){
+   // Preserve the actual reveal, rather than skipping past cut-in.
+   let seen=false;
+   for(let k=0;k<100;k++){await p.clock.runFor(400);const cutin=p.locator('#battle-cutin[data-kind=support][data-fx-stage=impact]:not([hidden]) .cutin-sub');if(await cutin.isVisible()){assert.match(await cutin.innerText(),cutinText);seen=true;break;}}
+   assert(seen,'support cut-in impact text');
+   const skip=p.locator('[data-act=skip-reveal]');if(await skip.isVisible())await skip.click();
+   for(let k=0;k<80&&!await p.locator('.staged-reveal[data-reveal-phase=done]').isVisible();k++)await p.clock.runFor(400);
+   await p.locator('.staged-reveal[data-reveal-phase=done]').waitFor();
+   assert.match(await p.locator('.support-result.activated').innerText(),expected);
+   if(finalNote)assert.match(await p.locator('.reveal-note').innerText(),finalNote);
+   assert.deepEqual(await points(p),[0,0]);
+   await p.locator('[data-act=reveal-next]').click();
+  }
+  // Seed1: ぶち2 vs けんすけ5 => wall at exact numeric diff=3.
+  await play(7,'wall');await play(5,null);
+  await inspectResult(/戦力差3を引き分けに/,/鉄壁：戦力差3を引き分けに/,/戦力差3のため引き分け/);
+  // Round 2 seat1 acts first. りおな2+5 against きほ4 => seal reduces 3, 4 vs 4 same type.
+  await play(15,'seal');await play(10,null);
+  await inspectResult(/相手の固有能力 −3/,/能力封じ：相手の固有能力 −3/,/同戦力・同タイプ/);
+  await step('[data-battle-info=history]');await p.locator('[data-battle-info=history]').click();await p.locator('[data-act=history]').click();
+  const history=p.locator('#result-detail-dialog');
+  assert.match(await history.innerText(),/鉄壁/);assert.match(await history.innerText(),/能力封じ/);
+  assert.equal(await history.locator('[data-history-support-state=active]').count(),2);
+  assert.equal(await history.locator('[data-history-support-state=inactive]').count(),0);
+  assert.deepEqual(x.errors,[]);
+ }finally{await x.ctx.close()}
 });
