@@ -1,4 +1,4 @@
-import {CARDS,TYPES,SUPPORTS,FORMATS,MATCH_PATTERNS,DRAFT_PATTERN,createGame,applyAction,viewFor,chooseCpu} from './engine.mjs?v=29';
+import {CARDS,TYPES,SUPPORTS,FORMATS,MATCH_PATTERNS,DRAFT_PATTERN,createGame,applyAction,viewFor,chooseCpu} from './engine.mjs?v=random1';
 import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from './presentation.mjs?v=27';
 import {characterFx,supportFx,vectorMarkup,unlockFxAudio,playFx} from './effects.mjs?v=27';
 function bootstrap(){
@@ -19,7 +19,7 @@ const condition=g=>MATCH_PATTERNS.find(p=>p.id===g.pattern)||MATCH_PATTERNS[0];
 const hex=x=>/^#[0-9a-f]{3,8}$/i.test(x)?x:'#61729b';
 const available=(g,i)=>g.hands[i].filter(id=>!g.used[i].includes(id));
 const name=i=>names[i]||('プレイヤー'+(i+1));
-let homeFormat='standard';const activeFormat=()=>game?.format||homeFormat,formatName=f=>FORMATS[f]?.name||FORMATS.standard.name,formatSupportCount=()=>FORMATS[activeFormat()].supportCount,gameIdFor=f=>f==='advance'?'bodo-battle-v4-advance':'bodo-battle-v4-standard';
+let homeFormat='standard',homeFormation='draft',randomIntroPending=false;const activeFormat=()=>game?.format||homeFormat,formatName=f=>FORMATS[f]?.name||FORMATS.standard.name,formatSupportCount=()=>FORMATS[activeFormat()].supportCount,gameIdFor=(f,formation=homeFormation)=>(f==='advance'?'bodo-battle-v4-advance':'bodo-battle-v4-standard')+(formation==='random'?'-random':'');
 let mode=null, difficulty='normal', local=null, game=null, seat=0, names=['プレイヤー1','プレイヤー2'];
 let selected=null,selectedSupport=[],useSupport=null,handover=false,reveal=null,cpuTimer=null,notice='';
 let detailState=null,draftTurnShown=-1,supportRosterOpen=false;
@@ -36,7 +36,7 @@ function resetCpu(){if(cpuTimer!==null)clearTimeout(cpuTimer);cpuTimer=null}
 function home(){
  if(homeConfirmDialog.open)closeHomeConfirm(false);
  if($('result-detail-dialog').open)$('result-detail-dialog').close();closeDetail();if(supportDetailDialog.open)supportDetailDialog.close();supportRosterOpen=false;draftTurnShown=-1;resetPresentation();
- resetCpu();local=null;game=null;mode=null;selected=null;handover=false;reveal=null;notice='';selectedSupport=[];useSupport=null;badge(formatName(homeFormat));
+ resetCpu();randomIntroPending=false;local=null;game=null;mode=null;selected=null;handover=false;reveal=null;notice='';selectedSupport=[];useSupport=null;badge(formatName(homeFormat));
  const cast=`<div class="hero-cast-stage" role="img" aria-label="攻め、守り、技巧 各6人、全18キャラクター">${Object.keys(TYPES).flatMap((type,row)=>CARDS.filter(c=>c.type===type).map((c,col)=>`<div class="hero-cast-figure ${esc(c.type)}" data-brand-cast="${c.id}" data-cast-row="${row}" data-cast-col="${col}" style="--cast-rim:${typeColor(c)};--cast-depth:${row*6+col}" title="${esc(c.name+' · '+typeInfo(c).name)}">${portrait(c)}</div>`)).join('')}</div>`;
  setScreen(`<section class="home brand-home brand-integrated brand-v19 brand-v21" aria-label="ボドバトのトップ">
  <div class="brand-hero">
@@ -45,10 +45,11 @@ function home(){
  </div>
  <div class="brand-play">
    <div class="match-format-picker" role="group" aria-label="ゲームモードを選ぶ">${Object.entries(FORMATS).map(([id,f])=>`<button type="button" class="format-option ${id}" data-format="${id}" aria-pressed="${homeFormat===id}"><b>${esc(f.name)}</b><small>${id==='standard'?'固定4種・1枚':'抽選4種・2枚'}</small></button>`).join('')}</div>
+   <div class="formation-picker"><div class="formation-label">チーム編成</div><div class="formation-options" role="group" aria-label="編成方式"><button type="button" class="format-option" data-formation="draft" aria-pressed="${homeFormation==='draft'}"><b>ドラフト</b><small>1枚ずつ交互に選ぶ</small></button><button type="button" class="format-option" data-formation="random" aria-pressed="${homeFormation==='random'}"><b>ランダム</b><small>公平な6枚を自動配布</small></button></div></div>
    <div class="brand-mode-grid">
    <button class="mode-btn cpu" data-act="start-cpu"><span class="brand-mode-emblem" aria-hidden="true">⚔</span><span><b>CPU対戦</b><small>1人で練習・腕試し</small></span><span class="brand-arrow" aria-hidden="true">›</span></button>
    <button class="mode-btn local" data-act="start-local"><span class="brand-mode-emblem" aria-hidden="true">VS</span><span><b>スマホ1台で対戦</b><small>交代で秘密にカードを選択</small></span><span class="brand-arrow" aria-hidden="true">›</span></button>
-   <button class="mode-btn online brand-online" data-act="start-online"><span class="brand-mode-emblem" aria-hidden="true">🌐</span><span><b>オンライン対戦</b><small>友達と招待コードで対戦</small></span><span class="brand-arrow" aria-hidden="true">›</span></button>
+   <button class="mode-btn online brand-online" data-act="start-online" ${homeFormation==="random"?"disabled aria-disabled=\"true\"":""}><span class="brand-mode-emblem" aria-hidden="true">🌐</span><span><b>オンライン対戦</b><small>${homeFormation==="random"?"ランダム：試遊版は未対応":"友達と招待コードで対戦"}</small></span><span class="brand-arrow" aria-hidden="true">›</span></button>
    </div>
    <label class="difficulty brand-difficulty">CPUの難易度<select id="difficulty"><option value="easy"${homeDifficulty==='easy'?' selected':''}>やさしい</option><option value="normal"${homeDifficulty==='normal'?' selected':''}>ふつう</option><option value="hard"${homeDifficulty==='hard'?' selected':''}>むずかしい</option></select></label>
    <div class="brand-section-title brand-guide-title"><span>GUIDE</span><h2>ゲームを知る</h2></div>
@@ -203,6 +204,10 @@ function isActionable(g){
  return g.phase==='battle'&&!g.committed[seat];
 }
 function supportCard(s,checked=false){return `<button type="button" class="support-card${checked?' selected':''}" data-support="${esc(s.id)}" aria-pressed="${checked}"><span class="support-icon" aria-hidden="true">${supportIcon[s.id]||'✦'}</span><b>${esc(s.name)}</b><small>${esc(s.description)}</small>${checked?'<span class="support-selected">選択中</span>':''}</button>`}
+function renderRandomIntro(g){
+ const teams=[0,1].map(i=>`<section class="random-team"><header><b>${esc(name(i))}</b><small>低戦力3枚・高戦力3枚</small></header><div class="random-team-cards">${g.hands[i].map(id=>cardMarkup(id,false)).join('')}</div></section>`).join('');
+ setScreen(`<header class="phase-head random-intro"><div class="battle-kicker">ランダム編成</div><h2>両チームの6枚が決定！</h2><p>低戦力（2・3）と高戦力（4・5）を3枚ずつ配布。</p></header><section class="random-teams">${teams}</section><button type="button" class="primary random-next" data-act="random-next">切り札選択へ</button>`,'random-intro')
+}
 function renderSupport(g){
  if(handover){renderHandover(g);return}
  const currentRoster=$('support-rosters');if(currentRoster)supportRosterOpen=currentRoster.open;
@@ -480,14 +485,15 @@ function render(){
  if(detailDialog.open&&((detailState?.pick&&!canChooseDetail())||handover))closeDetail();
  if(supportDetailDialog.open&&(!game||!['draft','battle','support'].includes(game.phase)||handover||reveal))supportDetailDialog.close();
  if(!game){if(mode==='online'){badge('オンライン');setScreen(`<section class="waiting"><b>オンライン接続中</b><p>${esc(notice||'対戦情報を取得しています…')}</p><div class="dots"><i></i><i></i><i></i></div><button type="button" class="secondary" data-act="go-home">ロビーへ戻る</button></section>`,'connecting');return}home();return}
- badge((mode==='online'?'オンライン':mode==='cpu'?'CPU対戦':'1台2人')+' · '+formatName(activeFormat()));
+ badge((mode==='online'?'オンライン':mode==='cpu'?'CPU対戦':'1台2人')+' · '+formatName(activeFormat())+(game.formation==='random'?' · ランダム':''));
+ if(randomIntroPending&&game.phase==='support'){renderRandomIntro(game);return}
  if(stageSequence){refreshOnlineStatus();return}
  if(!reveal&&maybeChapter(game))return;
  if(reveal)renderReveal(game,reveal);else if(game.phase==='draft')renderDraft(game);else if(game.phase==='support')renderSupport(game);else if(game.phase==='battle'){if(!handover)maybeRoundIntro(game);renderBattle(game)}else renderEnd(game)
 }
 function scheduleCPU(){
  if(homeConfirmDialog.open)return;
- if(mode!=='cpu'||!local||reveal||stageSequence||app.inert||cpuTimer!==null||local.phase==='end')return;
+ if(mode!=='cpu'||!local||randomIntroPending||reveal||stageSequence||app.inert||cpuTimer!==null||local.phase==='end')return;
  const can=local.phase==='draft'?local.draftTurn===1:local.phase==='support'?!local.supportCommitted[1]:!local.committed[1];
  if(!can)return;
  const act=chooseCpu(local,1,difficulty);if(!act)return;
@@ -520,7 +526,7 @@ function localAction(actor,action){
  if(applyAction(local,actor,action)){notice='';syncLocal(prev,round,len,actor)}
 }
 function startLocal(kind){
- resetCpu();resetPresentation();supportRosterOpen=false;draftTurnShown=-1;mode=kind;difficulty=homeDifficulty;names=kind==='cpu'?['あなた','CPU']:['プレイヤー1','プレイヤー2'];seat=0;selected=null;selectedSupport=[];useSupport=null;notice='';reveal=null;handover=false;local=createGame({format:homeFormat});syncLocal();
+ resetCpu();resetPresentation();supportRosterOpen=false;draftTurnShown=-1;mode=kind;difficulty=homeDifficulty;names=kind==='cpu'?['あなた','CPU']:['プレイヤー1','プレイヤー2'];seat=0;selected=null;selectedSupport=[];useSupport=null;notice='';reveal=null;handover=false;local=createGame({format:homeFormat,formation:homeFormation});randomIntroPending=local.formation==='random';supportRosterOpen=randomIntroPending;syncLocal();
 }
 function onlineAction(action){
  if(mode!=='online'||!isActionable(game)||!onlineClient)return false;
@@ -528,7 +534,7 @@ function onlineAction(action){
 }
 function applyPlayerAction(actor,action){if(mode==='online')return onlineAction(action);localAction(actor,action)}
 function onlineState(state){
- if(mode!=='online'||!state?.game||state.game.ruleVersion!==4||state.game.format!==homeFormat||onlineLeaving)return;
+ if(mode!=='online'||!state?.game||state.game.ruleVersion!==4||state.game.format!==homeFormat||(state.game.formation||'draft')!==homeFormation||onlineLeaving)return;
  const currentReveal=reveal,prior=game,next=state.game,changedMatch=onlineMatchId!==null&&onlineMatchId!==state.matchId;
  if(changedMatch){resetPresentation();reveal=null;draftTurnShown=-1;supportRosterOpen=false;selected=null;selectedSupport=[];useSupport=null;closeDetail();const d=$('result-detail-dialog');if(d.open)d.close()}
  seat=state.seat;names=Array.isArray(state.names)&&state.names.length===2?state.names:['プレイヤー1','プレイヤー2'];onlineMatchId=state.matchId;
@@ -537,6 +543,8 @@ function onlineState(state){
  if(!changedMatch&&prior&&next.history.length>prior.history.length){reveal=next.history.at(-1);selected=null;selectedSupport=[];useSupport=null}
  else if(moved||next.committed?.[seat]&&next.phase==='battle'||next.supportCommitted?.[seat]&&next.phase==='support'){selected=null;selectedSupport=[];useSupport=null}
  game=next;handover=false;
+ if((!prior||changedMatch)&&next.formation==='random'&&next.phase==='support'&&!next.supportCommitted?.[seat])randomIntroPending=true;
+ if(next.phase!=='support')randomIntroPending=false;
  // Someone on another device may finish the intro first. The newest public
  // draft state wins: finish the cosmetic intro immediately rather than hide
  // the updated pool or delay progress through the next actual turn.
@@ -547,7 +555,7 @@ async function startOnline(){
  resetCpu();resetPresentation();mode='online';game=null;local=null;handover=false;onlineReady=false;onlineOpponent=false;onlinePending=false;onlineLeaving=false;onlineMatchId=null;onlineRematchReady=[false,false];notice='オンライン接続中…';render();
  const gen=++onlineGeneration;
  try{const {connectOnline}=await import('./online.mjs?v=27');if(mode!=='online'||gen!==onlineGeneration)return;
-  onlineClient=connectOnline({format:homeFormat,onState:state=>{if(gen===onlineGeneration)onlineState(state)},onStatus:status=>{if(mode!=='online'||gen!==onlineGeneration)return;notice=String(status?.message||'');onlineReady=!!status?.connected;onlinePending=!!status?.pending;if(reveal)refreshOnlineStatus();else render()}});
+  onlineClient=connectOnline({format:homeFormat,formation:homeFormation,onState:state=>{if(gen===onlineGeneration)onlineState(state)},onStatus:status=>{if(mode!=='online'||gen!==onlineGeneration)return;notice=String(status?.message||'');onlineReady=!!status?.connected;onlinePending=!!status?.pending;if(reveal)refreshOnlineStatus();else render()}});
  }catch(e){notice='接続できませんでした。ロビーへ戻ってやり直してください。';onlineReady=false;render()}
 }
 function choose(id){
@@ -603,7 +611,8 @@ function act(action){
  case 'home-rules':$('rules').click();break;
  case 'catalog':showCatalog();break;
  case 'effects':showEffects();break;
- case 'start-online':location.href='../../online/?game='+gameIdFor(homeFormat)+'&v=230-bodo-v4';break;
+ case 'random-next':if(randomIntroPending&&game?.phase==='support'){randomIntroPending=false;render();scheduleCPU()}break;
+ case 'start-online':if(homeFormation==='random')return;location.href='../../online/?game='+gameIdFor(homeFormat)+'&v=230-bodo-v4';break;
  case 'start-cpu':startLocal('cpu');break;
  case 'start-local':startLocal('local');break;
  case 'go-home':leaveHome();break;
@@ -619,7 +628,7 @@ function act(action){
 }
 app.addEventListener('click',e=>{
  const button=e.target.closest('button');if(app.inert||!button||button.disabled)return;
- if(button.hasAttribute('data-battle-info')){openBattleInfo(button.dataset.battleInfo);return}if(button.hasAttribute('data-format')&&!game&&Object.hasOwn(FORMATS,button.dataset.format)){homeFormat=button.dataset.format;home();return}if(button.hasAttribute('data-sample-card'))sampleCard(Number(button.dataset.sampleCard));else if(button.hasAttribute('data-sample-support'))sampleSupport(button.dataset.sampleSupport,button.dataset.sampleState);else if(button.hasAttribute('data-support-detail'))openSupportDetail(button.dataset.supportDetail);else if(button.hasAttribute('data-support')){if(game?.phase==='support'&&isActionable(game)&&game.supportCandidates.includes(button.dataset.support)){const id=button.dataset.support;if(selectedSupport.includes(id))selectedSupport=selectedSupport.filter(x=>x!==id);else if(game.supportCount===1)selectedSupport=[id];else if(selectedSupport.length<game.supportCount)selectedSupport=[...selectedSupport,id];render()}}else if(button.hasAttribute('data-card')){const id=Number(button.dataset.card);if(game?.phase==='battle'&&selected===id&&isActionable(game)){openCardDetail(id);return}if(choose(id)&&game.phase==='draft')openCardDetail(id,true)}else if(button.hasAttribute('data-view-card'))openCardDetail(Number(button.dataset.viewCard));else if(button.dataset.act)act(button.dataset.act)
+ if(button.hasAttribute('data-battle-info')){openBattleInfo(button.dataset.battleInfo);return}if(button.hasAttribute('data-formation')&&!game&&['draft','random'].includes(button.dataset.formation)){homeFormation=button.dataset.formation;home();return}if(button.hasAttribute('data-format')&&!game&&Object.hasOwn(FORMATS,button.dataset.format)){homeFormat=button.dataset.format;home();return}if(button.hasAttribute('data-sample-card'))sampleCard(Number(button.dataset.sampleCard));else if(button.hasAttribute('data-sample-support'))sampleSupport(button.dataset.sampleSupport,button.dataset.sampleState);else if(button.hasAttribute('data-support-detail'))openSupportDetail(button.dataset.supportDetail);else if(button.hasAttribute('data-support')){if(game?.phase==='support'&&isActionable(game)&&game.supportCandidates.includes(button.dataset.support)){const id=button.dataset.support;if(selectedSupport.includes(id))selectedSupport=selectedSupport.filter(x=>x!==id);else if(game.supportCount===1)selectedSupport=[id];else if(selectedSupport.length<game.supportCount)selectedSupport=[...selectedSupport,id];render()}}else if(button.hasAttribute('data-card')){const id=Number(button.dataset.card);if(game?.phase==='battle'&&selected===id&&isActionable(game)){openCardDetail(id);return}if(choose(id)&&game.phase==='draft')openCardDetail(id,true)}else if(button.hasAttribute('data-view-card'))openCardDetail(Number(button.dataset.viewCard));else if(button.dataset.act)act(button.dataset.act)
 });
 document.addEventListener('pointerdown',unlockFxAudio,{passive:true});document.addEventListener('keydown',unlockFxAudio);
 app.addEventListener('change',e=>{if(e.target.id==='fx-muted'){try{localStorage.setItem('bodo-battle.fx-muted',e.target.checked?'1':'0')}catch{}return}if(e.target.id==='difficulty'){homeDifficulty=e.target.value;try{localStorage.setItem('bodo-battle.difficulty',homeDifficulty)}catch{}}});
@@ -637,6 +646,7 @@ $('result-detail-dialog').addEventListener('click',e=>{const d=$('result-detail-
 $('detail-confirm').addEventListener('click',()=>{if(!canChooseDetail()){closeDetail();return}closeDetail();confirmCard()});
 const entry=new URLSearchParams(location.search),entryDifficulty=entry.get('difficulty'),entryMode=entry.get('mode');
 if(entry.get('format')==='advance')homeFormat='advance';
+if(entry.get('formation')==='random')homeFormation='random';
 if(['easy','normal','hard'].includes(entryDifficulty)){homeDifficulty=entryDifficulty;try{localStorage.setItem('bodo-battle.difficulty',homeDifficulty)}catch{}}
 if(entryMode&&entryMode!=='online'){const clean=new URL(location.href);clean.searchParams.delete('mode');clean.searchParams.delete('difficulty');clean.searchParams.set('format',homeFormat);history.replaceState(null,'',clean)}
 if(entryMode==='online')startOnline();else home();
