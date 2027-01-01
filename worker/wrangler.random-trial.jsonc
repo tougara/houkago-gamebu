@@ -21,6 +21,6 @@
     }
   ],
   "vars": {
-    "ALLOWED_ORIGIN": "https://core-lab-bodobat-random-trial.houkago-gamebu.pages.dev"
+    "ALLOWED_ORIGIN": "https://core-lab-bodobat-random-trial.houkago-gamebu.pages.dev,https://core-lab-bodobat-frame-trial.houkago-gamebu.pages.dev"
   }
 }
