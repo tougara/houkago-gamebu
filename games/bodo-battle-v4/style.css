@@ -1272,3 +1272,19 @@ body:has(#app[data-phase=brand-home]) .topbar .home-control{visibility:hidden}
  .trump-card small,.trump-card:not(.trump-detail-card) small,.trump-detail-card small{font-size:11px}
  @media(orientation:landscape) and (max-height:500px){.trump-card b,.trump-card:not(.trump-detail-card) b,.trump-detail-card b,.battle-support-entry .battle-trump-card b{font-size:12px}.trump-card small,.trump-card:not(.trump-detail-card) small,.trump-detail-card small{font-size:10px}}
 }
+
+/* Random roster formation */
+.formation-picker{display:grid;gap:3px}.formation-label{font-size:10px;color:#e8d8b2;font-weight:800;letter-spacing:.05em}
+.formation-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.formation-options .format-option{min-height:37px;padding:3px 5px}
+.formation-options .format-option b{font-size:12px}.formation-options .format-option small{font-size:9px}
+.mode-btn.online:disabled{opacity:.55;cursor:not-allowed}
+.random-teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;width:100%;max-width:860px;margin:auto}
+.random-team{display:grid;gap:5px;border:1px solid #9d895a77;border-radius:9px;background:#16223a;padding:6px;min-width:0}
+.random-team header{display:grid;gap:2px;color:#fff1c9;font-size:13px}.random-team header small{font-size:10px;color:#bbc7db}
+.random-team-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;align-items:stretch}
+.random-team-cards .card{min-width:0;min-height:78px}.random-team-cards .card-name{font-size:12px}
+.random-team-cards .card-desc{font-size:9px}.random-team-cards .portrait{--portrait-size:clamp(30px,8vw,60px)}
+.random-next{width:100%;max-width:600px;margin:auto}
+@media(min-width:650px){.random-team-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(orientation:landscape) and (max-height:500px){.formation-picker{gap:1px}.formation-label{font-size:9px}.formation-options .format-option{min-height:28px;padding:2px}.formation-options .format-option b{font-size:10px}.formation-options .format-option small{font-size:8px}.random-team{padding:3px}.random-team-cards{grid-template-columns:repeat(3,minmax(0,1fr))}.random-team-cards .card{min-height:55px}.random-team-cards .portrait{--portrait-size:35px}.random-team-cards .card-desc{font-size:8px}.random-next{min-height:28px}}

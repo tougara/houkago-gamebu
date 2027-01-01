@@ -104,3 +104,14 @@ test('v30 standard-only controls and identical catalog/detail trump ratios acros
   }finally{await ctx.close()}
  }
 });
+
+test('v31 random formation works without an advanced-mode selector, local and CPU roster is public',async()=>{
+ for(const [mode,w,h] of [['cpu',390,700],['local',768,1024],['local',815,348]]){
+  const ctx=await browser.newContext({viewport:{width:w,height:h},reducedMotion:'reduce'}),p=await ctx.newPage();try{
+   await start(p);const formation=p.locator('[data-formation=random]');assert.equal(await p.locator('[data-formation=draft]').getAttribute('aria-pressed'),'true');await formation.click();assert.equal(await p.locator('[data-formation=random]').getAttribute('aria-pressed'),'true');
+   await p.locator('[data-act=start-'+mode+']').click();await p.locator('.random-team').first().waitFor();
+   assert.equal(await p.locator('.draft-phase').count(),0);assert.deepEqual(await p.locator('.random-team-cards').evaluateAll(xs=>xs.map(x=>x.querySelectorAll('[data-view-card]').length)),[6,6]);
+   await p.locator('[data-act=random-next]').click();await p.locator('.support-phase,.handover').first().waitFor();assert.equal(await p.locator('.random-team').count(),0);
+  }finally{await ctx.close()}
+ }
+});

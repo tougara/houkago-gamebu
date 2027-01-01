@@ -56,15 +56,21 @@ const drawSeed=()=>Math.floor(Math.random()*4294967295)>>>0;
 function random(g){let x=g.rng>>>0;x^=x<<13;x^=x>>>17;x^=x<<5;g.rng=x>>>0||1;return g.rng/4294967296}
 function shuffle(g,a){for(let i=a.length-1;i>0;i--){let j=Math.floor(random(g)*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const copy=x=>JSON.parse(JSON.stringify(x));
-export function createGame({seed,first,patternId,buchiBonus=5,format="standard"}={}){
+export function createGame({seed,first,patternId,buchiBonus=5,format="standard",formation="draft"}={}){
  if(!Object.hasOwn(FORMATS,format))throw new Error("Invalid match format");
+ if(!["draft","random"].includes(formation))throw new Error("Invalid formation");
  const chosen=Number.isFinite(seed)?seed>>>0:drawSeed();
- const g={ruleVersion:RULE_VERSION,balanceVersion:BALANCE_VERSION,format,supportCount:FORMATS[format].supportCount,rng:chosen||1,phase:'draft',pool:[],hands:[[],[]],used:[[],[]],draftFirst:0,draftTurn:0,draftIndex:0,round:0,roundPoints:[...ROUND_POINTS],pattern:MATCH_PATTERNS[0].id,buchiBonus:buchiBonus===4?4:5,scores:[0,0],choices:[null,null],committed:[false,false],supportCandidates:[],supportChoices:[null,null],supports:[[],[]],supportUsed:[[],[]],supportCommitted:[false,false],supportPending:[null,null],history:[],winner:null};
+ const g={ruleVersion:RULE_VERSION,balanceVersion:BALANCE_VERSION,format,formation,supportCount:FORMATS[format].supportCount,rng:chosen||1,phase:'draft',pool:[],hands:[[],[]],used:[[],[]],draftFirst:0,draftTurn:0,draftIndex:0,round:0,roundPoints:[...ROUND_POINTS],pattern:MATCH_PATTERNS[0].id,buchiBonus:buchiBonus===4?4:5,scores:[0,0],choices:[null,null],committed:[false,false],supportCandidates:[],supportChoices:[null,null],supports:[[],[]],supportUsed:[[],[]],supportCommitted:[false,false],supportPending:[null,null],history:[],winner:null};
  for(const power of [2,3,4,5])g.pool.push(...shuffle(g,CARDS.filter(c=>c.power===power).map(c=>c.id)).slice(0,3));
  shuffle(g,g.pool);
  g.draftFirst=first===0||first===1?first:Math.floor(random(g)*2);
  g.draftTurn=g.draftFirst;
  g.supportCandidates=format==="standard"?SUPPORTS.slice(0,4).map(s=>s.id):shuffle(g,SUPPORTS.map(s=>s.id)).slice(0,4);
+ if(formation==="random"){
+  const low=shuffle(g,g.pool.filter(id=>card(id).power<=3)),high=shuffle(g,g.pool.filter(id=>card(id).power>=4));
+  g.hands=[shuffle(g,[...low.slice(0,3),...high.slice(0,3)]),shuffle(g,[...low.slice(3),...high.slice(3)])];
+  g.pool=[];g.phase="support";g.draftIndex=12;g.draftTurn=null;
+ }
  return g;
 }
 export function available(g,seat){return g.hands[seat].filter(id=>!g.used[seat].includes(id))}
@@ -152,7 +158,7 @@ export function viewFor(g,seat){
  const {phase,pool,hands,used,draftFirst,draftTurn,draftIndex,round,roundPoints,pattern,buchiBonus,scores,choices,committed,history,winner,supportCandidates,supportChoices,supports,supportUsed,supportCommitted,supportPending}=g;
  const ownChoices=[null,null],ownSupportChoices=[null,null],ownSupportPending=[null,null];
  ownChoices[seat]=choices[seat];ownSupportChoices[seat]=supportChoices[seat];ownSupportPending[seat]=supportPending[seat];
- return copy({ruleVersion:RULE_VERSION,format:g.format,supportCount:g.supportCount,balanceVersion:g.balanceVersion===BALANCE_VERSION?BALANCE_VERSION:1,phase,pool,hands,used,draftFirst,draftTurn,draftIndex,round,roundPoints,pattern,buchiBonus,scores,choices:ownChoices,committed,history,winner,supportCandidates,supportChoices:ownSupportChoices,supports:supportCommitted.every(Boolean)?supports:[[],[]],supportUsed,supportCommitted,supportPending:ownSupportPending});
+ return copy({ruleVersion:RULE_VERSION,format:g.format,formation:g.formation==="random"?"random":"draft",supportCount:g.supportCount,balanceVersion:g.balanceVersion===BALANCE_VERSION?BALANCE_VERSION:1,phase,pool,hands,used,draftFirst,draftTurn,draftIndex,round,roundPoints,pattern,buchiBonus,scores,choices:ownChoices,committed,history,winner,supportCandidates,supportChoices:ownSupportChoices,supports:supportCommitted.every(Boolean)?supports:[[],[]],supportUsed,supportCommitted,supportPending:ownSupportPending});
 }
 function potential(g,c,round,points){
  const a=amount(g,c);

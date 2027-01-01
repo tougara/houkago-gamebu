@@ -20,16 +20,19 @@ import {createGame as createBodoBattleV4,applyAction as applyBodoBattleV4,viewFo
 const BATTLE_ID='bodo-battle', BATTLE_V2_ID='bodo-battle-v2', BATTLE_V3_ID='bodo-battle-v3', BATTLE_V4_STANDARD='bodo-battle-v4-standard', BATTLE_V4_ADVANCE='bodo-battle-v4-advance';
 const isBattleV4Id=id=>id===BATTLE_V4_STANDARD||id===BATTLE_V4_ADVANCE;
 const battleFormat=id=>id===BATTLE_V4_ADVANCE?'advance':'standard';
+const battleFormation=room=>room.formation==='random'?'random':'draft';
+const validFormation=(id,f)=>f===undefined||f==='draft'||(id===BATTLE_V4_STANDARD&&f==='random');
+const formationValue=f=>f===undefined?'draft':f;
 const isBattleV4=room=>isBattleV4Id(room.gameId);
 const isBattle=id=>id===BATTLE_ID||id===BATTLE_V2_ID||id===BATTLE_V3_ID||isBattleV4Id(id);
 const isBattleV2=room=>room.gameId===BATTLE_V2_ID;
 const isBattleV3=room=>room.gameId===BATTLE_V3_ID;
-const battleEngine=room=>isBattleV4(room)?{create:options=>createBodoBattleV4({...options,format:battleFormat(room.gameId)}),apply:applyBodoBattleV4,view:viewBodoBattleV4,version:BATTLE_V4_VERSION}:isBattleV3(room)?{create:createBodoBattleV3,apply:applyBodoBattleV3,view:viewBodoBattleV3,version:BATTLE_V3_VERSION}:isBattleV2(room)?{create:createBodoBattleV2,apply:applyBodoBattleV2,view:viewBodoBattleV2,version:BATTLE_V2_VERSION}:{create:createBodoBattle,apply:applyBodoBattle,view:viewBodoBattle,version:1};
+const battleEngine=room=>isBattleV4(room)?{create:options=>createBodoBattleV4({...options,format:battleFormat(room.gameId),formation:battleFormation(room)}),apply:applyBodoBattleV4,view:viewBodoBattleV4,version:BATTLE_V4_VERSION}:isBattleV3(room)?{create:createBodoBattleV3,apply:applyBodoBattleV3,view:viewBodoBattleV3,version:BATTLE_V3_VERSION}:isBattleV2(room)?{create:createBodoBattleV2,apply:applyBodoBattleV2,view:viewBodoBattleV2,version:BATTLE_V2_VERSION}:{create:createBodoBattle,apply:applyBodoBattle,view:viewBodoBattle,version:1};
 function battleRoomView(room,id){
  const b=room.bodoBattle,seat=room.members.findIndex(m=>m.id===id);
  if(!isBattle(room.gameId)||!b||seat<0||seat>1||room.members.length!==2)return null;
  const engine=battleEngine(room);
- if(((isBattleV2(room)||isBattleV3(room)||isBattleV4(room))&&b.game.ruleVersion!==engine.version)||isBattleV4(room)&&b.game.format!==battleFormat(room.gameId))return null;
+ if(((isBattleV2(room)||isBattleV3(room)||isBattleV4(room))&&b.game.ruleVersion!==engine.version)||isBattleV4(room)&&(b.game.format!==battleFormat(room.gameId)||formationValue(b.game.formation)!==battleFormation(room)))return null;
  return {game:engine.view(b.game,seat),seat,names:room.members.map(m=>m.name),matchId:b.matchId,rematchReady:b.rematchReady.slice()};
 }
 const isBodo=id=>id===BODO_ID||id===BODO_PLUS_ID||id===BODO_DX_ID;
@@ -169,6 +172,7 @@ const sabotageRoomSettings=room=>{
  return sabotageDefaultSettings(room.members.length);
 };
 const view=room=>({code:room.code,gameId:room.gameId,hostId:room.hostId,
+  ...(isBattleV4(room)?{formation:battleFormation(room)}:{}),
   expiresAt:room.expiresAt,phase:room.bodoBattle?'bodo-battle':room.bodojan?'bodojan':room.rise?'rise':room.sabotage?'sabotage':room.link?'link':room.tower?'tower':room.meter?'meter':room.pita?'pita':room.wolf?'wolf':room.nise?'nise':room.secret?'secret':'lobby',secret:secretView(room),
   maxPlayers:isBattle(room.gameId)?2:isBodo(room.gameId)?BODO_MAX:room.gameId===RISE_ID?RISE_MAX_PLAYERS:MAX,sabotageSettings:sabotageRoomSettings(room),rise:riseView(room.rise),
   ...(isBodo(room.gameId)?{roleSwap:true,lobbyObserverSelection:true,maxSpectators:BODO_SPECTATOR_MAX,observerHost:observers(room).some(m=>m.id===room.hostId),activePlayers:activeMembers(room).length,spectatorCount:observers(room).length,spectatorAvailable:observers(room).length<BODO_SPECTATOR_MAX,
@@ -191,7 +195,7 @@ export default {
     const url=new URL(request.url),origin=request.headers.get('Origin');
     const allowed=[env.ALLOWED_ORIGIN,'http://localhost:8788','http://127.0.0.1:8788'].filter(Boolean);
     if(request.method==='GET'&&url.pathname==='/api/health')
-      return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage-rise-bodojan-bodo-battle',version:53,bodoBattle:true,bodoBattleV2:true,bodoBattleV2Rules:BATTLE_V2_VERSION,bodoBattleV2Balance:BATTLE_V2_BALANCE,bodoBattleV3:true,bodoBattleV3Rules:BATTLE_V3_VERSION,bodoBattleV4:true,bodoBattleV4Rules:BATTLE_V4_VERSION,bodojanSpectator:true,bodojanRoleSwap:true,bodojanLobbyObserver:true,bodojanDX:true,bodojanDXRules:1,bodojanDXCallRules:2,bodojanTempo:800,bodojanNegativeBust:true,bodojanRoleRules:3,bodojanPlus:true,bodojanPlusRules:13,bodojanPlusRoleRules:15},200,allowed.includes(origin)?cors(origin):{});
+      return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage-rise-bodojan-bodo-battle',version:54,bodoBattle:true,bodoBattleRandom:true,bodoBattleV2:true,bodoBattleV2Rules:BATTLE_V2_VERSION,bodoBattleV2Balance:BATTLE_V2_BALANCE,bodoBattleV3:true,bodoBattleV3Rules:BATTLE_V3_VERSION,bodoBattleV4:true,bodoBattleV4Rules:BATTLE_V4_VERSION,bodojanSpectator:true,bodojanRoleSwap:true,bodojanLobbyObserver:true,bodojanDX:true,bodojanDXRules:1,bodojanDXCallRules:2,bodojanTempo:800,bodojanNegativeBust:true,bodojanRoleRules:3,bodojanPlus:true,bodojanPlusRules:13,bodojanPlusRoleRules:15},200,allowed.includes(origin)?cors(origin):{});
     if(!allowed.includes(origin))return err('許可されていないアクセスです',403);
     const headers=cors(origin),reply=(data,status=200)=>response(data,status,headers);
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
@@ -199,11 +203,12 @@ export default {
     if(request.method==='POST'&&url.pathname==='/api/rooms'){
       const body=await readBody(request),name=safeName(body?.name),gameId=body?.gameId||'minna-wa-docchi';
       if(!name||!GAMES.has(gameId))return reply({ok:false,error:'名前かゲームを確認してね'},400);
+      if(!validFormation(gameId,body?.formation))return reply({ok:false,error:'編成方法を確認してください'},400);
       if(!await admit(env,request,'create'))return reply({ok:false,error:'作成回数が多すぎます。時間をおいてね'},429);
       for(let i=0;i<12;i++){
         const code=randomCode(),obj=env.ROOMS.get(env.ROOMS.idFromName('room:'+code));
         const r=await obj.fetch(new Request('https://internal/create',{method:'POST',
-          body:JSON.stringify({code,name,gameId,icon:ICONS.has(body.icon)?body.icon:'🎮',spectator:body.spectator===true,lobbyRoles:body.lobbyRoles===true})}));
+          body:JSON.stringify({code,name,gameId,icon:ICONS.has(body.icon)?body.icon:'🎮',spectator:body.spectator===true,lobbyRoles:body.lobbyRoles===true,...(isBattleV4Id(gameId)?{formation:formationValue(body.formation)}:{})})}));
         if(r.status===409)continue;
         return reply(await r.json(),r.status);
       }
@@ -217,7 +222,7 @@ export default {
       if(!name)return reply({ok:false,error:'名前を入力してね'},400);
       if(!await admit(env,request,'join'))return reply({ok:false,error:'参加操作が多すぎます'},429);
       const r=await obj.fetch(new Request('https://internal/join',{method:'POST',
-        body:JSON.stringify({name,icon:ICONS.has(body.icon)?body.icon:'🎮',spectator:body.spectator===true,expectedGameId:typeof body.expectedGameId==='string'?body.expectedGameId:null,currentBodoBattleOnly:body.currentBodoBattleOnly===true})}));
+        body:JSON.stringify({name,icon:ICONS.has(body.icon)?body.icon:'🎮',spectator:body.spectator===true,expectedGameId:typeof body.expectedGameId==='string'?body.expectedGameId:null,currentBodoBattleOnly:body.currentBodoBattleOnly===true,supportsFormation:body.supportsFormation===true})}));
       return reply(await r.json(),r.status);
     }
     if(action==='exit'&&request.method==='POST'){
@@ -294,12 +299,13 @@ export class OnlineRoom{
   active(){return this.room&&this.room.expiresAt>Date.now()}
   async create(request){
     if(this.active())return err('room exists',409);
-    const {code,name,gameId,icon,spectator,lobbyRoles}=await request.json();
+    const {code,name,gameId,icon,spectator,lobbyRoles,formation}=await request.json();
+    if(!validFormation(gameId,formation))return err('編成方法を確認してください',400);
     if(lobbyRoles===true&&spectator===true)return err('入室後にホストが神視点を設定してください',400);
     if(spectator===true&&!isBodo(gameId))return err('神視点はボド雀シリーズ専用です',400);
     if(!CODE.test(code)||!safeName(name)||!GAMES.has(gameId))return err('bad input');
     const token=randomToken(),id=crypto.randomUUID(),now=Date.now();
-    this.room={code,gameId,hostId:id,createdAt:now,expiresAt:now+TTL,...(lobbyRoles===true?{lobbyRoles:true}:{}),
+    this.room={code,gameId,hostId:id,createdAt:now,expiresAt:now+TTL,...(isBattleV4Id(gameId)?{formation:formationValue(formation)}:{}),...(lobbyRoles===true?{lobbyRoles:true}:{}),
       members:[{id,name:safeName(name),icon:ICONS.has(icon)?icon:'🎮',ready:false,...(spectator===true?{spectator:true}:{}),tokenHash:await digest(token)}]};
     await this.ctx.storage.put('room',this.room);
     await this.ctx.storage.setAlarm(this.room.expiresAt);
@@ -307,13 +313,14 @@ export class OnlineRoom{
   }
   async join(request){
     if(!this.active())return err('部屋が見つからないか期限切れです',404);
-    const {name,icon,spectator,expectedGameId,currentBodoBattleOnly}=await request.json(),spectating=spectator===true;
+    const {name,icon,spectator,expectedGameId,currentBodoBattleOnly,supportsFormation}=await request.json(),spectating=spectator===true;
     if(!safeName(name))return err('名前が必要です',400);
     // Complete asynchronous token hashing before checking seat capacity, so
     // simultaneous joins cannot pass a stale seat count across an await.
     const token=randomToken(),id=crypto.randomUUID(),tokenHash=await digest(token);
     if(!this.active())return err('部屋が見つからないか期限切れです',404);
     if(currentBodoBattleOnly===true&&isBattle(this.room.gameId)&&this.room.gameId!==BATTLE_V4_STANDARD)return err('旧仕様のボドバトには新しく参加できません。最新のボドバトで部屋を作ってください。',409);
+    if(isBattleV4(this.room)&&battleFormation(this.room)==='random'&&supportsFormation!==true)return err('ランダム編成に参加するには画面を再読み込みしてください',409);
     if(isBattleV4(this.room)&&expectedGameId!==this.room.gameId)return response({ok:false,requiresModeConfirm:true,gameId:this.room.gameId,error:'新ルールのモードを確認してから参加してください'},409);
     if(isBodo(this.room.gameId)&&this.room.members.length>=BODO_MAX+BODO_SPECTATOR_MAX)return err('部屋は5人までです（対局4人・神視点1人）',409);
     if(spectating){
@@ -567,7 +574,7 @@ export class OnlineRoom{
     }
     if(data.type==='bodo-battle-start'){
       if(!isBattle(this.room.gameId)||this.room.bodoBattle||id!==this.room.hostId||this.room.members.length!==2||!this.snapshot().allReady)return;
-      if(isBattleV4(this.room)&&(data.ruleVersion!==BATTLE_V4_VERSION||data.format!==battleFormat(this.room.gameId))){this.send(ws,{type:'error',error:'新ルールのロビーへ再読み込みしてください'});return;}
+      if(isBattleV4(this.room)&&(data.ruleVersion!==BATTLE_V4_VERSION||data.format!==battleFormat(this.room.gameId)||formationValue(data.formation)!==battleFormation(this.room))){this.send(ws,{type:'error',error:'新ルールのロビーへ再読み込みしてください'});return;}
       this.room.bodoBattle={game:battleEngine(this.room).create(),matchId:crypto.randomUUID(),rematchReady:[false,false]};
       await this.saveAndBroadcast();return;
     }
@@ -577,7 +584,7 @@ export class OnlineRoom{
       if(data.matchId!==b.matchId){this.send(ws,{type:'error',error:'対戦情報が変わりました。画面を確認してね。'});return;}
       const g=b.game,engine=battleEngine(this.room),v2=isBattleV2(this.room),v3=isBattleV3(this.room),v4=isBattleV4(this.room);
       if((v2||v3||v4)&&g.ruleVersion!==engine.version)return;
-      if(v4&&(g.format!==battleFormat(this.room.gameId)||data.ruleVersion!==BATTLE_V4_VERSION||data.format!==g.format)){this.send(ws,{type:'error',error:'対戦モードが異なります。最新画面を確認してください'});return;}
+      if(v4&&(g.format!==battleFormat(this.room.gameId)||data.ruleVersion!==BATTLE_V4_VERSION||data.format!==g.format||formationValue(g.formation)!==battleFormation(this.room)||formationValue(data.formation)!==battleFormation(this.room))){this.send(ws,{type:'error',error:'対戦モードが異なります。最新画面を確認してください'});return;}
       if(v3&&data.ruleVersion!==BATTLE_V3_VERSION){this.send(ws,{type:'error',error:'新ルールの画面へ再読み込みしてください'});return;}
       if(data.type==='bodo-battle-rematch'){
         if(g.phase!=='end'||b.rematchReady[seat])return;
