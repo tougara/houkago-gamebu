@@ -29,7 +29,7 @@ for(const formation of ['draft','random'])for(const format of ['standard'])test(
  try{
  await a.page.goto(base+'/games/bodo-battle/?v=trump3');await a.page.locator('#title-start').click();assert.equal(await a.page.locator('#release-version').textContent(),'試遊版 3/3');assert.equal(await a.page.locator('#release-version').isVisible(),true);for(const old of ['#home','#mode-badge','#rules'])assert.equal(await a.page.locator(old).isVisible(),false);assert.equal(await a.page.locator('[data-format]').count(),0);await a.page.locator('[data-formation="'+formation+'"]').click();await a.page.locator('[data-act=start-online]').click();await a.page.locator('#nickname').fill('試験A');await a.page.locator('#create').click();
  await a.page.locator('#room-panel').waitFor({state:'visible'});await wait(()=>/^[0-9]{4}$/.test(a.frames.at(-1)?.code||''),'room code');
- const code=a.frames.at(-1).code;await b.page.goto(base+'/online/?game=bodo-battle-v4-'+format+'&room='+code);await b.page.locator('#nickname').fill('試験B');await b.page.locator('#code').fill(code);assert.equal(await b.page.locator('#game option[value^="bodo-battle"]').count(),1);assert.equal(await b.page.locator('#game option[value="bodo-battle-v4-standard"]').textContent(),'ボドバト');await b.page.locator('#join').click();
+ const code=a.frames.at(-1).code;await b.page.goto(base+'/online/?game=bodo-battle-v4-'+format+'&room='+code);await b.page.locator('#nickname').fill('試験B');await b.page.locator('#code').fill(code);assert.equal(await b.page.locator('#game option[value^="bodo-battle"]').count(),1);assert.equal(await b.page.locator('#game option[value="bodo-battle-v4-standard"]').textContent(),'ボドバト（切り札強化試遊版）');await b.page.locator('#join').click();
  await wait(()=>a.frames.at(-1)?.members.length===2&&b.frames.at(-1)?.members.length===2,'join room');
  for(const p of pages)await p.locator('#ready').click();await a.page.locator('#start-secret').click();
  for(const p of pages){await p.waitForURL(/bodo-battle-v4\/\?mode=online/);await p.locator('#app[data-online-state=connected]').waitFor()}
@@ -110,10 +110,9 @@ async function assertFooterLayout(p){const original=p.viewportSize();for(const [
 
 
 test('trial version marker, initial navigation hidden, and revised rule/catalog descriptions',async()=>{
- const x=await side(390,844),p=x.page;
+ const x=await side(390,844),p=x.page;let releaseApp;
  try{
-  let releaseApp;
-  await p.route('**/app.mjs?v=trump3',async route=>{await new Promise(r=>releaseApp=r);await route.continue()});
+  await p.route(/\/app\.mjs\?v=trump3$/,async route=>{await new Promise(r=>releaseApp=r);await route.continue()});
   const go=p.goto(base+'/games/bodo-battle-v4/?v=trump3',{waitUntil:'commit'});
   await go;await p.locator('body[data-nav=loading]').waitFor();
   for(const old of ['#home','#mode-badge','#rules'])assert.equal(await p.locator(old).isVisible(),false);
