@@ -1,0 +1,17 @@
+name: CORE LAB v39 production verification
+on:
+  push:
+    branches: [core-lab-bodobat-v39-smoke]
+permissions:
+  contents: read
+jobs:
+  live-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install websockets
+      - run: python tests/core-lab-v39-live-smoke.py draft
+      - run: python tests/core-lab-v39-live-smoke.py random
