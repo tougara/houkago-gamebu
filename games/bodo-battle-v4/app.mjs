@@ -44,7 +44,7 @@ function home(){
    ${cast}
  </div>
  <div class="brand-play">
-   <div class="formation-picker"><div class="formation-label">チーム編成</div><div class="formation-options" role="group" aria-label="編成方式"><button type="button" class="format-option" data-formation="draft" aria-pressed="${homeFormation==='draft'}"><b>ドラフト</b><small>1枚ずつ交互に選ぶ</small></button><button type="button" class="format-option" data-formation="random" aria-pressed="${homeFormation==='random'}"><b>ランダム</b><small>公平な6枚を自動配布</small></button></div></div>
+   <div class="formation-picker"><div class="formation-label">チーム編成</div><div class="formation-options" role="group" aria-label="編成方式"><button type="button" class="format-option" data-formation="draft" aria-pressed="${homeFormation==='draft'}"><b>ドラフト</b><small>1枚ずつ交互に選ぶ</small></button><button type="button" class="format-option" data-formation="random" aria-pressed="${homeFormation==='random'}"><b>ランダム</b><small>低戦力3枚・高戦力3枚</small></button></div></div>
    <div class="brand-mode-grid">
    <button class="mode-btn cpu" data-act="start-cpu"><span class="brand-mode-emblem" aria-hidden="true">⚔</span><span><b>CPU対戦</b><small>1人で練習・腕試し</small></span><span class="brand-arrow" aria-hidden="true">›</span></button>
    <button class="mode-btn local" data-act="start-local"><span class="brand-mode-emblem" aria-hidden="true">VS</span><span><b>スマホ1台で対戦</b><small>交代で秘密にカードを選択</small></span><span class="brand-arrow" aria-hidden="true">›</span></button>

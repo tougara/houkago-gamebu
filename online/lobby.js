@@ -221,7 +221,11 @@ async function createRoom(){
  busy(true);notice('部屋を作成中…',true);
  try{
   if(isBodojan(gameId)||isBattle(gameId)){const health=await entryHealth();if(isBattle(gameId)?!supportsBattleServer(health,gameId,formation):!supportsBoardServer(health,gameId))throw Error(names[gameId]+'の通信サーバー更新待ちだよ。');}
-  enter(await post('/api/rooms',{name,icon,gameId,lobbyRoles:true,...(gameId==='bodo-battle-v4-standard'?{formation}:{})}),name)
+  const answer=await post('/api/rooms',{name,icon,gameId,lobbyRoles:true,...(gameId==='bodo-battle-v4-standard'?{formation}:{})});
+  // An edge still running the old Worker must never silently create a draft room.
+  // Validate the authoritative response before saving credentials or transitioning.
+  if(formation==='random'&&(answer.room?.gameId!==gameId||answer.room?.formation!=='random'))throw Error('ランダム編成の通信サーバー更新待ちだよ。少し時間をおいて試してね。');
+  enter(answer,name)
  }catch(error){notice(error.message||'通信を確認してね')}finally{busy(false)}
 }
 $('create').addEventListener('click',createRoom);
