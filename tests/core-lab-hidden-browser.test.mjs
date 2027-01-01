@@ -9,10 +9,11 @@ import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {evaluateDuel} from '../games/bodo-battle-v4/engine.mjs';
 const root=resolve(fileURLToPath(new URL('../',import.meta.url))),base='http://localhost:8788';
-let server,browser;
+let server,browser;const legacyAssets=new Map();
 before(async()=>{
+ if(process.env.CORE_LEGACY_CACHE_TEST){const {execFileSync}=await import('node:child_process');const old='387827f2ce1685350157d07304641290fee532f0';for(const file of ['index.html','app.mjs','engine.mjs','online.mjs','style.css'])legacyAssets.set('/games/bodo-battle-v4/'+(file==='index.html'?'':file),{body:execFileSync('git',['show',old+':games/bodo-battle-v4/'+file]),mime:file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.css')?'text/css':'text/javascript'});}
  server=createServer(async(req,res)=>{
- const path=decodeURIComponent(new URL(req.url,base).pathname);if(path==='/online/config.js')return res.writeHead(200,{'Content-Type':'text/javascript'}).end("window.HOUKAGO_ONLINE_API_URL='http://localhost:8787';");
+ const path=decodeURIComponent(new URL(req.url,base).pathname);const legacy=req.headers.cookie?.includes('corev38=1')?legacyAssets.get(path):null;if(legacy)return res.writeHead(200,{'Content-Type':legacy.mime}).end(legacy.body);if(path==='/online/config.js')return res.writeHead(200,{'Content-Type':'text/javascript'}).end("window.HOUKAGO_ONLINE_API_URL='http://localhost:8787';");
  let file=resolve(root,'.'+path);if(!file.startsWith(root+sep)&&file!==root)return res.writeHead(403).end();if(path.endsWith('/'))file=resolve(file,'index.html');
  try{const bytes=await readFile(file),mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.webp':'image/webp','.png':'image/png'}[extname(file)]||'application/octet-stream';res.writeHead(200,{'Content-Type':mime}).end(bytes)}catch{res.writeHead(404).end()}
  });await new Promise(r=>server.listen(8788,r));browser=await chromium.launch({headless:true,args:['--no-sandbox']});
@@ -113,10 +114,7 @@ async function assertFooterLayout(p){const original=p.viewportSize();for(const [
 test('v38 cached client can complete a hidden-v39 round without secret data or exceptions',{skip:!process.env.CORE_LEGACY_CACHE_TEST},async()=>{
  const {execFileSync}=await import('node:child_process'),old='387827f2ce1685350157d07304641290fee532f0';
  const a=await side(390,700),b=await side(815,348),pages=[a.page,b.page];try{
- b.page.on('websocket',ws=>console.log('legacy socket',new URL(ws.url()).origin,new URL(ws.url()).pathname));b.page.on('requestfailed',req=>{if(!req.url().includes('/bgm/'))console.log('legacy request failed',new URL(req.url()).origin,new URL(req.url()).pathname,req.failure()?.errorText)});const cached=(path)=>execFileSync('git',['show',old+':'+path]);
- for(const file of ['index.html','app.mjs','engine.mjs','online.mjs','style.css']){
-  const body=cached('games/bodo-battle-v4/'+file);await b.page.route(u=>u.pathname==='/games/bodo-battle-v4/'+(file==='index.html'?'':file),route=>route.fulfill({body,contentType:file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.css')?'text/css':'text/javascript'}));
- }
+ await b.ctx.addCookies([{name:'corev38',value:'1',domain:'localhost',path:'/'}]);
  await a.page.goto(base+'/games/bodo-battle/?v=39');await a.page.locator('#title-start').click();await a.page.locator('[data-formation=random]').click();await a.page.locator('[data-act=start-online]').click();await a.page.locator('#nickname').fill('新');await a.page.locator('#create').click();await wait(()=>/^[0-9]{4}$/.test(a.frames.at(-1)?.code||''),'room code');
  const code=a.frames.at(-1).code;await b.page.goto(base+'/online/?game=bodo-battle-v4-standard&room='+code);await b.page.locator('#nickname').fill('旧');await b.page.locator('#code').fill(code);await b.page.locator('#join').click();await wait(()=>a.frames.at(-1)?.members.length===2,'join');
  for(const p of pages)await p.locator('#ready').click();await a.page.locator('#start-secret').click();
