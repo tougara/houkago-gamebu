@@ -218,6 +218,32 @@ function supportRank(g,seat,s){
  }
  return value/Math.max(1,n);
 }
+// Hard CPU: public-information lookahead, retains remaining trump options and uses mixed choices in the final two rounds.
+function projectAfterDuel(g,r,a,b,i){const n={...g,round:g.round+1,scores:g.scores.slice(),history:[...g.history,r],used:g.used.map(x=>x.slice()),supportUsed:g.supportUsed.map(x=>x.slice())};
+ if(r.winner!==null)n.scores[r.winner]+=r.point;n.used[i].push(a.id);n.used[1-i].push(b.id);if(a.support)n.supportUsed[i].push(a.support);if(b.support)n.supportUsed[1-i].push(b.support);return n;}
+function duelPointDiff(r,i){return r.winner===null?0:r.winner===i?r.point:-r.point}
+function terminalUtility(g,r,i){let v=g.scores[i]-g.scores[1-i]+duelPointDiff(r,i);return Math.sign(v)*10+v*.03}
+function mixedMatrixValue(m,its=35){let n=m.length,k=m[0].length,rs=Array(n).fill(0),cs=Array(k).fill(0),rp=Array(n).fill(0),cp=Array(k).fill(0),a=0,b=0;for(let t=0;t<its;t++){for(let j=0;j<n;j++)rs[j]+=m[j][b];for(let j=0;j<k;j++)cs[j]+=m[a][j];rp[a]++;cp[b]++;a=rs.indexOf(Math.max(...rs));b=cs.indexOf(Math.min(...cs));}let v=0;for(let x=0;x<n;x++)for(let y=0;y<k;y++)v+=rp[x]*cp[y]*m[x][y]/its**2;return {v,weights:rp};}
+function chooseHardBattle(g,i,rng){
+ const own=playOptions(g,i),opp=playOptions(g,1-i);if(!own.length||!opp.length)return null;
+ const base=opp.map(b=>own.reduce((sum,a)=>sum-duelPointDiff(hypothetical(g,i,a,b),i),0)/own.length-(b.support?.45:0));
+ const max=Math.max(...base),ow=base.map(v=>.25+Math.exp((v-max)*.7)),total=ow.reduce((a,b)=>a+b,0);
+ const mat=own.map(a=>opp.map(b=>{
+  const r=hypothetical(g,i,a,b);if(g.round===4)return terminalUtility(g,r,i);
+  const n=projectAfterDuel(g,r,a,b,i);let diff=n.scores[i]-n.scores[1-i],remaining=n.roundPoints.slice(n.round).reduce((x,y)=>x+y,0);
+  if(Math.abs(diff)>remaining)return Math.sign(diff)*10+diff*.03;
+  const no=playOptions(n,i),ne=playOptions(n,1-i);
+  if(g.round===3){const m=no.map(x=>ne.map(y=>terminalUtility(n,hypothetical(n,i,x,y),i)));return mixedMatrixValue(m,24).v;}
+  // One round ahead: include remaining trump options and public chaining/defeat states.
+  const p=no.map(x=>ne.reduce((s,y)=>s+duelPointDiff(hypothetical(n,i,x,y),i)*(y.support?.4:1),0)/(ne.reduce((s,y)=>s+(y.support?.4:1),0))-.13*reserve(n,x));
+  return duelPointDiff(r,i)+.68*Math.max(...p)-.55*reserve(g,a);
+ }));
+ let vals;
+ if(g.round>=3){const mixed=mixedMatrixValue(mat,70),mass=mixed.weights;vals=own.map((a,k)=>.75*mass[k]/70+.25*mat[k].reduce((s,v,j)=>s+v*ow[j]/total,0)/20);const mx=Math.max(...vals),weights=vals.map(v=>v>=mx-.12?Math.exp((v-mx)*14):0);let p=rng()*weights.reduce((a,b)=>a+b,0);let k=weights.findIndex(v=>(p-=v)<0);if(k<0)k=vals.indexOf(mx);return {type:'play',card:own[k].id,support:own[k].support};}
+ vals=mat.map(row=>row.reduce((s,v,j)=>s+v*ow[j]/total,0)+rng()*.08);
+ const a=own[vals.indexOf(Math.max(...vals))];return {type:'play',card:a.id,support:a.support};
+}
+
 // CPU never reads the opponent's hidden pending card, support choice, or support-use flag.
 export function chooseCpu(g,seat,level='normal',rng=Math.random){
  if(!g||!(seat===0||seat===1))return null;
@@ -239,23 +265,9 @@ export function chooseCpu(g,seat,level='normal',rng=Math.random){
   const options=g.supports[seat].filter(s=>!g.supportUsed[seat].includes(s));
   return {type:'play',card:id,support:options.length&&rng()<options.length/(5-g.round)?options[Math.floor(rng()*options.length)]:null};
  }
- const rank=simpleRanks(g,seat,own,other);
  if(level==='normal'){
+  const rank=simpleRanks(g,seat,own,other);
   const a=own[bestIndex(rank.map(v=>v+rng()*.35))];return {type:'play',card:a.id,support:a.support};
  }
- const enemyRank=simpleRanks(g,1-seat,other,own),maxEnemy=Math.max(...enemyRank),weights=enemyRank.map(v=>Math.exp((v-maxEnemy)*.75)),total=weights.reduce((a,b)=>a+b,0);
- const values=own.map(a=>other.reduce((sum,b,j)=>{
-  const r=hypothetical(g,seat,a,b),score=diff(r,seat);
-  if(g.round===4){
-   const final=g.scores[seat]-g.scores[1-seat]+score;
-   return sum+weights[j]*(Math.sign(final)*8+score*.1);
-  }
-  const n={...g,round:g.round+1,scores:g.scores.slice(),history:[...g.history,r],used:[g.used[0].slice(),g.used[1].slice()],supportUsed:g.supportUsed.map(x=>x.slice())};
-  if(r.winner!==null)n.scores[r.winner]+=r.point;
-  n.used[seat].push(a.id);n.used[1-seat].push(b.id);
-  if(a.support)n.supportUsed[seat].push(a.support);if(b.support)n.supportUsed[1-seat].push(b.support);
-  const next=simpleRanks(n,seat,playOptions(n,seat,false),playOptions(n,1-seat,false));
-  return sum+weights[j]*(score+.68*Math.max(...next)-.13*opportunity(g,a.id)-(a.support?.24:0));
- },0)/total);
- const a=own[bestIndex(values.map(v=>v+rng()*.08))];return {type:'play',card:a.id,support:a.support};
+ return chooseHardBattle(g,seat,rng);
 }
