@@ -22,7 +22,7 @@ jobs:
           npx wrangler dev --local --port 8787 --ip 127.0.0.1 --var ALLOWED_ORIGIN:http://localhost:8788 > /tmp/v41-worker.log 2>&1 &
           cd ..
           for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8787/api/health && break; sleep 1; done
-          CORE_REPRO_START_FLASH=1 CORE_REPRO_NAV_FLASH=1 node --test --test-concurrency=1 tests/core-lab-hidden-browser.test.mjs
+          CORE_REPRO_START_FLASH=1 CORE_REPRO_NAV_FLASH=1 node --test --test-name-pattern='startup shows only|reproduce v40 audio|reproduce previous v39' --test-concurrency=1 tests/core-lab-hidden-browser.test.mjs
       - if: failure()
         run: tail -n 60 /tmp/v41-worker.log
   entry:

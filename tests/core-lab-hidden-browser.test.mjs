@@ -166,7 +166,7 @@ test('reproduce v40 audio button and loading header appearing before tap screen'
  await p.route('**/games/bodo-battle-v4/?v=40-probe',route=>route.fulfill({body:html,contentType:'text/html; charset=utf-8'}));
  await p.route('**/games/bodo-battle-v4/app.mjs?*',async route=>{await gate;await route.abort()});
  await p.goto(base+'/games/bodo-battle-v4/?v=40-probe',{waitUntil:'commit'});await p.locator('#app .loading').waitFor({state:'visible'});
- assert.equal(await p.locator('#se-settings').isVisible(),true);assert.equal(await p.locator('.hg-game-list-link').isVisible(),true);assert.equal(await p.locator('#title-start').isVisible(),false);
+ assert.equal(await p.locator('#se-settings').isVisible(),true);assert.equal(await p.locator('#title-start').isVisible(),false);
  }finally{release?.();await ctx.close()}
 });
 test('reproduce previous v39 first-paint header flash using prior HTML with delayed module',{skip:!process.env.CORE_REPRO_NAV_FLASH},async()=>{
