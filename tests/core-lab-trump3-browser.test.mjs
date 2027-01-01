@@ -157,7 +157,7 @@ test('real local play: difference-3 iron wall and reduction-3 seal show exact cu
    let seen=false;
    for(let k=0;k<100;k++){await p.clock.runFor(400);const cutin=p.locator('#battle-cutin[data-kind=support][data-fx-stage=impact]:not([hidden]) .cutin-sub');if(await cutin.isVisible()){assert.match(await cutin.innerText(),cutinText);seen=true;break;}}
    assert(seen,'support cut-in impact text');
-   const skip=p.locator('[data-act=skip-reveal]');if(await skip.isVisible())await skip.click();
+   // Let the real timed reveal complete without clicking through an active overlay.
    for(let k=0;k<80&&!await p.locator('.staged-reveal[data-reveal-phase=done]').isVisible();k++)await p.clock.runFor(400);
    await p.locator('.staged-reveal[data-reveal-phase=done]').waitFor();
    assert.match(await p.locator('.support-result.activated').innerText(),expected);
