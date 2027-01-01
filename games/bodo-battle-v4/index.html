@@ -21,6 +21,12 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://houkago-gamebu.pages.dev/games/bodo-battle-v4/brand/social-og.png">
 <link rel="stylesheet" href="/game-list-nav.css?v=1">
+<style>
+/* Title-only navigation: keep in-game help and status available. */
+#release-version{display:none}
+body:has(#app[data-phase=brand-home]) .topbar :is(#home,#mode-badge,#rules){display:none}
+body:has(#app[data-phase=brand-home]) .topbar #release-version{display:inline-flex;align-items:center;margin-left:auto;white-space:nowrap;color:#bfc8d9;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+</style>
 </head>
 <body>
 <div class="shell">
@@ -28,6 +34,7 @@
 <a class="hg-game-list-link" href="/games/" target="_top" aria-label="ゲーム一覧に戻る">← ゲームをえらぶ</a>
 <button id="home" class="mini home-control" aria-label="ホーム：対戦を終了してタイトルに戻る"><span aria-hidden="true">⌂</span> ホーム</button>
 <span id="mode-badge" class="mode-badge">オフライン</span>
+<span id="release-version" aria-label="ゲームバージョン"></span>
 <button id="se-settings" type="button" class="mini se-control" aria-label="BGMと効果音の音量設定">音量</button>
 <button id="rules" class="mini" aria-label="遊び方を開く">遊び方</button>
 </header>
@@ -92,5 +99,8 @@
 <div id="battle-start-cutin" class="battle-start-cutin" hidden role="status" aria-live="polite"><div class="start-band"><span>THE DUEL BEGINS · 第1戦</span><strong>対戦開始！</strong><span>勝利で 1点</span></div><button type="button" class="cutin-skip" data-start-skip aria-label="対戦開始演出を早送り">早送り ››</button></div>
 <noscript>このゲームを遊ぶにはJavaScriptを有効にしてください。</noscript>
 <script type="module" src="./app.mjs?v=39"></script>
+<script>
+{const entry=document.querySelector('script[type="module"][src^="./app.mjs"]'),version=new URL(entry.src).searchParams.get('v')?.match(/^\d+(?:\.\d+)*/)?.[0];if(version)document.getElementById('release-version').textContent='v'+version;}
+</script>
 </body>
 </html>
