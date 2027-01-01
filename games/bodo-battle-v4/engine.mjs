@@ -3,6 +3,7 @@
 export const RULE_VERSION=4;
 export const FORMATS=Object.freeze({standard:Object.freeze({name:"スタンダード",supportCount:1}),advance:Object.freeze({name:"アドバンス",supportCount:2})});
 export const BALANCE_VERSION=2;
+export const TRUMP_TRIAL='trump3';
 const roster=[
  [0,'雄大',4,'大勝負','big',3,'3点以上の勝負で＋3','#e34444'],
  [1,'松',4,'冷静な判断','opAttack',3,'相手が攻めなら＋3','#36a7c5'],
@@ -39,8 +40,8 @@ export const CARDS=Object.freeze(roster.map(([id,name,power,skill,effect,amount,
 export const SUPPORTS=Object.freeze([
  {id:'boost',name:'全力投入',description:'無条件で戦力＋2'},
  {id:'rally',name:'逆転の一手',description:'試合前に得点で負けていれば戦力＋3'},
- {id:'seal',name:'能力封じ',description:'相手の固有能力加点を最大2減少'},
- {id:'wall',name:'鉄壁',description:'最終戦力が1〜2低くて負けた場合、引き分けにする（同戦力の相性負けは対象外）'},
+ {id:'seal',name:'能力封じ',description:'相手の固有能力加点を最大3減少'},
+ {id:'wall',name:'鉄壁',description:'最終戦力が1〜3低くて負けた場合、引き分けにする（同戦力の相性負けは対象外）'},
  {id:'swap',name:'逆転の発想',description:'自分の基本戦力と固有能力の加点数をこの戦だけ交換。能力条件は元の基本戦力で判定。例：ゆみは基本2→6、能力不発でも戦力6'},
  {id:'counter',name:'最後の切り返し',description:'相手が切り札を使用したら無効化し、自分の戦力＋1。双方が最後の切り返しを使用した場合は相殺・加点なし'}
 ].map(Object.freeze));
@@ -112,13 +113,13 @@ export function evaluateDuel(g,ids,supportIds=[null,null]){
  const swapped=effective.map(s=>s==='swap');
  const finalBase=base.map((v,i)=>swapped[i]?amount(g,cards[i]):v);
  const finalBonus=bonus.map((v,i)=>swapped[i]?(activeFlags[i]?base[i]:0):v);
- const supportReduction=finalBonus.map((b,i)=>effective[1-i]==='seal'?Math.min(b,2):0);
+ const supportReduction=finalBonus.map((b,i)=>effective[1-i]==='seal'?Math.min(b,g.format==='standard'?3:2):0);
  const supportBoost=effective.map((s,i)=>s==='boost'?2:s==='rally'&&ctx.scores[i]<ctx.scores[1-i]?3:s==='counter'&&supportIds[1-i]!==null?1:0);
  const power=finalBase.map((p,i)=>p+finalBonus[i]-supportReduction[i]+supportBoost[i]);
  let {winner,tieBreak}=compare(cards,power),ironWall=null;
  if(winner!==null){
   const loser=1-winner;
-  if(effective[loser]==='wall'&&power[winner]-power[loser]>=1&&power[winner]-power[loser]<=2){ironWall=loser;winner=null}
+  if(effective[loser]==='wall'&&power[winner]-power[loser]>=1&&power[winner]-power[loser]<=(g.format==='standard'?3:2)){ironWall=loser;winner=null}
  }
  const supportActive=effective.map((s,i)=>s==='boost'||s==='swap'||s==='rally'&&supportBoost[i]>0||s==='seal'&&supportReduction[1-i]>0||s==='wall'&&ironWall===i||s==='counter'&&supportBoost[i]>0);
  return {round:g.round,point:ctx.points,cards:ids.slice(),base,bonus,preSupportPower,preSupportWinner,supportIds:supportIds.slice(),supportBoost,supportReduction,supportActive,power,winner,tieBreak,ironWall,finalBase,finalBonus,cancelled,mutualCounter,swapped};
@@ -167,7 +168,7 @@ export function viewFor(g,seat){
   visibleSupports[other]=(hidden?supportUsed[other]:supports[other]).slice();
   supportHidden[other]=hidden&&supportUsed[other].length<g.supportCount;
  }
- return copy({supportVisibility:hidden?'hidden':'public',supportHidden,ruleVersion:RULE_VERSION,format:g.format,formation:g.formation==="random"?"random":"draft",supportCount:g.supportCount,balanceVersion:g.balanceVersion===BALANCE_VERSION?BALANCE_VERSION:1,phase,pool,hands,used,draftFirst,draftTurn,draftIndex,round,roundPoints,pattern,buchiBonus,scores,choices:ownChoices,committed,history,winner,supportCandidates,supportChoices:ownSupportChoices,supports:visibleSupports,supportUsed,supportCommitted,supportPending:ownSupportPending});
+ return copy({trialRule:TRUMP_TRIAL,supportVisibility:hidden?'hidden':'public',supportHidden,ruleVersion:RULE_VERSION,format:g.format,formation:g.formation==="random"?"random":"draft",supportCount:g.supportCount,balanceVersion:g.balanceVersion===BALANCE_VERSION?BALANCE_VERSION:1,phase,pool,hands,used,draftFirst,draftTurn,draftIndex,round,roundPoints,pattern,buchiBonus,scores,choices:ownChoices,committed,history,winner,supportCandidates,supportChoices:ownSupportChoices,supports:visibleSupports,supportUsed,supportCommitted,supportPending:ownSupportPending});
 }
 function potential(g,c,round,points){
  const a=amount(g,c);
