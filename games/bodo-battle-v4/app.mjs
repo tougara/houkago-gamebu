@@ -2,12 +2,12 @@ import {CARDS,TYPES,SUPPORTS,FORMATS,MATCH_PATTERNS,DRAFT_PATTERN,createGame,app
 import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from './presentation.mjs?v=27';
 import {characterFx,supportFx,vectorMarkup} from './effects.mjs?v=27';
 import {unlockGameSE,playGameSE as rawGameSE,playSignatureSE as rawSignatureSE,stopGameSE,getSeVolume,setSeVolume,isSeMuted,setSeMuted} from './sound.mjs?v=1';
-import {createBgm,bgmTrack} from './bgm.mjs?v=1';
+import {createBgm,bgmTrack} from './bgm.mjs?v=2';
 function bootstrap(){
 'use strict';
  const bgm=createBgm();
  const prominent=new Set(['start','power-swing','power-hit','guard','power-up','power-down','defeat-card','reversal','final-win','final-loss','final-draw']);
- function playGameSE(id,delay=0){if(prominent.has(id)&&!isSeMuted()&&getSeVolume()>0)bgm.duck();return rawGameSE(id,delay)}
+ function playGameSE(id,delay=0){if(app.dataset.phase==='result-pending')return Promise.resolve(false);if(prominent.has(id)&&!isSeMuted()&&getSeVolume()>0)bgm.duck();return rawGameSE(id,delay)}
  function playSignatureSE(id){if(!isSeMuted()&&getSeVolume()>0)bgm.duck();return rawSignatureSE(id)}
  function unlockAudio(){void unlockGameSE();void bgm.unlock()}
 
@@ -39,7 +39,7 @@ let homeDifficulty='normal';try{const v=localStorage.getItem('bodo-battle.diffic
 function onlineStatusStrip(){if(mode!=='online'||!game)return '';return `<div class="online-status-strip" data-opponent-connected="${onlineOpponent}" role="status"><span><b>オンライン · ${esc(formatName(activeFormat()))}</b> <small>自分：${esc(name(seat))}</small></span><span class="online-connection ${onlineReady&&onlineOpponent?' connected':''}">${!onlineReady?'再接続中…':!onlineOpponent?'相手の再接続待ち':onlinePending?'送信中…':'相手：接続中'}</span></div>`}
 function setOnlineStatusAttribute(){if(mode==='online')app.dataset.onlineState=onlinePending?'sending':onlineReady?'connected':game?'reconnecting':'connecting';else delete app.dataset.onlineState}
 function refreshOnlineStatus(){setOnlineStatusAttribute();const strip=app.querySelector('.online-status-strip');if(strip)strip.outerHTML=onlineStatusStrip();const line=app.querySelector('.statusline');if(line)line.textContent=mode==='online'&&['オンライン接続済み','送信中…','相手の再接続を待っています'].includes(notice)?'':notice}
-function setScreen(html,phase=''){if(phase!=='battle')closeBattleInfo();app.dataset.phase=phase;setOnlineStatusAttribute();app.innerHTML=onlineStatusStrip()+html;bgm.select(bgmTrack(phase,game,reveal,mode,seat))}
+function setScreen(html,phase=''){if(phase!=='battle')closeBattleInfo();app.dataset.phase=phase;setOnlineStatusAttribute();app.innerHTML=onlineStatusStrip()+html;bgm.select(bgmTrack(phase,game,reveal,mode,seat),phase==='result-pending')}
 function badge(text){$('mode-badge').textContent=text}
 function resetCpu(){if(cpuTimer!==null)clearTimeout(cpuTimer);cpuTimer=null}
 function home(){
@@ -342,6 +342,7 @@ function maybeChapter(g){
   if(g.history.length===0&&claimStage(3)){renderBattle(g);showStage(g,3);return true}
   if(g.history.length>0&&stageShown<3){stageShown=3;rememberStage()}
  }else if(g.phase==='end'&&claimStage(4)){
+  stopGameSE(); // The result announcement is intentionally completely silent.
   setScreen('<section class="waiting result-pending"><b>5戦終了</b><p>結果を発表します。</p></section>','result-pending');
   showStage(g,4);return true;
  }
@@ -363,7 +364,7 @@ function showCutin(kind,kicker,title,sub,ms,side='',highlight='normal',heroes=[]
  node.querySelector('.cutin-sub').textContent=fx?'':sub;
  node.hidden=false;node.style.setProperty('--cutin-duration',ms+'ms');
  const blocking=kind==='round'||kind==='draft'||kind==='draft-turn'||!!onClose;app.inert=blocking;
-  if(kind==='draft-turn')playGameSE('turn',.32);else if(kind==='round'||kind==='draft'||kind==='result-start')playGameSE('turn');
+  if(kind==='draft-turn')playGameSE('turn',.32);else if(kind==='round'||kind==='draft')playGameSE('turn');
   if(fx){playSignatureSE(fx[0]);const hold=700;fxTimer=setTimeout(()=>{fxTimer=null;if(node.hidden||node.dataset.fxStage!=='stance')return;node.dataset.fxStage='impact';node.dataset.highlight=highlight;node.dataset.effect=effect;node.querySelector('.cutin-kicker').textContent=kicker;node.querySelector('.cutin-sub').textContent=sub;backdrop.innerHTML=vectorMarkup(fx);if(reveal&&revealSeq){revealSeq.lastRendered=null;render()}},hold)}
  cutinTimer=setTimeout(()=>{cutinTimer=null;node.hidden=true;delete node.dataset.fxStage;app.inert=false;if(kind==='draft-turn')revealDraftHeading(node.dataset.draftIndex);if(onClose)onClose();else if(blocking)scheduleCPU()},ms);
 }
@@ -507,8 +508,8 @@ function renderReveal(g,h){
 function victoryTeam(g,i){return `<section class="victory-team p${i}" data-result-seat="${i}"><div class="victory-team-heading"><h3>${esc(name(i))}のチーム</h3><span>${g.formation==='random'?'配布6枚':'ドラフト6枚'}</span></div><div class="victory-cards">${g.hands[i].map(id=>{const c=cc(id);return `<button type="button" class="victory-card tcard ${esc(c.type)}" data-result-character="${id}" data-view-card="${id}" style="--accent:${typeColor(c)};--win-delay:${120+g.hands[i].indexOf(id)*125}ms" aria-label="${esc(c.name)}のカード詳細">${portrait(c)}<b>${esc(c.name)}</b>${typeBadge(c)}</button>`}).join('')}</div></section>`}
 function renderEnd(g){
  const tie=g.winner===null,winner=tie?'引き分け！':name(g.winner)+' WIN！',seats=tie?[0,1]:[g.winner];
+ setScreen(`<section class="end victory-page ${tie?'victory-draw':'winner-p'+g.winner}" data-result-winner="${tie?'draw':g.winner}"><div class="victory-backdrop" aria-hidden="true"></div>${tie?'':`<div class="victory-confetti" aria-hidden="true">${Array.from({length:36},(_,n)=>`<i style="--x:${(n*37)%100}%;--d:${(n%11)*80}ms;--r:${n*53}deg;--confetti:${['#ffce63','#fff3b2','#e5a547','#aee5ff','#f7c4ff'][n%5]}"></i>`).join('')}</div>`}<div class="end-banner victory-banner">${tie?'':'<div class="victory-crown" aria-hidden="true">♛</div>'}<div class="eyebrow">FINAL RESULT · ${esc(formatName(activeFormat()))}</div><h2>${esc(winner)}</h2><div class="victory-score"><div><span>${esc(name(0))}</span><strong>${g.scores[0]}</strong></div><b>:</b><div><span>${esc(name(1))}</span><strong>${g.scores[1]}</strong></div></div></div><div class="victory-teams">${seats.map(i=>victoryTeam(g,i)).join('')}</div><button type="button" class="secondary victory-detail" data-act="end-detail">5戦の対戦詳細を見る ›</button><div class="end-actions"><button class="primary" data-act="replay" ${mode==='online'&&(!onlineReady||onlinePending||onlineRematchReady[seat])?'disabled':''}>${mode==='online'&&onlineRematchReady[seat]?'相手の再戦待ち':'もう一度遊ぶ'}</button><button class="secondary" data-act="go-home">${mode==='online'?'退出してロビーへ':'タイトルへ'}</button></div>${statusLine()}</section>`,'end');
  if(!endSoundPlayed){endSoundPlayed=true;playGameSE(tie?'final-draw':mode==='local'||g.winner===seat?'final-win':'final-loss')}
- setScreen(`<section class="end victory-page ${tie?'victory-draw':'winner-p'+g.winner}" data-result-winner="${tie?'draw':g.winner}"><div class="victory-backdrop" aria-hidden="true"></div>${tie?'':`<div class="victory-confetti" aria-hidden="true">${Array.from({length:36},(_,n)=>`<i style="--x:${(n*37)%100}%;--d:${(n%11)*80}ms;--r:${n*53}deg;--confetti:${['#ffce63','#fff3b2','#e5a547','#aee5ff','#f7c4ff'][n%5]}"></i>`).join('')}</div>`}<div class="end-banner victory-banner">${tie?'':'<div class="victory-crown" aria-hidden="true">♛</div>'}<div class="eyebrow">FINAL RESULT · ${esc(formatName(activeFormat()))}</div><h2>${esc(winner)}</h2><div class="victory-score"><div><span>${esc(name(0))}</span><strong>${g.scores[0]}</strong></div><b>:</b><div><span>${esc(name(1))}</span><strong>${g.scores[1]}</strong></div></div></div><div class="victory-teams">${seats.map(i=>victoryTeam(g,i)).join('')}</div><button type="button" class="secondary victory-detail" data-act="end-detail">5戦の対戦詳細を見る ›</button><div class="end-actions"><button class="primary" data-act="replay" ${mode==='online'&&(!onlineReady||onlinePending||onlineRematchReady[seat])?'disabled':''}>${mode==='online'&&onlineRematchReady[seat]?'相手の再戦待ち':'もう一度遊ぶ'}</button><button class="secondary" data-act="go-home">${mode==='online'?'退出してロビーへ':'タイトルへ'}</button></div>${statusLine()}</section>`,'end')
 }
 function openResultDetail(){if(!game||reveal||!['battle','end'].includes(game.phase)||!game.history.length)return;const d=$('result-detail-dialog');$('result-detail-title').textContent=game.phase==='end'?'対戦詳細':'これまでの対戦履歴';$('result-detail-rows').innerHTML=`<div class="history-dialog-labels"><b>${esc(name(0))}</b><b>${esc(name(1))}</b></div>${game.history.map(h=>`<section class="history-detail-round"><h3>第${h.round+1}戦 · ${h.point}点${h.winner===null?' · 引き分け':''}</h3><div class="history-pair">${[0,1].map(i=>historySide(h,i,true)).join('')}</div></section>`).join('')}`;if(!d.open)d.showModal()}
 function render(){

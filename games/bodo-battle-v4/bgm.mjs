@@ -4,7 +4,7 @@ const looped=new Set(['title','draft','battle','final']);
 const scalar=v=>Math.max(0,Math.min(1,Number(v)||0));
 export function bgmTrack(phase,game,reveal,mode,seat){
  if(phase==='end'&&game)return game.winner===null?'draw':mode==='local'||game.winner===seat?'win':'lose';
- if(phase==='result-pending')return 'final';
+ if(phase==='result-pending')return null;
  if(reveal)return reveal.round===4?'final':'battle';
  if(game?.phase==='battle')return game.round===4?'final':'battle';
  if(game?.phase==='draft'||game?.phase==='support')return 'draft';
@@ -40,7 +40,7 @@ export function createBgm({contextFactory=()=>new (globalThis.AudioContext||glob
    if(track==='final')for(const result of ['win','lose','draw'])load(result).catch(()=>{});
   }catch{/* Audio errors never interrupt game progress; retry on next gesture. */}
  }
- function select(track){if(track===wanted)return;version++;wanted=track;started=false;stop();void begin()}
+ function select(track,immediate=false){if(track===wanted)return;version++;wanted=track;started=false;stop(!immediate);void begin()}
  async function unlock(){
   try{if(!ctx){ctx=contextFactory();master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination);updateGain()}
    if(ctx.state!=='running')await ctx.resume();await begin();
