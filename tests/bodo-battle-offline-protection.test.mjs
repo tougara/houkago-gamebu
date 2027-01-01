@@ -32,7 +32,7 @@ test('authorized lobby/Worker update keeps legacy and new game IDs distinct, hea
  assert.equal(gate({ok:true,bodoBattle:true,bodoBattleV2:true,bodoBattleV2Rules:2},'bodo-battle-v2'),true);
  assert.match(lobby,/gameId==='bodo-battle-v2'\?'\.\.\/games\/bodo-battle-offline\/\?mode=online/);
  assert.match(lobby,/games\/bodo-battle\/\?online=1/);
- assert.match(html,/value="bodo-battle-v2"/);assert.match(html,/value="bodo-battle"/);
+ assert.match(html,/value="bodo-battle-v4-standard">ボドバト<\/option>/);assert.doesNotMatch(html,/value="bodo-battle(?:-v[23]|-v4-advance)?"/);assert.match(lobby,/currentBodoBattleOnly:true/);
  assert.match(worker,/BATTLE_ID='bodo-battle', BATTLE_V2_ID='bodo-battle-v2'/);
  assert.match(worker,/bodoBattleV2Rules:BATTLE_V2_VERSION/);
 });
