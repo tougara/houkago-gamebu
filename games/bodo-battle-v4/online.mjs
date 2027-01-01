@@ -1,9 +1,9 @@
 import '../../online/config.js';
-const STORE='houkago-online-session-v1';
+const STORE='houkago-bodobat-random-trial-session-v1';
 const CODE=/^(?:[0-9]{4}|[A-Z2-9]{8})$/;
 const TOKEN=/^[a-f0-9]{64}$/;
-export function connectOnline({format='standard',onState=()=>{},onStatus=()=>{}}={}){
- const GAME=format==='advance'?'bodo-battle-v4-advance':'bodo-battle-v4-standard';
+export function connectOnline({format='standard',formation='draft',onState=()=>{},onStatus=()=>{}}={}){
+ const GAME=(format==='advance'?'bodo-battle-v4-advance':'bodo-battle-v4-standard')+(formation==='random'?'-random':'');
  const base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
  const requested=(new URLSearchParams(location.search).get('room')||'').toUpperCase();
  let session=null;
@@ -34,12 +34,12 @@ export function connectOnline({format='standard',onState=()=>{},onStatus=()=>{}}
    if(game.phase==='battle'&&(game.committed?.[seat]||!Number.isInteger(action.card)||!(action.support===null||game.supports[seat].includes(action.support)&&!game.supportUsed[seat].includes(action.support))))return false;
    const clean=game.phase==='support'?{type:'support',supports:action.supports.slice()}:game.phase==='battle'?{type:'play',card:action.card,support:action.support}:{type:'draft',card:action.card};
    const turn=game.phase==='draft'?game.draftIndex:game.phase==='support'?0:game.round;
-   if(!sendPacket({type:'bodo-battle-action',ruleVersion:4,format,matchId,phase:game.phase,turn,action:clean}))return false;
+   if(!sendPacket({type:'bodo-battle-action',ruleVersion:4,format,formation,matchId,phase:game.phase,turn,action:clean}))return false;
    pending=true;status('送信中…');return true;
   },
   rematch(){
    if(!latest||pending||latest.game.phase!=='end'||latest.rematchReady?.[latest.seat])return false;
-   const ok=sendPacket({type:'bodo-battle-rematch',ruleVersion:4,format,matchId:latest.matchId});
+   const ok=sendPacket({type:'bodo-battle-rematch',ruleVersion:4,format,formation,matchId:latest.matchId});
    if(ok){pending=true;status('相手の再戦を待っています')}return ok;
   },
   async leave(){
@@ -67,7 +67,7 @@ export function connectOnline({format='standard',onState=()=>{},onStatus=()=>{}}
    const room=msg.room;
    if(!room||room.gameId!==GAME||room.phase!=='bodo-battle'){lobby(true);return}
    const next=room.bodoBattle;
-   if(!next||![0,1].includes(next.seat)||room.members?.[next.seat]?.id!==session.id||!next.game||next.game.ruleVersion!==4||next.game.format!==format||typeof next.matchId!=='string'){lobby(false);return}
+   if(!next||![0,1].includes(next.seat)||room.members?.[next.seat]?.id!==session.id||!next.game||next.game.ruleVersion!==4||next.game.format!==format||(next.game.formation||'draft')!==formation||typeof next.matchId!=='string'){lobby(false);return}
    const g=next.game,p=latest?.game;
    if(!p||latest.matchId!==next.matchId||g.phase!==p.phase||g.draftIndex!==p.draftIndex||g.round!==p.round||g.committed?.[next.seat]||g.phase==='support'&&g.supportCommitted?.[next.seat]||next.rematchReady?.[next.seat])pending=false;
    latest=next;attempt=0;

@@ -49,7 +49,7 @@ function home(){
    <div class="brand-mode-grid">
    <button class="mode-btn cpu" data-act="start-cpu"><span class="brand-mode-emblem" aria-hidden="true">⚔</span><span><b>CPU対戦</b><small>1人で練習・腕試し</small></span><span class="brand-arrow" aria-hidden="true">›</span></button>
    <button class="mode-btn local" data-act="start-local"><span class="brand-mode-emblem" aria-hidden="true">VS</span><span><b>スマホ1台で対戦</b><small>交代で秘密にカードを選択</small></span><span class="brand-arrow" aria-hidden="true">›</span></button>
-   <button class="mode-btn online brand-online" data-act="start-online" ${homeFormation==="random"?"disabled aria-disabled=\"true\"":""}><span class="brand-mode-emblem" aria-hidden="true">🌐</span><span><b>オンライン対戦</b><small>${homeFormation==="random"?"ランダム：試遊版は未対応":"友達と招待コードで対戦"}</small></span><span class="brand-arrow" aria-hidden="true">›</span></button>
+   <button class="mode-btn online brand-online" data-act="start-online"><span class="brand-mode-emblem" aria-hidden="true">🌐</span><span><b>オンライン対戦</b><small>友達と招待コードで対戦</small></span><span class="brand-arrow" aria-hidden="true">›</span></button>
    </div>
    <label class="difficulty brand-difficulty">CPUの難易度<select id="difficulty"><option value="easy"${homeDifficulty==='easy'?' selected':''}>やさしい</option><option value="normal"${homeDifficulty==='normal'?' selected':''}>ふつう</option><option value="hard"${homeDifficulty==='hard'?' selected':''}>むずかしい</option></select></label>
    <div class="brand-section-title brand-guide-title"><span>GUIDE</span><h2>ゲームを知る</h2></div>
@@ -554,7 +554,7 @@ function onlineState(state){
 async function startOnline(){
  resetCpu();resetPresentation();mode='online';game=null;local=null;handover=false;onlineReady=false;onlineOpponent=false;onlinePending=false;onlineLeaving=false;onlineMatchId=null;onlineRematchReady=[false,false];notice='オンライン接続中…';render();
  const gen=++onlineGeneration;
- try{const {connectOnline}=await import('./online.mjs?v=27');if(mode!=='online'||gen!==onlineGeneration)return;
+ try{const {connectOnline}=await import('./online.mjs?v=random2');if(mode!=='online'||gen!==onlineGeneration)return;
   onlineClient=connectOnline({format:homeFormat,formation:homeFormation,onState:state=>{if(gen===onlineGeneration)onlineState(state)},onStatus:status=>{if(mode!=='online'||gen!==onlineGeneration)return;notice=String(status?.message||'');onlineReady=!!status?.connected;onlinePending=!!status?.pending;if(reveal)refreshOnlineStatus();else render()}});
  }catch(e){notice='接続できませんでした。ロビーへ戻ってやり直してください。';onlineReady=false;render()}
 }
@@ -612,7 +612,7 @@ function act(action){
  case 'catalog':showCatalog();break;
  case 'effects':showEffects();break;
  case 'random-next':if(randomIntroPending&&game?.phase==='support'){randomIntroPending=false;render();scheduleCPU()}break;
- case 'start-online':if(homeFormation==='random')return;location.href='../../online/?game='+gameIdFor(homeFormat)+'&v=230-bodo-v4';break;
+ case 'start-online':location.href='../../online/?game='+gameIdFor(homeFormat)+'&v=230-bodo-v4';break;
  case 'start-cpu':startLocal('cpu');break;
  case 'start-local':startLocal('local');break;
  case 'go-home':leaveHome();break;
