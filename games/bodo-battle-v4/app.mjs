@@ -3,15 +3,17 @@ import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from './pre
 import {characterFx,supportFx,vectorMarkup} from './effects.mjs?v=27';
 import {getGameSEContext,unlockGameSE,playGameSE as rawGameSE,playSignatureSE as rawSignatureSE,stopGameSE,getSeVolume,setSeVolume,isSeMuted,setSeMuted} from './sound.mjs?v=2';
 import {createBgm,bgmTrack} from './bgm.mjs?v=2';
+import {createTitleGate,isTitleEntry} from './title-gate.mjs?v=1';
 function bootstrap(){
 'use strict';
  const bgm=createBgm({contextFactory:getGameSEContext});
  const prominent=new Set(['start','reveal','hit','round-win','round-draw','power-swing','power-hit','guard','power-up','power-down','defeat-card','reversal','final-win','final-loss','final-draw']);
  function playGameSE(id,delay=0,options){if(app.dataset.phase==='result-pending')return Promise.resolve(false);if(prominent.has(id)&&!isSeMuted()&&getSeVolume()>0)bgm.duck();return rawGameSE(id,delay,options)}
  function playSignatureSE(id){if(!isSeMuted()&&getSeVolume()>0)bgm.duck();return rawSignatureSE(id)}
- function unlockAudio(){void unlockGameSE();void bgm.unlock()}
+ function unlockAudio(){if(titleGate.isPending())return;void unlockGameSE();void bgm.unlock()}
 
 const $=id=>document.getElementById(id), app=$('app'), dialog=$('rules-dialog'), catalogDialog=$('catalog-dialog'), detailDialog=$('card-detail-dialog'), supportDetailDialog=$('support-detail-dialog');
+const titleGate=createTitleGate({dialog:$('title-start-dialog'),button:$('title-start'),unlock:unlockAudio});
 const homeConfirmDialog=$('home-confirm-dialog'),finalSupportDialog=$('final-support-confirm-dialog');
 let finalSupportRequest=null;
 let homeExitRequest=null,homeExitPending=false,homeExitFocus=null;
@@ -702,7 +704,7 @@ document.addEventListener('pointerdown',unlockAudio,{passive:true});
 document.addEventListener('visibilitychange',()=>bgm.visibility(document.hidden));
 window.addEventListener('pagehide',()=>bgm.visibility(true));window.addEventListener('pageshow',()=>bgm.visibility(document.hidden));
  document.addEventListener('click',e=>{
-  const b=e.target.closest?.('button');if(!e.isTrusted||!b||b.disabled||b.closest('[inert]')||b.hasAttribute('data-sample-card')||b.hasAttribute('data-sample-support')||b.hasAttribute('data-se-test')||b.hasAttribute('data-start-skip')||b.classList.contains('cutin-skip')||b.dataset.act==='skip-reveal')return;
+  const b=e.target.closest?.('button');if(!e.isTrusted||!b||b.id==='title-start'||b.disabled||b.closest('[inert]')||b.hasAttribute('data-sample-card')||b.hasAttribute('data-sample-support')||b.hasAttribute('data-se-test')||b.hasAttribute('data-start-skip')||b.classList.contains('cutin-skip')||b.dataset.act==='skip-reveal')return;
   // Defer until the synchronous navigation/reset has completed. Programmatic
   // forwarding clicks and network re-renders never duplicate user input FX.
   const confirm=['confirm','confirm-support','start-cpu','start-local','start-online','replay','handover','random-next'].includes(b.dataset.act)||b.hasAttribute('data-final-support-use')||b.hasAttribute('data-final-support-skip')||b.id==='detail-confirm';
@@ -764,6 +766,7 @@ if(entryMode&&entryMode!=='online'){const clean=new URL(location.href);clean.sea
 if(entryMode==='online')startOnline();else home();
 if(entryMode==='cpu'||entryMode==='local')startLocal(entryMode);
 else if(entryMode==='catalog')showCatalog();else if(entryMode==='effects')showEffects();
+if(isTitleEntry(entryMode))titleGate.show();
 }
 bootstrap();
 

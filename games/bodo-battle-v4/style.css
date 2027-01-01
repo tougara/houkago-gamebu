@@ -1315,3 +1315,12 @@ body:has(#app[data-phase=brand-home]) .topbar .home-control{visibility:hidden}
 .se-settings-body p,.se-settings-body small{margin:0;color:#aebcd1;font-size:12px}
 .se-settings-body a{color:#f9d78b}
 @media(max-width:360px){.topbar{gap:4px}.topbar .se-control{min-width:30px;padding-inline:5px}.topbar #rules{padding-inline:6px}.topbar .hg-game-list-link{padding-inline:6px;font-size:11px}}
+
+/* v37: one intentional user gesture before the title audio starts. Native modal keeps the background inert. */
+#title-start-dialog{position:fixed;inset:0;margin:auto;padding:0;border:0;background:transparent;box-shadow:none;overflow:visible;width:min(82vw,320px);height:fit-content;max-width:none;text-align:center;color:#fff;}
+#title-start-dialog::backdrop{background:rgba(35,35,35,.70);backdrop-filter:grayscale(1);-webkit-backdrop-filter:grayscale(1)}
+#title-start{box-sizing:border-box;display:grid;place-items:center;gap:3px;width:100%;min-height:88px;padding:16px 18px;border:2px solid #e6c779;border-radius:12px;background:linear-gradient(150deg,#26364e,#121b30);color:#ffedbe;box-shadow:0 10px 30px #0008,0 0 25px #d8aa4633;cursor:pointer;touch-action:manipulation;}
+#title-start strong{font-size:clamp(20px,5.6vw,26px);line-height:1.25;letter-spacing:.05em;}
+#title-start small{font-size:11px;font-weight:700;letter-spacing:.20em;color:#d7c28e;}
+#title-start:focus-visible{outline:3px solid #fff;outline-offset:5px;}
+#title-start:active{transform:scale(.97);}
