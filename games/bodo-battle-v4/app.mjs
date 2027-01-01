@@ -59,7 +59,7 @@ function home(){
    <button class="brand-guide" data-act="catalog"><span aria-hidden="true">🃏</span><b>キャラ一覧</b><small>全${CARDS.length}キャラ</small></button>
    <button class="brand-guide" data-act="support-catalog"><span aria-hidden="true">✦</span><b>切り札一覧</b><small>全4種類</small></button>\n   <button class="brand-guide" data-act="effects"><span aria-hidden="true">✨</span><b>演出見本</b><small>全22種類</small></button>
    </div>
-   <p class="brand-foot">2人対戦 · 目安 約5〜8分 <br><a href="../">ゲーム一覧へ ›</a></p>
+   <p class="brand-foot">2人対戦 · 目安 約5〜8分</p>
  </div>
  </section>`,'brand-home');
 }

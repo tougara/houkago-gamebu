@@ -1,0 +1,18 @@
+/* Shared title-screen exit for BODOBAT and BODOJAN. No gameplay navigation. */
+a.hg-game-list-link {
+  box-sizing:border-box; display:flex; width:max-content; max-width:100%;
+  align-items:center; justify-content:center; gap:4px; min-height:36px;
+  margin:0 0 5px; padding:5px 10px;
+  border:1px solid currentColor; border-radius:9px; color:inherit;
+  font:700 13px/1.15 system-ui,sans-serif; text-decoration:none;
+  white-space:nowrap; touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+}
+a.hg-game-list-link:focus-visible { outline:3px solid #e5a738; outline-offset:2px; }
+a.hg-game-list-link:hover { text-decoration:underline; }
+#panel[data-view="home"]:has(#homeScreen .hg-game-list-link) { overflow-y:auto; }
+.topbar > a.hg-game-list-link { display:none; margin:0; flex:none; color:#ffebc0; border-color:#9f895f; background:linear-gradient(155deg,#394661,#1e2a3f); }
+body:has(#app[data-phase="brand-home"]) .topbar > a.hg-game-list-link { display:inline-flex; }
+body:has(#app[data-phase="brand-home"]) .topbar > .home-control { display:none; }
+@media (orientation:landscape) and (max-height:500px) {
+  a.hg-game-list-link { min-height:28px; padding:3px 8px; margin-bottom:2px; font-size:12px; }
+}
