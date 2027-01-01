@@ -1171,3 +1171,32 @@ body:has(#app[data-phase=brand-home]) .topbar .home-control{visibility:hidden}
   pointer-events: none;
   z-index: 3;
 }
+
+/* Independent trial: shared collectible trump-card visual. */
+.brand-guide-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.brand-guide-grid .brand-guide b{font-size:clamp(9px,2.4vw,12px)}
+.support-catalog-dialog{width:min(95vw,750px);max-width:none;max-height:94dvh;padding:12px;overflow:auto;background:#182033;border:1px solid #cfab65;border-radius:15px}
+.support-catalog-dialog .dialog-head{position:sticky;top:-12px;background:#182033;z-index:3;padding:7px 0;border-bottom:1px solid #b6924b81}
+.trump-catalog-intro{font-size:12px;line-height:1.5;color:#e3d5b5;margin:2px 0 9px}
+.trump-catalog-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.trump-card{position:relative;display:grid;grid-template-rows:auto auto auto 1fr;justify-items:stretch;align-content:start;gap:4px;min-width:0;padding:6px;border:2px solid #cba253;border-radius:10px;background:linear-gradient(145deg,#453b2b,#20263c 56%,#171827);box-shadow:inset 0 0 0 1px #6d5733,0 3px 8px #0007;color:#fff;text-align:center}
+.trump-card.selected{border-color:#ffe8aa;outline:2px solid #ffd477;box-shadow:0 0 13px #ffdb8090}
+.trump-art{--accent:#ffc36c;--ink:#523719;position:relative;display:flex;align-items:center;justify-content:center;min-height:76px;isolation:isolate;overflow:hidden;border:1px solid #e6c177;border-radius:6px;background:radial-gradient(ellipse at 50% 46%,var(--accent) 0%,var(--ink) 48%,#101321 88%);box-shadow:inset 0 0 10px #0008}
+.trump-art::before{content:"";position:absolute;inset:-20%;z-index:-1;background:repeating-conic-gradient(from 12deg,transparent 0deg 15deg,#fff2 16deg 18deg,transparent 19deg 34deg);opacity:.8}
+.trump-art::after{content:"";position:absolute;width:52%;aspect-ratio:1;border:1px solid #ffe2a5aa;transform:rotate(45deg);box-shadow:0 0 12px #fff2;z-index:-1}
+.trump-boost{--accent:#ffc65c;--ink:#7b3f14}.trump-rally{--accent:#ff8875;--ink:#72212e}.trump-seal{--accent:#bba3ff;--ink:#423071}.trump-wall{--accent:#91defa;--ink:#224a75}.trump-swap{--accent:#75e6ce;--ink:#1b5a58}.trump-counter{--accent:#d8d7ff;--ink:#4d4770}
+.trump-emblem{font-size:clamp(25px,8vw,42px);line-height:1;filter:drop-shadow(0 3px 5px #000);text-shadow:0 0 8px #ffdc97}
+.trump-number,.trump-kind{position:absolute;font-size:8px;letter-spacing:.08em;color:#fff5ce;background:#111a;border-radius:3px;padding:2px 4px;font-weight:800}
+.trump-number{top:3px;left:3px}.trump-kind{bottom:3px;right:3px}
+.trump-mode{justify-self:center;border:1px solid #ba995d8c;background:#2d2532;color:#ffe6b1;font-size:9px;font-weight:800;padding:1px 4px;border-radius:4px}
+.trump-card b{font-size:14px;color:#fff0c0;line-height:1.25}
+.trump-card small{font-size:11px;line-height:1.35;text-align:left;color:#f0ecdf;padding:0 3px 2px;overflow-wrap:anywhere}
+.trump-preview{cursor:default}
+.support-selected{z-index:2}
+#support-detail-text .trump-card{max-width:280px;margin:auto}
+.battle-support-toggle,.battle-support-readonly{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;column-gap:5px;text-align:left}
+.battle-support-toggle .trump-art,.battle-support-readonly .trump-art{grid-row:1/3;min-height:38px}
+.battle-support-toggle .trump-emblem,.battle-support-readonly .trump-emblem{font-size:20px}
+.battle-support-toggle .trump-number,.battle-support-toggle .trump-kind,.battle-support-readonly .trump-number,.battle-support-readonly .trump-kind{display:none}
+@media(min-width:650px){.trump-catalog-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.trump-art{min-height:84px}}
+@media(orientation:landscape) and (max-height:500px){.trump-card{padding:4px;gap:2px}.support-grid .trump-art{min-height:38px}.support-grid .trump-emblem{font-size:22px}.support-grid .trump-card small{font-size:10px}.support-grid .trump-card b{font-size:12px}.trump-catalog-grid .trump-art{min-height:58px}}

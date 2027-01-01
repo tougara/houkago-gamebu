@@ -55,7 +55,7 @@ function home(){
    <div class="brand-guide-grid">
    <button class="brand-guide" data-act="home-rules"><span aria-hidden="true">📖</span><b>遊び方</b><small>ルール</small></button>
    <button class="brand-guide" data-act="catalog"><span aria-hidden="true">🃏</span><b>キャラ一覧</b><small>全${CARDS.length}キャラ</small></button>
-   <button class="brand-guide" data-act="effects"><span aria-hidden="true">✨</span><b>演出見本</b><small>全27種類</small></button>
+   <button class="brand-guide" data-act="support-catalog"><span aria-hidden="true">✦</span><b>切り札一覧</b><small>全6種類</small></button>\n   <button class="brand-guide" data-act="effects"><span aria-hidden="true">✨</span><b>演出見本</b><small>全27種類</small></button>
    </div>
    <p class="brand-foot">2人対戦 · 目安 約5〜8分 <br><a href="../">ゲーム一覧へ ›</a></p>
  </div>
@@ -202,7 +202,14 @@ function isActionable(g){
  if(g.phase==='support')return !g.supportCommitted[seat];
  return g.phase==='battle'&&!g.committed[seat];
 }
-function supportCard(s,checked=false){return `<button type="button" class="support-card${checked?' selected':''}" data-support="${esc(s.id)}" aria-pressed="${checked}"><span class="support-icon" aria-hidden="true">${supportIcon[s.id]||'✦'}</span><b>${esc(s.name)}</b><small>${esc(s.description)}</small>${checked?'<span class="support-selected">選択中</span>':''}</button>`}
+const supportDesign={
+ boost:['攻撃','01'],rally:['逆転','02'],seal:['妨害','03'],wall:['防御','04'],swap:['変化','05'],counter:['反撃','06']
+};
+function supportArt(s){const [kind,num]=supportDesign[s.id];return `<span class="trump-art trump-${esc(s.id)}" aria-hidden="true"><span class="trump-number">TRUMP ${num}</span><span class="trump-emblem">${supportIcon[s.id]}</span><span class="trump-kind">${kind}</span></span>`}
+function supportCardFace(s){return `${supportArt(s)}<span class="trump-mode">${['swap','counter'].includes(s.id)?'アドバンス専用':'両モード共通'}</span><b>${esc(s.name)}</b><small>${esc(s.description)}</small>`}
+function supportCard(s,checked=false){return `<button type="button" class="support-card trump-card${checked?' selected':''}" data-support="${esc(s.id)}" aria-pressed="${checked}">${supportCardFace(s)}${checked?'<span class="support-selected">選択中</span>':''}</button>`}
+function showSupportCatalog(){const d=$('support-catalog-dialog');$('support-catalog-list').innerHTML=SUPPORTS.map(s=>`<article class="support-card trump-card trump-preview" data-trump-preview="${esc(s.id)}">${supportCardFace(s)}</article>`).join('');d.showModal()}
+
 function renderSupport(g){
  if(handover){renderHandover(g);return}
  const currentRoster=$('support-rosters');if(currentRoster)supportRosterOpen=currentRoster.open;
@@ -211,7 +218,7 @@ function renderSupport(g){
 }
 function supportBar(g){return `<section class="support-strip trial-support-strip" data-support-count="${g.supportCount}" aria-label="両者の公開切り札">${[0,1].flatMap(i=>g.supports[i].map(id=>{const x=supportInfo(id),used=g.supportUsed[i].includes(id),usedRound=g.history.find(h=>h.supportIds?.[i]===id)?.round;return `<button type="button" class="support-mini p${i}${used?' spent':''}" data-support-detail="${esc(id)}" data-support-owner="${i}" data-support-used="${used}" aria-label="${esc(name(i)+'の切り札 '+x.name+' '+(used?'使用済み':'未使用')+'、詳細を確認')}"><small>${esc(name(i))}</small><b>${supportIcon[id]} ${esc(x.name)}</b><span class="support-status">${used?(usedRound!==undefined?`${usedRound+1}戦使用`:'使用済'):'未使用'}</span><span class="support-chevron" aria-hidden="true">›</span></button>`})).join('')}</section>`}
 function candidateBar(g){return `<details class="candidate-supports" open><summary>${g.format==='standard'?'固定の切り札・4種類':'今回の切り札候補・4種類'}</summary><div>${g.supportCandidates.map(id=>`<button type="button" class="support-mini" data-support-detail="${id}"><b>${supportIcon[id]} ${esc(supportInfo(id).name)}</b></button>`).join('')}</div></details>`}
-function openSupportDetail(id){const s=supportInfo(id);if(!s)return;$('support-detail-title').textContent=`${supportIcon[s.id]||'✦'} ${s.name}`;$('support-detail-text').textContent=s.description;if(!supportDetailDialog.open)supportDetailDialog.showModal()}
+function openSupportDetail(id){const s=supportInfo(id);if(!s)return;$('support-detail-title').textContent=`${supportIcon[s.id]||'✦'} ${s.name}`;$('support-detail-text').innerHTML=`<article class="support-card trump-card trump-preview">${supportCardFace(s)}</article>`;if(!supportDetailDialog.open)supportDetailDialog.showModal()}
 // Every authoritative draft index is announced exactly once per match.
 // Session storage also avoids replaying the same turn after an online reload.
 const DRAFT_NOTICE_KEY='bodo-battle-v4.draft-turn-v20';
@@ -421,7 +428,7 @@ let battleInfoKind=null,battleInfoKey=null,battleInfoSignature='';
 function closeBattleInfo(){const kind=battleInfoKind;if(battleInfoDialog.open)battleInfoDialog.close();battleInfoKind=null;battleInfoKey=null;battleInfoSignature='';if(kind&&app.dataset.phase==='battle')app.querySelector(`[data-battle-info="${kind}"]`)?.focus({preventScroll:true})}
 function currentBattleInfoKey(){return game?.phase==='battle'&&!reveal&&!handover?`${mode}:${onlineMatchId??''}:${game.round}:${seat}`:null}
 function battleInfoButtons(g){const h=g.history.at(-1),remaining=g.supports[seat].filter(id=>!g.supportUsed[seat].includes(id)).length;return `<nav class="battle-info-controls" aria-label="対戦情報"><button type="button" data-battle-info="history"><b>戦績確認</b><small>${h?'前戦 '+historyResult(h,seat):'前戦なし'} · ${g.history.length}/5</small></button><button type="button" data-battle-info="opponent"><b>相手のカード</b><small>残り${available(g,1-seat).length}枚</small></button><button type="button" data-battle-info="support" data-support-remaining="${remaining}" class="${remaining?'has-support':''}${useSupport?' selected':''}"><b>切り札</b><small>未使用${remaining}枚${useSupport?' · 選択中':''}</small></button></nav>`}
-function battleSupportEntry(g,i,id){const s=supportInfo(id),used=g.supportUsed[i].includes(id),own=i===seat,canChoose=own&&!used&&isActionable(g),chosen=canChoose&&useSupport===id,round=g.history.find(h=>h.supportIds?.[i]===id)?.round;const status=used?(round!==undefined?`${round+1}戦使用済`:'使用済'):chosen?'選択中':'未使用';return `<div class="battle-support-entry${used?' spent':''}${chosen?' selected':''}">${canChoose?`<button type="button" class="battle-support-toggle" data-battle-support="${esc(id)}" aria-pressed="${chosen}"><b>${supportIcon[id]} ${esc(s.name)}</b><small>${status}</small></button>`:`<span class="battle-support-readonly"><b>${supportIcon[id]} ${esc(s.name)}</b><small>${status}</small></span>`}<button type="button" class="battle-support-detail" data-support-detail="${esc(id)}" aria-label="${esc(s.name+'の詳細')}">詳細</button></div>`}
+function battleSupportEntry(g,i,id){const s=supportInfo(id),used=g.supportUsed[i].includes(id),own=i===seat,canChoose=own&&!used&&isActionable(g),chosen=canChoose&&useSupport===id,round=g.history.find(h=>h.supportIds?.[i]===id)?.round;const status=used?(round!==undefined?`${round+1}戦使用済`:'使用済'):chosen?'選択中':'未使用';return `<div class="battle-support-entry${used?' spent':''}${chosen?' selected':''}">${canChoose?`<button type="button" class="battle-support-toggle" data-battle-support="${esc(id)}" aria-pressed="${chosen}">${supportArt(s)}<b>${esc(s.name)}</b><small>${status}</small></button>`:`<span class="battle-support-readonly">${supportArt(s)}<b>${esc(s.name)}</b><small>${status}</small></span>`}<button type="button" class="battle-support-detail" data-support-detail="${esc(id)}" aria-label="${esc(s.name+'の詳細')}">詳細</button></div>`}
 function refreshBattleInfo(){if(!battleInfoDialog.open&&!battleInfoKind)return;const key=currentBattleInfoKey();if(!key||key!==battleInfoKey){closeBattleInfo();return}const g=game,body=$('battle-info-body');$('battle-info-title').textContent={history:'戦績確認',opponent:'相手のカード',support:'切り札'}[battleInfoKind];let html='';if(battleInfoKind==='history'){html=previousBattle(g)}else if(battleInfoKind==='opponent'){const i=1-seat;html=`<section class="opponent-roster card-tracker"><div class="roster-head"><b>${esc(name(i))}</b><span>残り${available(g,i).length}枚</span></div><div class="chiplane">${[...available(g,i),...g.hands[i].filter(id=>g.used[i].includes(id))].map(id=>chip(id,roundUsed(g,i,id))).join('')}</div></section>`}else{html=`<p class="battle-support-hint">切り札名をタップして選択・解除。1戦1枚まで。</p><div class="battle-support-columns">${[seat,1-seat].map(i=>`<section><h3>${i===seat?'自分':esc(name(i))}の切り札</h3>${g.supports[i].map(id=>battleSupportEntry(g,i,id)).join('')}</section>`).join('')}</div>`}if(html!==battleInfoSignature){const oldFocus=document.activeElement,focusId=oldFocus?.dataset?.battleSupport,scroll=body.scrollTop;body.innerHTML=html;body.scrollTop=scroll;battleInfoSignature=html;if(focusId)body.querySelector(`[data-battle-support="${focusId}"]`)?.focus({preventScroll:true})}}
 function openBattleInfo(kind){const key=currentBattleInfoKey();if(!key||!['history','opponent','support'].includes(kind))return;battleInfoKind=kind;battleInfoKey=key;battleInfoSignature='';refreshBattleInfo();if(!battleInfoDialog.open)battleInfoDialog.showModal()}
 battleInfoDialog.addEventListener('click',e=>{const b=e.target.closest('button');if(e.target===battleInfoDialog||b?.hasAttribute('data-close-battle-info')){closeBattleInfo();return}if(!b||b.disabled)return;if(b.hasAttribute('data-battle-support')){const id=b.dataset.battleSupport;if(currentBattleInfoKey()!==battleInfoKey||!isActionable(game)||!game.supports[seat].includes(id)||game.supportUsed[seat].includes(id))return;useSupport=useSupport===id?null:id;const info=app.querySelector('.battle-info-controls');if(info)info.outerHTML=battleInfoButtons(game);refreshBattleInfo();return}if(b.hasAttribute('data-support-detail'))openSupportDetail(b.dataset.supportDetail);else if(b.hasAttribute('data-view-card'))openCardDetail(Number(b.dataset.viewCard));else if(b.dataset.act==='history')openResultDetail()});
@@ -602,6 +609,7 @@ function act(action){
  switch(action){
  case 'home-rules':$('rules').click();break;
  case 'catalog':showCatalog();break;
+ case 'support-catalog':showSupportCatalog();break;
  case 'effects':showEffects();break;
  case 'start-online':location.href='../../online/?game='+gameIdFor(homeFormat)+'&v=230-bodo-v4';break;
  case 'start-cpu':startLocal('cpu');break;
@@ -632,6 +640,7 @@ catalogDialog.addEventListener('click',e=>{const tab=e.target.closest('[data-cat
 $('catalog-tabs').addEventListener('keydown',e=>{const tabs=Object.keys(TYPES),i=tabs.indexOf(catalogType);let next;if(e.key==='ArrowRight')next=(i+1)%tabs.length;else if(e.key==='ArrowLeft')next=(i+tabs.length-1)%tabs.length;else if(e.key==='Home')next=0;else if(e.key==='End')next=tabs.length-1;else return;e.preventDefault();selectCatalog(tabs[next],true)});
 detailDialog.addEventListener('click',e=>{if(e.target.closest('[data-close-detail]')||e.target===detailDialog)closeDetail();});
 detailDialog.addEventListener('cancel',()=>{detailState=null});
+$('support-catalog-dialog').addEventListener('click',e=>{const d=$('support-catalog-dialog');if(e.target.closest('[data-close-support-catalog]')||e.target===d)d.close()});
 supportDetailDialog.addEventListener('click',e=>{if(e.target.closest('[data-close-support-detail]')||e.target===supportDetailDialog)supportDetailDialog.close()});
 $('result-detail-dialog').addEventListener('click',e=>{const d=$('result-detail-dialog'),card=e.target.closest('[data-view-card]');if(card){openCardDetail(Number(card.dataset.viewCard));return}if(e.target.closest('[data-close-result-detail]')||e.target===d)d.close()});
 $('detail-confirm').addEventListener('click',()=>{if(!canChooseDetail()){closeDetail();return}closeDetail();confirmCard()});
