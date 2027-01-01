@@ -30,7 +30,7 @@ async function setup(gameId='bodo-battle-v4-standard',formation='draft'){
  const st=new Stub();await st.ready;
  const a=await(await st.fetch(req('/create',{code:'ABCD2345',name:'Host',gameId,formation}))).json();
  assert.equal(a.ok,true);
- const challenge=await st.fetch(req('/join',{name:'Guest'}));assert.equal(challenge.status,409);assert.equal((await challenge.json()).gameId,gameId);assert.equal(st.obj.room.members.length,1);const wrong=await st.fetch(req('/join',{name:'Guest',expectedGameId:gameId.endsWith('standard')?'bodo-battle-v4-advance':'bodo-battle-v4-standard'}));assert.equal(wrong.status,409);const b=await(await st.fetch(req('/join',{name:'Guest',expectedGameId:gameId,supportsFormation:true}))).json();assert.equal(b.ok,true);
+ const challenge=await st.fetch(req('/join',{name:'Guest',supportsFormation:true}));assert.equal(challenge.status,409);assert.equal((await challenge.json()).gameId,gameId);assert.equal(st.obj.room.members.length,1);const wrong=await st.fetch(req('/join',{name:'Guest',supportsFormation:true,expectedGameId:gameId.endsWith('standard')?'bodo-battle-v4-advance':'bodo-battle-v4-standard'}));assert.equal(wrong.status,409);const b=await(await st.fetch(req('/join',{name:'Guest',expectedGameId:gameId,supportsFormation:true}))).json();assert.equal(b.ok,true);
  const sockets=[socket(a.id),socket(b.id)];st.sockets.push(...sockets);
  return {st,sockets,members:[a,b]};
 }
