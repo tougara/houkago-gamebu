@@ -1302,3 +1302,16 @@ body:has(#app[data-phase=brand-home]) .topbar .home-control{visibility:hidden}
 .final-support-choice [data-final-support-use]{background:linear-gradient(145deg,#eecb86,#c9984b);border-color:#ffdf9d;color:#1c2436}
 .final-support-secondary button{font-size:12px}
 @media(orientation:landscape) and (max-height:500px){#final-support-confirm-dialog{padding:10px 14px;gap:5px}.final-support-emblem{width:30px;height:30px;font-size:20px}#final-support-heading{font-size:19px}#final-support-message{font-size:13px}.final-support-choice button,.final-support-secondary button{min-height:38px;padding:5px 3px}}
+
+/* v33 SE controls: compact header button, independent device-local volume. */
+.topbar .se-control{flex:none;min-width:34px;padding-inline:8px;color:#ffe5ac;border-color:#92764a}
+.topbar .mode-badge{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.se-settings-dialog{width:min(92vw,420px);max-width:420px}
+.se-settings-body{display:grid;gap:14px;padding:10px 4px 8px}
+.se-volume-label{display:flex;justify-content:space-between;align-items:center;font-weight:800}
+.se-volume-label output{color:#ffe0a0;font-variant-numeric:tabular-nums}
+.se-settings-body input[type=range]{width:100%;accent-color:#e7b66e;min-height:32px}
+.se-mute-label{display:flex;align-items:center;gap:8px;min-height:40px}
+.se-settings-body p,.se-settings-body small{margin:0;color:#aebcd1;font-size:12px}
+.se-settings-body a{color:#f9d78b}
+@media(max-width:360px){.topbar{gap:4px}.topbar .se-control{min-width:30px;padding-inline:5px}.topbar #rules{padding-inline:6px}.topbar .hg-game-list-link{padding-inline:6px;font-size:11px}}

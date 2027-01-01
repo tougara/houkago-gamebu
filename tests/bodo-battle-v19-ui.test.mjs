@@ -51,7 +51,7 @@ test('v19 three type tabs, six visible cards per type, details preserves selecte
 test('v19 all 22 effect examples: stance before vector, synchronized sound, delayed result, skip cancels pending cue',async()=>{
  const ctx=await browser.newContext({viewport:{width:390,height:700}}),p=await ctx.newPage();
  try{
- await p.addInitScript(()=>{window.__fxStarts=[];const original=OscillatorNode.prototype.start;OscillatorNode.prototype.start=function(...args){window.__fxStarts.push({at:performance.now(),stage:document.querySelector('#battle-cutin')?.dataset.fxStage});return original.apply(this,args)}});
+ await p.addInitScript(()=>{window.__fxStarts=[];const original=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...args){window.__fxStarts.push({at:performance.now(),stage:document.querySelector('#battle-cutin')?.dataset.fxStage,duration:this.buffer?.duration});return original.apply(this,args)}});
  await start(p);await p.locator('[data-act=effects]').click();const cards=await p.locator('[data-sample-card]').count(),supports=await p.locator('[data-sample-support]:not([data-sample-state])').count();assert.equal(cards,18);assert.equal(supports,4);
  assert.equal(await p.locator('[data-sample-support][data-sample-state]').count(),0);
  for(const sel of ['[data-sample-card]','[data-sample-support]:not([data-sample-state])','[data-sample-support][data-sample-state]']){
@@ -62,7 +62,7 @@ test('v19 all 22 effect examples: stance before vector, synchronized sound, dela
  await p.locator('#battle-cutin .cutin-skip').click();await p.locator('#battle-cutin').waitFor({state:'hidden'});
  }
  }
- assert.ok(await p.evaluate(()=>window.__fxStarts.length>0&&window.__fxStarts.every(x=>x.stage==='impact')),'sound is emitted only in the impact stage');
+ assert.equal(await p.evaluate(()=>window.__fxStarts.filter(x=>x.stage==='stance'&&x.duration>1).length),22,'each approved layered cue begins once during the stance and reaches its impact about 0.7s later');
  await p.locator('[data-sample-card]').first().click();const n=await p.evaluate(()=>window.__fxStarts.length);await p.locator('#battle-cutin .cutin-skip').click();await p.waitForTimeout(850);assert.equal(await p.evaluate(()=>window.__fxStarts.length),n);assert.equal(await p.locator('#battle-cutin').isVisible(),false);
  }finally{await ctx.close()}
 });
