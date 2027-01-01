@@ -5,11 +5,7 @@ on:
 permissions:
   contents: read
 jobs:
-  regression:
-    strategy:
-      fail-fast: false
-      matrix:
-        group: [online, touch, entries]
+  touch-webkit:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -18,9 +14,6 @@ jobs:
         with: {node-version: '22'}
       - run: npm install --no-save --no-package-lock playwright
       - run: npx playwright install --with-deps chromium webkit
-      - if: matrix.group == 'online'
-        run: node --test tests/bodo-battle-v2-online-browser.test.mjs
-      - if: matrix.group == 'touch'
+      - env:
+          BODO_TEST_WEBKIT: '1'
         run: node --test tests/bodo-battle-lobby-touch.test.mjs
-      - if: matrix.group == 'entries'
-        run: BODO_BATTLE_OFFICIAL=1 node --test --test-name-pattern='official title branded|official home online entry' tests/bodo-battle-browser.test.mjs

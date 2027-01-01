@@ -1390,7 +1390,8 @@ body:has(#app[data-phase=brand-home]) .topbar .home-control{visibility:hidden}
    disclosure; start folded for random formation so the four cards fit. */
 @media(orientation:landscape) and (max-height:500px){
   #app[data-phase=support] .trump-choice-wrap{width:min(100%,clamp(91px,30vh,135px))}
-  #app[data-phase=support] .support-rosters summary{min-height:26px;display:flex;align-items:center;justify-content:space-between}
+  #app[data-phase=support] .support-rosters summary{min-height:26px;display:list-item;line-height:26px}
+  #app[data-phase=support] .support-rosters:not([open])>.rosters{display:none}
   #app[data-phase=support] .support-rosters button.chip span{white-space:normal;line-height:1.1;overflow-wrap:anywhere}
 }
 @media(orientation:landscape) and (max-height:340px){
