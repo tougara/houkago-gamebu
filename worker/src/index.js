@@ -190,7 +190,7 @@ async function admit(env,request,kind){
 export default {
   async fetch(request,env){
     const url=new URL(request.url),origin=request.headers.get('Origin');
-    const allowed=[env.ALLOWED_ORIGIN,'http://localhost:8788','http://127.0.0.1:8788'].filter(Boolean);
+    const allowed=[...String(env.ALLOWED_ORIGIN||'').split(',').map(s=>s.trim()).filter(Boolean),'http://localhost:8788','http://127.0.0.1:8788'];
     if(request.method==='GET'&&url.pathname==='/api/health')
       return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage-rise-bodojan-bodo-battle',version:53,bodoBattle:true,bodoBattleV2:true,bodoBattleV2Rules:BATTLE_V2_VERSION,bodoBattleV2Balance:BATTLE_V2_BALANCE,bodoBattleV3:true,bodoBattleV3Rules:BATTLE_V3_VERSION,bodoBattleV4:true,bodoBattleV4Rules:BATTLE_V4_VERSION,bodoBattleRandom:true,bodojanSpectator:true,bodojanRoleSwap:true,bodojanLobbyObserver:true,bodojanDX:true,bodojanDXRules:1,bodojanDXCallRules:2,bodojanTempo:800,bodojanNegativeBust:true,bodojanRoleRules:3,bodojanPlus:true,bodojanPlusRules:13,bodojanPlusRoleRules:15},200,allowed.includes(origin)?cors(origin):{});
     if(!allowed.includes(origin))return err('許可されていないアクセスです',403);
