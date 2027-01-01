@@ -107,3 +107,26 @@ test('offline CPU and shared-device: own trump visible, opponent back only, hand
 });
 
 async function assertFooterLayout(p){const original=p.viewportSize();for(const [w,h] of [[320,568],[360,640],[390,700],[412,915],[430,932],[568,320],[667,375],[815,348],[844,390],[1024,600],[768,1024],[1024,768],[1280,720],[1440,900],[1920,1080]]){await p.setViewportSize({width:w,height:h});const result=await p.locator('#app').evaluate(a=>{const nav=a.querySelector('.battle-info-controls'),foot=a.querySelector('.battle-actionbar'),o=a.querySelector('[data-battle-info=support]'),c=a.querySelector('[data-act=confirm]'),hand=a.querySelector('.hand');const r=e=>{let x=e.getBoundingClientRect();return {left:x.left,right:x.right,top:x.top,bottom:x.bottom,width:x.width,height:x.height}};return {nav:nav.children.length,footer:foot.children.length,o:r(o),c:r(c),h:r(hand),screen:document.documentElement.clientWidth,glow:getComputedStyle(o).animationName};});assert.equal(result.nav,2);assert.equal(result.footer,2);assert.ok(result.o.right<=result.c.left+1,JSON.stringify({w,h,result}));assert.ok(Math.abs(result.o.width-result.c.width)<=1,JSON.stringify({w,h,result}));assert.ok(result.h.bottom<=result.o.top+1,JSON.stringify({w,h,result}));assert.ok(result.o.left>=0&&result.c.right<=result.screen+1,JSON.stringify({w,h,result}));assert.ok(result.o.height>=36&&result.c.height>=36);}await p.setViewportSize(original);}
+
+// Verify the previous cached page, app, engine and connection module against the
+// new production protocol. The gate fetches the exact former main commit.
+test('v38 cached client can complete a hidden-v39 round without secret data or exceptions',{skip:!process.env.CORE_LEGACY_CACHE_TEST},async()=>{
+ const {execFileSync}=await import('node:child_process'),old='387827f2ce1685350157d07304641290fee532f0';
+ const a=await side(390,700),b=await side(815,348),pages=[a.page,b.page];try{
+ const cached=(path)=>execFileSync('git',['show',old+':'+path]);
+ for(const file of ['index.html','app.mjs','engine.mjs','online.mjs','style.css']){
+  const body=cached('games/bodo-battle-v4/'+file);await b.page.route(u=>u.pathname==='/games/bodo-battle-v4/'+(file==='index.html'?'':file),route=>route.fulfill({body,contentType:file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.css')?'text/css':'text/javascript'}));
+ }
+ await a.page.goto(base+'/games/bodo-battle/?v=39');await a.page.locator('#title-start').click();await a.page.locator('[data-formation=random]').click();await a.page.locator('[data-act=start-online]').click();await a.page.locator('#nickname').fill('新');await a.page.locator('#create').click();await wait(()=>/^[0-9]{4}$/.test(a.frames.at(-1)?.code||''),'room code');
+ const code=a.frames.at(-1).code;await b.page.goto(base+'/online/?game=bodo-battle-v4-standard&room='+code);await b.page.locator('#nickname').fill('旧');await b.page.locator('#code').fill(code);await b.page.locator('#join').click();await wait(()=>a.frames.at(-1)?.members.length===2,'join');
+ for(const p of pages)await p.locator('#ready').click();await a.page.locator('#start-secret').click();
+ for(const p of pages){await p.locator('.random-team').first().waitFor();await p.locator('[data-act=random-next]').click();}
+ for(let i=0;i<2;i++){await pages[i].locator('[data-support="'+(i===0?'boost':'wall')+'"]').click();await pages[i].locator('[data-act=confirm-support]').click();}
+ await wait(()=>game(a)?.phase==='battle'&&game(b)?.phase==='battle','battle');assert.deepEqual(game(b).supports,[[],['wall']]);assert.equal(game(b).supportHidden[0],true);
+ await Promise.all(pages.map(p=>assertBattleIntro(p)));
+ const ids=game(a).hands.map(h=>h[0]);
+ for(let i=0;i<2;i++){const p=pages[i];await cutin(p);await p.locator('[data-card="'+ids[i]+'"]').click();await p.locator('[data-battle-info=support]').click();await p.locator('#battle-info-dialog').waitFor();assert.equal(await p.locator('#battle-info-dialog [data-battle-support]').count(),1);if(i===0)await p.locator('[data-battle-support=boost]').click();await p.locator('[data-close-battle-info]').click();await p.locator('[data-act=confirm]').click();}
+ await wait(()=>game(a)?.round===1&&game(b)?.round===1,'round');assert.deepEqual(game(b).supports,[['boost'],['wall']]);for(const p of pages){await p.locator('.staged-reveal').waitFor();const skip=p.locator('[data-act=skip-reveal]');if(await skip.isVisible())await skip.click();await p.locator('.staged-reveal[data-reveal-phase=done]').waitFor();await p.locator('[data-act=reveal-next]').click();}
+ assert.deepEqual(a.errors,[]);assert.deepEqual(b.errors,[]);
+ }finally{await a.ctx.close();await b.ctx.close()}
+});

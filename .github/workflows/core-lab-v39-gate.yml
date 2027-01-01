@@ -10,6 +10,7 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
       - working-directory: worker
@@ -19,6 +20,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
       - run: npm install --no-save --no-package-lock playwright
@@ -31,6 +33,6 @@ jobs:
           cd ..
           for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8787/api/health && break; sleep 1; done
           curl -fsS http://127.0.0.1:8787/api/health | grep '"bodoBattleHiddenSupport":true'
-          node --test --test-concurrency=1 tests/core-lab-hidden-browser.test.mjs
+          CORE_LEGACY_CACHE_TEST=1 node --test --test-concurrency=1 tests/core-lab-hidden-browser.test.mjs
       - if: failure()
         run: tail -n 60 /tmp/v39-worker.log
