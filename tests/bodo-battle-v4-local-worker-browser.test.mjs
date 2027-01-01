@@ -45,8 +45,22 @@ for(const formation of ['draft','random'])for(const format of ['standard'])test(
  await b.page.reload();await b.page.locator('#app[data-online-state=connected]').waitFor();assert.deepEqual(game(b).supportChoices,[null,null]);if(formation==='random')await b.page.locator('[data-act=random-next]').click();
  for(const id of candidates.slice(0,count))await b.page.locator('[data-support="'+id+'"]').click();await b.page.locator('[data-act=confirm-support]').click();await wait(()=>game(a)?.phase==='battle'&&game(b)?.phase==='battle','support reveal');await Promise.all(pages.map(p=>assertBattleIntro(p)));
  for(let r=0;r<5;r++){
- const g=game(a),ids=g.hands.map((h,i)=>h.find(x=>!g.used[i].includes(x))),supports=count===1?(r===0?[candidates[0],null]:r===1?[null,candidates[0]]:[null,null]):r===0?[candidates[0],candidates[0]]:r===1?[candidates[1],null]:r===2?[null,candidates[1]]:[null,null],expected=evaluateDuel(g,ids,supports);
- for(let i=0;i<2;i++){const p=pages[i];await cutin(p);await p.locator('[data-card="'+ids[i]+'"]').click();await exerciseBattleInfo(p,String(ids[i]),supports[i],r);if(r===0){const state=JSON.stringify(game(sides[i]));await assertHomeCancel(p);assert.equal(JSON.stringify(game(sides[i])),state);}await p.locator('[data-act=confirm]').click();if(i===0){await wait(()=>game(b)?.committed[0],'sealed play');assert.equal(game(b).choices[0],null);assert.equal(game(b).supportPending[0],null);}}
+ const g=game(a),ids=g.hands.map((h,i)=>h.find(x=>!g.used[i].includes(x))),promptSeat=formation==='draft'?0:1,supports=r===0?(promptSeat===0?[null,candidates[0]]:[candidates[0],null]):r===4&&formation==='draft'?[candidates[0],null]:[null,null],expected=evaluateDuel(g,ids,supports);
+ for(let i=0;i<2;i++){const p=pages[i];await cutin(p);await p.locator('[data-card="'+ids[i]+'"]').click();
+  const prompt=p.locator('#final-support-confirm-dialog');
+  if(r===4&&i===promptSeat){
+   const before=JSON.stringify(game(sides[i]));assert.equal(await prompt.isVisible(),false);await p.locator('[data-act=confirm]').click();await prompt.waitFor({state:'visible'});
+   assert.match(await prompt.locator('#final-support-heading').textContent(),/切り札未使用ですが使いますか/);assert.equal(JSON.stringify(game(sides[i])),before);
+   const fits=await prompt.evaluate(e=>{const r=e.getBoundingClientRect();return r.x>=0&&r.y>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1});assert.ok(fits);
+   await prompt.locator('[data-final-support-detail]').click();await p.locator('#support-detail-dialog').waitFor({state:'visible'});await p.locator('#support-detail-dialog [data-close-support-detail]').last().click();assert.equal(await prompt.isVisible(),true);assert.equal(JSON.stringify(game(sides[i])),before);
+   await prompt.locator('[data-final-support-cancel]').click();assert.equal(await prompt.isVisible(),false);assert.equal(await p.locator('[data-card="'+ids[i]+'"]').getAttribute('aria-pressed'),'true');assert.equal(JSON.stringify(game(sides[i])),before);
+   await p.locator('[data-act=confirm]').click();await prompt.waitFor({state:'visible'});await prompt.locator(formation==='draft'?'[data-final-support-use]':'[data-final-support-skip]').click();await prompt.waitFor({state:'hidden'});
+  }else{
+   await exerciseBattleInfo(p,String(ids[i]),supports[i],r);if(r===0){const state=JSON.stringify(game(sides[i]));await assertHomeCancel(p);assert.equal(JSON.stringify(game(sides[i])),state);}
+   await p.locator('[data-act=confirm]').click();assert.equal(await prompt.isVisible(),false);
+  }
+  if(i===0){await wait(()=>game(b)?.committed[0],'sealed play');assert.equal(game(b).choices[0],null);assert.equal(game(b).supportPending[0],null);}
+ }
  await wait(()=>game(a)?.round===r+1&&game(b)?.round===r+1,'round sync');assert.deepEqual(game(a).history.at(-1),expected);assert.deepEqual(game(a).history,game(b).history);
  for(const p of pages){await p.locator('.staged-reveal').waitFor();const skip=p.locator('[data-act=skip-reveal]');if(await skip.isVisible())await skip.click();await p.locator('.staged-reveal[data-reveal-phase=done]').waitFor();assert.deepEqual(await points(p),game(a).scores);await assertRevealRows(p);await p.locator('[data-act=reveal-next]').click();}
  }

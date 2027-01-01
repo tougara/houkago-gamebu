@@ -1288,3 +1288,17 @@ body:has(#app[data-phase=brand-home]) .topbar .home-control{visibility:hidden}
 .random-next{width:100%;max-width:600px;margin:auto}
 @media(min-width:650px){.random-team-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(orientation:landscape) and (max-height:500px){.formation-picker{gap:1px}.formation-label{font-size:9px}.formation-options .format-option{min-height:28px;padding:2px}.formation-options .format-option b{font-size:10px}.formation-options .format-option small{font-size:8px}.random-team{padding:3px}.random-team-cards{grid-template-columns:repeat(3,minmax(0,1fr))}.random-team-cards .card{min-height:55px}.random-team-cards .portrait{--portrait-size:35px}.random-team-cards .card-desc{font-size:8px}.random-next{min-height:28px}}
+
+/* v32: confirm unspent trump at the final human card lock; no gameplay mutation. */
+#final-support-confirm-dialog{width:min(92vw,440px);max-height:93dvh;overflow:auto;padding:18px 16px;border:2px solid #c9a86a;border-radius:15px;background:radial-gradient(ellipse at 50% 0,#435071,#171f35 55%,#121a2b);box-shadow:0 20px 65px #000a,inset 0 0 28px #a88a3b1e;text-align:center;color:#fff1d0;gap:10px}
+#final-support-confirm-dialog[open]{display:grid;justify-items:stretch}
+#final-support-confirm-dialog::backdrop{background:#080d19b8;backdrop-filter:blur(2px)}
+.final-support-emblem{margin:0 auto;display:grid;place-items:center;width:42px;height:42px;border:1px solid #e7c783;border-radius:50%;background:#2b3146;color:#f7deb0;font-size:29px;line-height:1;box-shadow:0 0 14px #ccaa6a44}
+#final-support-heading{font-size:clamp(19px,5.2vw,25px);line-height:1.25;color:#fff1cb}
+#final-support-message{font-size:14px;line-height:1.6;color:#d9e2f3}
+#final-support-name{color:#ffde92;white-space:normal}
+.final-support-choice,.final-support-secondary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.final-support-choice button,.final-support-secondary button{min-height:44px;padding:7px 4px;font-size:14px;white-space:normal}
+.final-support-choice [data-final-support-use]{background:linear-gradient(145deg,#eecb86,#c9984b);border-color:#ffdf9d;color:#1c2436}
+.final-support-secondary button{font-size:12px}
+@media(orientation:landscape) and (max-height:500px){#final-support-confirm-dialog{padding:10px 14px;gap:5px}.final-support-emblem{width:30px;height:30px;font-size:20px}#final-support-heading{font-size:19px}#final-support-message{font-size:13px}.final-support-choice button,.final-support-secondary button{min-height:38px;padding:5px 3px}}

@@ -115,3 +115,28 @@ test('v31 random formation works without an advanced-mode selector, local and CP
   }finally{await ctx.close()}
  }
 });
+
+test('v32 local/CPU final reminder, early confirmations untouched, detail/cancel, use/skip/manual-selected',async()=>{
+ for(const [mode,w,h] of [['cpu',390,700],['local',815,348]]){
+  const ctx=await browser.newContext({viewport:{width:w,height:h},reducedMotion:'reduce'}),p=await ctx.newPage();
+  try{
+   await start(p);await p.locator('#difficulty').selectOption('easy');await p.locator('[data-formation=random]').click();await p.locator('[data-act=start-'+mode+']').click();await p.locator('[data-act=random-next]').click();
+   const handover=async()=>{if(mode==='local'){await p.locator('[data-act=handover]').waitFor({state:'visible',timeout:20000});await p.locator('[data-act=handover]').click()}};
+   const waitBattle=async()=>{await p.locator('.battle-phase').waitFor({state:'visible',timeout:20000});await p.locator('#battle-cutin').waitFor({state:'hidden',timeout:20000});await p.locator('#battle-start-cutin').waitFor({state:'hidden',timeout:20000})};
+   const parties=mode==='local'?2:1;
+   for(let j=0;j<parties;j++){await handover();await p.locator('[data-support=boost]').click();await p.locator('[data-act=confirm-support]').click();}
+   for(let r=0;r<5;r++){
+    for(let j=0;j<parties;j++){await handover();await waitBattle();const card=p.locator('.cardgrid.hand [data-card]:not([disabled])').first();await card.click();const id=await card.getAttribute('data-card'),prompt=p.locator('#final-support-confirm-dialog');
+     if(r===4&&mode==='local'&&j===1){await p.locator('[data-battle-info=support]').click();await p.locator('[data-battle-support=boost]').click();await p.locator('[data-close-battle-info]').click();}
+     await p.locator('[data-act=confirm]').click();
+     if(r===4&&(mode==='cpu'||j===0)){
+      await prompt.waitFor({state:'visible'});await prompt.locator('[data-final-support-detail]').click();await p.locator('#support-detail-dialog').waitFor({state:'visible'});await p.locator('#support-detail-dialog [data-close-support-detail]').last().click();assert.ok(await prompt.isVisible());
+      await prompt.locator('[data-final-support-cancel]').click();assert.equal(await p.locator('[data-card="'+id+'"]').getAttribute('aria-pressed'),'true');await p.locator('[data-act=confirm]').click();await prompt.locator(mode==='cpu'?'[data-final-support-skip]':'[data-final-support-use]').click();
+     }else assert.equal(await prompt.isVisible(),false);
+    }
+    await p.locator('.staged-reveal').waitFor({state:'visible',timeout:20000});const skip=p.locator('[data-act=skip-reveal]');if(await skip.isVisible())await skip.click();await p.locator('.staged-reveal[data-reveal-phase=done]').waitFor({timeout:25000});await p.locator('[data-act=reveal-next]').click();
+   }
+   await p.locator('.victory-page').waitFor({timeout:15000});
+  }finally{await ctx.close()}
+ }
+});

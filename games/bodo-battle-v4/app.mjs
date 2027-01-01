@@ -4,7 +4,8 @@ import {characterFx,supportFx,vectorMarkup,unlockFxAudio,playFx} from './effects
 function bootstrap(){
 'use strict';
 const $=id=>document.getElementById(id), app=$('app'), dialog=$('rules-dialog'), catalogDialog=$('catalog-dialog'), detailDialog=$('card-detail-dialog'), supportDetailDialog=$('support-detail-dialog');
-const homeConfirmDialog=$('home-confirm-dialog');
+const homeConfirmDialog=$('home-confirm-dialog'),finalSupportDialog=$('final-support-confirm-dialog');
+let finalSupportRequest=null;
 let homeExitRequest=null,homeExitPending=false,homeExitFocus=null;
 const esc=x=>String(x??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const byId=new Map(CARDS.map(c=>[c.id,c]));
@@ -35,6 +36,7 @@ function badge(text){$('mode-badge').textContent=text}
 function resetCpu(){if(cpuTimer!==null)clearTimeout(cpuTimer);cpuTimer=null}
 function home(){
  if(homeConfirmDialog.open)closeHomeConfirm(false);
+ if(finalSupportDialog.open)closeFinalSupportConfirm(false);
  if($('result-detail-dialog').open)$('result-detail-dialog').close();closeDetail();if(supportDetailDialog.open)supportDetailDialog.close();supportRosterOpen=false;draftTurnShown=-1;resetPresentation();
  homeFormat='standard';resetCpu();randomIntroPending=false;local=null;game=null;mode=null;selected=null;handover=false;reveal=null;notice='';selectedSupport=[];useSupport=null;badge(formatName(homeFormat));
  const cast=`<div class="hero-cast-stage" role="img" aria-label="攻め、守り、技巧 各6人、全18キャラクター">${Object.keys(TYPES).flatMap((type,row)=>CARDS.filter(c=>c.type===type).map((c,col)=>`<div class="hero-cast-figure ${esc(c.type)}" data-brand-cast="${c.id}" data-cast-row="${row}" data-cast-col="${col}" style="--cast-rim:${typeColor(c)};--cast-depth:${row*6+col}" title="${esc(c.name+' · '+typeInfo(c).name)}">${portrait(c)}</div>`)).join('')}</div>`;
@@ -491,6 +493,7 @@ function renderEnd(g){
 }
 function openResultDetail(){if(!game||reveal||!['battle','end'].includes(game.phase)||!game.history.length)return;const d=$('result-detail-dialog');$('result-detail-title').textContent=game.phase==='end'?'対戦詳細':'これまでの対戦履歴';$('result-detail-rows').innerHTML=`<div class="history-dialog-labels"><b>${esc(name(0))}</b><b>${esc(name(1))}</b></div>${game.history.map(h=>`<section class="history-detail-round"><h3>第${h.round+1}戦 · ${h.point}点${h.winner===null?' · 引き分け':''}</h3><div class="history-pair">${[0,1].map(i=>historySide(h,i,true)).join('')}</div></section>`).join('')}`;if(!d.open)d.showModal()}
 function render(){
+ if(finalSupportDialog.open&&!validFinalSupportRequest())closeFinalSupportConfirm(false);
  if($('result-detail-dialog').open&&(!game||reveal||handover||!['battle','end'].includes(game.phase)))$('result-detail-dialog').close();
  if(detailDialog.open&&((detailState?.pick&&!canChooseDetail())||handover))closeDetail();
  if(supportDetailDialog.open&&(!game||!['draft','battle','support'].includes(game.phase)||handover||reveal))supportDetailDialog.close();
@@ -576,10 +579,37 @@ function choose(id){
  // Preserve keyboard navigation after selection without moving screen position.
  app.querySelector(`[data-card="${id}"]`)?.focus({preventScroll:true});return true
 }
+function finalUnusedSupport(){
+ if(!game||game.phase!=='battle'||game.format!=='standard'||game.supportCount!==1||game.round!==4||useSupport||mode==='cpu'&&seat!==0)return null;
+ return game.supports[seat].find(id=>!game.supportUsed[seat].includes(id))??null;
+}
+function validFinalSupportRequest(){const r=finalSupportRequest;
+ return !!(r&&r.mode===mode&&r.match===onlineMatchId&&r.local===local&&r.seat===seat&&r.card===selected&&r.support===finalUnusedSupport()&&!app.inert&&!stageSequence&&!reveal&&!handover&&isActionable(game)&&available(game,seat).includes(r.card));
+}
+function closeFinalSupportConfirm(restore=true){
+ const wasOpen=finalSupportDialog.open;finalSupportRequest=null;
+ if(wasOpen&&supportDetailDialog.open)supportDetailDialog.close();
+ if(wasOpen)finalSupportDialog.close();
+ if(wasOpen&&restore)app.querySelector('[data-act=confirm]')?.focus({preventScroll:true});
+}
+function showFinalSupportConfirm(id){
+ if(finalSupportDialog.open)return;
+ finalSupportRequest={mode,match:onlineMatchId,local,seat,card:selected,support:id};
+ $('final-support-name').textContent=supportInfo(id).name;
+ finalSupportDialog.showModal();
+}
+function finishFinalSupportConfirm(use){
+ if(!validFinalSupportRequest()){closeFinalSupportConfirm();return}
+ const r=finalSupportRequest;closeFinalSupportConfirm(false);
+ applyPlayerAction(r.seat,{type:'play',card:r.card,support:use?r.support:null});
+}
 function confirmCard(){
- if(app.inert||stageSequence||!isActionable(game)||!['draft','battle'].includes(game.phase)||selected===null)return;
+ if(finalSupportDialog.open||app.inert||stageSequence||!isActionable(game)||!['draft','battle'].includes(game.phase)||selected===null)return;
  const act={type:game.phase==='draft'?'draft':'play',card:selected};
- if(game.phase==='battle'){if(!available(game,seat).includes(selected)||useSupport&&!game.supports[seat].includes(useSupport)||useSupport&&game.supportUsed[seat].includes(useSupport))return;act.support=useSupport;}
+ if(game.phase==='battle'){if(!available(game,seat).includes(selected)||useSupport&&!game.supports[seat].includes(useSupport)||useSupport&&game.supportUsed[seat].includes(useSupport))return;
+  const unused=finalUnusedSupport();if(unused){showFinalSupportConfirm(unused);return}
+  act.support=useSupport;
+ }
  applyPlayerAction(game.phase==='draft'?game.draftTurn:seat,act);
 }
 function closeHomeConfirm(resume=true){
@@ -654,6 +684,8 @@ detailDialog.addEventListener('click',e=>{if(e.target.closest('[data-close-detai
 detailDialog.addEventListener('cancel',()=>{detailState=null});
 $('support-catalog-dialog').addEventListener('click',e=>{const d=$('support-catalog-dialog');const b=e.target.closest('[data-trump-preview]');if(b){openSupportDetail(b.dataset.trumpPreview);return}if(e.target.closest('[data-close-support-catalog]')||e.target===d)d.close()});
 supportDetailDialog.addEventListener('click',e=>{if(e.target.closest('[data-close-support-detail]')||e.target===supportDetailDialog)supportDetailDialog.close()});
+finalSupportDialog.addEventListener('click',e=>{const b=e.target.closest('button');if(e.target===finalSupportDialog||b?.hasAttribute('data-final-support-cancel')){closeFinalSupportConfirm();return}if(!b)return;if(b.hasAttribute('data-final-support-detail')){if(validFinalSupportRequest())openSupportDetail(finalSupportRequest.support);else closeFinalSupportConfirm();return}if(b.hasAttribute('data-final-support-use'))finishFinalSupportConfirm(true);else if(b.hasAttribute('data-final-support-skip'))finishFinalSupportConfirm(false)});
+finalSupportDialog.addEventListener('cancel',e=>{e.preventDefault();closeFinalSupportConfirm()});
 $('result-detail-dialog').addEventListener('click',e=>{const d=$('result-detail-dialog'),card=e.target.closest('[data-view-card]');if(card){openCardDetail(Number(card.dataset.viewCard));return}if(e.target.closest('[data-close-result-detail]')||e.target===d)d.close()});
 $('detail-confirm').addEventListener('click',()=>{if(!canChooseDetail()){closeDetail();return}closeDetail();confirmCard()});
 // Match v28 cropping math with physical pixels. This avoids unsupported or misresolved
