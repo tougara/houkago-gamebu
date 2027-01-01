@@ -1,0 +1,46 @@
+name: BODOBAT v31 random formation release gate
+on:
+  push:
+    branches: [core-lab-bodobat-random-release]
+permissions:
+  contents: read
+jobs:
+  game-engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --test tests/bodo-battle-v4-random.test.mjs tests/bodo-battle-v4-engine.test.mjs tests/bodo-battle-v29-cpu.test.mjs tests/online-bodobat-random.test.mjs
+          npm --prefix worker test
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test --test-name-pattern='v30 standard-only|v31 random formation|v27 full draft' tests/bodo-battle-v19-ui.test.mjs
+  real-local-worker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npm --prefix worker install
+      - run: npx playwright install --with-deps chromium
+      - name: Two devices, draft and random, real local Worker
+        run: |
+          cd worker
+          npx wrangler dev --local --port 8787 --ip 127.0.0.1 --var ALLOWED_ORIGIN:http://localhost:8788 > /tmp/bodobat-worker.log 2>&1 &
+          WORKER_PID=$!
+          trap 'kill $WORKER_PID || true; tail -100 /tmp/bodobat-worker.log' EXIT
+          cd ..
+          for i in $(seq 1 60); do curl -fsS http://localhost:8787/api/health && break; sleep 2; done
+          node --test --test-concurrency=1 tests/bodo-battle-v4-local-worker-browser.test.mjs
