@@ -37,7 +37,7 @@ function home(){
  if(homeConfirmDialog.open)closeHomeConfirm(false);
  if($('result-detail-dialog').open)$('result-detail-dialog').close();closeDetail();if(supportDetailDialog.open)supportDetailDialog.close();supportRosterOpen=false;draftTurnShown=-1;resetPresentation();
  resetCpu();local=null;game=null;mode=null;selected=null;handover=false;reveal=null;notice='';selectedSupport=[];useSupport=null;badge(formatName(homeFormat));
- const cast=`<div class="hero-cast-stage" role="img" aria-label="攻め、守り、技巧 各6人、全18キャラクター">${Object.keys(TYPES).flatMap((type,row)=>CARDS.filter(c=>c.type===type).map((c,col)=>`<div class="hero-cast-figure ${esc(c.type)}" data-brand-cast="${c.id}" data-cast-row="${row}" data-cast-col="${col}" style="--cast-rim:${typeColor(c)};--cast-depth:${row*6+col}" title="${esc(c.name+' · '+typeInfo(c).name)}"><img class="hero-cast-art" src="${esc(c.art)}" alt="" draggable="false"></div>`)).join('')}</div>`;
+ const cast=`<div class="hero-cast-stage" role="img" aria-label="攻め、守り、技巧 各6人、全18キャラクター">${Object.keys(TYPES).flatMap((type,row)=>CARDS.filter(c=>c.type===type).map((c,col)=>`<div class="hero-cast-figure ${esc(c.type)}" data-brand-cast="${c.id}" data-cast-row="${row}" data-cast-col="${col}" style="--cast-rim:${typeColor(c)};--cast-depth:${row*6+col}" title="${esc(c.name+' · '+typeInfo(c).name)}">${portrait(c)}</div>`)).join('')}</div>`;
  setScreen(`<section class="home brand-home brand-integrated brand-v19 brand-v21" aria-label="ボドバトのトップ">
  <div class="brand-hero">
    <div class="brand-hero-label"><h1 class="brand-title-logo"><img src="${esc(BRAND_ASSETS.titleLogo)}" alt="ボドバト" draggable="false"></h1></div>
@@ -133,7 +133,7 @@ const PORTRAIT_CROPS={
 function portrait(c,reveal=false){
  const [w,h,x,y,side,x1,y1,x2,y2]=PORTRAIT_CROPS[c.id];
  const pct=n=>n/side*100+'%';
- return `<span class="portrait" data-portrait-id="${c.id}" data-face-box="${[x1/w,y1/h,x2/w,y2/h].join(',')}"><span class="portrait-crop"><img class="${reveal?'duel-art':'card-art'}" src="${esc(c.art)}" style="--art-w:${pct(w)};--art-h:${pct(h)};--art-x:${pct(-x)};--art-y:${pct(-y)}" alt="" draggable="false"></span></span>`
+ return `<span class="portrait" data-portrait-id="${c.id}" data-face-box="${[x1/w,y1/h,x2/w,y2/h].join(',')}"><span class="portrait-crop"><img class="${reveal?'duel-art':'card-art'}" src="${esc(c.art)}" style="--art-w:${pct(w)};--art-h:${pct(h)};--art-x:${pct(-x)};--art-y:${pct(-y)};--art-w-ratio:${w/side};--art-x-ratio:${-x/side};--art-y-ratio:${-y/side}" alt="" draggable="false"></span></span>`
 }
 function shortAbility(c){return c.description.replace(/直前に/g,'前回').replace(/タイプ/g,'').replace(/基本の強さ/g,'基本').replace(/ラウンド/g,'戦').replace(/なら/g,'で').replace(/のとき/g,'時').replace(/とき/g,'時')}
 // Only conditions fixed by public round/score/history can be pre-highlighted.

@@ -1111,3 +1111,63 @@ body:has(#app[data-phase=brand-home]) .topbar .home-control{visibility:hidden}
 @keyframes trump-available-glow{0%,100%{border-color:#d5ad5f;box-shadow:inset 0 0 0 1px #e3b75a66,0 0 3px #e1b15a26}50%{border-color:#ffe8a3;box-shadow:inset 0 0 0 1px #ffe0a69c,0 0 12px #e1b15a72}}
 @media(prefers-reduced-motion:reduce){.battle-info-controls [data-battle-info=support].has-support{animation:none!important}}
 
+
+
+/* v28: preserve the intended head scale, use the whole artwork window
+   horizontally, and reduce scale only where the source would clip sideways.
+   The frame is painted over the art without affecting its geometry. */
+:is(.card.tcard,.victory-card.tcard) .portrait,
+.staged-reveal .reveal-face .portrait,
+.brand-v21 .hero-cast-figure .portrait {
+  overflow: hidden;
+  isolation: isolate;
+}
+.card.tcard .portrait {
+  outline: none;
+  clip-path: inset(0 round 4px);
+}
+.card.tcard .portrait::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid color-mix(in srgb,var(--type-color) 70%,transparent);
+  border-radius: inherit;
+  z-index: 2;
+  pointer-events: none;
+}
+:is(.card.tcard,.victory-card.tcard) .portrait .portrait-crop,
+.staged-reveal .reveal-face .portrait .portrait-crop,
+.brand-v21 .hero-cast-figure .portrait .portrait-crop {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  aspect-ratio: auto;
+  container-type: size;
+  overflow: hidden;
+  mask-image: none;
+}
+:is(.card.tcard,.victory-card.tcard) .portrait .portrait-crop .card-art,
+.cardgrid.hand .card.tcard .portrait .portrait-crop .card-art,
+.staged-reveal .reveal-face .portrait .portrait-crop .duel-art,
+.brand-v21 .hero-cast-figure .portrait .portrait-crop .card-art {
+  --portrait-unit: min(100cqw, 100cqh);
+  --fit-width: min(calc(var(--portrait-unit) * var(--art-w-ratio)), max(1px, calc(100cqw - 2px)));
+  width: var(--fit-width);
+  height: auto;
+  max-width: none;
+  max-height: none;
+  left: clamp(1px, calc((100cqw - var(--portrait-unit)) / 2 + var(--portrait-unit) * var(--art-x-ratio)), max(1px, calc(100cqw - var(--fit-width) - 1px)));
+  top: calc(var(--portrait-unit) * var(--art-y-ratio));
+  object-fit: contain;
+  object-position: center top;
+}
+.brand-v21 .hero-cast-figure .portrait { width: 100%; height: 100%; align-items: flex-start; }
+.brand-v21 .hero-cast-figure::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid color-mix(in srgb,var(--cast-rim) 44%,#e5bc75);
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 3;
+}
