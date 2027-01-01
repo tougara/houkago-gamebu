@@ -1,0 +1,37 @@
+name: CORE LAB v41 startup gate validation
+on:
+  push:
+    branches: [core-lab-bodobat-v41-gate]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install chromium
+      - working-directory: worker
+        run: npm install --no-audit --no-fund
+      - run: |
+          cd worker
+          npx wrangler dev --local --port 8787 --ip 127.0.0.1 --var ALLOWED_ORIGIN:http://localhost:8788 > /tmp/v41-worker.log 2>&1 &
+          cd ..
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8787/api/health && break; sleep 1; done
+          CORE_REPRO_START_FLASH=1 CORE_REPRO_NAV_FLASH=1 node --test --test-concurrency=1 tests/core-lab-hidden-browser.test.mjs
+      - if: failure()
+        run: tail -n 60 /tmp/v41-worker.log
+  entry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install chromium
+      - run: node --test --test-name-pattern='official title branded routes v4|chromium real touch' tests/bodo-battle-entry.test.mjs tests/bodo-battle-lobby-touch.test.mjs
