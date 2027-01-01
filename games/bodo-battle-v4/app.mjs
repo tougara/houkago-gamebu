@@ -13,7 +13,8 @@ function bootstrap(){
  function unlockAudio(){if(titleGate.isPending())return;void unlockGameSE();void bgm.unlock()}
 
 const $=id=>document.getElementById(id), app=$('app'), dialog=$('rules-dialog'), catalogDialog=$('catalog-dialog'), detailDialog=$('card-detail-dialog'), supportDetailDialog=$('support-detail-dialog');
-const titleGate=createTitleGate({dialog:$('title-start-dialog'),button:$('title-start'),unlock:unlockAudio});
+function finishLaunch(){document.querySelector('.shell')?.removeAttribute('inert');document.body.dataset.launch='ready'}
+const titleGate=createTitleGate({dialog:$('title-start-dialog'),button:$('title-start'),unlock:()=>{unlockAudio();finishLaunch()}});
 const homeConfirmDialog=$('home-confirm-dialog'),finalSupportDialog=$('final-support-confirm-dialog');
 let finalSupportRequest=null;
 let homeExitRequest=null,homeExitPending=false,homeExitFocus=null;
@@ -768,7 +769,7 @@ if(entryMode&&entryMode!=='online'){const clean=new URL(location.href);clean.sea
 if(entryMode==='online')startOnline();else home();
 if(entryMode==='cpu'||entryMode==='local')startLocal(entryMode);
 else if(entryMode==='catalog')showCatalog();else if(entryMode==='effects')showEffects();
-if(isTitleEntry(entryMode))titleGate.show();
+if(isTitleEntry(entryMode)){document.body.dataset.launch='gate';titleGate.show();}else finishLaunch();
 }
 bootstrap();
 

@@ -4,6 +4,19 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#121b30"><meta name="description" content="カード6枚、5戦の2人対戦。切り札1枚を使う戦略カードバトル。">
 <title>ボドバト | 放課後ゲーム部</title>
+<style id="startup-guard">
+/* The shell is deliberately inert and invisible until the startup gate is finished. */
+html{background:#121b30}
+body[data-launch="boot"] .shell,body[data-launch="gate"] .shell,
+body[data-launch="boot"] .shell *,body[data-launch="gate"] .shell *{visibility:hidden!important;pointer-events:none!important}
+#boot-screen{display:none;position:fixed;inset:0;z-index:10000;place-items:center;background:#121b30;color:#ffedbe;text-align:center;font-family:system-ui,sans-serif}
+body[data-launch="boot"] #boot-screen{display:grid}
+#boot-screen .boot-card{box-sizing:border-box;display:grid;place-items:center;gap:3px;width:min(82vw,320px);min-height:88px;padding:16px 18px;border:2px solid #e6c779;border-radius:12px;background:linear-gradient(150deg,#26364e,#121b30);box-shadow:0 10px 30px #0008,0 0 25px #d8aa4633}
+#boot-screen strong{font-size:clamp(20px,5.6vw,26px);line-height:1.25;letter-spacing:.05em}
+#boot-screen small{font-size:11px;font-weight:700;color:#d7c28e}
+body[data-launch="gate"] #title-start-dialog::backdrop{background:#121b30;backdrop-filter:none;-webkit-backdrop-filter:none}
+@media(prefers-reduced-motion:reduce){#boot-screen{animation:none}}
+</style>
 <link rel="stylesheet" href="./style.css?v=39">
 <link rel="icon" href="./brand/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="16x16" href="./brand/favicon-16.png">
@@ -29,8 +42,9 @@ body[data-nav="title"] .topbar :is(#home,#mode-badge,#rules){display:none}
 body[data-nav="title"] .topbar #release-version{display:inline-flex;align-items:center;margin-left:auto;white-space:nowrap;color:#bfc8d9;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
 </style>
 </head>
-<body data-nav="loading">
-<div class="shell">
+<body data-nav="loading" data-launch="boot">
+<div id="boot-screen" role="status" aria-live="polite"><div class="boot-card"><strong>読み込み中…</strong><small>準備ができるまでお待ちください</small></div></div>
+<div class="shell" inert>
 <header class="topbar">
 <a class="hg-game-list-link" href="/games/" target="_top" aria-label="ゲーム一覧に戻る">← ゲームをえらぶ</a>
 <button id="home" class="mini home-control" aria-label="ホーム：対戦を終了してタイトルに戻る"><span aria-hidden="true">⌂</span> ホーム</button>
@@ -99,7 +113,7 @@ body[data-nav="title"] .topbar #release-version{display:inline-flex;align-items:
 <div id="battle-cutin" class="battle-cutin" hidden role="status" aria-live="polite"><div class="cutin-hero-backdrop" hidden></div><div class="cutin-hero-portraits" hidden></div><div class="cutin-band"><div class="cutin-kicker"></div><div class="cutin-title"></div><div class="cutin-sub"></div><div class="cutin-points" hidden aria-label="今回の配点"></div><div class="cutin-team-rosters" hidden aria-label="両チームの編成"></div></div><button class="cutin-skip" type="button" hidden aria-label="演出を早送り">早送り ››</button></div>
 <div id="battle-start-cutin" class="battle-start-cutin" hidden role="status" aria-live="polite"><div class="start-band"><span>THE DUEL BEGINS · 第1戦</span><strong>対戦開始！</strong><span>勝利で 1点</span></div><button type="button" class="cutin-skip" data-start-skip aria-label="対戦開始演出を早送り">早送り ››</button></div>
 <noscript>このゲームを遊ぶにはJavaScriptを有効にしてください。</noscript>
-<script type="module" src="./app.mjs?v=40"></script>
+<script type="module" src="./app.mjs?v=41"></script>
 <script>
 {const entry=document.querySelector('script[type="module"][src^="./app.mjs"]'),version=new URL(entry.src).searchParams.get('v')?.match(/^\d+(?:\.\d+)*/)?.[0];if(version)document.getElementById('release-version').textContent='v'+version;}
 </script>
