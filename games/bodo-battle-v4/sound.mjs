@@ -31,15 +31,38 @@ function buffer(id){
  }
  return bufferPromises.get(id);
 }
-// Start/resume only after a user gesture; never block game progression on audio.
+// One audio context for both SE and BGM. Mobile WebViews can give the second
+// independently opened audio session exclusive focus, so keep separate gains
+// in one session rather than opening two competing contexts.
+export function getGameSEContext(){
+ const C=globalThis.AudioContext||globalThis.webkitAudioContext;if(!C)throw Error('Web Audio unavailable');
+ if(!ac||ac.state==='closed'){
+  ac=new C();master=ac.createGain();master.gain.value=isSeMuted()?0:getSeVolume()/100;
+  master.connect(ac.destination);bufferPromises.clear();primed=false;resumePending=null;
+ }
+ return ac;
+}
+function prime(){
+ if(primed||ac?.state!=='running')return;primed=true;
+ // Do not start 46 simultaneous native MP3 decoders on a mobile device.
+ const first=['select','confirm','back','hit','swing','reveal','turn','draft','team','start'];
+ const ids=[...first,...SE_KEYS.filter(id=>!first.includes(id))];
+ const context=ac;
+ void (async()=>{for(let i=0;i<ids.length&&context===ac;i+=3){
+  await Promise.all(ids.slice(i,i+3).map(id=>buffer(id).catch(()=>{})));
+ }})();
+}
+// A touch pointerdown is not a transient activation on every mobile engine.
+// Retry resume on subsequent pointerup/touchend/click, even if the previous
+// promise remains pending. An unfulfilled early resume must never lock out sound.
 export function unlockGameSE(){
  try{
-  const C=globalThis.AudioContext||globalThis.webkitAudioContext;if(!C)return Promise.resolve(false);
-  if(!ac||ac.state==='closed'){ac=new C();master=ac.createGain();master.gain.value=isSeMuted()?0:getSeVolume()/100;master.connect(ac.destination);bufferPromises.clear();primed=false}
-  if(ac.state!=='running'&&!resumePending)resumePending=Promise.resolve(ac.resume()).catch(()=>{}).finally(()=>{resumePending=null});
-  const ready=resumePending||Promise.resolve();
-  if(!primed){primed=true;ready.then(()=>{if(ac?.state!=='running')return;for(const id of SE_KEYS)buffer(id).catch(()=>{})})}
-  return ready.then(()=>ac?.state==='running');
+  const context=getGameSEContext();
+  if(context.state==='running'){prime();return Promise.resolve(true)}
+  const ready=Promise.resolve(context.resume()).then(()=>context.state==='running',()=>false);
+  resumePending=ready;
+  void ready.then(()=>{if(resumePending===ready)resumePending=null;if(context===ac)prime()});
+  return ready;
  }catch{return Promise.resolve(false)}
 }
 export function stopGameSE(){
@@ -49,15 +72,20 @@ export function stopGameSE(){
 }
 // Delay is measured against the time the visual phase began. Stop invalidates even
 // queued decodes and scheduled attacks so fast-forward/rematch cannot leak stale FX.
-export async function playGameSE(id,delay=0){
+export async function playGameSE(id,delay=0,{allowLate=false}={}){
  if(!id||!Object.hasOwn(SAMPLES,id)||!ac||isSeMuted()||getSeVolume()===0||globalThis.document?.hidden)return false;
  const token=epoch,start=ac.currentTime+Math.max(0,delay);
  try{
-  if(ac.state!=='running'){if(resumePending)await resumePending;else return false}
+  if(ac.state!=='running'){
+   if(globalThis.navigator?.userActivation?.isActive)void unlockGameSE();
+   // Bound a blocked resume attempt; a later valid gesture can retry.
+   if(resumePending)await Promise.race([resumePending,new Promise(r=>setTimeout(r,650))]);
+   if(ac.state!=='running')return false;
+  }
   const data=await buffer(id);
   if(token!==epoch||ac.state!=='running'||isSeMuted()||getSeVolume()===0||globalThis.document?.hidden)return false;
   // Drop audio whose whole cue has become stale, rather than playing it late.
-  if(ac.currentTime-start>Math.min(.35,data.duration))return false;
+  if(!allowLate&&ac.currentTime-start>Math.min(.35,data.duration))return false;
   const s=ac.createBufferSource();s.buffer=data;s.connect(master);active.add(s);
   s.onended=()=>{active.delete(s);try{s.disconnect()}catch{}};
   s.start(Math.max(ac.currentTime,start));

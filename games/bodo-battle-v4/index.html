@@ -46,7 +46,7 @@
 <label class="se-volume-label" for="se-volume">SE音量 <output id="se-value" for="se-volume">55%</output></label>
 <input id="se-volume" type="range" min="0" max="100" value="55" aria-label="SE音量">
 <label class="se-mute-label"><input id="se-mute" type="checkbox"> 効果音をミュート</label>
-<button type="button" class="secondary" data-se-test>攻撃音を試聴</button>
+<button type="button" class="secondary" data-se-test>攻撃音を試聴</button><p id="se-test-status" role="status" aria-live="polite"></p>
 <p>設定はこの端末に保存されます。ブラウザの制限により、初回のタップ後に音が鳴ります。</p>
 <details><summary>BGMクレジット・利用条件</summary>
 <small>アクション・セレクト／田中芳典<br>Logical Thinking／Make a field Music<br>Brain Game／shimtone<br>Last struggle／Merry bad ending<br>栄光のゴール・Too late...／t.tam<br>引き分け／チョコミント<br>音楽素材：<a href="https://opentracks.com/" target="_blank" rel="noopener noreferrer">OpenTracks（旧DOVA-SYNDROME）</a>。本ゲーム内での再生専用です。楽曲データの抽出・再配布・ゲーム外利用を禁止します。個別利用は素材配布元の利用条件に従ってください。</small></details><small>音素材：<a href="https://github.com/wyzowl/sfx-kit" target="_blank" rel="noopener noreferrer">Wyzowl SFX Kit（CC0 1.0）</a>・CORE LAB加工</small>
@@ -90,6 +90,6 @@
 <div id="battle-cutin" class="battle-cutin" hidden role="status" aria-live="polite"><div class="cutin-hero-backdrop" hidden></div><div class="cutin-hero-portraits" hidden></div><div class="cutin-band"><div class="cutin-kicker"></div><div class="cutin-title"></div><div class="cutin-sub"></div><div class="cutin-points" hidden aria-label="今回の配点"></div><div class="cutin-team-rosters" hidden aria-label="両チームの編成"></div></div><button class="cutin-skip" type="button" hidden aria-label="演出を早送り">早送り ››</button></div>
 <div id="battle-start-cutin" class="battle-start-cutin" hidden role="status" aria-live="polite"><div class="start-band"><span>THE DUEL BEGINS · 第1戦</span><strong>対戦開始！</strong><span>勝利で 1点</span></div><button type="button" class="cutin-skip" data-start-skip aria-label="対戦開始演出を早送り">早送り ››</button></div>
 <noscript>このゲームを遊ぶにはJavaScriptを有効にしてください。</noscript>
-<script type="module" src="./app.mjs?v=35-bgm2"></script>
+<script type="module" src="./app.mjs?v=36-audio2"></script>
 </body>
 </html>
