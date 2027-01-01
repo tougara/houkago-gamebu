@@ -28,7 +28,7 @@
 <a class="hg-game-list-link" href="/games/" target="_top" aria-label="ゲーム一覧に戻る">← ゲームをえらぶ</a>
 <button id="home" class="mini home-control" aria-label="ホーム：対戦を終了してタイトルに戻る"><span aria-hidden="true">⌂</span> ホーム</button>
 <span id="mode-badge" class="mode-badge">オフライン</span>
-<button id="se-settings" type="button" class="mini se-control" aria-label="効果音の音量設定">SE</button>
+<button id="se-settings" type="button" class="mini se-control" aria-label="BGMと効果音の音量設定">音量</button>
 <button id="rules" class="mini" aria-label="遊び方を開く">遊び方</button>
 </header>
 <main id="app" tabindex="-1" aria-live="polite">
@@ -40,12 +40,16 @@
 <div class="home-confirm-actions"><button type="button" class="primary" data-home-cancel autofocus>対戦を続ける</button><button type="button" class="secondary" data-home-confirm>ホームへ戻る</button></div><p class="home-exit-progress" aria-live="polite">退出処理中…</p>
 </dialog>
 <dialog id="se-settings-dialog" class="se-settings-dialog" aria-labelledby="se-heading">
-<div class="dialog-head"><h2 id="se-heading">効果音設定</h2><button type="button" class="mini" data-close-se>閉じる ×</button></div>
-<div class="se-settings-body"><label class="se-volume-label" for="se-volume">SE音量 <output id="se-value" for="se-volume">55%</output></label>
+<div class="dialog-head"><h2 id="se-heading">音量設定</h2><button type="button" class="mini" data-close-se>閉じる ×</button></div>
+<div class="se-settings-body"><label class="se-volume-label" for="bgm-volume">BGM音量 <output id="bgm-value" for="bgm-volume">80%</output></label>
+<input id="bgm-volume" type="range" min="0" max="100" value="80" aria-label="BGM音量" style="width:100%;accent-color:#e9bd61">
+<label class="se-volume-label" for="se-volume">SE音量 <output id="se-value" for="se-volume">55%</output></label>
 <input id="se-volume" type="range" min="0" max="100" value="55" aria-label="SE音量">
 <label class="se-mute-label"><input id="se-mute" type="checkbox"> 効果音をミュート</label>
 <button type="button" class="secondary" data-se-test>攻撃音を試聴</button>
-<p>設定はこの端末に保存されます。</p><small>音素材：<a href="https://github.com/wyzowl/sfx-kit" target="_blank" rel="noopener noreferrer">Wyzowl SFX Kit（CC0 1.0）</a>・CORE LAB加工</small>
+<p>設定はこの端末に保存されます。ブラウザの制限により、初回のタップ後に音が鳴ります。</p>
+<details><summary>BGMクレジット・利用条件</summary>
+<small>アクション・セレクト／田中芳典<br>Logical Thinking／Make a field Music<br>Brain Game／shimtone<br>Last struggle／Merry bad ending<br>栄光のゴール・Too late...／t.tam<br>引き分け／チョコミント<br>音楽素材：<a href="https://opentracks.com/" target="_blank" rel="noopener noreferrer">OpenTracks（旧DOVA-SYNDROME）</a>。本ゲーム内での再生専用です。楽曲データの抽出・再配布・ゲーム外利用を禁止します。個別利用は素材配布元の利用条件に従ってください。</small></details><small>音素材：<a href="https://github.com/wyzowl/sfx-kit" target="_blank" rel="noopener noreferrer">Wyzowl SFX Kit（CC0 1.0）</a>・CORE LAB加工</small>
 </div></dialog>
 <dialog id="rules-dialog" aria-labelledby="rules-heading">
 <div class="dialog-head"><div><div class="eyebrow">HOW TO PLAY</div><h2 id="rules-heading">遊び方</h2></div><button class="mini" data-close-rules aria-label="遊び方を閉じる">閉じる ×</button></div>
@@ -86,6 +90,6 @@
 <div id="battle-cutin" class="battle-cutin" hidden role="status" aria-live="polite"><div class="cutin-hero-backdrop" hidden></div><div class="cutin-hero-portraits" hidden></div><div class="cutin-band"><div class="cutin-kicker"></div><div class="cutin-title"></div><div class="cutin-sub"></div><div class="cutin-points" hidden aria-label="今回の配点"></div><div class="cutin-team-rosters" hidden aria-label="両チームの編成"></div></div><button class="cutin-skip" type="button" hidden aria-label="演出を早送り">早送り ››</button></div>
 <div id="battle-start-cutin" class="battle-start-cutin" hidden role="status" aria-live="polite"><div class="start-band"><span>THE DUEL BEGINS · 第1戦</span><strong>対戦開始！</strong><span>勝利で 1点</span></div><button type="button" class="cutin-skip" data-start-skip aria-label="対戦開始演出を早送り">早送り ››</button></div>
 <noscript>このゲームを遊ぶにはJavaScriptを有効にしてください。</noscript>
-<script type="module" src="./app.mjs?v=33-se1"></script>
+<script type="module" src="./app.mjs?v=34-bgm1"></script>
 </body>
 </html>

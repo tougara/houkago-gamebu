@@ -1,9 +1,16 @@
 import {CARDS,TYPES,SUPPORTS,FORMATS,MATCH_PATTERNS,DRAFT_PATTERN,createGame,applyAction,viewFor,chooseCpu} from './engine.mjs?v=31';
 import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from './presentation.mjs?v=27';
 import {characterFx,supportFx,vectorMarkup} from './effects.mjs?v=27';
-import {unlockGameSE,playGameSE,playSignatureSE,stopGameSE,getSeVolume,setSeVolume,isSeMuted,setSeMuted} from './sound.mjs?v=1';
+import {unlockGameSE,playGameSE as rawGameSE,playSignatureSE as rawSignatureSE,stopGameSE,getSeVolume,setSeVolume,isSeMuted,setSeMuted} from './sound.mjs?v=1';
+import {createBgm,bgmTrack} from './bgm.mjs?v=1';
 function bootstrap(){
 'use strict';
+ const bgm=createBgm();
+ const prominent=new Set(['start','power-swing','power-hit','guard','power-up','power-down','defeat-card','reversal','final-win','final-loss','final-draw']);
+ function playGameSE(id,delay=0){if(prominent.has(id)&&!isSeMuted()&&getSeVolume()>0)bgm.duck();return rawGameSE(id,delay)}
+ function playSignatureSE(id){if(!isSeMuted()&&getSeVolume()>0)bgm.duck();return rawSignatureSE(id)}
+ function unlockAudio(){void unlockGameSE();void bgm.unlock()}
+
 const $=id=>document.getElementById(id), app=$('app'), dialog=$('rules-dialog'), catalogDialog=$('catalog-dialog'), detailDialog=$('card-detail-dialog'), supportDetailDialog=$('support-detail-dialog');
 const homeConfirmDialog=$('home-confirm-dialog'),finalSupportDialog=$('final-support-confirm-dialog');
 let finalSupportRequest=null;
@@ -32,7 +39,7 @@ let homeDifficulty='normal';try{const v=localStorage.getItem('bodo-battle.diffic
 function onlineStatusStrip(){if(mode!=='online'||!game)return '';return `<div class="online-status-strip" data-opponent-connected="${onlineOpponent}" role="status"><span><b>オンライン · ${esc(formatName(activeFormat()))}</b> <small>自分：${esc(name(seat))}</small></span><span class="online-connection ${onlineReady&&onlineOpponent?' connected':''}">${!onlineReady?'再接続中…':!onlineOpponent?'相手の再接続待ち':onlinePending?'送信中…':'相手：接続中'}</span></div>`}
 function setOnlineStatusAttribute(){if(mode==='online')app.dataset.onlineState=onlinePending?'sending':onlineReady?'connected':game?'reconnecting':'connecting';else delete app.dataset.onlineState}
 function refreshOnlineStatus(){setOnlineStatusAttribute();const strip=app.querySelector('.online-status-strip');if(strip)strip.outerHTML=onlineStatusStrip();const line=app.querySelector('.statusline');if(line)line.textContent=mode==='online'&&['オンライン接続済み','送信中…','相手の再接続を待っています'].includes(notice)?'':notice}
-function setScreen(html,phase=''){if(phase!=='battle')closeBattleInfo();app.dataset.phase=phase;setOnlineStatusAttribute();app.innerHTML=onlineStatusStrip()+html}
+function setScreen(html,phase=''){if(phase!=='battle')closeBattleInfo();app.dataset.phase=phase;setOnlineStatusAttribute();app.innerHTML=onlineStatusStrip()+html;bgm.select(bgmTrack(phase,game,reveal,mode,seat))}
 function badge(text){$('mode-badge').textContent=text}
 function resetCpu(){if(cpuTimer!==null)clearTimeout(cpuTimer);cpuTimer=null}
 function home(){
@@ -684,7 +691,9 @@ app.addEventListener('click',e=>{
  const button=e.target.closest('button');if(app.inert||!button||button.disabled)return;
  if(button.hasAttribute('data-battle-info')){openBattleInfo(button.dataset.battleInfo);return}if(button.hasAttribute('data-formation')&&!game&&['draft','random'].includes(button.dataset.formation)){homeFormation=button.dataset.formation;home();return}if(button.hasAttribute('data-sample-card'))sampleCard(Number(button.dataset.sampleCard));else if(button.hasAttribute('data-sample-support'))sampleSupport(button.dataset.sampleSupport,button.dataset.sampleState);else if(button.hasAttribute('data-support-detail'))openSupportDetail(button.dataset.supportDetail);else if(button.hasAttribute('data-support')){if(game?.phase==='support'&&isActionable(game)&&game.supportCandidates.includes(button.dataset.support)){const id=button.dataset.support;if(selectedSupport.includes(id))selectedSupport=selectedSupport.filter(x=>x!==id);else if(game.supportCount===1)selectedSupport=[id];else if(selectedSupport.length<game.supportCount)selectedSupport=[...selectedSupport,id];render()}}else if(button.hasAttribute('data-card')){const id=Number(button.dataset.card);if(game?.phase==='battle'&&selected===id&&isActionable(game)){openCardDetail(id);return}if(choose(id)&&game.phase==='draft')openCardDetail(id,true)}else if(button.hasAttribute('data-view-card'))openCardDetail(Number(button.dataset.viewCard));else if(button.dataset.act)act(button.dataset.act)
 });
-document.addEventListener('pointerdown',unlockGameSE,{passive:true});document.addEventListener('keydown',unlockGameSE);
+document.addEventListener('pointerdown',unlockAudio,{passive:true});document.addEventListener('keydown',unlockAudio);
+document.addEventListener('visibilitychange',()=>bgm.visibility(document.hidden));
+window.addEventListener('pagehide',()=>bgm.visibility(true));window.addEventListener('pageshow',()=>bgm.visibility(document.hidden));
  document.addEventListener('click',e=>{
   const b=e.target.closest?.('button');if(!e.isTrusted||!b||b.disabled||b.closest('[inert]')||b.hasAttribute('data-sample-card')||b.hasAttribute('data-sample-support')||b.hasAttribute('data-se-test')||b.hasAttribute('data-start-skip')||b.classList.contains('cutin-skip')||b.dataset.act==='skip-reveal')return;
   // Defer until the synchronous navigation/reset has completed. Programmatic
@@ -694,7 +703,9 @@ document.addEventListener('pointerdown',unlockGameSE,{passive:true});document.ad
   queueMicrotask(()=>playGameSE(back?'back':confirm?'confirm':'select'));
  },true);
  const seDialog=$('se-settings-dialog'),seVolume=$('se-volume'),seOutput=$('se-value'),seMute=$('se-mute');
- const refreshSeSettings=()=>{seVolume.value=String(getSeVolume());seOutput.value=getSeVolume()+'%';seMute.checked=isSeMuted()};
+ const bgmVolume=$('bgm-volume'),bgmOutput=$('bgm-value');
+ bgmVolume.addEventListener('input',()=>{bgm.setVolume(bgmVolume.value);bgmOutput.value=bgm.getVolume()+'%'});
+ const refreshSeSettings=()=>{bgmVolume.value=String(bgm.getVolume());bgmOutput.value=bgm.getVolume()+'%';seVolume.value=String(getSeVolume());seOutput.value=getSeVolume()+'%';seMute.checked=isSeMuted()};
  $('se-settings').addEventListener('click',()=>{refreshSeSettings();if(!seDialog.open)seDialog.showModal()});
  seVolume.addEventListener('input',()=>{seOutput.value=setSeVolume(seVolume.value)+'%'});
  seMute.addEventListener('change',()=>{setSeMuted(seMute.checked);const m=$('fx-muted');if(m)m.checked=isSeMuted()});
