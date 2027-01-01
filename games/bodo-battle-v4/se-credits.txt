@@ -1,0 +1,9 @@
+BODOBAT v33 sound effects
+46 approved preview mixes. No BGM included.
+Source: Wyzowl SFX Kit, CC0 1.0 Universal
+https://github.com/wyzowl/sfx-kit/tree/92780e7ab0cdfb557497a988089c47f46e8c7412
+CC0: https://creativecommons.org/publicdomain/zero/1.0/
+Original sounds combined, filtered, trimmed, gain-staged, encoded as MPEG audio,
+and paired with quieter pre-existing CORE LAB character signatures.
+Approved preview: core-lab-bodobat-se-preview commit b074322b3d636352df2b67af7acf33c56bbc6eda
+The 46 audio samples are byte-identical to the approved preview.
