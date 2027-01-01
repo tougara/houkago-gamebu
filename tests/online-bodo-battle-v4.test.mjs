@@ -83,3 +83,13 @@ for(const format of ['standard','advance'])test('v4 '+format+' mode confirmation
  const replay={type:'bodo-battle-rematch',matchId,ruleVersion:4,format};await send(st,s[0],replay);await send(st,s[1],replay);assert.equal(game(st).format,format);assert.equal(game(st).draftFirst,1-first);assert.notEqual(battle(st).matchId,matchId);assert.equal(game(st).supportCount,count);assert.deepEqual(game(st).supportUsed,[[],[]]);
  await send(st,s[0],stale);assert.equal(game(st).draftIndex,0);await st.obj.removeMember(s[1].id);assert.equal(st.obj.snapshot().phase,'lobby');
 });
+
+// Current lobby exposes only standard; the older protocol remains available to existing clients.
+test('current lobby joins only standard Bodo Battle, and leaves other games unaffected',async()=>{
+ for(const gameId of ['bodo-battle','bodo-battle-v2','bodo-battle-v3','bodo-battle-v4-advance','bodo-battle-v4-standard','minna-wa-docchi']){
+  const st=new Stub();await st.ready;
+  const host=await st.fetch(req('/create',{code:'ABCD2345',name:'Host',gameId}));assert.equal(host.status,201);
+  const guest=await st.fetch(req('/join',{name:'Guest',currentBodoBattleOnly:true,expectedGameId:'bodo-battle-v4-standard'}));
+  const open=gameId==='bodo-battle-v4-standard'||gameId==='minna-wa-docchi';assert.equal(guest.status,open?201:409,gameId);assert.equal(st.obj.room.members.length,open?2:1,gameId);
+ }
+});

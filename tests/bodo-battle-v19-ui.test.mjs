@@ -48,12 +48,12 @@ test('v19 three type tabs, six visible cards per type, details preserves selecte
  }finally{await ctx.close()}
  }
 });
-test('v19 all 27 effect examples: stance before vector, synchronized sound, delayed result, skip cancels pending cue',async()=>{
+test('v19 all 22 effect examples: stance before vector, synchronized sound, delayed result, skip cancels pending cue',async()=>{
  const ctx=await browser.newContext({viewport:{width:390,height:700}}),p=await ctx.newPage();
  try{
  await p.addInitScript(()=>{window.__fxStarts=[];const original=OscillatorNode.prototype.start;OscillatorNode.prototype.start=function(...args){window.__fxStarts.push({at:performance.now(),stage:document.querySelector('#battle-cutin')?.dataset.fxStage});return original.apply(this,args)}});
- await start(p);await p.locator('[data-act=effects]').click();const cards=await p.locator('[data-sample-card]').count(),supports=await p.locator('[data-sample-support]:not([data-sample-state])').count();assert.equal(cards,18);assert.equal(supports,6);
- assert.equal(await p.locator('[data-sample-support][data-sample-state]').count(),3);
+ await start(p);await p.locator('[data-act=effects]').click();const cards=await p.locator('[data-sample-card]').count(),supports=await p.locator('[data-sample-support]:not([data-sample-state])').count();assert.equal(cards,18);assert.equal(supports,4);
+ assert.equal(await p.locator('[data-sample-support][data-sample-state]').count(),0);
  for(const sel of ['[data-sample-card]','[data-sample-support]:not([data-sample-state])','[data-sample-support][data-sample-state]']){
  const count=await p.locator(sel).count();
  for(let i=0;i<count;i++){
@@ -82,3 +82,25 @@ test('v19 draft heading does not flash before or during turn band, current name 
  }
 });
 test('v27 full draft grid fits tablet and small phone viewports without additional deal animation',async()=>{for(const [w,h] of [[320,568],[640,360],[768,1024],[1280,800]]){const ctx=await browser.newContext({viewport:{width:w,height:h},reducedMotion:'no-preference'}),p=await ctx.newPage();try{await start(p);await p.locator('[data-act=start-local]').click();await p.locator('.draft-phase').waitFor();await p.locator('#battle-cutin .cutin-skip').click();await assertDraftReady(p);await assertDraft(p,0);}finally{await ctx.close()}}});
+
+test('v30 standard-only controls and identical catalog/detail trump ratios across phone/tablet/desktop',async()=>{
+ for(const [w,h] of [[320,568],[390,700],[815,348],[768,1024],[1024,768],[1280,800]]){
+  const ctx=await browser.newContext({viewport:{width:w,height:h}}),p=await ctx.newPage();
+  try{
+   await start(p);assert.equal(await p.locator('[data-format]').count(),0);
+   await p.locator('.hero-cast-figure .card-art').first().evaluate(e=>new Promise((ok,no)=>{let n=0;const t=setInterval(()=>{if(e.style.getPropertyValue('--portrait-fit-w')){clearInterval(t);ok()}else if(++n===40){clearInterval(t);no(new Error('pixel geometry absent'))}},25)}));
+   const fitted=await p.locator('.hero-cast-figure .card-art').evaluateAll(xs=>xs.map(e=>({w:parseFloat(e.style.getPropertyValue('--portrait-fit-w')),left:parseFloat(e.style.getPropertyValue('--portrait-fit-x')),window:e.parentElement.clientWidth})));
+   assert.equal(fitted.length,18);assert.ok(fitted.every(x=>x.w>0&&x.left>=1&&x.w+x.left<=x.window+1),JSON.stringify(fitted));
+   await p.locator('[data-act=support-catalog]').click();const cards=p.locator('#support-catalog-dialog [data-trump-preview]');assert.equal(await cards.count(),4);
+   const sizes=await cards.evaluateAll(xs=>xs.map(x=>{const r=x.getBoundingClientRect(),b=x.querySelector('b');return {w:r.width,h:r.height,overflow:b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1}}));
+   assert.ok(sizes.every(x=>Math.abs(x.w/x.h-.75)<.02&&!x.overflow&&Math.abs(x.w-sizes[0].w)<1&&Math.abs(x.h-sizes[0].h)<1),JSON.stringify(sizes));
+   for(let i=0;i<4;i++){
+    await cards.nth(i).click();const detail=p.locator('#support-detail-text .trump-detail-card');await detail.waitFor();
+    const d=await detail.evaluate(x=>{const r=x.getBoundingClientRect(),b=x.querySelector('b');return {w:r.width,h:r.height,overflow:b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1}});
+    assert.ok(Math.abs(d.w/d.h-.75)<.02&&Math.abs(d.w-sizes[i].w)<1&&!d.overflow,JSON.stringify({w,h,d,card:sizes[i]}));
+    assert.ok((await p.locator('#support-detail-text .trump-full-description').textContent()).length>0);await p.locator('#support-detail-dialog [data-close-support-detail]').first().click();
+   }
+   await p.locator('[data-close-support-catalog]').click();
+  }finally{await ctx.close()}
+ }
+});

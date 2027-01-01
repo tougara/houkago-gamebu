@@ -1234,3 +1234,41 @@ body:has(#app[data-phase=brand-home]) .topbar .home-control{visibility:hidden}
 .battle-support-entry.spent .trump-battle-status{background:#333946;color:#f0f0f0}
 .battle-support-entry .battle-support-detail{min-height:23px;height:auto;font-size:10px;text-align:center;padding:3px}
 @media(orientation:landscape) and (max-height:500px){.battle-support-columns section{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.battle-support-columns h3{grid-column:1/-1}.battle-support-entry{width:min(100%,105px)}.battle-support-entry .battle-trump-card{width:100%}}
+
+/* v30: the catalog and detail use the same 3:4 card; full effect text is outside the card. */
+:root{--trump-width:min(164px,calc((95vw - 42px)/2))}
+.trump-card,.trump-card:not(.trump-detail-card),#support-detail-text .trump-detail-card{
+  width:min(100%,var(--trump-width));height:auto;max-width:none;min-height:0;aspect-ratio:3/4;
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(2.3em,auto) 3.7em;
+  align-items:center;justify-items:stretch;gap:3px;font-size:11px;container-type:inline-size;overflow:hidden;
+}
+.trump-card .trump-art,.trump-detail-card .trump-art{min-height:0;height:100%;align-self:stretch}
+.trump-card b,.trump-card:not(.trump-detail-card) b,.trump-detail-card b,.battle-support-entry .battle-trump-card b{
+  display:block;min-width:0;font-size:clamp(12px,12cqw,19px);line-height:1.15;font-weight:950;letter-spacing:-.035em;
+  text-align:center;color:#fff1b8;text-shadow:0 1px 3px #060611;overflow-wrap:anywhere;word-break:normal;
+}
+.trump-card small,.trump-card:not(.trump-detail-card) small,.trump-detail-card small{
+  display:block;min-width:0;font-size:clamp(10px,7.5cqw,12px);line-height:1.2;padding:0 1px;text-align:center;align-self:start;
+}
+.trump-choice-wrap{width:min(100%,var(--trump-width))}
+.trump-choice-wrap .trump-card{width:100%}
+.support-detail-dialog #support-detail-text{padding:4px;background:none;border:0;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:8px}
+#support-detail-text .trump-detail-card{margin:0}
+.trump-full-description{font-size:14px;line-height:1.5;color:#f8e8c6;background:#25273a;border:1px solid #8272a1;border-radius:7px;padding:8px;margin:0;width:100%;font-weight:600}
+.battle-support-entry .battle-trump-card{width:100%;grid-template-rows:minmax(0,1fr) minmax(2.3em,auto) 3.5em}
+@media(orientation:landscape) and (max-height:500px){:root{--trump-width:clamp(95px,15vw,126px)}.trump-card,.trump-card:not(.trump-detail-card),#support-detail-text .trump-detail-card{grid-template-rows:minmax(0,1fr) minmax(2.2em,auto) 3.4em;gap:2px;padding:4px}.support-detail-dialog #support-detail-text{gap:5px}.trump-full-description{font-size:12px;line-height:1.35;padding:5px}.battle-support-entry .battle-trump-card{width:100%}}
+
+/* v30: pixel geometry fallback for mobile/tablet engines with broken cq units. */
+:is(.card.tcard,.victory-card.tcard) .portrait .portrait-crop .card-art,
+.cardgrid.hand .card.tcard .portrait .portrait-crop .card-art,
+.staged-reveal .reveal-face .portrait .portrait-crop .duel-art,
+.brand-v21 .hero-cast-figure .portrait .portrait-crop .card-art {
+  width:var(--portrait-fit-w,var(--fit-width));left:var(--portrait-fit-x,clamp(1px,calc((100cqw - var(--portrait-unit))/2 + var(--portrait-unit)*var(--art-x-ratio)),max(1px,calc(100cqw - var(--fit-width) - 1px))));
+  top:var(--portrait-fit-y,calc(var(--portrait-unit)*var(--art-y-ratio)));
+}
+/* Do not require container queries for readable text on legacy browsers. */
+@supports not (font-size:1cqw){
+ .trump-card b,.trump-card:not(.trump-detail-card) b,.trump-detail-card b,.battle-support-entry .battle-trump-card b{font-size:16px}
+ .trump-card small,.trump-card:not(.trump-detail-card) small,.trump-detail-card small{font-size:11px}
+ @media(orientation:landscape) and (max-height:500px){.trump-card b,.trump-card:not(.trump-detail-card) b,.trump-detail-card b,.battle-support-entry .battle-trump-card b{font-size:12px}.trump-card small,.trump-card:not(.trump-detail-card) small,.trump-detail-card small{font-size:10px}}
+}

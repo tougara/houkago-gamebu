@@ -24,12 +24,12 @@ async function side(w,h){const ctx=await browser.newContext({viewport:{width:w,h
 const game=s=>s.frames.at(-1)?.bodoBattle?.game;
 const cutin=async p=>{await p.locator('#battle-cutin').waitFor({state:'hidden',timeout:35000});await p.locator('#battle-start-cutin').waitFor({state:'hidden',timeout:35000})};
 const points=async p=>(await p.locator('.score-number').allTextContents()).map(s=>parseInt(s,10));
-for(const format of ['standard','advance'])test('real localhost Wrangler Worker and actual lobby: v4 '+format+' two devices, five rounds, reload, rematch, leave',async()=>{const count=format==='standard'?1:2;
+for(const format of ['standard'])test('real localhost Wrangler Worker and actual lobby: v4 '+format+' two devices, five rounds, reload, rematch, leave',async()=>{const count=format==='standard'?1:2;
  const a=await side(390,700),b=await side(815,348),sides=[a,b],pages=sides.map(s=>s.page);
  try{
- await a.page.goto(base+'/games/bodo-battle/?v=27');await a.page.locator('[data-format="'+format+'"]').click();await a.page.locator('[data-act=start-online]').click();await a.page.locator('#nickname').fill('試験A');await a.page.locator('#create').click();
+ await a.page.goto(base+'/games/bodo-battle/?v=27');assert.equal(await a.page.locator('[data-format]').count(),0);await a.page.locator('[data-act=start-online]').click();await a.page.locator('#nickname').fill('試験A');await a.page.locator('#create').click();
  await a.page.locator('#room-panel').waitFor({state:'visible'});await wait(()=>/^[0-9]{4}$/.test(a.frames.at(-1)?.code||''),'room code');
- const code=a.frames.at(-1).code;await b.page.goto(base+'/online/?game=bodo-battle-v4-'+format+'&room='+code);await b.page.locator('#nickname').fill('試験B');await b.page.locator('#code').fill(code);await b.page.locator('#join').click();await b.page.locator('#notice').filter({hasText:'の部屋です'}).waitFor();assert.match(await b.page.locator('#join').textContent(),format==='standard'?/スタンダード/:/アドバンス/);assert.equal(a.frames.at(-1).members.length,1);await b.page.locator('#join').click();
+ const code=a.frames.at(-1).code;await b.page.goto(base+'/online/?game=bodo-battle-v4-'+format+'&room='+code);await b.page.locator('#nickname').fill('試験B');await b.page.locator('#code').fill(code);assert.equal(await b.page.locator('#game option[value^="bodo-battle"]').count(),1);assert.equal(await b.page.locator('#game option[value="bodo-battle-v4-standard"]').textContent(),'ボドバト');await b.page.locator('#join').click();
  await wait(()=>a.frames.at(-1)?.members.length===2&&b.frames.at(-1)?.members.length===2,'join room');
  for(const p of pages)await p.locator('#ready').click();await a.page.locator('#start-secret').click();
  for(const p of pages){await p.waitForURL(/bodo-battle-v4\/\?mode=online/);await p.locator('#app[data-online-state=connected]').waitFor()}
