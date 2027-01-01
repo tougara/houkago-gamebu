@@ -1200,3 +1200,37 @@ body:has(#app[data-phase=brand-home]) .topbar .home-control{visibility:hidden}
 .battle-support-toggle .trump-number,.battle-support-toggle .trump-kind,.battle-support-readonly .trump-number,.battle-support-readonly .trump-kind{display:none}
 @media(min-width:650px){.trump-catalog-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.trump-art{min-height:84px}}
 @media(orientation:landscape) and (max-height:500px){.trump-card{padding:4px;gap:2px}.support-grid .trump-art{min-height:38px}.support-grid .trump-emblem{font-size:22px}.support-grid .trump-card small{font-size:10px}.support-grid .trump-card b{font-size:12px}.trump-catalog-grid .trump-art{min-height:58px}}
+
+/* Trial 2: same shape for all six cards; mode labels are outside cards. */
+.trump-catalog-groups{display:grid;gap:12px}
+.trump-collection-group h3{margin:5px 0 5px;font-size:14px;color:#ffe1a0;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.trump-collection-group h3 small{font-size:10px;color:#ddd4c6;font-weight:500}
+.trump-catalog-grid,.support-grid{justify-content:center;justify-items:center;align-items:start}
+.trump-card:not(.trump-detail-card){box-sizing:border-box;width:min(100%,164px);aspect-ratio:3/4;height:auto;min-height:0;max-height:none;grid-template-rows:minmax(0,1fr) auto 3.8em;align-items:stretch;justify-self:center;gap:3px;font-size:11px}
+.trump-card:not(.trump-detail-card) .trump-art{min-height:0}
+.trump-card:not(.trump-detail-card) b{align-self:center;font-size:clamp(11px,3.3vw,14px)}
+.trump-card:not(.trump-detail-card) small{font-size:11px;padding:0 2px;line-height:1.25;text-align:center;align-self:start;overflow-wrap:anywhere}
+.trump-choice-wrap{width:min(100%,164px);display:grid;gap:3px;justify-items:center}
+.trump-choice-wrap .trump-card{width:100%}
+.trump-choice-detail{width:100%;font-size:10px;font-weight:750;padding:3px;border:1px solid #b2935d99;color:#f5dfb1;background:#1c2132;border-radius:5px;min-height:23px}
+.trump-catalog-grid .trump-card{cursor:pointer}
+.trump-detail-card{min-height:0;grid-template-rows:auto auto auto;aspect-ratio:auto}
+.trump-detail-card .trump-art{min-height:95px}
+.trump-detail-card small{display:block;font-size:13px;line-height:1.5;text-align:left;padding:5px}
+@media(min-width:650px){.trump-catalog-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(orientation:landscape) and (max-height:500px){.trump-card:not(.trump-detail-card),.trump-choice-wrap{width:min(100%,clamp(95px,15vw,126px))}.trump-choice-wrap .trump-card{width:100%}.trump-card:not(.trump-detail-card){grid-template-rows:minmax(0,1fr) auto 3.2em;gap:2px;padding:4px}.trump-card:not(.trump-detail-card) b,.trump-card:not(.trump-detail-card) small{font-size:10px}.trump-catalog-grid .trump-card .trump-art{min-height:0}.trump-choice-detail{min-height:21px;padding:2px}}
+
+/* In-match trump collection: keep the existing overlay and its scroll. */
+.battle-support-columns section{justify-items:center}
+.battle-support-entry,.battle-support-entry.selected,.battle-support-entry.spent{width:min(100%,130px);display:grid;grid-template-columns:minmax(0,1fr);border:0;padding:0;background:none;box-shadow:none;gap:3px}
+.battle-support-entry .battle-trump-card{width:100%;height:auto;aspect-ratio:3/4;min-height:0;padding:4px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto 3.5em;text-align:center;gap:3px}
+.battle-support-entry .battle-trump-card .trump-art{grid-row:auto;min-height:0}
+.battle-support-entry .battle-trump-card .trump-emblem{font-size:26px}
+.battle-support-entry .battle-trump-card b{font-size:11px;justify-self:center}
+.battle-support-entry .battle-trump-card small{font-size:10px;padding:0}
+.trump-battle-status{position:absolute;right:3px;top:3px;z-index:2;font-size:9px;font-weight:850;background:#182033e8;color:#f6e8c2;padding:2px 3px;border-radius:3px}
+.battle-support-entry.selected .trump-battle-status{background:#ffdc80;color:#362400}
+.battle-support-entry.spent .battle-trump-card{filter:grayscale(1);opacity:.68;border-color:#a9abb2}
+.battle-support-entry.spent .trump-battle-status{background:#333946;color:#f0f0f0}
+.battle-support-entry .battle-support-detail{min-height:23px;height:auto;font-size:10px;text-align:center;padding:3px}
+@media(orientation:landscape) and (max-height:500px){.battle-support-columns section{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.battle-support-columns h3{grid-column:1/-1}.battle-support-entry{width:min(100%,105px)}.battle-support-entry .battle-trump-card{width:100%}}
