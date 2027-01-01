@@ -27,7 +27,7 @@ const isBattleV4=room=>isBattleV4Id(room.gameId);
 const isBattle=id=>id===BATTLE_ID||id===BATTLE_V2_ID||id===BATTLE_V3_ID||isBattleV4Id(id);
 const isBattleV2=room=>room.gameId===BATTLE_V2_ID;
 const isBattleV3=room=>room.gameId===BATTLE_V3_ID;
-const battleEngine=room=>isBattleV4(room)?{create:options=>createBodoBattleV4({...options,format:battleFormat(room.gameId),formation:battleFormation(room)}),apply:applyBodoBattleV4,view:viewBodoBattleV4,version:BATTLE_V4_VERSION}:isBattleV3(room)?{create:createBodoBattleV3,apply:applyBodoBattleV3,view:viewBodoBattleV3,version:BATTLE_V3_VERSION}:isBattleV2(room)?{create:createBodoBattleV2,apply:applyBodoBattleV2,view:viewBodoBattleV2,version:BATTLE_V2_VERSION}:{create:createBodoBattle,apply:applyBodoBattle,view:viewBodoBattle,version:1};
+const battleEngine=room=>isBattleV4(room)?{create:options=>createBodoBattleV4({...options,format:battleFormat(room.gameId),formation:battleFormation(room),supportVisibility:room.gameId===BATTLE_V4_STANDARD?'hidden':'public'}),apply:applyBodoBattleV4,view:viewBodoBattleV4,version:BATTLE_V4_VERSION}:isBattleV3(room)?{create:createBodoBattleV3,apply:applyBodoBattleV3,view:viewBodoBattleV3,version:BATTLE_V3_VERSION}:isBattleV2(room)?{create:createBodoBattleV2,apply:applyBodoBattleV2,view:viewBodoBattleV2,version:BATTLE_V2_VERSION}:{create:createBodoBattle,apply:applyBodoBattle,view:viewBodoBattle,version:1};
 function battleRoomView(room,id){
  const b=room.bodoBattle,seat=room.members.findIndex(m=>m.id===id);
  if(!isBattle(room.gameId)||!b||seat<0||seat>1||room.members.length!==2)return null;
@@ -195,7 +195,7 @@ export default {
     const url=new URL(request.url),origin=request.headers.get('Origin');
     const allowed=[env.ALLOWED_ORIGIN,'http://localhost:8788','http://127.0.0.1:8788'].filter(Boolean);
     if(request.method==='GET'&&url.pathname==='/api/health')
-      return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage-rise-bodojan-bodo-battle',version:54,bodoBattle:true,bodoBattleRandom:true,bodoBattleV2:true,bodoBattleV2Rules:BATTLE_V2_VERSION,bodoBattleV2Balance:BATTLE_V2_BALANCE,bodoBattleV3:true,bodoBattleV3Rules:BATTLE_V3_VERSION,bodoBattleV4:true,bodoBattleV4Rules:BATTLE_V4_VERSION,bodojanSpectator:true,bodojanRoleSwap:true,bodojanLobbyObserver:true,bodojanDX:true,bodojanDXRules:1,bodojanDXCallRules:2,bodojanTempo:800,bodojanNegativeBust:true,bodojanRoleRules:3,bodojanPlus:true,bodojanPlusRules:13,bodojanPlusRoleRules:15},200,allowed.includes(origin)?cors(origin):{});
+      return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage-rise-bodojan-bodo-battle',version:55,bodoBattleHiddenSupport:true,bodoBattle:true,bodoBattleRandom:true,bodoBattleV2:true,bodoBattleV2Rules:BATTLE_V2_VERSION,bodoBattleV2Balance:BATTLE_V2_BALANCE,bodoBattleV3:true,bodoBattleV3Rules:BATTLE_V3_VERSION,bodoBattleV4:true,bodoBattleV4Rules:BATTLE_V4_VERSION,bodojanSpectator:true,bodojanRoleSwap:true,bodojanLobbyObserver:true,bodojanDX:true,bodojanDXRules:1,bodojanDXCallRules:2,bodojanTempo:800,bodojanNegativeBust:true,bodojanRoleRules:3,bodojanPlus:true,bodojanPlusRules:13,bodojanPlusRoleRules:15},200,allowed.includes(origin)?cors(origin):{});
     if(!allowed.includes(origin))return err('許可されていないアクセスです',403);
     const headers=cors(origin),reply=(data,status=200)=>response(data,status,headers);
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
