@@ -217,7 +217,7 @@ export default {
       if(!name)return reply({ok:false,error:'名前を入力してね'},400);
       if(!await admit(env,request,'join'))return reply({ok:false,error:'参加操作が多すぎます'},429);
       const r=await obj.fetch(new Request('https://internal/join',{method:'POST',
-        body:JSON.stringify({name,icon:ICONS.has(body.icon)?body.icon:'🎮',spectator:body.spectator===true,expectedGameId:typeof body.expectedGameId==='string'?body.expectedGameId:null})}));
+        body:JSON.stringify({name,icon:ICONS.has(body.icon)?body.icon:'🎮',spectator:body.spectator===true,expectedGameId:typeof body.expectedGameId==='string'?body.expectedGameId:null,currentBodoBattleOnly:body.currentBodoBattleOnly===true})}));
       return reply(await r.json(),r.status);
     }
     if(action==='exit'&&request.method==='POST'){
@@ -307,12 +307,13 @@ export class OnlineRoom{
   }
   async join(request){
     if(!this.active())return err('部屋が見つからないか期限切れです',404);
-    const {name,icon,spectator,expectedGameId}=await request.json(),spectating=spectator===true;
+    const {name,icon,spectator,expectedGameId,currentBodoBattleOnly}=await request.json(),spectating=spectator===true;
     if(!safeName(name))return err('名前が必要です',400);
     // Complete asynchronous token hashing before checking seat capacity, so
     // simultaneous joins cannot pass a stale seat count across an await.
     const token=randomToken(),id=crypto.randomUUID(),tokenHash=await digest(token);
     if(!this.active())return err('部屋が見つからないか期限切れです',404);
+    if(currentBodoBattleOnly===true&&isBattle(this.room.gameId)&&this.room.gameId!==BATTLE_V4_STANDARD)return err('旧仕様のボドバトには新しく参加できません。最新のボドバトで部屋を作ってください。',409);
     if(isBattleV4(this.room)&&expectedGameId!==this.room.gameId)return response({ok:false,requiresModeConfirm:true,gameId:this.room.gameId,error:'新ルールのモードを確認してから参加してください'},409);
     if(isBodo(this.room.gameId)&&this.room.members.length>=BODO_MAX+BODO_SPECTATOR_MAX)return err('部屋は5人までです（対局4人・神視点1人）',409);
     if(spectating){

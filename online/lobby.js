@@ -10,7 +10,7 @@ const names={
  'kankaku-meter':'感覚メーター','pitadome-challenge':'ピタ止めチャレンジ',
  'link-burst':'リンクバースト！','nise-transfer-student':'ニセ転校生を探せ！',
  'gesture-battle':'ジェスチャーバトル','word-wolf':'ことばのオオカミ','sabotage':'サボタージュ',
- 'shusse-race':'副長を目指せ！（試作）','bodojan':'ボド雀／ブラックリスト雀','bodojan-plus':'ボド雀＋（8枚）','bodojan-dx':'ボド雀DX（11枚）','bodo-battle-v4-standard':'ボドバト（スタンダード・切り札1枚）','bodo-battle-v4-advance':'ボドバト（アドバンス・切り札2枚）','bodo-battle-v3':'ボドバト（旧アドバンス）','bodo-battle-v2':'ボドバト（2人・旧切り札1枚）','bodo-battle':'ボドバト（2人・旧ルール）'
+ 'shusse-race':'副長を目指せ！（試作）','bodojan':'ボド雀／ブラックリスト雀','bodojan-plus':'ボド雀＋（8枚）','bodojan-dx':'ボド雀DX（11枚）','bodo-battle-v4-standard':'ボドバト','bodo-battle-v4-advance':'ボドバト（アドバンス・切り札2枚）','bodo-battle-v3':'ボドバト（旧アドバンス）','bodo-battle-v2':'ボドバト（2人・旧切り札1枚）','bodo-battle':'ボドバト（2人・旧ルール）'
 };
 const STORE='houkago-online-session-v1';
 const base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
@@ -104,7 +104,8 @@ function enterBoardGame(){
 const supplied=(new URLSearchParams(location.search).get('room')||'').toUpperCase();
 if(/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(supplied))$('code').value=supplied;
 const entryParams=new URLSearchParams(location.search);
-const preferred=entryParams.get('game')==='bodojan-plus'&&entryParams.get('mode')==='11'?'bodojan-dx':entryParams.get('game');
+const requestedGame=entryParams.get('game');
+const preferred=isBattle(requestedGame)?'bodo-battle-v4-standard':requestedGame==='bodojan-plus'&&entryParams.get('mode')==='11'?'bodojan-dx':requestedGame;
 // The unfinished race is accessible only via its explicit developer URL.
 const draftEntry=preferred==='shusse-race';
 if(draftEntry){
@@ -165,7 +166,7 @@ icons.forEach(value=>{
  $('icons').append(b);
 });
 for(const [key,label] of Object.entries(names)){
- if(key==='gesture-battle'||(key==='shusse-race'&&!draftEntry))continue; // Keep labels for existing rooms, not public game choices.
+ if(key==='gesture-battle'||(key==='shusse-race'&&!draftEntry)||(isBattle(key)&&key!=='bodo-battle-v4-standard'))continue; // Keep labels for existing rooms, not public game choices.
  const option=document.createElement('option');option.value=key;option.textContent=label;$('game-in-room').append(option);
 }
 function stopSocket(){
@@ -229,9 +230,9 @@ async function joinRoom(){
  if(!/^(?:[0-9]{4}|[A-Z2-9]{8})$/.test(code)){notice('招待コードは数字4桁だよ');return}
  busy(true);notice('部屋を探しているよ…',true);
  try{
-  const confirmed=pendingBattleJoin?.code===code?pendingBattleJoin.gameId:null;
-  const {r,answer}=await entryJSON('/api/rooms/'+code+'/join',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name,icon,...(confirmed?{expectedGameId:confirmed}:{})})});
-  if(answer?.requiresModeConfirm&&isBattleV4(answer.gameId)){pendingBattleJoin={code,gameId:answer.gameId};$('join').textContent=(battleFormat(answer.gameId)==='advance'?'アドバンス':'スタンダード')+'で参加する';notice(names[answer.gameId]+'の部屋です。確認して参加ボタンをもう一度押してください。',true);return;}
+  const confirmed='bodo-battle-v4-standard';
+  const {r,answer}=await entryJSON('/api/rooms/'+code+'/join',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name,icon,expectedGameId:confirmed,currentBodoBattleOnly:true})});
+  if(answer?.requiresModeConfirm&&isBattleV4(answer.gameId)){notice('旧仕様のボドバトには新しく参加できません。最新のボドバトで部屋を作ってください。');return;}
   if(!r.ok||!answer?.ok)throw Error(answer?.error||'接続できませんでした');pendingBattleJoin=null;$('join').textContent='部屋に参加する';enter(answer,name)
  }catch(error){notice(error.message||'通信を確認してね')}finally{busy(false)}
 }
@@ -262,7 +263,7 @@ function draw(){
  if((room.phase==='secret'||room.phase==='nise'||room.phase==='wolf'||room.phase==='pita'||room.phase==='meter'||room.phase==='tower'||room.phase==='link'||room.phase==='sabotage'||room.phase==='rise'||room.phase==='bodojan'||room.phase==='bodo-battle')&&session?.code){
    stopSocket();
    if(room.phase==='bodojan'){enterBoardGame();return}
-   if(room.phase==='bodo-battle'){location.replace(isBattleV4(room.gameId)?'../games/bodo-battle-v4/?mode=online&format='+battleFormat(room.gameId)+'&room='+encodeURIComponent(session.code)+'&v=20':room.gameId==='bodo-battle-v3'?'../games/bodo-battle-v3/?mode=online&room='+encodeURIComponent(session.code)+'&v=18':room.gameId==='bodo-battle-v2'?'../games/bodo-battle-offline/?mode=online&room='+encodeURIComponent(session.code)+'&v=17':'../games/bodo-battle/?online=1&room='+encodeURIComponent(session.code));return}
+   if(room.phase==='bodo-battle'){location.replace(isBattleV4(room.gameId)?'../games/bodo-battle-v4/?mode=online&format='+battleFormat(room.gameId)+'&room='+encodeURIComponent(session.code)+'&v=30':room.gameId==='bodo-battle-v3'?'../games/bodo-battle-v3/?mode=online&room='+encodeURIComponent(session.code)+'&v=18':room.gameId==='bodo-battle-v2'?'../games/bodo-battle-offline/?mode=online&room='+encodeURIComponent(session.code)+'&v=17':'../games/bodo-battle/?online=1&room='+encodeURIComponent(session.code));return}
    const page=room.phase==='rise'?'shusse-race':room.phase==='sabotage'?'sabotage':room.phase==='nise'?'nise-transfer-student':room.phase==='wolf'?'word-wolf':room.phase==='pita'?'pitadome-challenge':room.phase==='meter'?'kankaku-meter':room.phase==='tower'?'kyokasho-tower':room.phase==='link'?'link-burst':'minna-wa-docchi';
    location.replace('./'+page+'/?room='+encodeURIComponent(session.code));
    return;
@@ -284,7 +285,7 @@ function draw(){
  const settingsPanel=$('sabotage-settings');
  settingsPanel.hidden=room.gameId!=='sabotage'||room.phase!=='lobby'||room.members.length<4||room.members.length>10||!room.sabotageSettings;
  if(!settingsPanel.hidden)settingsPanel.innerHTML=sabotageSettingsPanel(room.members.length,room.sabotageSettings,host&&ws?.readyState===WebSocket.OPEN);
- $('battle-format-locked').hidden=!isBattleV4(room.gameId);$('change-game').hidden=!host||room.phase!=='lobby'||isBattleV4(room.gameId);if(!host||room.phase!=='lobby'||isBattleV4(room.gameId))$('game-change').hidden=true;
+ $('battle-format-locked').hidden=true;$('change-game').hidden=!host||room.phase!=='lobby'||isBattleV4(room.gameId);if(!host||room.phase!=='lobby'||isBattleV4(room.gameId))$('game-change').hidden=true;
  const self=room.members.find(m=>m.id===session?.id);
  $('ready').hidden=viewing;
  $('ready').textContent=self?.ready?'準備完了を取り消す':'準備完了にする';
