@@ -26,7 +26,7 @@ async function close(sel){await tap(sel)}
 async function scan(stage){
  if(seen.has(stage))return;seen.add(stage);
  for(const [width,height] of sizes){
-  await p.setViewportSize({width,height});await run(32);
+  await p.setViewportSize({width,height});await p.waitForTimeout(55);await run(48);await p.waitForTimeout(25);
   const row=await p.evaluate(({stage,width,height})=>{
    const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom}};
    const active=e=>{let n=e;while(n&&n.nodeType===1){const c=getComputedStyle(n);if(c.display==='none'||c.visibility==='hidden'||Number(c.opacity)===0||n.hidden)return false;n=n.parentElement}const r=e.getBoundingClientRect();return r.width>0&&r.height>0};
@@ -72,7 +72,7 @@ async function scan(stage){
  }
 }
 try{
- await p.goto(base+'/games/bodo-battle-v4/?v=36');await until('.brand-v21');await scan('home');
+ await p.goto(base+'/games/bodo-battle-v4/?v=37');await until('.brand-v21');if(await visible('#title-start')){await scan('title-start');await tap('#title-start')}await scan('home');
  await tap('#se-settings');await scan('sound-settings');await close('[data-close-se]');
  await tap('#rules');await scan('rules');await close('#rules-dialog .primary[data-close-rules]');
  await tap('[data-act=catalog]');await scan('char-list');await tap('[data-catalog-card]:visible');await scan('char-detail');await close('#card-detail-dialog [data-close-detail]');await close('[data-close-catalog]');

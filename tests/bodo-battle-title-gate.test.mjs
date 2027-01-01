@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {createTitleGate,isTitleEntry} from '../games/bodo-battle-v4/title-gate.mjs';
+import {readFileSync} from 'node:fs';
+let n=0;const eq=(a,b)=>{assert.equal(a,b);n++};
+for(const mode of [null,'','other'])eq(isTitleEntry(mode),true);
+for(const mode of ['online','cpu','local','catalog','effects'])eq(isTitleEntry(mode),false);
+const handlers=new Map();let opens=0,closes=0,unlocks=0,prevented=0;
+const gate=createTitleGate({dialog:{showModal(){opens++},close(){closes++},addEventListener(n,fn){handlers.set(n,fn)}},button:{addEventListener(n,fn){handlers.set(n,fn)}},unlock(){eq(gate.isPending(),false);unlocks++}});
+eq(gate.isPending(),false);handlers.get('click')();eq(unlocks,0);gate.show();eq(opens,1);eq(gate.isPending(),true);eq(unlocks,0);
+handlers.get('cancel')({preventDefault(){prevented++}});eq(prevented,1);eq(gate.isPending(),true);gate.show();eq(opens,1);
+handlers.get('click')();eq(closes,1);eq(unlocks,1);eq(gate.isPending(),false);gate.show();handlers.get('click')();eq(opens,1);eq(unlocks,1);
+const app=readFileSync(new URL('../games/bodo-battle-v4/app.mjs',import.meta.url),'utf8');
+const html=readFileSync(new URL('../games/bodo-battle-v4/index.html',import.meta.url),'utf8');
+eq(app.includes('if(titleGate.isPending())return;void unlockGameSE();void bgm.unlock()'),true);
+eq(app.includes('if(isTitleEntry(entryMode))titleGate.show()'),true);
+eq(html.includes('id="title-start-dialog"'),true);eq(html.includes('タップしてスタート'),true);
+console.log(n+' title gate checks OK');
