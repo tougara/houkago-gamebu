@@ -260,6 +260,30 @@ function chooseHardBattle(g,i,rng){
  const a=own[vals.indexOf(Math.max(...vals))];return {type:'play',card:a.id,support:a.support};
 }
 
+// Beginner: overvalues printed maximum power rather than checking its trigger.
+function noviceRank(id){
+ const c=card(id);
+ return c.power+c.amount;
+}
+function regularRank(g,id){
+ const c=card(id);
+ const ranks=g.roundPoints.map((p,i)=>potential(g,c,i,p));
+ return c.power+.65*(ranks.reduce((s,v)=>s+v,0)/ranks.length-c.power);
+}
+// Beginner commits high-potential characters and may spend the trump early.
+function chooseNoviceBattle(g,seat,rng){
+ const ids=available(g,seat);
+ const id=ids[bestIndex(ids.map(id=>card(id).power+card(id).amount+rng()*1.2))];
+ const options=g.supports[seat].filter(s=>!g.supportUsed[seat].includes(s));
+ return {type:'play',card:id,support:options.length&&rng()<(g.round===4?1:.70)?options[Math.floor(rng()*options.length)]:null};
+}
+// Normal evaluates today's public matchup and own trump, not enemy trump guesses or future rounds.
+function chooseRegularBattle(g,seat,own,other,rng){
+ const plain=other.filter(b=>!b.support);
+ const rank=own.map(a=>plain.reduce((sum,b)=>sum+diff(hypothetical(g,seat,a,b),seat),0)/plain.length-(a.support&&g.round<4?.32:0));
+ const a=own[bestIndex(rank.map(v=>v+rng()*.9))];
+ return {type:'play',card:a.id,support:a.support};
+}
 // CPU never reads the opponent's hidden pending card, support choice, or support-use flag.
 export function chooseCpu(g,seat,level='normal',rng=Math.random){
  if(!g||!(seat===0||seat===1))return null;
@@ -267,25 +291,18 @@ export function chooseCpu(g,seat,level='normal',rng=Math.random){
  if(!Array.isArray(g.supportHidden))g=viewFor(g,seat);
  if(g.phase==='draft'&&g.draftTurn===seat){
   const ids=g.pool;if(!ids.length)return null;
-  if(level==='easy')return {type:'draft',card:ids[Math.floor(rng()*ids.length)]};
-  const ranked=ids.map(id=>({id,value:draftRank(g,id,seat)+(level==='normal'?rng()*.7:rng()*.15)})).sort((a,b)=>b.value-a.value);
+  if(level==='easy')return {type:'draft',card:ids[bestIndex(ids.map(id=>noviceRank(id)+rng()*1.4))]};
+  const ranked=ids.map(id=>({id,value:level==='normal'?regularRank(g,id)+rng()*.9:draftRank(g,id,seat)+rng()*.15})).sort((a,b)=>b.value-a.value);
   return {type:'draft',card:ranked[0].id};
  }
  if(g.phase==='support'&&!g.supportCommitted[seat]){
-  const ranked=g.supportCandidates.map(id=>({id,rank:level==='easy'?rng():supportRank(g,seat,id)+rng()*(level==='normal'?.6:.2)})).sort((a,b)=>b.rank-a.rank);
+  const ranked=g.supportCandidates.map(id=>({id,rank:level==='easy'?rng():supportRank(g,seat,id)+rng()*(level==='normal'?1.2:.2)})).sort((a,b)=>b.rank-a.rank);
   return {type:'support',supports:ranked.slice(0,g.supportCount).map(x=>x.id)};
  }
  if(g.phase!=='battle'||g.committed[seat])return null;
  const own=playOptions(g,seat),other=playOptions(g,1-seat);
  if(!own.length||!other.length)return null;
- if(level==='easy'){
-  const ids=available(g,seat),id=ids[Math.floor(rng()*ids.length)];
-  const options=g.supports[seat].filter(s=>!g.supportUsed[seat].includes(s));
-  return {type:'play',card:id,support:options.length&&rng()<options.length/(5-g.round)?options[Math.floor(rng()*options.length)]:null};
- }
- if(level==='normal'){
-  const rank=simpleRanks(g,seat,own,other);
-  const a=own[bestIndex(rank.map(v=>v+rng()*.35))];return {type:'play',card:a.id,support:a.support};
- }
+ if(level==='easy')return chooseNoviceBattle(g,seat,rng);
+ if(level==='normal')return chooseRegularBattle(g,seat,own,other,rng);
  return chooseHardBattle(g,seat,rng);
 }

@@ -1,0 +1,27 @@
+name: BODOBAT v42 CPU release gate
+on:
+  push:
+    branches: [core-lab-bodobat-v42-cpu]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/bodo-battle-v42-cpu.test.mjs tests/bodo-battle-v29-cpu.test.mjs tests/bodo-battle-v4-engine.test.mjs tests/bodo-battle-v4-random.test.mjs tests/core-lab-hidden-support.test.mjs
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --test tests/bodo-battle-v42-cpu-browser.test.mjs
+      - run: node --test --test-name-pattern='offline CPU|v41 startup' tests/core-lab-hidden-browser.test.mjs

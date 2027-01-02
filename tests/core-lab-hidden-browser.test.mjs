@@ -28,7 +28,7 @@ const points=async p=>(await p.locator('.score-number').allTextContents()).map(s
 for(const formation of ['draft','random'])for(const format of ['standard'])test('real localhost Wrangler Worker and actual lobby: v4 '+format+' '+formation+' two devices, five rounds, reload, rematch, leave',async()=>{const count=format==='standard'?1:2;
  const a=await side(390,700),b=await side(815,348),sides=[a,b],pages=sides.map(s=>s.page);
  try{
- await a.page.goto(base+'/games/bodo-battle/?v=41');await a.page.locator('#title-start').click();assert.equal(await a.page.locator('#release-version').textContent(),'v41');assert.equal(await a.page.locator('#release-version').isVisible(),true);for(const old of ['#home','#mode-badge','#rules'])assert.equal(await a.page.locator(old).isVisible(),false);assert.equal(await a.page.locator('[data-format]').count(),0);await a.page.locator('[data-formation="'+formation+'"]').click();await a.page.locator('[data-act=start-online]').click();await a.page.locator('#nickname').fill('試験A');await a.page.locator('#create').click();
+ await a.page.goto(base+'/games/bodo-battle/?v=42');await a.page.locator('#title-start').click();assert.equal(await a.page.locator('#release-version').textContent(),'v42');assert.equal(await a.page.locator('#release-version').isVisible(),true);for(const old of ['#home','#mode-badge','#rules'])assert.equal(await a.page.locator(old).isVisible(),false);assert.equal(await a.page.locator('[data-format]').count(),0);await a.page.locator('[data-formation="'+formation+'"]').click();await a.page.locator('[data-act=start-online]').click();await a.page.locator('#nickname').fill('試験A');await a.page.locator('#create').click();
  await a.page.locator('#room-panel').waitFor({state:'visible'});await wait(()=>/^[0-9]{4}$/.test(a.frames.at(-1)?.code||''),'room code');
  const code=a.frames.at(-1).code;await b.page.goto(base+'/online/?game=bodo-battle-v4-'+format+'&room='+code);await b.page.locator('#nickname').fill('試験B');await b.page.locator('#code').fill(code);assert.equal(await b.page.locator('#game option[value^="bodo-battle"]').count(),1);assert.equal(await b.page.locator('#game option[value="bodo-battle-v4-standard"]').textContent(),'ボドバト');await b.page.locator('#join').click();
  await wait(()=>a.frames.at(-1)?.members.length===2&&b.frames.at(-1)?.members.length===2,'join room');
@@ -82,7 +82,7 @@ test('offline CPU and shared-device: own trump visible, opponent back only, hand
  for(const mode of ['cpu','local']){
   const x=await side(390,844),p=x.page;
   try{
-   await p.clock.install();await p.goto(base+'/games/bodo-battle/?v=41');await p.locator('#title-start').click();
+   await p.clock.install();await p.goto(base+'/games/bodo-battle/?v=42');await p.locator('#title-start').click();
    await p.locator('[data-formation=random]').click();await p.locator('[data-act=start-'+mode+']').click();
    async function step(target){
     for(let k=0;k<100;k++){
@@ -115,7 +115,7 @@ test('v38 cached client can complete a hidden-v39 round without secret data or e
  const {execFileSync}=await import('node:child_process'),old='387827f2ce1685350157d07304641290fee532f0';
  const a=await side(390,700),b=await side(815,348),pages=[a.page,b.page];try{
  await b.ctx.addCookies([{name:'corev38',value:'1',domain:'localhost',path:'/'}]);
- await a.page.goto(base+'/games/bodo-battle/?v=41');await a.page.locator('#title-start').click();await a.page.locator('[data-formation=random]').click();await a.page.locator('[data-act=start-online]').click();await a.page.locator('#nickname').fill('新');await a.page.locator('#create').click();await wait(()=>/^[0-9]{4}$/.test(a.frames.at(-1)?.code||''),'room code');
+ await a.page.goto(base+'/games/bodo-battle/?v=42');await a.page.locator('#title-start').click();await a.page.locator('[data-formation=random]').click();await a.page.locator('[data-act=start-online]').click();await a.page.locator('#nickname').fill('新');await a.page.locator('#create').click();await wait(()=>/^[0-9]{4}$/.test(a.frames.at(-1)?.code||''),'room code');
  const code=a.frames.at(-1).code;await b.page.goto(base+'/online/?game=bodo-battle-v4-standard&room='+code);await b.page.locator('#nickname').fill('旧');await b.page.locator('#code').fill(code);await b.page.locator('#join').click();await wait(()=>a.frames.at(-1)?.members.length===2,'join');
  for(const p of pages)await p.locator('#ready').click();await a.page.locator('#start-secret').click();
  for(let i=0;i<2;i++){const p=pages[i];try{await p.locator('.random-team').first().waitFor({timeout:8000});await p.locator('[data-act=random-next]').click();}catch(err){console.error('legacy diagnostic',i,p.url(),JSON.stringify([a.errors,b.errors]),await p.evaluate(()=>({url:window.HOUKAGO_ONLINE_API_URL,session:!!sessionStorage.getItem('houkago-online-session-v1')})),(await p.locator('body').innerText()).slice(0,800));throw err;}}
@@ -137,7 +137,7 @@ for(const [w,h] of [[390,844],[815,348]])test('v41 startup shows only loading or
  async function hiddenShell(){for(const sel of hidden)assert.equal(await p.locator(sel).isVisible(),false,sel);assert.equal(await p.locator('.shell').getAttribute('inert'),'');}
  async function shownNav(expected){for(const sel of ['#home','#mode-badge','#rules'])assert.equal(await p.locator(sel).isVisible(),expected,sel);}
  try{
-   await p.goto(base+'/games/bodo-battle/?v=41',{waitUntil:'commit'});
+   await p.goto(base+'/games/bodo-battle/?v=42',{waitUntil:'commit'});
    await p.waitForURL(/bodo-battle-v4\//,{waitUntil:'commit'});
    await p.locator('body[data-launch=boot]').waitFor({state:'attached'});
    await wait(()=>pending,'app module blocked');
@@ -151,11 +151,11 @@ for(const [w,h] of [[390,844],[815,348]])test('v41 startup shows only loading or
    assert.equal(await p.locator('body').getAttribute('data-launch'),'gate');assert.equal(await p.locator('#boot-screen').isVisible(),false);await hiddenShell();
    await p.locator('#title-start').click();await p.locator('.brand-home').waitFor({state:'visible'});
    assert.equal(await p.locator('body').getAttribute('data-launch'),'ready');assert.equal(await p.locator('.shell').getAttribute('inert'),null);
-   await shownNav(false);assert.equal(await p.locator('#release-version').textContent(),'v41');assert.ok(await p.locator('#release-version').isVisible());assert.ok(await p.locator('#se-settings').isVisible());
+   await shownNav(false);assert.equal(await p.locator('#release-version').textContent(),'v42');assert.ok(await p.locator('#release-version').isVisible());assert.ok(await p.locator('#se-settings').isVisible());
    await p.locator('[data-formation=random]').click();await p.locator('[data-act=start-cpu]').click();await p.locator('.random-team').first().waitFor({state:'visible'});
    await shownNav(true);assert.equal(await p.locator('body').getAttribute('data-launch'),'ready');
    await p.locator('#home').click();await p.locator('#home-confirm-dialog [data-home-confirm]').click();await p.locator('.brand-home').waitFor({state:'visible'});
-   await shownNav(false);assert.equal(await p.locator('#release-version').textContent(),'v41');assert.ok(await p.locator('#release-version').isVisible());
+   await shownNav(false);assert.equal(await p.locator('#release-version').textContent(),'v42');assert.ok(await p.locator('#release-version').isVisible());
    assert.equal(await p.locator('#title-start-dialog').isVisible(),false);
  }finally{releaseApp?.();await ctx.close()}
 });
