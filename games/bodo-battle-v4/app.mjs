@@ -1,4 +1,4 @@
-import {CARDS,TYPES,SUPPORTS,FORMATS,MATCH_PATTERNS,DRAFT_PATTERN,createGame,applyAction,viewFor,chooseCpu} from './engine.mjs?v=moe7';
+import {CARDS,TYPES,SUPPORTS,FORMATS,MATCH_PATTERNS,DRAFT_PATTERN,createGame,applyAction,viewFor,chooseCpu} from './engine.mjs?v=moe7trump3';
 import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from './presentation.mjs?v=27';
 import {characterFx,supportFx,vectorMarkup} from './effects.mjs?v=27';
 import {getGameSEContext,unlockGameSE,playGameSE as rawGameSE,playSignatureSE as rawSignatureSE,stopGameSE,getSeVolume,setSeVolume,isSeMuted,setSeMuted} from './sound.mjs?v=2';
@@ -87,7 +87,7 @@ function sampleSupport(id,state='active'){
   const c=id==='swap'?cc(4):cc(0),fx=supportFx(id,state==='inactiveSkill'?'active':state);
  function scene(label,sub,visual,heroes=[{seat:0,c}],ms=2600,done=()=>{}){showCutin('support','演出見本 · 切り札',label,sub,ms,'','normal',heroes,visual[0],done,visual)}
  if(id==='counter'&&state==='active'){scene('全力投入','相手が切り札を使用 → 効果判定',supportFx('boost'),[{seat:1,c:cc(5)}],2200,()=>scene(s.name,'相手切り札無効・戦力＋1',fx));return}
- const labels={boost:'戦力 ＋2',rally:'戦力 ＋3',seal:'相手の固有能力 −2',wall:'戦力差2 → 引き分け',swap:'基本 2→6、能力 6→2',counter:'相手切り札無効・戦力＋1'};
+ const labels={boost:'戦力 ＋2',rally:'戦力 ＋3',seal:'相手の固有能力 −3',wall:'戦力差3 → 引き分け',swap:'基本 2→6、能力 6→2',counter:'相手切り札無効・戦力＋1'};
  scene(s.name,state==='mutual'?'双方の切り返しが相殺・加点なし':state==='fail'?'相手切り札なし：不発（使用済み）':state==='inactiveSkill'?'基本 2→6、能力不発でも戦力6':labels[id],fx,state==='mutual'?[{seat:0,c},{seat:1,c:cc(5)}]:[{seat:0,c}]);
 }
 function statusLine(){return `<div class="statusline" role="status">${esc(mode==='online'&&['オンライン接続済み','送信中…','相手の再接続を待っています'].includes(notice)?'':notice)}</div>`}
@@ -220,7 +220,7 @@ const supportDesign={
 };
 function supportArt(s){const [kind,num]=supportDesign[s.id];return `<span class="trump-art trump-${esc(s.id)}" aria-hidden="true"><span class="trump-number">TRUMP ${num}</span><span class="trump-emblem">${supportIcon[s.id]}</span><span class="trump-kind">${kind}</span></span>`}
 const trumpSummary={
- boost:'戦力＋2',rally:'得点で劣勢なら戦力＋3',seal:'相手の固有能力加点を最大2減らす',wall:'戦力差1〜2の負けを引き分けに',swap:'基本戦力と能力の加点数を交換',counter:'相手の切り札を無効化し戦力＋1'
+ boost:'戦力＋2',rally:'得点で劣勢なら戦力＋3',seal:'相手の固有能力加点を最大3減らす',wall:'戦力差1〜3の負けを引き分けに',swap:'基本戦力と能力の加点数を交換',counter:'相手の切り札を無効化し戦力＋1'
 };
 function supportCardFace(s,full=false){return `${supportArt(s)}<b>${esc(s.name)}</b><small>${esc(full?s.description:(s.id==='wall'&&oldBalance()?'戦力差1の負けを引き分けに':trumpSummary[s.id]))}</small>`}
 function supportCard(s,checked=false){return `<div class="trump-choice-wrap"><button type="button" class="support-card trump-card${checked?' selected':''}" data-support="${esc(s.id)}" aria-pressed="${checked}">${supportCardFace(s)}${checked?'<span class="support-selected">選択中</span>':''}</button><button type="button" class="trump-choice-detail" data-support-detail="${esc(s.id)}" aria-label="${esc(s.name+'の詳細')}">詳しく ›</button></div>`}
@@ -475,7 +475,7 @@ function renderBattle(g){
  setScreen(`<div class="phase-head battle-phase ${current===3?'high-stakes':''}"><div><div class="battle-kicker">第${g.round+1}戦 / 全5戦${g.round===4?' · 最終決戦':''}</div><h2>${esc(heading)}</h2></div><span class="stake"><small>勝利で</small><b>${current}</b>点</span></div>${scorebar(g)}${pointsbar(g)}${battleInfoButtons(g)}${waiting?`<section class="waiting"><b>カード確定</b><p>相手も確定すると対戦開始。${g.supportVisibility==='hidden'?'使用まで非公開。':''}</p><div class="dots" aria-hidden="true"><i></i><i></i><i></i></div></section><div class="actionbar battle-actionbar">${battleSupportButton(g)}<button class="primary" disabled>相手の確定待ち</button></div>`:`<div class="cardgrid hand">${available(g,seat).map(id=>cardMarkup(id,allowed,publicAbilityReady(cc(id),g,seat))).join('')}${g.hands[seat].filter(id=>g.used[seat].includes(id)).map(id=>usedHandCard(g,id)).join('')}</div><div class="actionbar battle-actionbar">${battleSupportButton(g)}<button class="primary" data-act="confirm" ${selected===null||!allowed?'disabled':''}>${selected!==null?esc(cc(selected)?.name)+'で確定する':'カードを選んで確定'}</button></div>`}${statusLine()}`,'battle');
  if(battleInfoDialog.open)refreshBattleInfo();else if(priorBattle){const target=focusCard!==undefined?app.querySelector(`[data-card="${focusCard}"]`):focusInfo?app.querySelector(`[data-battle-info="${focusInfo}"]`):null;target?.focus({preventScroll:true});window.scrollTo(scrollX,scrollY)}
 }
-function supportResult(h,i){const id=h.supportIds[i];if(h.mutualCounter)return '相殺・加点なし（使用済み）';if(h.cancelled[i])return '無効化（使用済み）';if(!h.supportActive[i])return '不発（使用済み）';if(id==='swap')return `基本 ${h.base[i]}→${h.finalBase[i]}、能力 ${h.bonus[i]}→${h.finalBonus[i]}`;if(id==='counter')return '相手切り札無効・戦力＋1';if(id==='seal')return '相手の固有能力 −'+h.supportReduction[1-i];if(id==='wall')return '戦力差1〜2を引き分けに';return '戦力 ＋'+h.supportBoost[i]}
+function supportResult(h,i){const id=h.supportIds[i];if(h.mutualCounter)return '相殺・加点なし（使用済み）';if(h.cancelled[i])return '無効化（使用済み）';if(!h.supportActive[i])return '不発（使用済み）';if(id==='swap')return `基本 ${h.base[i]}→${h.finalBase[i]}、能力 ${h.bonus[i]}→${h.finalBonus[i]}`;if(id==='counter')return '相手切り札無効・戦力＋1';if(id==='seal')return '相手の固有能力 −'+h.supportReduction[1-i];if(id==='wall')return '戦力差'+Math.abs(h.power[0]-h.power[1])+'を引き分けに';return '戦力 ＋'+h.supportBoost[i]}
 function renderReveal(g,h){
  const seq=revealPresentation(g,h),phase=seq.phases[seq.index],m=seq.highlight,verdict=['decision','verdict','done'].includes(phase),final=verdict||phase==='final',ability=final||phase==='ability'||phase==='skill-strike'||phase==='support',stance=!$('battle-cutin').hidden&&$('battle-cutin').dataset.fxStage==='stance',shownSupport=final||phase==='support'&&!stance&&seq.phases.slice(seq.index+1).indexOf('support')===-1,tie=h.winner===null;
  const first=seq.first,second=1-first,fresh=seq.lastRendered!==seq.index;
@@ -593,7 +593,7 @@ function onlineState(state){
 async function startOnline(){
  resetCpu();resetPresentation();mode='online';game=null;local=null;handover=false;onlineReady=false;onlineOpponent=false;onlinePending=false;onlineLeaving=false;onlineMatchId=null;onlineRematchReady=[false,false];notice='オンライン接続中…';render();
  const gen=++onlineGeneration;
- try{const {connectOnline}=await import('./online.mjs?v=moe7');if(mode!=='online'||gen!==onlineGeneration)return;
+ try{const {connectOnline}=await import('./online.mjs?v=moe7trump3');if(mode!=='online'||gen!==onlineGeneration)return;
   onlineClient=connectOnline({format:homeFormat,formation:homeFormation,onState:state=>{if(gen===onlineGeneration)onlineState(state)},onStatus:status=>{if(mode!=='online'||gen!==onlineGeneration)return;notice=String(status?.message||'');onlineReady=!!status?.connected;onlinePending=!!status?.pending;if(reveal)refreshOnlineStatus();else render()}});
  }catch(e){notice='接続できませんでした。ロビーへ戻ってやり直してください。';onlineReady=false;render()}
 }
@@ -732,7 +732,7 @@ app.addEventListener('change',e=>{if(e.target.id==='fx-muted'){setSeMuted(e.targ
 $('battle-start-cutin').querySelector('[data-start-skip]').addEventListener('click',()=>{if(stageSequence?.n===3){stopGameSE();stageSequence.finish()}});
 $('battle-cutin').querySelector('.cutin-skip').addEventListener('click',()=>{stopGameSE();return app.dataset.phase==='effects'?clearCutin():stageSequence?stageSequence.finish():act('skip-reveal')});
 $('home').addEventListener('click',leaveHome);
-$('rules').addEventListener('click',()=>{if(!stageSequence){const count=formatSupportCount(),advanced=count===2;$('rule-mode-title').textContent='2. '+formatName(activeFormat())+'：切り札を'+count+'枚選ぶ';$('rule-mode-description').textContent=advanced?'全6種類から試合ごとに共通4種類をドラフト前に抽選。各自異なる2種類を秘密に選び、両者確定後に公開。相手と同じ種類でもOK。各1回・1戦1枚まで。不発・無効化でも消費。':'固定4種類から各自1種類を秘密に選び、'+(game?.supportVisibility==='public'?'両者確定後に公開。':'使用時まで非公開。')+'相手と同じ種類でもOK。5戦のうち1回、条件不発でも消費。';for(const x of dialog.querySelectorAll('[data-advanced-only]'))x.hidden=!advanced;$('wall-rule-text').textContent=`最終戦力が${oldBalance()?'1':'1〜2'}差で負けたら引き分け`;$('wall-rule-note').textContent=`同タイプなら引き分け。鉄壁は数値で${oldBalance()?'1':'1〜2'}差のときだけ（相性負けには不発）。`;dialog.showModal()}});
+$('rules').addEventListener('click',()=>{if(!stageSequence){const count=formatSupportCount(),advanced=count===2;$('rule-mode-title').textContent='2. '+formatName(activeFormat())+'：切り札を'+count+'枚選ぶ';$('rule-mode-description').textContent=advanced?'全6種類から試合ごとに共通4種類をドラフト前に抽選。各自異なる2種類を秘密に選び、両者確定後に公開。相手と同じ種類でもOK。各1回・1戦1枚まで。不発・無効化でも消費。':'固定4種類から各自1種類を秘密に選び、'+(game?.supportVisibility==='public'?'両者確定後に公開。':'使用時まで非公開。')+'相手と同じ種類でもOK。5戦のうち1回、条件不発でも消費。';for(const x of dialog.querySelectorAll('[data-advanced-only]'))x.hidden=!advanced;$('wall-rule-text').textContent=`最終戦力が${oldBalance()?'1':'1〜3'}差で負けたら引き分け`;$('wall-rule-note').textContent=`同タイプなら引き分け。鉄壁は数値で${oldBalance()?'1':'1〜3'}差のときだけ（相性負けには不発）。`;dialog.showModal()}});
 dialog.addEventListener('click',e=>{if(e.target.closest('[data-close-rules]')||e.target===dialog)dialog.close()});
 catalogDialog.addEventListener('click',e=>{const tab=e.target.closest('[data-catalog-tab]');if(tab){selectCatalog(tab.dataset.catalogTab,true);return}const card=e.target.closest('[data-catalog-card]');if(card)openCardDetail(Number(card.dataset.catalogCard));else if(e.target.closest('[data-close-catalog]')||e.target===catalogDialog)catalogDialog.close()});
 $('catalog-tabs').addEventListener('keydown',e=>{const tabs=Object.keys(TYPES),i=tabs.indexOf(catalogType);let next;if(e.key==='ArrowRight')next=(i+1)%tabs.length;else if(e.key==='ArrowLeft')next=(i+tabs.length-1)%tabs.length;else if(e.key==='Home')next=0;else if(e.key==='End')next=tabs.length-1;else return;e.preventDefault();selectCatalog(tabs[next],true)});

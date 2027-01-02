@@ -12,7 +12,7 @@ const names={
  'gesture-battle':'ジェスチャーバトル','word-wolf':'ことばのオオカミ','sabotage':'サボタージュ',
  'shusse-race':'副長を目指せ！（試作）','bodojan':'ボド雀／ブラックリスト雀','bodojan-plus':'ボド雀＋（8枚）','bodojan-dx':'ボド雀DX（11枚）','bodo-battle-v4-standard':'ボドバト','bodo-battle-v4-advance':'ボドバト（アドバンス・切り札2枚）','bodo-battle-v3':'ボドバト（旧アドバンス）','bodo-battle-v2':'ボドバト（2人・旧切り札1枚）','bodo-battle':'ボドバト（2人・旧ルール）'
 };
-const STORE='houkago-bodobat-moe7-session-v1';
+const STORE='houkago-bodobat-moe7trump3-session-v1';
 const base=String(window.HOUKAGO_ONLINE_API_URL||'').replace(/\/$/,'');
 const configured=/^https:\/\/[A-Za-z0-9.-]+$/.test(base)||/^http:\/\/localhost:\d+$/.test(base);
 let icon=icons[0],session=null,room=null,ws=null,retry=0,timer=null,leaving=false,entryBusy=false,previousRoom=null;
@@ -25,7 +25,7 @@ const isBattleV4=id=>['bodo-battle-v4-standard','bodo-battle-v4-advance'].includ
 const battleFormat=id=>id==='bodo-battle-v4-advance'?'advance':'standard';
 const battleFormation=r=>r?.formation==='random'?'random':'draft';
 const isBattle=id=>id==='bodo-battle'||id==='bodo-battle-v2'||id==='bodo-battle-v3'||isBattleV4(id);
-function supportsBattleServer(health,id,formation='draft'){return !!(health?.ok&&health.bodoBattle===true&&health.bodoBattleMoe7Trial===true&&(id!=='bodo-battle-v4-standard'||health.bodoBattleHiddenSupport===true)&&(id!=='bodo-battle-v2'||health.bodoBattleV2===true&&health.bodoBattleV2Rules===2)&&(id!=='bodo-battle-v3'||health.bodoBattleV3===true&&health.bodoBattleV3Rules===3)&&(!['bodo-battle-v4-standard','bodo-battle-v4-advance'].includes(id)||health.bodoBattleV4===true&&health.bodoBattleV4Rules===4)&&(formation!=='random'||health.bodoBattleRandom===true))}
+function supportsBattleServer(health,id,formation='draft'){return !!(health?.ok&&health.bodoBattle===true&&health.bodoBattleMoe7Trump3Trial===true&&(id!=='bodo-battle-v4-standard'||health.bodoBattleHiddenSupport===true)&&(id!=='bodo-battle-v2'||health.bodoBattleV2===true&&health.bodoBattleV2Rules===2)&&(id!=='bodo-battle-v3'||health.bodoBattleV3===true&&health.bodoBattleV3Rules===3)&&(!['bodo-battle-v4-standard','bodo-battle-v4-advance'].includes(id)||health.bodoBattleV4===true&&health.bodoBattleV4Rules===4)&&(formation!=='random'||health.bodoBattleRandom===true))}
 const observers=()=>Array.isArray(room?.spectators)?room.spectators:[];
 const isObserver=()=>observers().some(m=>m.id===session?.id);
 // Plus scoreRules13 is the red-five protocol. Older compatible servers
@@ -270,7 +270,7 @@ function draw(){
  if((room.phase==='secret'||room.phase==='nise'||room.phase==='wolf'||room.phase==='pita'||room.phase==='meter'||room.phase==='tower'||room.phase==='link'||room.phase==='sabotage'||room.phase==='rise'||room.phase==='bodojan'||room.phase==='bodo-battle')&&session?.code){
    stopSocket();
    if(room.phase==='bodojan'){enterBoardGame();return}
-   if(room.phase==='bodo-battle'){location.replace(isBattleV4(room.gameId)?'../games/bodo-battle-v4/?mode=online&format='+battleFormat(room.gameId)+'&formation='+battleFormation(room)+'&room='+encodeURIComponent(session.code)+'&v=moe7':room.gameId==='bodo-battle-v3'?'../games/bodo-battle-v3/?mode=online&room='+encodeURIComponent(session.code)+'&v=18':room.gameId==='bodo-battle-v2'?'../games/bodo-battle-offline/?mode=online&room='+encodeURIComponent(session.code)+'&v=17':'../games/bodo-battle/?online=1&room='+encodeURIComponent(session.code));return}
+   if(room.phase==='bodo-battle'){location.replace(isBattleV4(room.gameId)?'../games/bodo-battle-v4/?mode=online&format='+battleFormat(room.gameId)+'&formation='+battleFormation(room)+'&room='+encodeURIComponent(session.code)+'&v=moe7trump3':room.gameId==='bodo-battle-v3'?'../games/bodo-battle-v3/?mode=online&room='+encodeURIComponent(session.code)+'&v=18':room.gameId==='bodo-battle-v2'?'../games/bodo-battle-offline/?mode=online&room='+encodeURIComponent(session.code)+'&v=17':'../games/bodo-battle/?online=1&room='+encodeURIComponent(session.code));return}
    const page=room.phase==='rise'?'shusse-race':room.phase==='sabotage'?'sabotage':room.phase==='nise'?'nise-transfer-student':room.phase==='wolf'?'word-wolf':room.phase==='pita'?'pitadome-challenge':room.phase==='meter'?'kankaku-meter':room.phase==='tower'?'kyokasho-tower':room.phase==='link'?'link-burst':'minna-wa-docchi';
    location.replace('./'+page+'/?room='+encodeURIComponent(session.code));
    return;

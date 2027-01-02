@@ -1,0 +1,98 @@
+name: CORE LAB moe7trump3 independent trial
+on:
+  push:
+    branches: [core-lab-bodobat-moe7trump3]
+permissions:
+  contents: read
+concurrency:
+  group: core-lab-bodobat-moe7trump3
+  cancel-in-progress: true
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: node --test tests/core-lab-moe7trump3-engine.test.mjs tests/core-lab-hidden-support.test.mjs tests/core-lab-hidden-worker.test.mjs tests/bodo-battle-v42-cpu.test.mjs tests/bodo-battle-v4-random.test.mjs
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install chromium
+      - working-directory: worker
+        run: npm install --no-audit --no-fund
+      - name: Independent local Worker and browser integration
+        run: |
+          cd worker
+          npx wrangler dev --local --port 8787 --ip 127.0.0.1 --var ALLOWED_ORIGIN:http://localhost:8788 > /tmp/moe7trump3-worker.log 2>&1 &
+          cd ..
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8787/api/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8787/api/health | grep '"bodoBattleMoe7Trump3Trial":true'
+          node --test --test-concurrency=1 tests/core-lab-moe7trump3-browser.test.mjs tests/core-lab-moe7trump3-cpu-browser.test.mjs
+      - if: failure()
+        run: tail -n 60 /tmp/moe7trump3-worker.log
+  deploy-trial:
+    needs: [unit,browser]
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Guard independent Worker and Pages alias
+        run: |
+          test "$GITHUB_REF_NAME" = 'core-lab-bodobat-moe7trump3'
+          node -e "const c=JSON.parse(require('fs').readFileSync('worker/wrangler.jsonc','utf8'));if(c.name!=='houkago-bodobat-moe7trump3-trial'||c.vars.ALLOWED_ORIGIN!=='https://core-lab-bodobat-moe7trump3.houkago-gamebu.pages.dev')process.exit(1)"
+          grep -q 'houkago-bodobat-moe7trump3-trial.kenkyo11.workers.dev' online/config.js
+      - working-directory: worker
+        run: npm install --no-audit --no-fund
+      - name: Stage preview website
+        run: |
+          mkdir -p /tmp/moe7trump3-pages
+          git archive HEAD | tar -x -C /tmp/moe7trump3-pages
+          rm -rf /tmp/moe7trump3-pages/.github /tmp/moe7trump3-pages/tests /tmp/moe7trump3-pages/worker
+      - name: Deploy only independent trial Worker and non-production Pages alias
+        working-directory: worker
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          export CLOUDFLARE_API_TOKEN="$(printf '%s' "$CF_TOKEN" | tr -d '[:space:]')"
+          export CLOUDFLARE_ACCOUNT_ID="$(printf '%s' "$CF_ACCOUNT_ID" | tr -d '[:space:]')"
+          test -n "$CLOUDFLARE_API_TOKEN" && test -n "$CLOUDFLARE_ACCOUNT_ID"
+          # Dedicated trial only; always deploy the isolated Worker, never the production Worker.
+          npx wrangler deploy --config wrangler.jsonc
+          npx wrangler pages deploy /tmp/moe7trump3-pages --project-name houkago-gamebu --branch core-lab-bodobat-moe7trump3 --commit-hash "$GITHUB_SHA" --commit-message "Independent moe7trump3 trial"
+      - name: Verify publicly deployed isolated endpoints
+        run: |
+          origin=https://core-lab-bodobat-moe7trump3.houkago-gamebu.pages.dev
+          worker=https://houkago-bodobat-moe7trump3-trial.kenkyo11.workers.dev
+          for i in $(seq 1 20); do
+            curl -fsS -H "Origin: $origin" "$worker/api/health" | grep -q '"bodoBattleMoe7Trump3Trial":true' && break
+            sleep 3
+          done
+          curl -fsS -H "Origin: $origin" "$worker/api/health" | grep '"bodoBattleMoe7Trump3Trial":true'
+          for path in games/bodo-battle/index.html games/bodo-battle-v4/index.html games/bodo-battle-v4/engine.mjs games/bodo-battle-v4/app.mjs games/bodo-battle-v4/online.mjs online/config.js; do
+            curl -fsSL --retry 3 "$origin/$path?v=moe7trump3" -o /tmp/combined-published && cmp /tmp/combined-published "$path"
+          done
+
+  public-online:
+    needs: [deploy-trial]
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install chromium
+      - run: node --test --test-concurrency=1 tests/core-lab-moe7trump3-browser.test.mjs
+        env:
+          BODO_COMBINED_PUBLIC_URL: https://core-lab-bodobat-moe7trump3.houkago-gamebu.pages.dev
