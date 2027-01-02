@@ -45,7 +45,7 @@ for(const difficulty of ['easy','normal'])for(const formation of ['draft','rando
    if(i===4&&await p.locator('#final-support-confirm-dialog').isVisible())await p.locator('[data-final-support-use]').click();
    for(let k=0;k<200;k++){
     const skip=p.locator('[data-act=skip-reveal]').first(),next=p.locator('[data-act=reveal-next]').first();
-    if(await skip.isVisible())await skip.click({force:true,timeout:1500});
+    if(await skip.isVisible()){try{await skip.click({force:true,timeout:1500})}catch(e){if(await skip.isVisible())throw e;}}
     if(await next.isVisible()&&await next.isEnabled())break;
     await p.clock.runFor(450);
    }
