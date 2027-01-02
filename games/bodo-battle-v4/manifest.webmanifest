@@ -1,10 +1,10 @@
 {
   "id": "./",
-  "name": "ボドバト",
-  "short_name": "ボドバト",
+  "name": "ボドバト 7キラー試遊版",
+  "short_name": "7キラー試遊",
   "description": "スタンダード／アドバンス、仲間たちの5番勝負！",
   "lang": "ja",
-  "start_url": "./?v=20",
+  "start_url": "./?v=moe7",
   "scope": "./",
   "display": "standalone",
   "background_color": "#121b30",
