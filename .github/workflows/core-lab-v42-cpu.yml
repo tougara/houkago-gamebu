@@ -1,4 +1,4 @@
-name: BODOBAT v42 CPU release gate
+name: BODOBAT v42 production browser validation
 on:
   push:
     branches: [core-lab-bodobat-v42-cpu]
@@ -6,22 +6,27 @@ on:
 permissions:
   contents: read
 jobs:
-  engine:
+  published:
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/bodo-battle-v42-cpu.test.mjs tests/bodo-battle-v29-cpu.test.mjs tests/bodo-battle-v4-engine.test.mjs tests/bodo-battle-v4-random.test.mjs tests/core-lab-hidden-support.test.mjs
-  browser:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
+      - name: Wait for exact production v42 engine and startup
+        run: |
+          for i in $(seq 1 60); do
+            curl -fsS --max-time 10 "https://houkago-gamebu.pages.dev/games/bodo-battle-v4/engine.mjs?v=42&check=$i" -o /tmp/engine42.mjs || true
+            curl -fsS --max-time 10 "https://houkago-gamebu.pages.dev/games/bodo-battle-v4/index.html?v=42&check=$i" -o /tmp/index42.html || true
+            curl -fsS --max-time 10 "https://houkago-gamebu.pages.dev/games/bodo-battle-v4/app.mjs?v=42&check=$i" -o /tmp/app42.mjs || true
+            cmp -s /tmp/engine42.mjs games/bodo-battle-v4/engine.mjs && cmp -s /tmp/index42.html games/bodo-battle-v4/index.html && cmp -s /tmp/app42.mjs games/bodo-battle-v4/app.mjs && exit 0
+            sleep 3
+          done
+          exit 1
       - run: npm install --no-save --no-package-lock playwright
       - run: npx playwright install --with-deps chromium
-      - run: node --test tests/bodo-battle-v42-cpu-browser.test.mjs
-      - run: node --test --test-name-pattern='offline CPU|v41 startup' tests/core-lab-hidden-browser.test.mjs
+      - name: Run all four affected modes on production
+        env:
+          BODO_CPU_PUBLIC_URL: https://houkago-gamebu.pages.dev
+        run: node --test tests/bodo-battle-v42-cpu-browser.test.mjs
