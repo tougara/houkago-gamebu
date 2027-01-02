@@ -1,0 +1,43 @@
+name: CORE LAB moe7 production validation
+on:
+  push:
+    branches: [core-lab-bodobat-moe7-release-check, main]
+    paths:
+      - 'games/bodo-battle-v4/**'
+      - 'worker/**'
+      - 'tests/core-lab-moe7-release-*.mjs'
+      - '.github/workflows/core-lab-moe7-release.yml'
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: node --test tests/core-lab-moe7-release-engine.test.mjs tests/core-lab-hidden-support.test.mjs tests/core-lab-hidden-worker.test.mjs tests/bodo-battle-v42-cpu.test.mjs tests/bodo-battle-v4-random.test.mjs
+      - run: npm --prefix worker install --no-audit --no-fund
+      - run: npm --prefix worker test
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install chromium
+      - working-directory: worker
+        run: npm install --no-audit --no-fund
+      - name: Local Worker / browser integration
+        run: |
+          cd worker
+          npx wrangler dev --local --port 8787 --ip 127.0.0.1 --var ALLOWED_ORIGIN:http://localhost:8788 > /tmp/moe7-worker.log 2>&1 &
+          cd ..
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8787/api/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8787/api/health | grep '"bodoBattleMoe7":true'
+          node --test --test-concurrency=1 tests/core-lab-moe7-release-browser.test.mjs tests/core-lab-moe7-release-cpu-browser.test.mjs
+      - if: failure()
+        run: tail -n 60 /tmp/moe7-worker.log

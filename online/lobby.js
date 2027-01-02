@@ -270,7 +270,7 @@ function draw(){
  if((room.phase==='secret'||room.phase==='nise'||room.phase==='wolf'||room.phase==='pita'||room.phase==='meter'||room.phase==='tower'||room.phase==='link'||room.phase==='sabotage'||room.phase==='rise'||room.phase==='bodojan'||room.phase==='bodo-battle')&&session?.code){
    stopSocket();
    if(room.phase==='bodojan'){enterBoardGame();return}
-   if(room.phase==='bodo-battle'){location.replace(isBattleV4(room.gameId)?'../games/bodo-battle-v4/?mode=online&format='+battleFormat(room.gameId)+'&formation='+battleFormation(room)+'&room='+encodeURIComponent(session.code)+'&v=41':room.gameId==='bodo-battle-v3'?'../games/bodo-battle-v3/?mode=online&room='+encodeURIComponent(session.code)+'&v=18':room.gameId==='bodo-battle-v2'?'../games/bodo-battle-offline/?mode=online&room='+encodeURIComponent(session.code)+'&v=17':'../games/bodo-battle/?online=1&room='+encodeURIComponent(session.code));return}
+   if(room.phase==='bodo-battle'){location.replace(isBattleV4(room.gameId)?'../games/bodo-battle-v4/?mode=online&format='+battleFormat(room.gameId)+'&formation='+battleFormation(room)+'&room='+encodeURIComponent(session.code)+'&v=43':room.gameId==='bodo-battle-v3'?'../games/bodo-battle-v3/?mode=online&room='+encodeURIComponent(session.code)+'&v=18':room.gameId==='bodo-battle-v2'?'../games/bodo-battle-offline/?mode=online&room='+encodeURIComponent(session.code)+'&v=17':'../games/bodo-battle/?online=1&room='+encodeURIComponent(session.code));return}
    const page=room.phase==='rise'?'shusse-race':room.phase==='sabotage'?'sabotage':room.phase==='nise'?'nise-transfer-student':room.phase==='wolf'?'word-wolf':room.phase==='pita'?'pitadome-challenge':room.phase==='meter'?'kankaku-meter':room.phase==='tower'?'kyokasho-tower':room.phase==='link'?'link-burst':'minna-wa-docchi';
    location.replace('./'+page+'/?room='+encodeURIComponent(session.code));
    return;
@@ -373,7 +373,7 @@ $('start-secret').addEventListener('click',async()=>{
  }else if(isBattle(room.gameId)&&room.members.length===2){
   try{const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());if(!supportsBattleServer(health,room.gameId,battleFormation(room))){notice('ボドバトの通信サーバー更新待ちだよ。');return}}
   catch{notice('通信サーバーを確認できないよ。');return}
-  send(isBattleV4(room.gameId)?{type:'bodo-battle-start',ruleVersion:4,format:battleFormat(room.gameId),formation:battleFormation(room)}:{type:'bodo-battle-start'});
+  send(isBattleV4(room.gameId)?{type:'bodo-battle-start',ruleVersion:4,moeAbilityVersion:2,format:battleFormat(room.gameId),formation:battleFormation(room)}:{type:'bodo-battle-start'});
  }else if(room.gameId==='shusse-race'&&room.members.length>=2&&room.members.length<=6){
   try{const health=await fetch(base+'/api/health',{cache:'no-store'}).then(r=>r.json());
    if(!health.ok||health.version<12){notice('出世競争の通信サーバー更新待ちだよ。');return}

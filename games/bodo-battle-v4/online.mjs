@@ -34,12 +34,12 @@ export function connectOnline({format='standard',formation='draft',onState=()=>{
    if(game.phase==='battle'&&(game.committed?.[seat]||!Number.isInteger(action.card)||!(action.support===null||game.supports[seat].includes(action.support)&&!game.supportUsed[seat].includes(action.support))))return false;
    const clean=game.phase==='support'?{type:'support',supports:action.supports.slice()}:game.phase==='battle'?{type:'play',card:action.card,support:action.support}:{type:'draft',card:action.card};
    const turn=game.phase==='draft'?game.draftIndex:game.phase==='support'?0:game.round;
-   if(!sendPacket({type:'bodo-battle-action',ruleVersion:4,format,formation,matchId,phase:game.phase,turn,action:clean}))return false;
+   if(!sendPacket({type:'bodo-battle-action',ruleVersion:4,moeAbilityVersion:2,format,formation,matchId,phase:game.phase,turn,action:clean}))return false;
    pending=true;status('送信中…');return true;
   },
   rematch(){
    if(!latest||pending||latest.game.phase!=='end'||latest.rematchReady?.[latest.seat])return false;
-   const ok=sendPacket({type:'bodo-battle-rematch',ruleVersion:4,format,formation,matchId:latest.matchId});
+   const ok=sendPacket({type:'bodo-battle-rematch',ruleVersion:4,moeAbilityVersion:2,format,formation,matchId:latest.matchId});
    if(ok){pending=true;status('相手の再戦を待っています')}return ok;
   },
   async leave(){

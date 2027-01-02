@@ -1,4 +1,4 @@
-import {CARDS,TYPES,SUPPORTS,FORMATS,MATCH_PATTERNS,DRAFT_PATTERN,createGame,applyAction,viewFor,chooseCpu} from './engine.mjs?v=42';
+import {CARDS,TYPES,SUPPORTS,FORMATS,MATCH_PATTERNS,DRAFT_PATTERN,createGame,applyAction,viewFor,chooseCpu,cardForGame} from './engine.mjs?v=43';
 import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from './presentation.mjs?v=27';
 import {characterFx,supportFx,vectorMarkup} from './effects.mjs?v=27';
 import {getGameSEContext,unlockGameSE,playGameSE as rawGameSE,playSignatureSE as rawSignatureSE,stopGameSE,getSeVolume,setSeVolume,isSeMuted,setSeMuted} from './sound.mjs?v=2';
@@ -21,7 +21,7 @@ let homeExitRequest=null,homeExitPending=false,homeExitFocus=null;
 const esc=x=>String(x??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const byId=new Map(CARDS.map(c=>[c.id,c]));
 const oldBalance=()=>!!game&&game.balanceVersion!==2;
-const cc=id=>{const c=byId.get(id);return c?.id===2&&oldBalance()?{...c,amount:3,description:'直前に攻めタイプを出すと＋3'}:c;};
+const cc=id=>{const c=cardForGame(game,id);return c?.id===2&&oldBalance()?{...c,amount:3,description:'直前に攻めタイプを出すと＋3'}:c;};
 // CHAPI GUILD supplied the original brand bundle. Keep the responsive assets unchanged.
 const BRAND_ASSETS=Object.freeze({titleLogo:'./brand/title-logo.png'});
 const typeInfo=c=>TYPES[c?.type]||TYPES.trick;
@@ -593,7 +593,7 @@ function onlineState(state){
 async function startOnline(){
  resetCpu();resetPresentation();mode='online';game=null;local=null;handover=false;onlineReady=false;onlineOpponent=false;onlinePending=false;onlineLeaving=false;onlineMatchId=null;onlineRematchReady=[false,false];notice='オンライン接続中…';render();
  const gen=++onlineGeneration;
- try{const {connectOnline}=await import('./online.mjs?v=39');if(mode!=='online'||gen!==onlineGeneration)return;
+ try{const {connectOnline}=await import('./online.mjs?v=43');if(mode!=='online'||gen!==onlineGeneration)return;
   onlineClient=connectOnline({format:homeFormat,formation:homeFormation,onState:state=>{if(gen===onlineGeneration)onlineState(state)},onStatus:status=>{if(mode!=='online'||gen!==onlineGeneration)return;notice=String(status?.message||'');onlineReady=!!status?.connected;onlinePending=!!status?.pending;if(reveal)refreshOnlineStatus();else render()}});
  }catch(e){notice='接続できませんでした。ロビーへ戻ってやり直してください。';onlineReady=false;render()}
 }

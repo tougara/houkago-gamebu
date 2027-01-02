@@ -195,7 +195,7 @@ export default {
     const url=new URL(request.url),origin=request.headers.get('Origin');
     const allowed=[env.ALLOWED_ORIGIN,'http://localhost:8788','http://127.0.0.1:8788'].filter(Boolean);
     if(request.method==='GET'&&url.pathname==='/api/health')
-      return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage-rise-bodojan-bodo-battle',version:55,bodoBattleHiddenSupport:true,bodoBattle:true,bodoBattleRandom:true,bodoBattleV2:true,bodoBattleV2Rules:BATTLE_V2_VERSION,bodoBattleV2Balance:BATTLE_V2_BALANCE,bodoBattleV3:true,bodoBattleV3Rules:BATTLE_V3_VERSION,bodoBattleV4:true,bodoBattleV4Rules:BATTLE_V4_VERSION,bodojanSpectator:true,bodojanRoleSwap:true,bodojanLobbyObserver:true,bodojanDX:true,bodojanDXRules:1,bodojanDXCallRules:2,bodojanTempo:800,bodojanNegativeBust:true,bodojanRoleRules:3,bodojanPlus:true,bodojanPlusRules:13,bodojanPlusRoleRules:15},200,allowed.includes(origin)?cors(origin):{});
+      return response({ok:true,mode:'lobby-secret-nise-wolf-pita-meter-tower-link-sabotage-rise-bodojan-bodo-battle',version:56,bodoBattleMoe7:true,bodoBattleHiddenSupport:true,bodoBattle:true,bodoBattleRandom:true,bodoBattleV2:true,bodoBattleV2Rules:BATTLE_V2_VERSION,bodoBattleV2Balance:BATTLE_V2_BALANCE,bodoBattleV3:true,bodoBattleV3Rules:BATTLE_V3_VERSION,bodoBattleV4:true,bodoBattleV4Rules:BATTLE_V4_VERSION,bodojanSpectator:true,bodojanRoleSwap:true,bodojanLobbyObserver:true,bodojanDX:true,bodojanDXRules:1,bodojanDXCallRules:2,bodojanTempo:800,bodojanNegativeBust:true,bodojanRoleRules:3,bodojanPlus:true,bodojanPlusRules:13,bodojanPlusRoleRules:15},200,allowed.includes(origin)?cors(origin):{});
     if(!allowed.includes(origin))return err('許可されていないアクセスです',403);
     const headers=cors(origin),reply=(data,status=200)=>response(data,status,headers);
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers});
@@ -575,7 +575,7 @@ export class OnlineRoom{
     if(data.type==='bodo-battle-start'){
       if(!isBattle(this.room.gameId)||this.room.bodoBattle||id!==this.room.hostId||this.room.members.length!==2||!this.snapshot().allReady)return;
       if(isBattleV4(this.room)&&(data.ruleVersion!==BATTLE_V4_VERSION||data.format!==battleFormat(this.room.gameId)||formationValue(data.formation)!==battleFormation(this.room))){this.send(ws,{type:'error',error:'新ルールのロビーへ再読み込みしてください'});return;}
-      this.room.bodoBattle={game:battleEngine(this.room).create(),matchId:crypto.randomUUID(),rematchReady:[false,false]};
+      this.room.bodoBattle={game:battleEngine(this.room).create(isBattleV4(this.room)?{moeAbilityVersion:data.moeAbilityVersion===2?2:1}:undefined),matchId:crypto.randomUUID(),rematchReady:[false,false]};
       await this.saveAndBroadcast();return;
     }
     if(data.type==='bodo-battle-action'||data.type==='bodo-battle-rematch'){
@@ -584,12 +584,13 @@ export class OnlineRoom{
       if(data.matchId!==b.matchId){this.send(ws,{type:'error',error:'対戦情報が変わりました。画面を確認してね。'});return;}
       const g=b.game,engine=battleEngine(this.room),v2=isBattleV2(this.room),v3=isBattleV3(this.room),v4=isBattleV4(this.room);
       if((v2||v3||v4)&&g.ruleVersion!==engine.version)return;
+      if(v4&&g.moeAbilityVersion===2&&data.moeAbilityVersion!==2){this.send(ws,{type:'error',error:'新ルールの画面へ再読み込みしてください'});return;}
       if(v4&&(g.format!==battleFormat(this.room.gameId)||data.ruleVersion!==BATTLE_V4_VERSION||data.format!==g.format||formationValue(g.formation)!==battleFormation(this.room)||formationValue(data.formation)!==battleFormation(this.room))){this.send(ws,{type:'error',error:'対戦モードが異なります。最新画面を確認してください'});return;}
       if(v3&&data.ruleVersion!==BATTLE_V3_VERSION){this.send(ws,{type:'error',error:'新ルールの画面へ再読み込みしてください'});return;}
       if(data.type==='bodo-battle-rematch'){
         if(g.phase!=='end'||b.rematchReady[seat])return;
         b.rematchReady[seat]=true;
-        if(b.rematchReady.every(Boolean))this.room.bodoBattle={game:engine.create({first:1-g.draftFirst}),matchId:crypto.randomUUID(),rematchReady:[false,false]};
+        if(b.rematchReady.every(Boolean))this.room.bodoBattle={game:engine.create({first:1-g.draftFirst,...(v4?{moeAbilityVersion:g.moeAbilityVersion===2?2:1}:{})}),matchId:crypto.randomUUID(),rematchReady:[false,false]};
         await this.saveAndBroadcast();return;
       }
       const a=data.action;
