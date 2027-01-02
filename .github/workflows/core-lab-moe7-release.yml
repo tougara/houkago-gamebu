@@ -6,6 +6,7 @@ on:
       - 'games/bodo-battle-v4/**'
       - 'worker/**'
       - 'tests/core-lab-moe7-release-*.mjs'
+      - 'tests/bodo-battle-v4-engine.test.mjs'
       - '.github/workflows/core-lab-moe7-release.yml'
 permissions:
   contents: read
