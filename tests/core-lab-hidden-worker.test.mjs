@@ -87,3 +87,25 @@ for(const formation of ['draft','random'])test('production worker '+formation+':
 });
 
 test('legacy persisted public match continues without leaking future pending cards and rematch becomes hidden',async()=>{let {st,sockets:s,members}=await setup('bodo-battle-v4-standard','random');await start(st,s);const g=game(st);delete g.supportVisibility;await send(st,s[0],action(st,{type:'support',supports:['boost']}));await send(st,s[1],action(st,{type:'support',supports:['wall']}));assert.deepEqual(last(s[0]).bodoBattle.game.supports,[['boost'],['wall']]);for(let r=0;r<5;r++){const ids=game(st).hands.map((h,i)=>h.find(id=>!game(st).used[i].includes(id)));await send(st,s[0],action(st,{type:'play',card:ids[0],support:null}));assert.equal(last(s[1]).bodoBattle.game.choices[0],null);await send(st,s[1],action(st,{type:'play',card:ids[1],support:null}));}const replay={type:'bodo-battle-rematch',matchId:battle(st).matchId,ruleVersion:4,format:'standard',formation:'random'};await send(st,s[0],replay);await send(st,s[1],replay);assert.equal(game(st).supportVisibility,'hidden');});
+
+test('v42/v43/v44 mixed clients preserve active room rules; stale actions cannot enter v44',async()=>{
+ for(const versions of [{},{moeAbilityVersion:2},{moeAbilityVersion:2,karappyAbilityVersion:2}]){
+  let {st,sockets:s,members}=await setup('bodo-battle-v4-standard','random');
+  for(const ws of s)await send(st,ws,{type:'ready',ready:true});
+  await send(st,s[0],{type:'bodo-battle-start',ruleVersion:4,format:'standard',formation:'random',...versions});
+  const current=versions.karappyAbilityVersion===2;
+  const g=game(st);
+  assert.equal(g.moeAbilityVersion,versions.moeAbilityVersion===2?2:1);
+  assert.equal(g.karappyAbilityVersion,current?2:1);
+  [st,s]=await restore(st,members);
+  assert.equal(game(st).karappyAbilityVersion,current?2:1);
+  const cmd=action(st,{type:'support',supports:['boost']});
+  await send(st,s[0],{...cmd,moeAbilityVersion:2});
+  if(current){assert.equal(error(s[0]),'error');assert.equal(game(st).supportCommitted[0],false);}
+  else assert.equal(game(st).supportCommitted[0],true);
+  if(current)await send(st,s[0],{...cmd,moeAbilityVersion:2,karappyAbilityVersion:2});
+  assert.equal(game(st).supportCommitted[0],true);
+  check(st,s);
+  assert.equal(last(s[1]).bodoBattle.game.karappyAbilityVersion,current?2:1);
+ }
+});
