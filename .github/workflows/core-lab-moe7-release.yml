@@ -44,7 +44,6 @@ jobs:
         run: tail -n 60 /tmp/moe7-worker.log
   public-browser:
     if: github.ref == 'refs/heads/main'
-    needs: [unit, browser]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -57,12 +56,12 @@ jobs:
           origin=https://houkago-gamebu.pages.dev
           worker=https://houkago-online-api.kenkyo11.workers.dev
           for i in $(seq 1 60); do
-            if curl -fsS "$worker/api/health" | grep -q '"bodoBattleMoe7":true' && curl -fsS "$origin/games/bodo-battle-v4/index.html?v=43" | grep -q 'app.mjs?v=43'; then break; fi
+            if curl -fsS "$worker/api/health" | grep -q '"bodoBattleMoe7":true' && curl -fsSL "$origin/games/bodo-battle-v4/index.html?v=43" | grep -q 'app.mjs?v=43'; then break; fi
             sleep 5
           done
           curl -fsS "$worker/api/health" | grep '"bodoBattleMoe7":true'
           for path in games/bodo-battle/index.html games/bodo-battle-v4/index.html games/bodo-battle-v4/engine.mjs games/bodo-battle-v4/app.mjs games/bodo-battle-v4/online.mjs online/index.html online/lobby.js; do
-            curl -fsS "$origin/$path?v=43" | cmp - "$path"
+            curl -fsSL "$origin/$path?v=43" | cmp - "$path"
           done
       - run: npm install --no-save --no-package-lock playwright
       - run: npx playwright install chromium
