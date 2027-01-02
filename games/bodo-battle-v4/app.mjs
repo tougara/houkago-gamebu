@@ -1,4 +1,4 @@
-import {CARDS,TYPES,SUPPORTS,FORMATS,MATCH_PATTERNS,DRAFT_PATTERN,createGame,applyAction,viewFor,chooseCpu,cardForGame} from './engine.mjs?v=43';
+import {CARDS,TYPES,SUPPORTS,FORMATS,MATCH_PATTERNS,DRAFT_PATTERN,createGame,applyAction,viewFor,chooseCpu,cardForGame} from './engine.mjs?v=44';
 import {classifyHighlight,abilityEffect,supportEffect,verdictEffect} from './presentation.mjs?v=27';
 import {characterFx,supportFx,vectorMarkup} from './effects.mjs?v=27';
 import {getGameSEContext,unlockGameSE,playGameSE as rawGameSE,playSignatureSE as rawSignatureSE,stopGameSE,getSeVolume,setSeVolume,isSeMuted,setSeMuted} from './sound.mjs?v=2';
@@ -593,7 +593,7 @@ function onlineState(state){
 async function startOnline(){
  resetCpu();resetPresentation();mode='online';game=null;local=null;handover=false;onlineReady=false;onlineOpponent=false;onlinePending=false;onlineLeaving=false;onlineMatchId=null;onlineRematchReady=[false,false];notice='オンライン接続中…';render();
  const gen=++onlineGeneration;
- try{const {connectOnline}=await import('./online.mjs?v=43');if(mode!=='online'||gen!==onlineGeneration)return;
+ try{const {connectOnline}=await import('./online.mjs?v=44');if(mode!=='online'||gen!==onlineGeneration)return;
   onlineClient=connectOnline({format:homeFormat,formation:homeFormation,onState:state=>{if(gen===onlineGeneration)onlineState(state)},onStatus:status=>{if(mode!=='online'||gen!==onlineGeneration)return;notice=String(status?.message||'');onlineReady=!!status?.connected;onlinePending=!!status?.pending;if(reveal)refreshOnlineStatus();else render()}});
  }catch(e){notice='接続できませんでした。ロビーへ戻ってやり直してください。';onlineReady=false;render()}
 }

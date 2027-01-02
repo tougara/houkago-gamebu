@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createGame,applyAction,viewFor,chooseCpu,evaluateDuel,FORMATS,CARDS,cardForGame} from '../games/bodo-battle-v4/engine.mjs';
 import * as legacy from '../games/bodo-battle-v3/engine.mjs';
 test('unchanged legacy roster and battle arithmetic, same advanced random sequence',()=>{
- assert.deepEqual(CARDS.map(c=>cardForGame({moeAbilityVersion:1},c.id)),legacy.CARDS);assert.deepEqual(CARDS.filter(c=>c.id!==9),legacy.CARDS.filter(c=>c.id!==9));let checked=0;
+ assert.deepEqual(CARDS.map(c=>cardForGame({moeAbilityVersion:1},c.id)),legacy.CARDS);assert.deepEqual(CARDS.filter(c=>c.id!==9&&c.id!==17),legacy.CARDS.filter(c=>c.id!==9&&c.id!==17));let checked=0;
  for(let seed=1;seed<=200;seed++){
  const std=createGame({seed,format:'standard'}),adv=createGame({seed,format:'advance'}),old=legacy.createGame({seed});
  assert.deepEqual(std.pool,adv.pool);assert.deepEqual(adv.pool,old.pool);assert.deepEqual(adv.supportCandidates,old.supportCandidates);assert.deepEqual(std.supportCandidates,['boost','rally','seal','wall']);

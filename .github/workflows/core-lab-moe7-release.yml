@@ -1,7 +1,7 @@
 name: CORE LAB moe7 production validation
 on:
   push:
-    branches: [core-lab-bodobat-moe7-release-check, main]
+    branches: [core-lab-bodobat-moe7-release-check]
     paths:
       - 'games/bodo-battle-v4/**'
       - 'worker/**'

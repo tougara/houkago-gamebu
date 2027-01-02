@@ -4,6 +4,7 @@ export const RULE_VERSION=4;
 export const FORMATS=Object.freeze({standard:Object.freeze({name:"スタンダード",supportCount:1}),advance:Object.freeze({name:"アドバンス",supportCount:2})});
 export const BALANCE_VERSION=2;
 export const MOE_ABILITY_VERSION=2;
+export const KARAPPY_ABILITY_VERSION=2;
 const roster=[
  [0,'雄大',4,'大勝負','big',3,'3点以上の勝負で＋3','#e34444'],
  [1,'松',4,'冷静な判断','opAttack',3,'相手が攻めなら＋3','#36a7c5'],
@@ -14,14 +15,14 @@ const roster=[
  [6,'トミー',4,'終盤勝負','late',3,'第4・5戦で＋3','#3064ce'],
  [7,'ぶち',2,'リベンジ','prevLoss',5,'直前の試合で負けていれば＋5','#3064ce'],
  [8,'いーだー',3,'守りの連携','linkGuard',3,'直前に守りタイプを出すと＋3','#3064ce'],
- [9,'もえ',3,'7キラー','opSeven',5,'相手の基本＋固有能力が7なら＋5（切り札前）','#ed9136'],
+ [9,'もえ',3,'戦力7キラー','opSeven',5,'相手の基本＋固有能力が7なら＋5（切り札前）','#ed9136'],
  [10,'りおな',2,'ジャイアントキル','opStrong',5,'相手の基本戦力4以上なら＋5','#ed9136'],
  [11,'えりぬ',3,'カウンター','opAttack',5,'相手が攻めなら＋5','#ed9136'],
  [12,'舞',5,'連続攻撃','linkAttack',1,'直前に攻めタイプを出すと＋1','#8c2748'],
  [13,'みおりん',3,'技巧のバトン','linkTrick',3,'直前に技巧タイプを出すと＋3','#8c2748'],
  [15,'きほ',4,'突破口','opGuard',3,'相手が守りなら＋3','#79c8ef'],
  [16,'いちか',5,'ここ一番','even',1,'得点差が1以内なら＋1','#db4a8d'],
- [17,'からっぴぃ',5,'最後のとさか','late',1,'第4・5戦で＋1','#a87343'],
+ [17,'からっぴぃ',5,'基本4キラー','opBaseFour',2,'相手の基本戦力が4なら＋2','#a87343'],
  [18,'コア',2,'技巧の封殺','opTrick',6,'相手が技巧なら＋6','#7e858d']
 ];
 export const TYPES=Object.freeze({
@@ -49,7 +50,14 @@ const supportValid=id=>SUPPORTS.some(s=>s.id===id);
 const BY_ID=new Map(CARDS.map(c=>[c.id,c]));
 export const card=id=>BY_ID.get(id);
 const LEGACY_MOE=Object.freeze({...card(9),skill:'守備崩し',effect:'opGuard',amount:4,description:'相手が守りなら＋4'});
-export function cardForGame(g,id){return id===9&&g&&g.moeAbilityVersion!==MOE_ABILITY_VERSION?LEGACY_MOE:card(id)}
+const V43_MOE=Object.freeze({...card(9),skill:'7キラー'});
+const LEGACY_KARAPPY=Object.freeze({...card(17),skill:'最後のとさか',effect:'late',amount:1,description:'第4・5戦で＋1'});
+export function cardForGame(g,id){
+ if(!g)return card(id);
+ if(id===9){if(g.moeAbilityVersion!==MOE_ABILITY_VERSION)return LEGACY_MOE;if(g.karappyAbilityVersion!==KARAPPY_ABILITY_VERSION)return V43_MOE;}
+ if(id===17&&g.karappyAbilityVersion!==KARAPPY_ABILITY_VERSION)return LEGACY_KARAPPY;
+ return card(id);
+}
 export const DRAFT_PATTERN=Object.freeze([0,1,0,1,0,1,0,1,0,1,0,1]);
 export const ROUND_POINTS=Object.freeze([1,2,2,2,3]);
 export const MATCH_PATTERNS=Object.freeze([
@@ -59,11 +67,11 @@ const drawSeed=()=>Math.floor(Math.random()*4294967295)>>>0;
 function random(g){let x=g.rng>>>0;x^=x<<13;x^=x>>>17;x^=x<<5;g.rng=x>>>0||1;return g.rng/4294967296}
 function shuffle(g,a){for(let i=a.length-1;i>0;i--){let j=Math.floor(random(g)*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const copy=x=>JSON.parse(JSON.stringify(x));
-export function createGame({seed,first,patternId,buchiBonus=5,format="standard",formation="draft",supportVisibility="public",moeAbilityVersion=MOE_ABILITY_VERSION}={}){
+export function createGame({seed,first,patternId,buchiBonus=5,format="standard",formation="draft",supportVisibility="public",moeAbilityVersion=MOE_ABILITY_VERSION,karappyAbilityVersion=KARAPPY_ABILITY_VERSION}={}){
  if(!Object.hasOwn(FORMATS,format))throw new Error("Invalid match format");
  if(!["draft","random"].includes(formation))throw new Error("Invalid formation");
  const chosen=Number.isFinite(seed)?seed>>>0:drawSeed();
- const g={ruleVersion:RULE_VERSION,balanceVersion:BALANCE_VERSION,moeAbilityVersion:format==='standard'&&moeAbilityVersion===MOE_ABILITY_VERSION?MOE_ABILITY_VERSION:1,format,formation,supportVisibility:format==='standard'&&supportVisibility==='hidden'?'hidden':'public',supportCount:FORMATS[format].supportCount,rng:chosen||1,phase:'draft',pool:[],hands:[[],[]],used:[[],[]],draftFirst:0,draftTurn:0,draftIndex:0,round:0,roundPoints:[...ROUND_POINTS],pattern:MATCH_PATTERNS[0].id,buchiBonus:buchiBonus===4?4:5,scores:[0,0],choices:[null,null],committed:[false,false],supportCandidates:[],supportChoices:[null,null],supports:[[],[]],supportUsed:[[],[]],supportCommitted:[false,false],supportPending:[null,null],history:[],winner:null};
+ const g={ruleVersion:RULE_VERSION,balanceVersion:BALANCE_VERSION,moeAbilityVersion:format==='standard'&&moeAbilityVersion===MOE_ABILITY_VERSION?MOE_ABILITY_VERSION:1,karappyAbilityVersion:format==='standard'&&moeAbilityVersion===MOE_ABILITY_VERSION&&karappyAbilityVersion===KARAPPY_ABILITY_VERSION?KARAPPY_ABILITY_VERSION:1,format,formation,supportVisibility:format==='standard'&&supportVisibility==='hidden'?'hidden':'public',supportCount:FORMATS[format].supportCount,rng:chosen||1,phase:'draft',pool:[],hands:[[],[]],used:[[],[]],draftFirst:0,draftTurn:0,draftIndex:0,round:0,roundPoints:[...ROUND_POINTS],pattern:MATCH_PATTERNS[0].id,buchiBonus:buchiBonus===4?4:5,scores:[0,0],choices:[null,null],committed:[false,false],supportCandidates:[],supportChoices:[null,null],supports:[[],[]],supportUsed:[[],[]],supportCommitted:[false,false],supportPending:[null,null],history:[],winner:null};
  for(const power of [2,3,4,5])g.pool.push(...shuffle(g,CARDS.filter(c=>c.power===power).map(c=>c.id)).slice(0,3));
  shuffle(g,g.pool);
  g.draftFirst=first===0||first===1?first:Math.floor(random(g)*2);
@@ -90,6 +98,7 @@ function active(c,context,seat,opp){
   case 'late':return round>=3;
   case 'prevLoss':return previous===1-seat;
   case 'opStrong':return opp.power>=4;
+  case 'opBaseFour':return opp.power===4;
   default:return false;
  }
 }
@@ -172,15 +181,16 @@ export function viewFor(g,seat){
   visibleSupports[other]=(hidden?supportUsed[other]:supports[other]).slice();
   supportHidden[other]=hidden&&supportUsed[other].length<g.supportCount;
  }
- return copy({moeAbilityVersion:g.moeAbilityVersion===MOE_ABILITY_VERSION?MOE_ABILITY_VERSION:1,supportVisibility:hidden?'hidden':'public',supportHidden,ruleVersion:RULE_VERSION,format:g.format,formation:g.formation==="random"?"random":"draft",supportCount:g.supportCount,balanceVersion:g.balanceVersion===BALANCE_VERSION?BALANCE_VERSION:1,phase,pool,hands,used,draftFirst,draftTurn,draftIndex,round,roundPoints,pattern,buchiBonus,scores,choices:ownChoices,committed,history,winner,supportCandidates,supportChoices:ownSupportChoices,supports:visibleSupports,supportUsed,supportCommitted,supportPending:ownSupportPending});
+ return copy({moeAbilityVersion:g.moeAbilityVersion===MOE_ABILITY_VERSION?MOE_ABILITY_VERSION:1,karappyAbilityVersion:g.karappyAbilityVersion===KARAPPY_ABILITY_VERSION?KARAPPY_ABILITY_VERSION:1,supportVisibility:hidden?'hidden':'public',supportHidden,ruleVersion:RULE_VERSION,format:g.format,formation:g.formation==="random"?"random":"draft",supportCount:g.supportCount,balanceVersion:g.balanceVersion===BALANCE_VERSION?BALANCE_VERSION:1,phase,pool,hands,used,draftFirst,draftTurn,draftIndex,round,roundPoints,pattern,buchiBonus,scores,choices:ownChoices,committed,history,winner,supportCandidates,supportChoices:ownSupportChoices,supports:visibleSupports,supportUsed,supportCommitted,supportPending:ownSupportPending});
 }
-function sevenChance(g,c,round,points,opponents=CARDS.filter(o=>o.id!==c.id)){
+function sevenChance(g,c,round,points,opponents=CARDS.filter(o=>o.id!==c.id).map(o=>cardForGame(g,o.id))){
  if(!opponents.length)return 0;
  return opponents.reduce((sum,o)=>{
   if(o.power===7)return sum+1;
   if(o.power+amount(g,o)!==7)return sum;
   if(opType(o.effect))return sum+Number(opType(o.effect)===c.type);
   if(o.effect==='opStrong')return sum+Number(c.power>=4);
+  if(o.effect==='opBaseFour')return sum+Number(c.power===4);
   if(linkType(o.effect))return sum+(round===0?0:.48);
   if(o.effect==='big')return sum+Number(points>=3);
   if(o.effect==='midPoint')return sum+Number(points>=2);
@@ -203,6 +213,7 @@ function potential(g,c,round,points){
   case 'even':return c.power+a*(round===0?1:.25);
   case 'behindTwo':return c.power+(round===0?0:a*.28);
   case 'opStrong':return c.power+a*.55;
+  case 'opBaseFour':return c.power+a*.25;
   case 'opSeven':return c.power+a*sevenChance(g,c,round,points);
   default:return c.power+a*.33;
  }
@@ -218,8 +229,9 @@ function draftRank(g,id,seat){
  score+=allies.filter(a=>linkType(a.effect)===c.type).length*.28;
  const target=opType(c.effect);
  if(target&&opponents.length)score+=amount(g,c)*(opponents.filter(o=>o.type===target).length/opponents.length-1/3)*.55;
- if(c.effect==='opSeven'&&opponents.length){const avg=list=>g.roundPoints.reduce((sum,p,r)=>sum+sevenChance(g,c,r,p,list),0)/5;score+=amount(g,c)*(avg(opponents)-avg(CARDS.filter(o=>o.id!==c.id)))*.55;}
+ if(c.effect==='opSeven'&&opponents.length){const avg=list=>g.roundPoints.reduce((sum,p,r)=>sum+sevenChance(g,c,r,p,list),0)/5;score+=amount(g,c)*(avg(opponents)-avg(CARDS.filter(o=>o.id!==c.id).map(o=>cardForGame(g,o.id))))*.55;}
  if(c.effect==='opStrong'&&opponents.length)score+=amount(g,c)*(opponents.filter(o=>o.power>=4).length/opponents.length-.5)*.55;
+ if(c.effect==='opBaseFour'&&opponents.length)score+=amount(g,c)*(opponents.filter(o=>o.power===4).length/opponents.length-.25)*.55;
  return score-same*.12+g.roundPoints[preferred]*.07+(g.supportCandidates.includes('swap')?Math.max(0,c.amount-c.power)*.15:0);
 }
 function opportunity(g,id){

@@ -27,9 +27,9 @@ function oracle(g,ids,ss){
 }
 test('only Moe changes; exhaustive independent oracle for standard trumps',()=>{
  // All 17 other cards must be exactly unchanged, including skill labels.
- assert.deepEqual(trial.CARDS.filter(c=>c.id!==9),original.CARDS.filter(c=>c.id!==9));
+ assert.deepEqual(trial.CARDS.filter(c=>c.id!==9).map(c=>trial.cardForGame({moeAbilityVersion:2,karappyAbilityVersion:1},c.id)),original.CARDS.filter(c=>c.id!==9));
  assert.equal(trial.card(9).power,3);assert.equal(trial.card(9).type,'attack');assert.equal(trial.card(9).amount,5);assert.deepEqual(trial.SUPPORTS,original.SUPPORTS);
- const g0=trial.createGame({seed:23,formation:'random',supportVisibility:'hidden'});
+ const g0=trial.createGame({seed:23,formation:'random',supportVisibility:'hidden',karappyAbilityVersion:1});
  let checked=0,activations=0;
  for(let round=0;round<5;round++)for(const scores of [[0,0],[0,2],[2,0]])for(const winner of [null,0,1])for(const prior of [[0,1],[1,3],[3,0]])for(const a of trial.CARDS)for(const b of trial.CARDS){
  if(a.id===b.id)continue;

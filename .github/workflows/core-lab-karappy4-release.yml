@@ -1,0 +1,72 @@
+name: CORE LAB karappy4 production validation
+on:
+  push:
+    branches: [core-lab-bodobat-karappy4-release-check, main]
+    paths:
+      - 'games/bodo-battle-v4/**'
+      - 'worker/**'
+      - 'tests/core-lab-karappy4-release-*.mjs'
+      - 'tests/bodo-battle-v4-engine.test.mjs'
+      - '.github/workflows/core-lab-karappy4-release.yml'
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: node --test tests/core-lab-karappy4-release-engine.test.mjs tests/core-lab-moe7-release-engine.test.mjs tests/core-lab-hidden-support.test.mjs tests/core-lab-hidden-worker.test.mjs tests/bodo-battle-v42-cpu.test.mjs tests/bodo-battle-v4-random.test.mjs
+      - run: npm --prefix worker install --no-audit --no-fund
+      - run: npm --prefix worker test
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install chromium
+      - working-directory: worker
+        run: npm install --no-audit --no-fund
+      - name: Local Worker / browser integration
+        run: |
+          cd worker
+          npx wrangler dev --local --port 8787 --ip 127.0.0.1 --var ALLOWED_ORIGIN:http://localhost:8788 > /tmp/karappy4-worker.log 2>&1 &
+          cd ..
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8787/api/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8787/api/health | grep '"bodoBattleKarappy4":true'
+          node --test --test-concurrency=1 tests/core-lab-karappy4-release-browser.test.mjs tests/core-lab-karappy4-release-cpu-browser.test.mjs
+      - if: failure()
+        run: tail -n 60 /tmp/karappy4-worker.log
+  public-browser:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Wait for both public deployments and verify public file bytes
+        run: |
+          set -e
+          origin=https://houkago-gamebu.pages.dev
+          worker=https://houkago-online-api.kenkyo11.workers.dev
+          for i in $(seq 1 60); do
+            if curl -fsS "$worker/api/health" | grep -q '"bodoBattleKarappy4":true' && curl -fsSL "$origin/games/bodo-battle-v4/index.html?v=44" | grep -q 'app.mjs?v=44'; then break; fi
+            sleep 5
+          done
+          curl -fsS "$worker/api/health" | grep '"bodoBattleKarappy4":true'
+          for path in games/bodo-battle/index.html games/bodo-battle-v4/index.html games/bodo-battle-v4/engine.mjs games/bodo-battle-v4/app.mjs games/bodo-battle-v4/online.mjs online/index.html online/lobby.js; do
+            curl -fsSL "$origin/$path?v=44" | cmp - "$path"
+          done
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install chromium
+      - name: Production CPU / local / online both modes
+        env:
+          BODO_ONLINE_PUBLIC_URL: https://houkago-gamebu.pages.dev
+          BODO_CPU_PUBLIC_URL: https://houkago-gamebu.pages.dev
+        run: node --test --test-concurrency=1 tests/core-lab-karappy4-release-browser.test.mjs tests/core-lab-karappy4-release-cpu-browser.test.mjs
