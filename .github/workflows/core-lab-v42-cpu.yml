@@ -17,9 +17,9 @@ jobs:
       - name: Wait for exact production v42 engine and startup
         run: |
           for i in $(seq 1 60); do
-            curl -fsS --max-time 10 "https://houkago-gamebu.pages.dev/games/bodo-battle-v4/engine.mjs?v=42&check=$i" -o /tmp/engine42.mjs || true
-            curl -fsS --max-time 10 "https://houkago-gamebu.pages.dev/games/bodo-battle-v4/index.html?v=42&check=$i" -o /tmp/index42.html || true
-            curl -fsS --max-time 10 "https://houkago-gamebu.pages.dev/games/bodo-battle-v4/app.mjs?v=42&check=$i" -o /tmp/app42.mjs || true
+            curl -LfsS --max-time 10 "https://houkago-gamebu.pages.dev/games/bodo-battle-v4/engine.mjs?v=42&check=$i" -o /tmp/engine42.mjs || true
+            curl -LfsS --max-time 10 "https://houkago-gamebu.pages.dev/games/bodo-battle-v4/?v=42&check=$i" -o /tmp/index42.html || true
+            curl -LfsS --max-time 10 "https://houkago-gamebu.pages.dev/games/bodo-battle-v4/app.mjs?v=42&check=$i" -o /tmp/app42.mjs || true
             cmp -s /tmp/engine42.mjs games/bodo-battle-v4/engine.mjs && cmp -s /tmp/index42.html games/bodo-battle-v4/index.html && cmp -s /tmp/app42.mjs games/bodo-battle-v4/app.mjs && exit 0
             sleep 3
           done
