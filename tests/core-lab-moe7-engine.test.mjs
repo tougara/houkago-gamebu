@@ -26,7 +26,10 @@ function oracle(g,ids,ss){
  return r;
 }
 test('only Moe changes; exhaustive independent oracle for standard trumps',()=>{
- assert.deepEqual(trial.CARDS.filter(c=>c.id!==9),original.CARDS.filter(c=>c.id!==9));
+ const mechanics=({skill,...c})=>c;
+ assert.deepEqual(trial.CARDS.filter(c=>c.id!==9).map(mechanics),original.CARDS.filter(c=>c.id!==9).map(mechanics));
+ // Chapi's authorized six presentation-only renames must not change the underlying effects.
+ for(const [id,name] of [[1,'ノンデリの美学'],[3,'パッション'],[8,'やだやだやだー'],[10,'卑屈の精神'],[11,'証拠より論'],[12,'そこは雰囲気で']])assert.equal(trial.card(id).skill,name);
  assert.equal(trial.card(9).power,3);assert.equal(trial.card(9).type,'attack');assert.equal(trial.card(9).amount,5);assert.deepEqual(trial.SUPPORTS,original.SUPPORTS);
  const g0=trial.createGame({seed:23,formation:'random',supportVisibility:'hidden'});
  let checked=0,activations=0;
