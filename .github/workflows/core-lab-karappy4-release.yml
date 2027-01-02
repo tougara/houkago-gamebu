@@ -7,6 +7,7 @@ on:
       - 'worker/**'
       - 'tests/core-lab-karappy4-release-*.mjs'
       - 'tests/bodo-battle-v4-engine.test.mjs'
+      - 'tests/core-lab-hidden-worker.test.mjs'
       - '.github/workflows/core-lab-karappy4-release.yml'
 permissions:
   contents: read
