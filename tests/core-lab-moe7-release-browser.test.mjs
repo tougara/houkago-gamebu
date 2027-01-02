@@ -8,16 +8,16 @@ import {resolve,sep,extname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
 import {evaluateDuel} from '../games/bodo-battle-v4/engine.mjs';
-const root=resolve(fileURLToPath(new URL('../',import.meta.url))),base='http://localhost:8788';
+const root=resolve(fileURLToPath(new URL('../',import.meta.url))),base=process.env.BODO_ONLINE_PUBLIC_URL||'http://localhost:8788';
 let server,browser;
 before(async()=>{
- server=createServer(async(req,res)=>{
+ if(!process.env.BODO_ONLINE_PUBLIC_URL){server=createServer(async(req,res)=>{
  const path=decodeURIComponent(new URL(req.url,base).pathname);if(path==='/online/config.js')return res.writeHead(200,{'Content-Type':'text/javascript'}).end("window.HOUKAGO_ONLINE_API_URL='http://localhost:8787';");
  let file=resolve(root,'.'+path);if(!file.startsWith(root+sep)&&file!==root)return res.writeHead(403).end();if(path.endsWith('/'))file=resolve(file,'index.html');
  try{const bytes=await readFile(file),mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.webp':'image/webp','.png':'image/png'}[extname(file)]||'application/octet-stream';res.writeHead(200,{'Content-Type':mime}).end(bytes)}catch{res.writeHead(404).end()}
- });await new Promise(r=>server.listen(8788,r));browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ });await new Promise(r=>server.listen(8788,r));}browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 });
-after(async()=>{await browser?.close();await new Promise(r=>server?.close(r))});
+after(async()=>{await browser?.close();if(server)await new Promise(r=>server.close(r))});
 async function wait(fn,label,ms=30000){const start=Date.now();while(Date.now()-start<ms){if(await fn())return;await new Promise(r=>setTimeout(r,50))}throw Error(label)}
 async function side(w,h){const ctx=await browser.newContext({viewport:{width:w,height:h},isMobile:w<600,hasTouch:true,reducedMotion:'reduce'}),page=await ctx.newPage(),frames=[],errors=[];
  await page.route('**/bgm/**',r=>r.abort());page.on('pageerror',e=>errors.push(e.message));page.on('websocket',ws=>ws.on('framereceived',f=>{try{const x=JSON.parse(f.payload.toString());if(x.room)frames.push(x.room)}catch{}}));await page.addInitScript(()=>{window.__draftGeom=[];window.__dealObserved=false;let prior='';new MutationObserver(()=>{if(document.querySelector('#battle-cutin[data-chapter="2"]:not([hidden]) .draft-deal-panel:not([hidden])'))window.__dealObserved=true;const h=document.querySelector('.draft-phase'),c=document.querySelector('#battle-cutin'),m=h?.querySelector('.draft-phase-main'),p=h?.querySelector('.draft-progress'),plan=document.querySelector('.draft-plan');if(!h||!m||!p||!plan)return;const d={i:Number(h.dataset.draftIndex),hidden:h.dataset.turnHidden==='true',visible:getComputedStyle(m).visibility==='visible',cut:!c.hidden,kind:c.dataset.kind,geom:[h,m,p,plan].map(e=>{const r=e.getBoundingClientRect();return [r.x+scrollX,r.y+scrollY,r.width,r.height]})};const key=JSON.stringify(d);if(key!==prior){window.__draftGeom.push(d);prior=key}}).observe(document,{subtree:true,attributes:true,childList:true})});return{ctx,page,frames,errors}}
